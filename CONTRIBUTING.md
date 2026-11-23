@@ -96,6 +96,14 @@ git diff --exit-code -- security/direct-dependency-licenses.md
 Commands such as `pnpm format` and `pnpm lint:fix` modify files. Review their
 output before committing it.
 
+### GitHub Actions build
+
+The [CI workflow](.github/workflows/ci.yml) runs `pnpm build` for pull requests,
+pushes to `main`, and manual runs. After a successful build, the run's
+**Artifacts** section offers `zsvirt-ui-frontend-<attempt>` with each UI app's
+`dist/` directory and `zsvirt-ui-bff-<attempt>` with the compiled BFF output.
+Both artifacts are kept for seven days.
+
 ## Commit and review guidance
 
 - Write clear commit messages that explain the intent of the change.

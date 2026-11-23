@@ -38,3 +38,19 @@ jobs:
 
       - name: Build workspace
         run: pnpm build
+
+      - name: Upload frontend build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: zsvirt-ui-frontend-${{ github.run_attempt }}
+          path: zsphere/apps/*/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload BFF build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: zsvirt-ui-bff-${{ github.run_attempt }}
+          path: zsphere/bff/dist/
+          if-no-files-found: error
+          retention-days: 7
