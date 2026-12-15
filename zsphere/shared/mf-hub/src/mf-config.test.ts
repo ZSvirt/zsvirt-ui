@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import menuList from "../../config/src/menu/list.json";
 import {
   getI18nCopyConfig,
   getMfConfig,
@@ -7,6 +8,21 @@ import {
   getSourceConfig,
 } from "./config-generator";
 import { MF_CONFIG } from "./mf-config";
+
+it("keeps Platform Services out of the ZSvirt menu and shell remotes", () => {
+  const platformServiceMenu = menuList.filter(
+    ({ key, parentKey, path }) =>
+      key === "virtualization.platform.service" ||
+      parentKey === "virtualization.platform.service" ||
+      path?.startsWith("/virtualization-platform-service") ||
+      path?.startsWith("/virtualization-monitoring-om/platform-service"),
+  );
+
+  expect(platformServiceMenu).toEqual([]);
+  expect(MF_CONFIG.apps["zsv-core-shell"].remotes).not.toContain(
+    "zsv-platform-service",
+  );
+});
 
 describe("ZSV module federation shared dependencies", () => {
   const englishOnlyEnvKeys = [

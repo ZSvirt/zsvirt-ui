@@ -27046,6 +27046,7 @@
   "telemetry.version.current": "当前版本",
   "telemetry.version.currentLatest": "云平台当前版本 {version}，已是最新版本。",
   "telemetry.version.currentLatestSimple": "当前已是最新版本，无需更新",
+  "telemetry.version.dialog.close": "关闭",
   "telemetry.version.dialog.title": "检查更新",
   "telemetry.version.latest": "最新版本",
   "telemetry.version.loading": "正在检查更新...",

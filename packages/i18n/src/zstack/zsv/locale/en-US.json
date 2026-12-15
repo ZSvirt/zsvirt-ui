@@ -27046,6 +27046,7 @@
   "telemetry.version.current": "Current Version",
   "telemetry.version.currentLatest": "The current version {version} is already the latest version.",
   "telemetry.version.currentLatestSimple": "The current version is already the latest version.",
+  "telemetry.version.dialog.close": "Close",
   "telemetry.version.dialog.title": "Check for Updates",
   "telemetry.version.latest": "Latest Version",
   "telemetry.version.loading": "Checking for updates...",

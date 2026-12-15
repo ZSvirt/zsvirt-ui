@@ -1,5 +1,6 @@
 import { gql } from "@apollo/client";
 import { ITaskResult, useAction } from "@zstack/zsphere-hooks";
+import { platformStore } from "@zstack/zsphere-platform-store";
 import { UIExtendedLicenseType } from "@zstack/zsphere-types";
 import type { Item } from "@zstack/zsphere-types";
 import CryptoJS from "crypto-js";
@@ -100,10 +101,9 @@ const useOpenConsoleAction = () => {
               });
               Promise.race([onReadyPromise, timeoutPromise])
                 .then(() => {
-                  const sessionId = localStorage.getItem("sessionId");
-                  const authList = JSON.parse(
-                    localStorage.getItem("authList") || "[]",
-                  );
+                  const { currentUser, authMap } = platformStore.getState();
+                  const sessionId = currentUser.sessionId;
+                  const authList = Array.from(authMap ?? []);
                   novncWindow.postMessage(
                     {
                       type: "novnc-set-session-context",

@@ -11,6 +11,8 @@ import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { createIntl, RawIntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import englishMessages from "../../../../../../packages/i18n/src/zstack/zsv/locale/en-US.json";
+
 interface TestUpdateQueryState {
   called: boolean;
   data?: {
@@ -134,7 +136,7 @@ vi.mock("./hooks/use-user-identity", () => ({
 import UpdateCheck from "./update-check";
 
 const renderUpdateCheck = () => {
-  const intl = createIntl({ locale: "en-US", messages: {} });
+  const intl = createIntl({ locale: "en-US", messages: englishMessages });
 
   return render(
     <RawIntlProvider value={intl}>
@@ -306,7 +308,7 @@ describe("UpdateCheck", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "The system will compare the current cluster version with the official latest version. Update checks only report anonymized version and device identifiers, and do not include hostnames, IP addresses, or business data.",
+        "The system will compare the current cluster version with the official latest version. Update checks only report anonymized version and device identifiers processed locally, and do not include hostnames, IP addresses, or business data.",
       ),
     ).toBeTruthy();
     expect(
@@ -375,6 +377,8 @@ describe("UpdateCheck", () => {
     ).toBeTruthy();
     expect(screen.getAllByText("v5.2.0")).toHaveLength(1);
     expect(screen.queryByText("Latest Version")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("shows the failure state when the backend update check fails", async () => {
@@ -410,6 +414,8 @@ describe("UpdateCheck", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try Again" })).toBeTruthy();
     expect(screen.queryByText("v5.2.0")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("does not render for non-system-admin users", () => {

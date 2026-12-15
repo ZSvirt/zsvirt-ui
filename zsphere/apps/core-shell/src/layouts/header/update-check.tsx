@@ -270,7 +270,7 @@ const UpdateCheck = () => {
       <div className={style.footer}>
         <Button variant="subtle" onClick={closeDialog}>
           {intl.formatMessage({
-            id: "close",
+            id: "telemetry.version.dialog.close",
             defaultMessage: "Close",
           })}
         </Button>
@@ -285,7 +285,7 @@ const UpdateCheck = () => {
       <div className={style.footer}>
         <Button variant="primary" onClick={closeDialog}>
           {intl.formatMessage({
-            id: "close",
+            id: "telemetry.version.dialog.close",
             defaultMessage: "Close",
           })}
         </Button>
