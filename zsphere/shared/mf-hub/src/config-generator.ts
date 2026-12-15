@@ -82,21 +82,15 @@ export const isZsvEnglishOnlyBuild = () => {
 };
 
 export const getI18nCopyConfig = () => {
-  if (isZsvEnglishOnlyBuild()) {
-    return [
-      {
-        from: "node_modules/@zstack/i18n/src/zstack/zsv/locale/en-US.json",
-        to: "i18n/zstack/zsv/locale/en-US.json",
-      },
-    ];
-  }
+  const localePath = "zstack/zsv/locale";
+  const locales = isZsvEnglishOnlyBuild()
+    ? ["en-US.json"]
+    : ["en-US.json", "zh-CN.json"];
 
-  return [
-    {
-      from: "node_modules/@zstack/i18n/src",
-      to: "i18n",
-    },
-  ];
+  return locales.map((locale) => ({
+    from: `node_modules/@zstack/i18n/src/${localePath}/${locale}`,
+    to: `i18n/${localePath}/${locale}`,
+  }));
 };
 
 export const getServerPort = (appName: string) => {

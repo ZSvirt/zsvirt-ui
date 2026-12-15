@@ -28,24 +28,7 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./zstack/cloud/locale/de-DE.json": "./src/zstack/cloud/locale/de-DE.json",
-    "./zstack/cloud/locale/en-US.json": "./src/zstack/cloud/locale/en-US.json",
-    "./zstack/cloud/locale/fr-FR.json": "./src/zstack/cloud/locale/fr-FR.json",
-    "./zstack/cloud/locale/id-ID.json": "./src/zstack/cloud/locale/id-ID.json",
-    "./zstack/cloud/locale/ja-JP.json": "./src/zstack/cloud/locale/ja-JP.json",
-    "./zstack/cloud/locale/ko-KR.json": "./src/zstack/cloud/locale/ko-KR.json",
-    "./zstack/cloud/locale/ru-RU.json": "./src/zstack/cloud/locale/ru-RU.json",
-    "./zstack/cloud/locale/th-TH.json": "./src/zstack/cloud/locale/th-TH.json",
-    "./zstack/cloud/locale/zh-CN.json": "./src/zstack/cloud/locale/zh-CN.json",
-    "./zstack/cloud/locale/zh-TW.json": "./src/zstack/cloud/locale/zh-TW.json",
-    "./zstack/zsphere/locale/zh-CN.json": "./src/zstack/zsphere/locale/zh-CN.json",
-    "./zstack/cmp/locale/zh-CN.json": "./src/zstack/cmp/locale/zh-CN.json",
-    "./zstack/zmigrate/locale/zh-CN.json": "./src/zstack/zmigrate/locale/zh-CN.json",
-    "./zstack/zmigrate/locale/en-US.json": "./src/zstack/zmigrate/locale/en-US.json",
-    "./zstack/zlr/locale/zh-CN.json": "./src/zstack/zlr/locale/zh-CN.json",
-    "./zstack/zlr/locale/en-US.json": "./src/zstack/zlr/locale/en-US.json"
-  },
-  "scripts": {
-    "extract:untranslated": "bun run scripts/extract-untranslated.ts"
+    "./zstack/zsv/locale/en-US.json": "./src/zstack/zsv/locale/en-US.json",
+    "./zstack/zsv/locale/zh-CN.json": "./src/zstack/zsv/locale/zh-CN.json"
   }
 }

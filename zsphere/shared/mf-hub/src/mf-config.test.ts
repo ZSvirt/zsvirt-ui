@@ -107,6 +107,21 @@ describe("ZSV module federation shared dependencies", () => {
     });
   });
 
+  it("copies both ZSV locale assets in a regular build", () => {
+    withEnglishOnlyEnv({}, () => {
+      expect(getI18nCopyConfig()).toEqual([
+        {
+          from: "node_modules/@zstack/i18n/src/zstack/zsv/locale/en-US.json",
+          to: "i18n/zstack/zsv/locale/en-US.json",
+        },
+        {
+          from: "node_modules/@zstack/i18n/src/zstack/zsv/locale/zh-CN.json",
+          to: "i18n/zstack/zsv/locale/zh-CN.json",
+        },
+      ]);
+    });
+  });
+
   it("copies only the ZSV English locale asset in English Only mode", () => {
     withEnglishOnlyEnv({ I18N_ENGLISH: "true" }, () => {
       expect(getI18nCopyConfig()).toEqual([

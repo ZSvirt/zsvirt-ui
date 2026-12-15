@@ -67,11 +67,10 @@ test("resolves current ZSphere monorepo default scan directories", () => {
   fs.mkdirSync(sharedDir, { recursive: true });
   fs.mkdirSync(uiConfigDir, { recursive: true });
 
-  assert.equal(getDefaultAppsDir(tempDir, "zsv"), appsDir);
+  assert.equal(getDefaultAppsDir(tempDir), appsDir);
   assert.deepEqual(
     getDefaultScanDirs({
       projectRoot: tempDir,
-      product: "zsv",
       productDir,
     }),
     [appsDir, sharedDir, uiConfigDir],

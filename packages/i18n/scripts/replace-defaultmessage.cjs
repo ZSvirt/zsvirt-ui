@@ -2,14 +2,14 @@
 /**
  * replace-defaultmessage.cjs
  *
- * 替换 ZSV/ZLR apps 中所有 formatMessage/MessageDescriptor 的 defaultMessage
+ * 替换 ZSV 的 formatMessage/MessageDescriptor 的 defaultMessage
  * 使用 i18n JSON (en-US.json) 中的英文值。
  *
  * 用法:
- *   node packages/i18n/scripts/replace-defaultmessage.cjs [product] [appsDir] [--dry-run]
+ *   node packages/i18n/scripts/replace-defaultmessage.cjs [zsv] [appsDir] [--dry-run]
  *
  * 参数:
- *   product   - 产品名 (默认: zsv, 可选: zlr)
+ *   zsv       - 可选，兼容已有调用
  *   appsDir   - apps 目录路径 (默认: 从项目根目录推导)
  *   --dry-run - 仅打印不修改文件
  *
@@ -17,7 +17,7 @@
  *   ZSV_APP_DIR     - 覆盖 apps 目录
  *   ZSV_SHARED_DIR  - 覆盖 shared 目录（仅在同时设置 ZSV_APP_DIR 时生效）
  *   ZSV_SCAN_DIRS   - 覆盖扫描目录，多个目录用系统 path delimiter 分隔
- *   I18N_PRODUCT    - 覆盖产品名
+ *   I18N_PRODUCT    - 兼容已有调用，仅支持 zsv
  */
 
 const fs = require("fs");
@@ -44,9 +44,6 @@ const SKIPPED_DIRECTORIES = new Set([
 function getConfig() {
   const args = process.argv.slice(2);
 
-  // 从环境变量读取（优先级最高，来自 BFF）
-  let product = process.env.I18N_PRODUCT || "zsv";
-  let appsDir = process.env.ZSV_APP_DIR || null;
   let dryRun = false;
   const positionalArgs = [];
 
@@ -59,21 +56,18 @@ function getConfig() {
     }
   }
 
-  if (positionalArgs[0]) {
-    product = positionalArgs[0];
+  const product = positionalArgs[0] || process.env.I18N_PRODUCT || "zsv";
+  if (product !== "zsv") {
+    throw new Error(`Unsupported i18n product: ${product}. Expected zsv.`);
   }
 
-  // 推导项目根目录和 apps 路径
   const projectRoot = findProjectRoot();
-  const productDir = getProductDir(projectRoot, product);
-
-  if (!appsDir) {
-    appsDir = positionalArgs[1] || getDefaultAppsDir(projectRoot, product);
-  }
+  const productDir = getZsvDir(projectRoot);
+  const appsDir =
+    process.env.ZSV_APP_DIR || positionalArgs[1] || getDefaultAppsDir(projectRoot);
 
   const scanDirs = getScanDirs({
     projectRoot,
-    product,
     appsDir,
     productDir,
     sharedDir: process.env.ZSV_SHARED_DIR || null,
@@ -106,36 +100,24 @@ function uniqueExistingDirs(dirs) {
   return [...new Set(dirs)].filter((dir) => fs.existsSync(dir));
 }
 
-function getProductDir(projectRoot, product) {
-  return path.join(
-    projectRoot,
-    "packages",
-    "products",
-    product === "zlr" ? "zlr" : "zsv",
-  );
+function getZsvDir(projectRoot) {
+  return path.join(projectRoot, "packages", "products", "zsv");
 }
 
-function getDefaultAppsDir(projectRoot, product) {
+function getDefaultAppsDir(projectRoot) {
   const zsphereAppsDir = path.join(projectRoot, "zsphere", "apps");
-  if (product === "zsv" && fs.existsSync(zsphereAppsDir)) {
+  if (fs.existsSync(zsphereAppsDir)) {
     return zsphereAppsDir;
   }
 
-  return path.join(getProductDir(projectRoot, product), "apps");
+  return path.join(getZsvDir(projectRoot), "apps");
 }
 
-function getDefaultScanDirs({ projectRoot, product, productDir }) {
-  if (product === "zsv") {
-    return uniqueExistingDirs([
-      path.join(projectRoot, "zsphere", "apps"),
-      path.join(projectRoot, "zsphere", "shared"),
-      path.join(projectRoot, "zsphere", "bff", "src", "ui-config"),
-      path.join(productDir, "apps"),
-      path.join(productDir, "shared"),
-    ]);
-  }
-
+function getDefaultScanDirs({ projectRoot, productDir }) {
   return uniqueExistingDirs([
+    path.join(projectRoot, "zsphere", "apps"),
+    path.join(projectRoot, "zsphere", "shared"),
+    path.join(projectRoot, "zsphere", "bff", "src", "ui-config"),
     path.join(productDir, "apps"),
     path.join(productDir, "shared"),
   ]);
@@ -143,7 +125,6 @@ function getDefaultScanDirs({ projectRoot, product, productDir }) {
 
 function getScanDirs({
   projectRoot,
-  product,
   appsDir,
   productDir,
   sharedDir,
@@ -165,7 +146,7 @@ function getScanDirs({
     );
   }
 
-  return getDefaultScanDirs({ projectRoot, product, productDir });
+  return getDefaultScanDirs({ projectRoot, productDir });
 }
 
 function findProjectRoot(startDir = __dirname) {
