@@ -1,0 +1,15 @@
+[Unit]
+Description=ZSvirt UI backend
+After=network.target
+
+[Service]
+Type=simple
+User=zstack
+Group=zstack
+WorkingDirectory=/opt/zsvirt-ui/current/bff
+EnvironmentFile=/etc/zsvirt-ui/bff.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

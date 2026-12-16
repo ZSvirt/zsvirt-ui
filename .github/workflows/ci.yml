@@ -5,7 +5,13 @@ on:
   push:
     branches:
       - main
+      - "zsvirt_*"
   workflow_dispatch:
+    inputs:
+      product_version:
+        description: ZSvirt product version (defaults to a build identifier)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -39,18 +45,22 @@ jobs:
       - name: Build workspace
         run: pnpm build
 
-      - name: Upload frontend build artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: zsvirt-ui-frontend-${{ github.run_attempt }}
-          path: zsphere/apps/*/dist/
-          if-no-files-found: error
-          retention-days: 7
+      - name: Package UI and BFF
+        env:
+          ZSV_UI_VERSION: ${{ inputs.product_version }}
+        run: pnpm package:ui
 
-      - name: Upload BFF build artifacts
+      - name: Verify package checksum
+        working-directory: dist/ui-release
+        run: sha256sum --check -- *.sha256
+
+      - name: Upload ZSvirt UI package
         uses: actions/upload-artifact@v7
         with:
-          name: zsvirt-ui-bff-${{ github.run_attempt }}
-          path: zsphere/bff/dist/
+          name: zsvirt-ui-linux-x86_64-${{ github.run_attempt }}
+          path: |
+            dist/ui-release/*.tar.gz
+            dist/ui-release/*.sha256
+          compression-level: 0
           if-no-files-found: error
           retention-days: 7

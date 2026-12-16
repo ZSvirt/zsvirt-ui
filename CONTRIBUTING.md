@@ -98,11 +98,17 @@ output before committing it.
 
 ### GitHub Actions build
 
-The [CI workflow](.github/workflows/ci.yml) runs `pnpm build` for pull requests,
-pushes to `main`, and manual runs. After a successful build, the run's
-**Artifacts** section offers `zsvirt-ui-frontend-<attempt>` with each UI app's
-`dist/` directory and `zsvirt-ui-bff-<attempt>` with the compiled BFF output.
-Both artifacts are kept for seven days.
+The [CI workflow](.github/workflows/ci.yml) runs `pnpm build` and `pnpm package:ui`
+for pull requests, pushes to `main` and `zsvirt_*`, and manual runs. The run's
+**Artifacts** section keeps the Linux x86-64 UI bundle and its checksum for seven
+days. Manual runs accept a ZSvirt product version. Other builds identify the
+source commit in the archive name.
+
+To produce the same bundle on the target Linux architecture, run
+`pnpm install --frozen-lockfile`, `pnpm build`, and
+`ZSV_UI_VERSION=<product-version> pnpm package:ui`. The output is under
+`dist/ui-release/`. The [deployment contract](ci/ui-deploy/README.md) describes
+how the product installer consumes the archive.
 
 ## Commit and review guidance
 

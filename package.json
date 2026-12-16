@@ -19,6 +19,7 @@
     "build:apps": "nx run-many --target=build --projects=$(nx show projects --with-target build | grep '^zsv-' | grep -v '^zsv-bff$' | paste -sd, -) --parallel=8",
     "build:bff": "nx run zsv-bff:build",
     "build:libs": "nx run-many --target=build --projects=$(nx show projects --with-target build | grep '^@zstack/' | paste -sd, -) --parallel=8",
+    "package:ui": "node ci/package-ui.mjs",
     "format": "oxfmt --write \"*.{json,md,yml,yaml}\" \"**/*.{ts,tsx,js,jsx,json,css,less,md,mdx,yml,yaml}\" --config ./.oxfmtrc.json --no-error-on-unmatched-pattern",
     "format:check": "oxfmt --check \"*.{json,md,yml,yaml}\" \"**/*.{ts,tsx,js,jsx,json,css,less,md,mdx,yml,yaml}\" --config ./.oxfmtrc.json --no-error-on-unmatched-pattern",
     "graph": "nx graph",
