@@ -1,5 +1,5 @@
 import { gql } from "@apollo/client";
-import { Button, Checkbox, Text } from "@zstack/design";
+import { Button, Checkbox, Text, toast } from "@zstack/design";
 import {
   Form,
   Icon,
@@ -922,7 +922,7 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
     );
   }, [dataSource, invalidDataSourceCount, allowPartialImport]);
 
-  const onOk = React.useCallback(async () => {
+  const onOk = React.useCallback(() => {
     const rules = validatedDataSource.map((it) => ({
       ..._.omit(it, [
         "available",
@@ -935,6 +935,7 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
       state: SecurityGroupRuleState.Disabled,
     }));
 
+    setVisible(false);
     doAction({
       mutation: addSecurityGroupRule,
       payload: {
@@ -944,11 +945,17 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
       name: title,
       total: 1,
       type: "securityGroupRuleList",
-      onFinish: () => {
-        setVisible?.(false);
-      },
+    }).catch((error: unknown) => {
+      toast({
+        title: intl.formatMessage({
+          id: "common.operation.failed",
+          defaultMessage: "Operation failed",
+        }),
+        description: error instanceof Error ? error.message : undefined,
+        indicator: "error",
+      });
     });
-  }, [validatedDataSource, current.uuid, doAction, setVisible, title]);
+  }, [validatedDataSource, current.uuid, doAction, setVisible, title, intl]);
 
   React.useEffect(() => {
     if (!visible) {

@@ -1,5 +1,5 @@
 import { gql } from "@apollo/client";
-import { Button, DialogFooter, RadioGroup } from "@zstack/design";
+import { Button, DialogFooter, RadioGroup, toast } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { Steps, Form, useAuth } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
@@ -332,11 +332,6 @@ const Action: React.FC<IActionWrapperProps<ITag>> = ({
 
   const [value, onChange] = React.useState<Array<IVmInstance | IHost>>([]);
 
-  const onClose = React.useCallback(() => {
-    setSelectedList?.([]);
-    setVisible(false);
-  }, [setSelectedList, setVisible]);
-
   const basicTitle = intl.formatMessage({
     id: "virtualization.tag.action.bind.resource.modal.title",
     defaultMessage: "Attach Resource",
@@ -369,29 +364,40 @@ const Action: React.FC<IActionWrapperProps<ITag>> = ({
     return resourceTitle;
   }, [resourceType, intl, currentStep, basicTitle]);
 
-  const onOk = React.useCallback(async () => {
+  const onOk = React.useCallback(() => {
     const resourceUuids = value.map((it) => it.uuid);
-
     const payload = selectedList.map((it) => ({
       tagUuid: it.uuid,
       resourceUuids,
     }));
 
-    if (!isEmpty(value)) {
-      doAction({
-        mutation: attachTag,
-        payload,
-        name: basicTitle,
-        total: 1,
-        type: "Tag",
-        onProgress: () => {
-          onClose();
-        },
+    setVisible(false);
+    setSelectedList?.([]);
+    doAction({
+      mutation: attachTag,
+      payload,
+      name: basicTitle,
+      total: payload.length,
+      type: "Tag",
+    }).catch((error: unknown) => {
+      toast({
+        title: intl.formatMessage({
+          id: "common.operation.failed",
+          defaultMessage: "Operation failed",
+        }),
+        description: error instanceof Error ? error.message : undefined,
+        indicator: "error",
       });
-    } else {
-      onClose();
-    }
-  }, [doAction, onClose, selectedList, value, basicTitle]);
+    });
+  }, [
+    doAction,
+    selectedList,
+    value,
+    basicTitle,
+    setVisible,
+    setSelectedList,
+    intl,
+  ]);
 
   const steps = React.useMemo<Array<{ key: string; content: React.ReactNode }>>(
     () => [
@@ -456,6 +462,7 @@ const Action: React.FC<IActionWrapperProps<ITag>> = ({
     if (!visible) {
       setCurrentStep(0);
       setResourceType(ResourceTypeEnum.Vm);
+      onChange([]);
       form.resetFields();
     }
   }, [visible]);

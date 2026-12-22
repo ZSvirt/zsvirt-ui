@@ -5,6 +5,7 @@ import {
   DialogFooter,
   RadioGroup,
   Text,
+  toast,
 } from "@zstack/design";
 import { Form, Table } from "@zstack/zsphere-components";
 import { ZSVForm } from "@zstack/zsphere-components";
@@ -242,6 +243,7 @@ const RevertAction: React.FC<IProps> = ({
     }
   };
   const onOk = (values: any) => {
+    const isSingleSnapshot = current?.snapshotType === SnapshotType.Single;
     let payload;
     //快照组情况
     if (current?.snapshotType === SnapshotType.Group) {
@@ -277,6 +279,11 @@ const RevertAction: React.FC<IProps> = ({
         };
       })[0];
     }
+    if (isSingleSnapshot) {
+      setVisible(false);
+      setSelectedList?.([]);
+    }
+
     doAction({
       mutation:
         radioValue === RecoveryMethod.CustomRecovery
@@ -287,11 +294,22 @@ const RevertAction: React.FC<IProps> = ({
       total: 1,
       type: "snapshotList",
       onFinish: () => {
-        setVisible(false);
-        form.resetFields();
+        if (!isSingleSnapshot) {
+          setVisible(false);
+          form.resetFields();
+          setSelectedList?.([]);
+        }
         refetch?.();
-        setSelectedList?.([]);
       },
+    }).catch((error: unknown) => {
+      toast({
+        title: intl.formatMessage({
+          id: "common.operation.failed",
+          defaultMessage: "Operation failed",
+        }),
+        description: error instanceof Error ? error.message : undefined,
+        indicator: "error",
+      });
     });
   };
 
