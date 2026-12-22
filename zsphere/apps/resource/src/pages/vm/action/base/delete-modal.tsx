@@ -1,5 +1,5 @@
 import { gql, useQuery } from "@apollo/client";
-import { Alert, Button, Checkbox, Tooltip } from "@zstack/design";
+import { Alert, Button, Checkbox, Tooltip, toast } from "@zstack/design";
 import { useSetTab } from "@zstack/zsphere-components";
 import { DialogBase, DialogSelectedResource } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
@@ -242,35 +242,46 @@ const Action: React.FC<IActionWrapperProps<IVM>> = ({
         deleteVolume,
       };
     });
-    await doAction({
-      mutation: DELETE_VM_INSTANCE,
-      payload,
-      name: intl.formatMessage({
-        id: "delete.vm",
-        defaultMessage: "Move VM to Recycle Bin",
-      }),
-      total: selectedList.length,
-      type: "VmInstance",
-      middleState: {
-        type: "VmInstance",
-        field: "state",
-        data: { state: VmInstanceState.Destroying },
-        uuids: selectedList.map((item) => item.uuid),
-      },
-      onFinish: () => {
-        if (
-          location.pathname?.includes("vm/detail") &&
-          !searchParams.get("leftnav")
-        ) {
-          navigate(-1);
-        }
-      },
-      successMessage,
-    });
-
     setVisible(false);
-    refetch?.();
     setSelectedList?.([]);
+
+    try {
+      await doAction({
+        mutation: DELETE_VM_INSTANCE,
+        payload,
+        name: intl.formatMessage({
+          id: "delete.vm",
+          defaultMessage: "Move VM to Recycle Bin",
+        }),
+        total: payload.length,
+        type: "VmInstance",
+        middleState: {
+          type: "VmInstance",
+          field: "state",
+          data: { state: VmInstanceState.Destroying },
+          uuids: payload.map((item) => item.uuid),
+        },
+        onFinish: () => {
+          if (
+            location.pathname?.includes("vm/detail") &&
+            !searchParams.get("leftnav")
+          ) {
+            navigate(-1);
+          }
+        },
+        successMessage,
+      });
+    } catch (error) {
+      toast({
+        title: intl.formatMessage({
+          id: "common.operation.failed",
+          defaultMessage: "Operation failed",
+        }),
+        description: error instanceof Error ? error.message : undefined,
+        indicator: "error",
+      });
+    }
+    refetch?.();
   };
 
   return (
