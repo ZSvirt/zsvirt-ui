@@ -29,9 +29,6 @@ declare module "react-countdown-hook" {
 
 interface Window {
   g_main: {
-    localeInfo?: any;
-    localeEvent?: any;
-    LANG_CHANGE_EVENT?: any;
     apolloClient?: any;
   };
   g_lodash: any;

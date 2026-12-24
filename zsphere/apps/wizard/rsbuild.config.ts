@@ -10,13 +10,16 @@ import {
   getOutput,
   getServerPort,
   getCodeInspectorConfig,
+  getI18nBuildPlugin,
   getSourceConfig,
 } from "@zstack/zsphere-mf-hub";
 
 const APP_NAME = "zsv-wizard";
 
 export default defineConfig({
+  html: { crossorigin: "anonymous" },
   plugins: [
+    getI18nBuildPlugin(),
     pluginReact(),
     pluginLess(),
     pluginSvgr(),

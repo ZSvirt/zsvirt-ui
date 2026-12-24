@@ -937,7 +937,7 @@
     "nextKey": "virtualization.om.center",
     "visible": true,
     "privilege": "all",
-    "iconKey": "",
+    "iconKey": "history",
     "path": "",
     "target": "page"
   },
@@ -968,7 +968,7 @@
     "nextKey": "virtualization.ha.task",
     "visible": true,
     "privilege": "all",
-    "iconKey": "",
+    "iconKey": "history",
     "path": "/virtualization-monitoring-om/operation-log/operation-tasks",
     "target": "page",
     "resourceType": "operationLogVO"
@@ -984,7 +984,7 @@
     "nextKey": "virtualization.scheduling.task",
     "visible": true,
     "privilege": "all",
-    "iconKey": "",
+    "iconKey": "history",
     "path": "/virtualization-monitoring-om/operation-log/ha-tasks",
     "target": "page",
     "resourceType": "VMSchedHistoryVO"
@@ -1000,7 +1000,7 @@
     "nextKey": "",
     "visible": true,
     "privilege": "all",
-    "iconKey": "",
+    "iconKey": "history",
     "path": "/virtualization-monitoring-om/operation-log/scheduling-task",
     "target": "page",
     "resourceType": "DRSVmMigrationActivityVO"
@@ -1485,11 +1485,26 @@
     "i18nKey": "virtualization.system.parameter",
     "parentKey": "virtualization.system.setting",
     "prevKey": "virtualization.email.server",
-    "nextKey": "",
+    "nextKey": "virtualization.language.pack",
     "visible": true,
     "privilege": "all",
     "iconKey": "options",
     "path": "/virtualization-administration/system-parameter",
+    "target": "page"
+  },
+  {
+    "source": "system",
+    "key": "virtualization.language.pack",
+    "menuKey": "language.pack",
+    "name": "自定义语言包",
+    "i18nKey": "menu.languagePack",
+    "parentKey": "virtualization.system.setting",
+    "prevKey": "virtualization.system.parameter",
+    "nextKey": "",
+    "visible": true,
+    "privilege": "all",
+    "iconKey": "file-text",
+    "path": "/virtualization-administration/language-pack",
     "target": "page"
   },
   {

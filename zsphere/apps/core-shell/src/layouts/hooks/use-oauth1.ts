@@ -1,6 +1,9 @@
 import { gql } from "@apollo/client";
 import { toast } from "@zstack/design";
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
+import {
+  startTabSession,
+  usePlatformStore,
+} from "@zstack/zsphere-platform-store";
 import { Identity, Op } from "@zstack/zsphere-types";
 import type { AccountVO } from "@zstack/zsphere-types/graphql";
 import React, { useCallback, useEffect } from "react";
@@ -144,7 +147,7 @@ export function useOAuth1() {
       userType?: "local" | "adldap" | "cas" | "external";
       redirect?: string;
     }) => {
-      localStorage.sessionId = sessionId;
+      startTabSession(sessionId);
 
       setCurrentUser((v) => {
         return {

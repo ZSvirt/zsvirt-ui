@@ -40,6 +40,5 @@
   "recovery.task||action||reExecute": "hidden",
   "recovery.task||view||detail": "hidden",
   "recovery.task||view||list": "hidden",
-  "vm||block||disaster.recovery.and.cdp": "hidden",
-  "volume||block||disaster.recovery.and.cdp": "hidden"
+  "vm||block||disaster.recovery.and.cdp": "hidden"
 }

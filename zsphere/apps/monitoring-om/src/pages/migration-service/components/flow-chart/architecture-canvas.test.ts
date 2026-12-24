@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -17,32 +19,32 @@ const networkArchitectureSource = readFileSync(
 describe("architecture canvas model", () => {
   it("describes the three platform groups shown in the overall network architecture", () => {
     expect(ARCHITECTURE_GROUPS.map((group) => group.title)).toEqual([
-      "Source Platform",
-      "Transit Server",
-      "Target Platform",
+      "源平台",
+      "中转服务器",
+      "目标平台",
     ]);
     expect(ARCHITECTURE_GROUPS[0].nodes.map((node) => node.label)).toEqual([
-      "Source VM",
-      "Source VM",
+      "源虚拟机",
+      "源虚拟机",
     ]);
     expect(ARCHITECTURE_GROUPS[1].nodes.map((node) => node.label)).toEqual([
-      "Data Gateway",
-      "Data Gateway",
+      "数据网关",
+      "数据网关",
     ]);
     expect(ARCHITECTURE_GROUPS[2].nodes.map((node) => node.label)).toEqual([
-      "Temporary VM",
-      "Target VM",
-      "Migration Service Console",
-      "Target MN Console",
+      "临时虚拟机",
+      "目标虚拟机",
+      "迁移服务控制台",
+      "目标 MN 控制台",
     ]);
   });
 
   it("keeps the external and target-internal connection labels explicit", () => {
     expect(ARCHITECTURE_LINKS).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ label: "View Port" }),
-        expect.objectContaining({ label: "Data Transfer" }),
-        expect.objectContaining({ label: "System Conversion" }),
+        expect.objectContaining({ label: "查看端口" }),
+        expect.objectContaining({ label: "数据传输" }),
+        expect.objectContaining({ label: "系统转换" }),
       ]),
     );
   });

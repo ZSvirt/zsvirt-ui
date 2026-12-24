@@ -4,42 +4,29 @@ import menuList from "../../config/src/menu/list.json";
 import {
   getI18nCopyConfig,
   getMfConfig,
+  getRemote,
+  getRemoteResourceOrigins,
   getServerPort,
   getSourceConfig,
 } from "./config-generator";
 import { MF_CONFIG } from "./mf-config";
 
-it("keeps Platform Services out of the ZSvirt menu and shell remotes", () => {
-  const platformServiceMenu = menuList.filter(
-    ({ key, parentKey, path }) =>
-      key === "virtualization.platform.service" ||
-      parentKey === "virtualization.platform.service" ||
-      path?.startsWith("/virtualization-platform-service") ||
-      path?.startsWith("/virtualization-monitoring-om/platform-service"),
-  );
-
-  expect(platformServiceMenu).toEqual([]);
-  expect(MF_CONFIG.apps["zsv-core-shell"].remotes).not.toContain(
-    "zsv-platform-service",
-  );
-});
-
 describe("ZSV module federation shared dependencies", () => {
-  const englishOnlyEnvKeys = [
+  const localeModeEnvKeys = [
     "ENGLISH_ONLY",
     "I18N_ENGLISH",
     "ZSV_ENGLISH_ONLY",
   ] as const;
 
-  const withEnglishOnlyEnv = (
-    values: Partial<Record<(typeof englishOnlyEnvKeys)[number], string>>,
+  const withLocaleModeEnv = (
+    values: Partial<Record<(typeof localeModeEnvKeys)[number], string>>,
     testFn: () => void,
   ) => {
     const previous = Object.fromEntries(
-      englishOnlyEnvKeys.map((key) => [key, process.env[key]]),
+      localeModeEnvKeys.map((key) => [key, process.env[key]]),
     );
 
-    for (const key of englishOnlyEnvKeys) {
+    for (const key of localeModeEnvKeys) {
       if (values[key] === undefined) {
         delete process.env[key];
       } else {
@@ -50,7 +37,7 @@ describe("ZSV module federation shared dependencies", () => {
     try {
       testFn();
     } finally {
-      for (const key of englishOnlyEnvKeys) {
+      for (const key of localeModeEnvKeys) {
         if (previous[key] === undefined) {
           delete process.env[key];
         } else {
@@ -77,6 +64,60 @@ describe("ZSV module federation shared dependencies", () => {
     );
   });
 
+  it("includes nested Remote origins required by appearance resource loading", () => {
+    const nodeEnv = "development";
+    const directRemoteOrigins = new Set(
+      Object.values(getMfConfig("zsv-core-shell", nodeEnv).remotes ?? {}).map(
+        (remote) => new URL(remote.slice(remote.indexOf("@") + 1)).origin,
+      ),
+    );
+    const allowedOrigins = getRemoteResourceOrigins("zsv-core-shell", nodeEnv);
+    const resourceSharedOrigin = new URL(
+      getRemote("zsv-resource-shared", nodeEnv).slice(
+        getRemote("zsv-resource-shared", nodeEnv).indexOf("@") + 1,
+      ),
+    ).origin;
+    const administrationSharedOrigin = new URL(
+      getRemote("zsv-administration-shared", nodeEnv).slice(
+        getRemote("zsv-administration-shared", nodeEnv).indexOf("@") + 1,
+      ),
+    ).origin;
+
+    expect(directRemoteOrigins).not.toContain(resourceSharedOrigin);
+    expect(directRemoteOrigins).not.toContain(administrationSharedOrigin);
+    expect(allowedOrigins).toContain(resourceSharedOrigin);
+    expect(allowedOrigins).toContain(administrationSharedOrigin);
+    expect(new Set(allowedOrigins).size).toBe(allowedOrigins.length);
+  });
+
+  it("omits platform-service from the menu and production core-shell remotes", () => {
+    const platformServiceMenu = menuList.filter(
+      ({ key, parentKey, path }) =>
+        key === "virtualization.platform.service" ||
+        parentKey === "virtualization.platform.service" ||
+        path?.startsWith("/virtualization-platform-service") ||
+        path?.startsWith("/virtualization-monitoring-om/platform-service"),
+    );
+    expect(platformServiceMenu).toEqual([]);
+    expect(MF_CONFIG.apps["zsv-core-shell"].remotes).not.toContain(
+      "zsv-platform-service",
+    );
+
+    const config = getMfConfig("zsv-core-shell", "production");
+
+    expect(config.remotes).not.toHaveProperty("zsv_platform_service");
+  });
+
+  it("registers resource-shared and baremetal as production monitoring-om remotes", () => {
+    const config = getMfConfig("zsv-monitoring-om", "production");
+
+    expect(config.remotes).toMatchObject({
+      zsv_resource_shared:
+        "zsv_resource_shared@/zsv-resource-shared/mf-manifest.json",
+      zsv_baremetal: "zsv_baremetal@/zsv-baremetal/mf-manifest.json",
+    });
+  });
+
   it("applies ZSV_PORT_OFFSET to dev server ports", () => {
     const previous = process.env.ZSV_PORT_OFFSET;
     process.env.ZSV_PORT_OFFSET = "1000";
@@ -94,7 +135,7 @@ describe("ZSV module federation shared dependencies", () => {
   });
 
   it("injects the English Only compile-time flag when I18N_ENGLISH is enabled", () => {
-    withEnglishOnlyEnv({ I18N_ENGLISH: "true" }, () => {
+    withLocaleModeEnv({ I18N_ENGLISH: "true" }, () => {
       expect(getSourceConfig()).toMatchObject({
         define: {
           __ZSV_ENGLISH_ONLY__: "true",
@@ -104,7 +145,7 @@ describe("ZSV module federation shared dependencies", () => {
   });
 
   it("recognizes the CI ENGLISH_ONLY checkbox as an English Only build", () => {
-    withEnglishOnlyEnv({ ENGLISH_ONLY: "true" }, () => {
+    withLocaleModeEnv({ ENGLISH_ONLY: "true" }, () => {
       expect(getSourceConfig()).toMatchObject({
         define: {
           __ZSV_ENGLISH_ONLY__: "true",
@@ -114,7 +155,7 @@ describe("ZSV module federation shared dependencies", () => {
   });
 
   it("does not enable English Only unless the CI checkbox or explicit env is true", () => {
-    withEnglishOnlyEnv({}, () => {
+    withLocaleModeEnv({}, () => {
       expect(getSourceConfig()).toMatchObject({
         define: {
           __ZSV_ENGLISH_ONLY__: "false",
@@ -124,7 +165,7 @@ describe("ZSV module federation shared dependencies", () => {
   });
 
   it("copies both ZSV locale assets in a regular build", () => {
-    withEnglishOnlyEnv({}, () => {
+    withLocaleModeEnv({}, () => {
       expect(getI18nCopyConfig()).toEqual([
         {
           from: "node_modules/@zstack/i18n/src/zstack/zsv/locale/en-US.json",
@@ -139,7 +180,7 @@ describe("ZSV module federation shared dependencies", () => {
   });
 
   it("copies only the ZSV English locale asset in English Only mode", () => {
-    withEnglishOnlyEnv({ I18N_ENGLISH: "true" }, () => {
+    withLocaleModeEnv({ I18N_ENGLISH: "true" }, () => {
       expect(getI18nCopyConfig()).toEqual([
         {
           from: "node_modules/@zstack/i18n/src/zstack/zsv/locale/en-US.json",

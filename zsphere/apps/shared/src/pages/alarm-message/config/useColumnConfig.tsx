@@ -146,8 +146,8 @@ export const genSourceName = (
       _resourceName =
         resourceName ||
         intl.formatMessage({
-          id: "community.edition",
-          defaultMessage: "Community Edition",
+          id: "about.community",
+          defaultMessage: "Community",
         });
     } catch {}
 

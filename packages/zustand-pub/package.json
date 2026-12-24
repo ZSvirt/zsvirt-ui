@@ -34,5 +34,10 @@
   },
   "peerDependencies": {
     "zustand": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
   }
 }

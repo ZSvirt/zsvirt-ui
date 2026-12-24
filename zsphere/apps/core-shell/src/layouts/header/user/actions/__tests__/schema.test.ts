@@ -17,7 +17,7 @@ describe("change password schema", () => {
         newPassword: "NewPass1!",
         repeatPassword: "NewPass1!",
       }),
-    ).rejects.toThrow("输入内容不能为空");
+    ).rejects.toThrow("This field is required.");
   });
 
   it("delegates password strategy validation", async () => {
@@ -44,6 +44,6 @@ describe("change password schema", () => {
         newPassword: "NewPass1!",
         repeatPassword: "OtherPass1!",
       }),
-    ).rejects.toThrow("两次输入的密码不一致");
+    ).rejects.toThrow("The passwords do not match.");
   });
 });

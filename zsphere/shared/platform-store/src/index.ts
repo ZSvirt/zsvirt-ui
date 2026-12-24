@@ -1,7 +1,9 @@
+import { useLayoutEffect } from "react";
 import { create, useStore, type StoreApi } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 
+import { isTabLoginRequired } from "./tab-session";
 import type { IPlatformStore } from "./type";
 import { createSetter, flatStorage } from "./utils";
 
@@ -69,6 +71,11 @@ export const platformStore: StoreApi<IPlatformStore> = create(
         set,
         "migrationServicePackageResume",
       ),
+      platformServicePackageResume: {},
+      setPlatformServicePackageResume: createSetter(
+        set,
+        "platformServicePackageResume",
+      ),
       currentEnv: "virtualization" as const,
       setCurrentEnv: createSetter(set, "currentEnv"),
       currentStorage: {},
@@ -92,6 +99,16 @@ export const platformStore: StoreApi<IPlatformStore> = create(
   ),
 );
 
+export function getTabSessionId(): string | null {
+  if (isTabLoginRequired()) return null;
+  return (
+    platformStore.getState().currentUser.sessionId ||
+    localStorage.getItem("sessionId")
+  );
+}
+
+export { endTabSession, startTabSession } from "./tab-session";
+
 const identity = (state: IPlatformStore): IPlatformStore => state;
 
 export function usePlatformStore(): IPlatformStore;
@@ -113,3 +130,21 @@ export {
 } from "./virtualization-resource-store";
 export { useAlarmStore } from "./alarm-message";
 export type { ThemeConfig } from "./type";
+
+// Transient UI state, excluded from platformStore persistence.
+export const useInitializationStore = create(() => ({ activeCount: 0 }));
+
+export function useInitializationBlocker(active: boolean) {
+  useLayoutEffect(() => {
+    if (!active) return;
+
+    useInitializationStore.setState(({ activeCount }) => ({
+      activeCount: activeCount + 1,
+    }));
+    return () => {
+      useInitializationStore.setState(({ activeCount }) => ({
+        activeCount: activeCount - 1,
+      }));
+    };
+  }, [active]);
+}

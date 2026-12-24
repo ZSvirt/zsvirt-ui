@@ -1,7 +1,6 @@
-import { Field, ObjectType, InputType, registerEnumType } from '@nestjs/graphql'
+import { Field, ObjectType, registerEnumType } from '@nestjs/graphql'
 
 import { QueryCommonResponse } from '@/common/model/action-query.model'
-import { ActionInput } from '@/common/model/action.model'
 import { PciDeviceSpec } from '@/zsphere-resource/pci-device-spec/pci-device-spec.model'
 
 export enum VGpuDeviceType {
@@ -37,24 +36,6 @@ export class VGpuDeviceSpec extends PciDeviceSpec {
 
   @Field(() => VGpuDeviceType)
   deviceType: VGpuDeviceType
-}
-
-@InputType()
-export class UpdateVGpuDeviceSpecPayload {
-  @Field(() => String)
-  uuid: string
-
-  @Field(() => VGpuDeviceType)
-  deviceType: VGpuDeviceType
-}
-
-@InputType()
-export class UpdateVGpuDeviceSpecInput {
-  @Field(() => [UpdateVGpuDeviceSpecPayload])
-  payload: UpdateVGpuDeviceSpecPayload[]
-
-  @Field(() => ActionInput)
-  action: ActionInput
 }
 
 @ObjectType()

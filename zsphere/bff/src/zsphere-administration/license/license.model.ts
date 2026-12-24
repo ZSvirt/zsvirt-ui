@@ -23,6 +23,7 @@ export enum ProdInfo {
   BasicXinChuangZSV = 'Basic.XinChuang.ZSV',
   AdvancedZSV = 'Advanced.ZSV',
   AdvancedXinChuangZSV = 'Advanced.XinChuang.ZSV',
+  EnterpriseXinChuangZSV = 'Enterprise.XinChuang.ZSV',
   ProZSV = 'Pro.ZSV',
   ProXinChuangZSV = 'Pro.XinChuang.ZSV',
   //----
@@ -39,6 +40,7 @@ export enum LicenseFileName {
   BasicXinChuangZSV = 'BasicXinChuangZSV',
   BasicZSV = 'BasicZSV',
   Enterprise = 'Enterprise',
+  EnterpriseZSV = 'EnterpriseZSV',
   EnterpriseXinChuang = 'EnterpriseXinChuang',
   EnterpriseXinChuangCloud = 'EnterpriseXinChuangCloud',
   ProXinChuang = 'ProXinChuang',
@@ -64,7 +66,8 @@ export enum LicenseSource {
   UKey = 'UKey',
   Ctl = 'Ctl',
   InternalMINI = 'InternalMINI',
-  Legacy = 'Legacy'
+  Legacy = 'Legacy',
+  LicenseServer = 'LicenseServer'
 }
 
 export enum LicenseAttribute {
@@ -139,6 +142,21 @@ export class LicenseUsage {
 
   @Field(() => BigInt, { nullable: true })
   used?: number
+}
+
+@ObjectType()
+export class LicenseAuthorizationInfo {
+  @Field(() => Boolean, { nullable: true })
+  sharedAuthorization?: boolean | null
+
+  @Field(() => String, { nullable: true })
+  licenseServerIp?: string
+
+  @Field(() => String, { nullable: true })
+  licenseServerStatus?: string
+
+  @Field(() => LicenseUsage, { nullable: true })
+  usage?: LicenseUsage
 }
 
 @ObjectType()
@@ -284,6 +302,9 @@ export class DualManagementNodeInfo {
 
 @ObjectType()
 export class LicenseInfoResp extends LicenseInfo {
+  @Field(() => LicenseAuthorizationInfo, { nullable: true })
+  authorizationInfo?: LicenseAuthorizationInfo
+
   @Field(() => Boolean, { nullable: true })
   opensource?: boolean
 

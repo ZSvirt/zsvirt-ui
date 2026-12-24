@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'dataUuid' | 'resourceUuid' | 'alarmMessage' | 'resourceName' | 'triggerAction' | 'emergencyLevel' | 'confirmState' | 'alarmType' | 'alarmTimes' | 'time' | 'confirmer' | 'ackPeriod' | 'ackDate' | '__action__'
 
@@ -382,10 +381,7 @@ function useColumnConfig<T extends Item>(
     viewMap: {
       'main': ['alarmMessage', 'resourceName', 'emergencyLevel', 'confirmState', 'alarmType', 'alarmTimes', 'time', 'confirmer', 'ackPeriod', 'ackDate'],
       'main.unread': ['alarmMessage', 'resourceName', 'emergencyLevel', 'confirmState', 'alarmType', 'alarmTimes', 'time', 'confirmer', 'ackPeriod', 'ackDate'],
-      'select': ['alarmMessage', 'resourceName', 'emergencyLevel', 'alarmType', 'alarmTimes', 'time', 'confirmer', 'ackPeriod', 'ackDate'],
       'sub': ['alarmMessage', 'resourceName', 'emergencyLevel', 'alarmType', 'alarmTimes', 'time', 'confirmer', 'ackPeriod', 'ackDate'],
-      'sub.global.alert': ['alarmMessage', 'resourceName', 'emergencyLevel', 'alarmTimes', 'time'],
-      'sub.monitor.group': ['alarmMessage', 'resourceName', 'emergencyLevel', 'alarmType', 'alarmTimes', 'time', 'confirmer', 'ackPeriod', 'ackDate'],
       'sub.virtualization': ['alarmMessage', 'resourceName', 'emergencyLevel', 'confirmState', 'alarmType', 'alarmTimes', 'time', 'confirmer', 'ackPeriod', 'ackDate'],
       'virtualization.global.list': ['alarmMessage', 'resourceName', 'emergencyLevel', 'confirmState', 'alarmTimes', 'time', 'confirmer'],
     }

@@ -21,10 +21,14 @@ export function useValidateDelete() {
     if (!current.isDefault) {
       return true;
     }
-    const res = await apollo
-      .query({ query: countKmsProviders, fetchPolicy: "no-cache" })
-      .catch(() => null);
-    const cnt = res?.data?.countKmsProviders ?? 0;
+    const res = await apollo.query<{ countKmsProviders: number }>({
+      query: countKmsProviders,
+      fetchPolicy: "no-cache",
+    });
+    const cnt = res.data?.countKmsProviders;
+    if (!Number.isInteger(cnt) || cnt < 0) {
+      throw new Error("Invalid countKmsProviders response");
+    }
     return cnt <= 1;
   };
 }

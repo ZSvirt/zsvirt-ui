@@ -234,6 +234,60 @@ describe("useTransformPayload", () => {
     });
   });
 
+  describe("nicTransform", () => {
+    it("updates NIC state without replacing an unavailable port group", () => {
+      const { result } = renderHook(() => useTransformPayload(mockVm, true), {
+        wrapper,
+      });
+      const originValues = {
+        "nicUuid-0": "nic-with-hidden-network",
+        "l3NetworkUuids-0": [{ uuid: "hidden-network" }],
+        "netCardState-0": true,
+      };
+
+      act(() => {
+        result.current.nicTransform(
+          { ...originValues, "netCardState-0": false },
+          originValues,
+          mockVm,
+          "Linux",
+        );
+      });
+
+      expect(result.current.payload).toEqual({
+        resourceUuid: mockVm.uuid,
+        changeVmNicStatePayload: [
+          { vmNicUuid: "nic-with-hidden-network", state: "disable" },
+        ],
+      });
+    });
+
+    it("detaches the last NIC when only its network UUID is available", () => {
+      const { result } = renderHook(() => useTransformPayload(mockVm, true), {
+        wrapper,
+      });
+      const originValues = {
+        "nicUuid-0": "nic-with-hidden-network",
+        "l3NetworkUuids-0": [{ uuid: "hidden-network" }],
+        "netCardState-0": true,
+      };
+      const values = {
+        "l3NetworkUuids-0": [],
+        "netCardState-0": false,
+        "removenetcard-0": true,
+      };
+
+      act(() => {
+        result.current.nicTransform(values, originValues, mockVm, "Linux");
+      });
+
+      expect(result.current.payload).toEqual({
+        resourceUuid: mockVm.uuid,
+        detachL3NetworkFromVmPayload: [{ vmNicUuid: "nic-with-hidden-network" }],
+      });
+    });
+  });
+
   describe("cdromTransform", () => {
     it("should generate createVmCdRomPayload for added cdroms", () => {
       const { result } = renderHook(() => useTransformPayload(mockVm, true), {
@@ -538,6 +592,37 @@ describe("useTransformPayload", () => {
       expect(vol.aio).toBe("native");
     });
 
+    it("should use diskEncryption form value for new disk payload", () => {
+      const { result } = renderHook(() => useTransformPayload(mockVm, true), {
+        wrapper,
+      });
+
+      const volumeValues = {
+        "diskCreateType-1": "new",
+        "diskSize-1": { number: 100, unit: "G" },
+        "storePath-1": [
+          { uuid: "zhps-ps-001", type: "Addon", defaultProtocol: "Vhost" },
+        ],
+        "busType-1": "virtio",
+        "diskSharable-1": false,
+        "allocationType-1": "ThinProvisioning",
+        "volumeStoragePool-1": undefined,
+        "turnOnQoS-1": false,
+        "cacheMode-1": "none",
+        "aio-1": "native",
+        "diskEncryption-1": true,
+      };
+      const originValues = {};
+
+      act(() => {
+        result.current.volumeTransform(volumeValues, originValues, mockVm);
+      });
+
+      expect(
+        result.current.payload.createDataVolumeInEditVmPayload[0].encrypted,
+      ).toBe(true);
+    });
+
     it("should generate attachDataVolumeToVmPayload for 'created' type disk", () => {
       const { result } = renderHook(() => useTransformPayload(mockVm, true), {
         wrapper,
@@ -545,7 +630,8 @@ describe("useTransformPayload", () => {
 
       const volumeValues = {
         "diskCreateType-1": "created",
-        "createDisk-1": [{ uuid: "existing-vol-001" }],
+        "createDisk-1": [{ uuid: "existing-vol-001", encrypted: false }],
+        "diskEncryption-1": false,
       };
       const originValues = {};
 
@@ -562,6 +648,9 @@ describe("useTransformPayload", () => {
       expect(
         result.current.payload.attachDataVolumeToVmPayload[0].vmInstanceUuid,
       ).toBe("vm-uuid-001");
+      expect(
+        result.current.payload.changeVolumeEncryptionPayload,
+      ).toBeUndefined();
     });
 
     it("should generate attachScsiLunToVmInstancePayloads for 'rdm' type disk", () => {
@@ -572,6 +661,7 @@ describe("useTransformPayload", () => {
       const volumeValues = {
         "diskCreateType-1": "rdm",
         "RDM-1": [{ uuid: "scsi-lun-001" }],
+        "diskEncryption-1": false,
       };
       const originValues = {};
 
@@ -585,6 +675,9 @@ describe("useTransformPayload", () => {
       expect(
         result.current.payload.attachScsiLunToVmInstancePayloads[0].uuid,
       ).toBe("scsi-lun-001");
+      expect(
+        result.current.payload.changeVolumeEncryptionPayload,
+      ).toBeUndefined();
     });
 
     it("should generate detachDataVolumeFromVmPayload for removed disk with Detach action", () => {

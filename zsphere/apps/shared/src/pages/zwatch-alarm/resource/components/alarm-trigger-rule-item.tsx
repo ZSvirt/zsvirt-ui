@@ -10,6 +10,12 @@ import classnames from "classnames";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
+import {
+  formatPerformanceAlarmError,
+  getPerformanceAlarmMetric,
+  toPerformanceAlarmThreshold,
+} from "../performance-metrics";
+import PerformanceThresholdInput from "./performance-threshold-input";
 import CustomSelect from "./time-select";
 
 import styles from "./style.module.less";
@@ -124,6 +130,32 @@ const AlarmTriggerRuleItem: React.FC<IProps> = ({
 
   // 阈值和相应单位
   const getInputThresholdItem = () => {
+    const performanceMetric = getPerformanceAlarmMetric(namespace, metricName);
+    if (performanceMetric) {
+      return (
+        <Item
+          name={["triggerRule", "threshold"]}
+          validateFirst
+          rules={[
+            {
+              validator: (_rule: unknown, value: unknown) => {
+                try {
+                  toPerformanceAlarmThreshold(performanceMetric, value);
+                  return Promise.resolve();
+                } catch (error) {
+                  return Promise.reject(
+                    new Error(formatPerformanceAlarmError(intl, error)),
+                  );
+                }
+              },
+            },
+          ]}
+          className={styles.item}
+        >
+          <PerformanceThresholdInput metric={performanceMetric} />
+        </Item>
+      );
+    }
     const unit =
       resourceAlarmConfig[namespaceMap[namespace]]?.[metricName]?.unit;
 

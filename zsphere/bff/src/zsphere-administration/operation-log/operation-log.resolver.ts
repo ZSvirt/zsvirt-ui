@@ -67,14 +67,22 @@ export class OperationLogLongJobResolver {
         all: true
       })
 
+      if (operationLongjob.jobName !== 'APIPrimaryStorageMigrateVmMsg') {
+        return null
+      }
+
+      const agentReportTaskKeyword = 'agent-report-task-for'
       const lastTaskInfo = _.maxBy(
-        _.filter(_.compact(taskProgress.inventories), it => it.type === 'Progress'),
+        _.filter(
+          _.compact(taskProgress.inventories),
+          it => it.type === 'Progress' && _.includes(it.content, agentReportTaskKeyword)
+        ),
         o => {
-          return o?.time
+          return Number(o?.lastOpTime ?? o?.createTime) || 0
         }
       )
 
-      return lastTaskInfo
+      return lastTaskInfo ?? null
     }
 
     return null

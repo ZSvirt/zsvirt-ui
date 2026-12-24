@@ -15,3 +15,4 @@ export * from "./password";
 export * from "./query";
 export * from "./sort";
 export * from "./locale";
+export * from "./language-packs";

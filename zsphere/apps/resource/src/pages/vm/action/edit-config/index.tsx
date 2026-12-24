@@ -15,6 +15,7 @@ import { useIntl } from "react-intl";
 
 import BasicCard from "../../create/basic-config";
 import ModalZSV from "../../create/components/modal-zsv";
+import { isVmEncryptionEnabled } from "../../create/encryption-ui";
 import ConfigProvider from "./config-context";
 import HardwareInfo from "./hardware";
 import { useTransformPayload } from "./hooks";
@@ -57,6 +58,7 @@ const volumeProps = [
   "aio",
   "busType",
   "diskSharable",
+  "diskEncryption",
   "removedisk",
   "RDM",
   "volumeStoragePool",
@@ -202,6 +204,7 @@ const EditInstance: React.FC<IActionWrapperProps<IVM>> = ({
         name,
         group,
         vmGroup,
+        vmEncryption: isVmEncryptionEnabled(selectedList?.[0]),
         ha: ha === "NeverStop",
         guest: platform,
         os: guestOsType,

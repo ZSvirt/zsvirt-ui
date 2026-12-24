@@ -12,12 +12,14 @@ export interface ISelectUserProps {
   defaultQuery?: IQuery;
   form?: any;
   rules?: any[];
+  disableTypeFilter?: boolean;
 }
 
 const SelectUser: React.FC<ISelectUserProps> = ({
   defaultQuery,
   label,
   rules,
+  disableTypeFilter,
 }) => {
   const intl = useIntl();
 
@@ -46,7 +48,11 @@ const SelectUser: React.FC<ISelectUserProps> = ({
           defaultMessage: "Add User",
         })}
       >
-        <UserList view="select" defaultQuery={defaultQuery} />
+        <UserList
+          view="select"
+          defaultQuery={defaultQuery}
+          disableTypeFilter={disableTypeFilter}
+        />
       </ModalSelect>
     </Form.Item>
   );

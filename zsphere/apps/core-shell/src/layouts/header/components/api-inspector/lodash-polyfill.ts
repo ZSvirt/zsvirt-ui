@@ -1,22 +1,5 @@
 // 替代 lodash-es 的原生工具函数 (bundle-barrel-imports)
 
-// 替代 cloneDeep
-export const cloneDeep = <T>(obj: T): T => {
-  if (obj === null || typeof obj !== "object") {
-    return obj;
-  }
-  if (Array.isArray(obj)) {
-    return obj.map((item) => cloneDeep(item)) as unknown as T;
-  }
-  const result: Record<string, unknown> = {};
-  for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      result[key] = cloneDeep((obj as Record<string, unknown>)[key]);
-    }
-  }
-  return result as T;
-};
-
 // 替代 sortBy
 export const sortBy = <T, K extends keyof T>(arr: T[], key: K): T[] => {
   return [...arr].sort((a, b) => {

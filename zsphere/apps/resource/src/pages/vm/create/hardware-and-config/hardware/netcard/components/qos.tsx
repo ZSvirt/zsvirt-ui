@@ -42,7 +42,8 @@ const QoS: React.FC<IProps> = ({ form, index, isEdit = false }) => {
     <Item
       noStyle
       shouldUpdate={(pre, cur) =>
-        pre[`nicType-${index}`] !== cur[`nicType-${index}`]
+        pre[`nicType-${index}`] !== cur[`nicType-${index}`] ||
+        pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
       }
     >
       {() => {

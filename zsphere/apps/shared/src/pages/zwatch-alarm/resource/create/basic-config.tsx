@@ -26,11 +26,23 @@ import AlarmTriggerRuleItem, {
 } from "../components/alarm-trigger-rule-item";
 import Level from "../components/level";
 import MetricSelect from "../components/metric-select";
+import {
+  type AlarmLabelValues,
+  type AlarmResource,
+  getPointLabelNames,
+  isPointConfigComplete,
+  shouldShowPointConfig,
+} from "../components/point-config";
+import PointConfigSelector from "../components/point-config-selector";
 import ResourceSelector from "../components/resource-selector";
 import CustomSelect from "../components/time-select";
 import METRICS_JSON from "../constant/Metrics.json";
 import METRICS_CAT_JSON from "../constant/MetricsCat.json";
 import { getLabels, resourceMap } from "../modify/basic-config";
+import {
+  type AlarmFormLabels,
+  validateAlarmTargetLabels,
+} from "../utils/alarm-target";
 
 import styles from "./style.module.less";
 
@@ -86,10 +98,52 @@ interface IProps {
 const BasicConfig: React.FC<IProps> = ({ form, otherSource }) => {
   const intl = useIntl();
   const { hasAuth } = useAuth();
+  const watchedResources = Form.useWatch("resources", form) as
+    | AlarmResource[]
+    | undefined;
   const { isRequired, commonNameRules, commonDescriptionRules } =
     useValidator(intl);
   const [namespaces, setNamespaces] = useState<string[]>([]);
-  const { translateResourceType, translateAlarmAuth } = useMetricNameConfig();
+  const {
+    translateResourceType,
+    translateAlarmAuth,
+    translatePointConfigName,
+  } = useMetricNameConfig();
+
+  const validateTargetLabels = (
+    _rule: unknown,
+    labels: AlarmFormLabels | undefined,
+  ) => {
+    const result = validateAlarmTargetLabels(
+      form.getFieldValue("namespace"),
+      form.getFieldValue("metricName"),
+      labels,
+    );
+    if (result.kind === "valid") {
+      return Promise.resolve();
+    }
+    const message =
+      result.reason === "single-resource-required"
+        ? intl.formatMessage({
+            id: "zwatchAlarm.device.singleResourceRequired",
+            defaultMessage: "该报警条目只能选择一个资源",
+          })
+        : result.reason === "device-required"
+          ? intl.formatMessage({
+              id: "zwatchAlarm.device.required",
+              defaultMessage: "请选择设备",
+            })
+          : result.reason === "invalid-config"
+            ? intl.formatMessage({
+                id: "zwatchAlarm.device.invalidConfig",
+                defaultMessage: "报警指标设备标签配置无效",
+              })
+            : intl.formatMessage({
+                id: "global.field.validator.select.required",
+                defaultMessage: "选择不能为空",
+              });
+    return Promise.reject(new Error(message));
+  };
 
   // 处理从别的资源跳过来的创建
   const {
@@ -330,23 +384,90 @@ const BasicConfig: React.FC<IProps> = ({ form, otherSource }) => {
         </Form.Item>
         <Form.Item
           shouldUpdate={(prevValues, currentValues) =>
-            prevValues.metricName !== currentValues.metricName
+            prevValues.metricName !== currentValues.metricName ||
+            prevValues.namespace !== currentValues.namespace
           }
           noStyle
         >
           {() => {
-            return form.getFieldValue("namespace") &&
-              form.getFieldValue("metricName") ? (
-              <Form.Item noStyle name="labels">
+            const namespace = form.getFieldValue("namespace");
+            const metricName = form.getFieldValue("metricName");
+            if (!namespace || !metricName) {
+              return null;
+            }
+
+            const metric = METRICS[namespace]?.[metricName];
+            const pointLabelNames = getPointLabelNames(metric);
+            const resources = watchedResources ?? [];
+            const showPointConfig = shouldShowPointConfig({
+              namespace,
+              metric,
+              metricName,
+              resources,
+              resourceUuid: sourceUuid as string,
+            });
+
+            if (!showPointConfig) {
+              return (
+                <Form.Item
+                  noStyle
+                  name="labels"
+                  rules={[{ validator: validateTargetLabels }]}
+                >
+                  <ResourceSelector
+                    form={form}
+                    namespace={namespace}
+                    metricName={metricName}
+                    resourceUuid={sourceUuid as string}
+                    componentMap={otherSource?.componentMap}
+                  />
+                </Form.Item>
+              );
+            }
+
+            return (
+              <>
                 <ResourceSelector
                   form={form}
-                  namespace={form.getFieldValue("namespace")}
-                  metricName={form.getFieldValue("metricName")}
+                  namespace={namespace}
+                  metricName={metricName}
                   resourceUuid={sourceUuid as string}
                   componentMap={otherSource?.componentMap}
                 />
-              </Form.Item>
-            ) : null;
+                <Form.Item
+                  name="labels"
+                  label=" "
+                  rules={[
+                    {
+                      validator: (
+                        _,
+                        labels: AlarmLabelValues[] | undefined,
+                      ) =>
+                        isPointConfigComplete(labels, pointLabelNames)
+                          ? Promise.resolve()
+                          : Promise.reject(
+                              new Error(
+                                intl.formatMessage({
+                                  id: "global.field.validator.select.required",
+                                  defaultMessage: "选择不能为空",
+                                }),
+                              ),
+                            ),
+                    },
+                  ]}
+                >
+                  <PointConfigSelector
+                    key={`${namespace}:${metricName}:${sourceUuid ?? resources[0]?.uuid ?? ""}`}
+                    namespace={namespace}
+                    metricName={metricName}
+                    resources={resources}
+                    resourceUuid={sourceUuid as string}
+                    sourceCpuNum={otherSource?.CPUNum}
+                    translatePointConfigName={translatePointConfigName}
+                  />
+                </Form.Item>
+              </>
+            );
           }}
         </Form.Item>
         <Form.Item

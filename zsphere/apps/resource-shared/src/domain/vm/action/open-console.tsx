@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client";
+import { connectAppearanceWindow } from "@zstack/zsphere-appearance";
 import type { ITaskResult } from "@zstack/zsphere-hooks";
-import { useAction } from "@zstack/zsphere-hooks";
-import { platformStore } from "@zstack/zsphere-platform-store";
+import { connectNoVncSession, useAction } from "@zstack/zsphere-hooks";
 import { UIExtendedLicenseType } from "@zstack/zsphere-types";
 import type { VmInstance as IVM } from "@zstack/zsphere-types/graphql";
 import CryptoJS from "crypto-js";
@@ -82,6 +82,7 @@ const useOpenConsoleAction = () => {
         port,
         token,
         title: current?.name,
+        vmType: current?.type,
         vmCdRoms: "true",
         uuid: payload.vmInstanceUuid,
         language: intl.locale,
@@ -104,44 +105,8 @@ const useOpenConsoleAction = () => {
         `${baseUrl}/novnc?${searchParam.toString()}`,
       );
       if (novncWindow) {
-        let handleMessage: (e: MessageEvent) => void;
-        const onReadyPromise = new Promise<void>((resolve) => {
-          handleMessage = (e: MessageEvent) => {
-            if (
-              e.origin === baseUrl &&
-              e.source === novncWindow &&
-              e.data?.type === "novnc-action-loaded"
-            ) {
-              resolve();
-            }
-          };
-          window.addEventListener("message", handleMessage);
-        });
-        const timeoutPromise = new Promise<void>((resolve, reject) => {
-          setTimeout(() => {
-            reject();
-          }, 60 * 1000);
-        });
-        Promise.race([onReadyPromise, timeoutPromise])
-          .then(() => {
-            const { currentUser, authMap } = platformStore.getState();
-            const sessionId = currentUser.sessionId;
-            const authList = Array.from(authMap ?? []);
-            novncWindow.postMessage(
-              {
-                type: "novnc-set-session-context",
-                sessionId: sessionId ?? undefined,
-                authList,
-              },
-              baseUrl,
-            );
-          })
-          .catch(() => {
-            // ignore
-          })
-          .finally(() => {
-            window.removeEventListener("message", handleMessage);
-          });
+        connectAppearanceWindow(novncWindow, baseUrl);
+        connectNoVncSession(novncWindow, baseUrl);
       }
     },
     [intl.locale],

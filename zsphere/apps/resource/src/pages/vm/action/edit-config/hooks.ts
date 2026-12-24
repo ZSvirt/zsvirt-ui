@@ -147,6 +147,7 @@ export const useTransformPayload = (vm?: IVM, visible?: boolean) => {
 
   const updateKey2Payload: { [key: string]: any } = {
     name: commonTransform("name", "updateVmInstancePayload"),
+    vmEncryption: commonTransform("vmEncryption", "updateVmInstancePayload"),
     guest: commonTransform("platform", "updateVmInstancePayload"),
     group: groupTransform("group", "addResourcesToDirectoryPayload"),
     ha: commonTransform(

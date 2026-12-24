@@ -17,6 +17,7 @@ import {
   verifyCanSyncToLocal,
   verifyDisasterRecoveryLicense,
   verifyDestroyedVM,
+  verifyRemoteBackupEncryption,
 } from "../action/validator";
 
 export default (options: IOption = []) => {
@@ -42,6 +43,7 @@ export default (options: IOption = []) => {
       extraRender: ({ source, onClick }) => {
         const { state: vmState = VmInstanceState.Destroyed, primaryStorage } =
           source || {};
+        const { haveScsiLun = false } = source || {};
 
         //回收站的虚拟机
         if (vmState === VmInstanceState.Destroyed) {
@@ -84,6 +86,33 @@ export default (options: IOption = []) => {
           );
         }
 
+        //RDM 盘不支持创建备份
+        if (haveScsiLun) {
+          return (
+            <Tooltip
+              title={intl.formatMessage({
+                id: "vm.action.create.backup.with.rdm.volume",
+                defaultMessage:
+                  "The VM has an RDM disk and cannot be backed up.",
+              })}
+            >
+              <span>
+                <Button
+                  key="create.backup"
+                  icon={<Icon type="plus" />}
+                  disabled
+                  variant="secondary"
+                >
+                  {intl.formatMessage({
+                    id: "backup.create.backup",
+                    defaultMessage: "创建备份",
+                  })}
+                </Button>
+              </span>
+            </Tooltip>
+          );
+        }
+
         //正常状态
         return (
           <Button
@@ -109,7 +138,18 @@ export default (options: IOption = []) => {
     {
       key: "sync.to.remote.backup.storage",
       preValidators: [verifyCanSyncToRemote],
-      validators: [verifyDisasterRecoveryLicense],
+      validators: [verifyDisasterRecoveryLicense, verifyRemoteBackupEncryption],
+      tooltip: ({ selectedList }) => {
+        return selectedList?.some(
+          (backupData) => !verifyRemoteBackupEncryption(backupData),
+        )
+          ? intl.formatMessage({
+              id: "backup.remote.encrypted.disabled.tooltip",
+              defaultMessage:
+                "Encrypted VMs cannot be synchronized to remote backup storage.",
+            })
+          : null;
+      },
       ActionWrapper: SyncToRemoteBackupStorage,
     },
     {

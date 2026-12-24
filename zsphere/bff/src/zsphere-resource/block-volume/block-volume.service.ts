@@ -14,17 +14,12 @@ import {
   extractAndRemoveExtraCondition
 } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
-import { ChangeDiskOfferingStateAction } from '@/api/zstack/ChangeDiskOfferingStateAction'
-import { CreateDiskOfferingAction } from '@/api/zstack/CreateDiskOfferingAction'
-import { DeleteDiskOfferingAction } from '@/api/zstack/DeleteDiskOfferingAction'
 import { GetAccessPathAction } from '@/api/zstack/GetAccessPathAction'
 import { QueryBlockVolumeAction } from '@/api/zstack/QueryBlockVolumeAction'
 import { QuerySystemTagAction } from '@/api/zstack/QuerySystemTagAction'
 import { QueryXskyBlockVolumeAction } from '@/api/zstack/QueryXskyBlockVolumeAction'
 import { RevokeResourceSharingAction } from '@/api/zstack/RevokeResourceSharingAction'
 import { ShareResourceAction } from '@/api/zstack/ShareResourceAction'
-import { UpdateDiskOfferingAction } from '@/api/zstack/UpdateDiskOfferingAction'
-import { ValidateDiskOfferingUserConfigAction } from '@/api/zstack/ValidateDiskOfferingUserConfigAction'
 import {
   Condition as ICondition,
   QueryAction as IQueryAction
@@ -43,17 +38,11 @@ export class BlockVolumeService {
   @Inject() zqlService: ZQLService
   @Inject() queryBlockVolumeAction: QueryBlockVolumeAction
   @Inject() queryXskyBlockVolumeAction: QueryXskyBlockVolumeAction
-  @Inject() createDiskOfferingAction: CreateDiskOfferingAction
   @Inject() getAccessPathAction: GetAccessPathAction
-  @Inject() deleteDiskofferingAction: DeleteDiskOfferingAction
-  @Inject() changeDiskOfferingStateAction: ChangeDiskOfferingStateAction
-  @Inject() updateDiskOfferingAction: UpdateDiskOfferingAction
   @Inject() shareResourceAction: ShareResourceAction
   @Inject() revokeResourceAction: RevokeResourceSharingAction
   @Inject() querySystemTagsAction: QuerySystemTagAction
   @Inject() sharedResourceQueryService: SharedResourceQueryService
-  @Inject()
-  validateDiskOfferingUserConfigAction: ValidateDiskOfferingUserConfigAction
 
   private vmInstanceDataLoader
   private lastvmInstanceDataLoader

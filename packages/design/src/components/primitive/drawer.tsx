@@ -57,6 +57,12 @@ const DrawerPortal = DrawerPrimitive.Portal;
 
 const DrawerContent = DrawerPrimitive.Content;
 
+const DrawerTitle = React.forwardRef<
+  React.ElementRef<typeof DrawerPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
+>((props, ref) => <DrawerPrimitive.Title ref={ref} {...props} />);
+DrawerTitle.displayName = DrawerPrimitive.Title.displayName;
+
 const DrawerOverlay = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Overlay> & {
@@ -70,6 +76,7 @@ const DrawerOverlay = React.forwardRef<
       className,
     )}
     {...props}
+    data-overlay-mask=""
   />
 ));
 DrawerOverlay.displayName = "DrawerOverlay";
@@ -123,6 +130,7 @@ const Drawer = React.forwardRef<
             {/* 不使用Radix UI的overlay，因为有React Remove Scroll，会导致我们的TableSelect无法正常滚动*/}
             {/*<DialogOverlay style={{ zIndex: finalZIndex }} />*/}
             <div
+              data-overlay-mask=""
               style={{ zIndex: finalZIndex }}
               className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 bg-neutral-800/30"
               data-state={open ? "open" : "closed"}
@@ -158,6 +166,7 @@ Drawer.displayName = "Drawer";
 
 // Drawer头部
 export interface DrawerHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
+  testId?: string;
   children?: React.ReactNode;
   /**
    * 是否显示关闭按钮
@@ -180,6 +189,7 @@ const DrawerHeader = (props: DrawerHeaderProps) => {
     closable = true,
     closeIcon,
     onClose,
+    testId,
     ...restProps
   } = props;
   const context = React.useContext(DrawerContext);
@@ -200,9 +210,15 @@ const DrawerHeader = (props: DrawerHeaderProps) => {
       {children}
       {closable &&
         (closeIcon ? (
-          <div onClick={handleClose}>{closeIcon}</div>
+          <div
+            data-testid={testId ? `${testId}.close` : undefined}
+            onClick={handleClose}
+          >
+            {closeIcon}
+          </div>
         ) : (
           <Icon type="close"
+            data-testid={testId ? `${testId}.close` : undefined}
             className="h-5 w-5 cursor-pointer text-neutral-700 hover:opacity-80"
             onClick={handleClose}
           />
@@ -251,6 +267,7 @@ export {
   DrawerOverlay,
   DrawerTrigger,
   DrawerContent,
+  DrawerTitle,
   DrawerHeader,
   DrawerBody,
   DrawerFooter,

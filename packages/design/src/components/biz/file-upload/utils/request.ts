@@ -25,7 +25,7 @@ export function request({
     );
     xhr.send(data);
 
-    xhr.onreadystatechange = (e) => {
+    xhr.onreadystatechange = () => {
       if (xhr.readyState === 4) {
         // console.log(xhr, 'xhr.status')
         if (xhr.status === 200) {
@@ -39,7 +39,7 @@ export function request({
           if (resp.code === 200) {
             // 成功操作
             resolve({
-              data: (e.target as any)?.response,
+              data: xhr.response,
             });
           } else {
             reject("报错了 大哥");

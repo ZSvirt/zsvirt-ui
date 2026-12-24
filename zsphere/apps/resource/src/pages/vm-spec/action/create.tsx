@@ -24,6 +24,7 @@ export default function Create({
   const intl = useIntl();
   const doAction = useAction();
   const [form] = Form.useForm();
+  const platform = Form.useWatch("platform", form);
   const title = intl.formatMessage({
     id: "create.vm.spec",
     defaultMessage: "New VM Specification",
@@ -77,6 +78,15 @@ export default function Create({
               defaultMessage: "Target VM OS",
             })}
             initialValue={VmSpecPlatform.Windows}
+            description={
+              platform === VmSpecPlatform.Windows
+                ? intl.formatMessage({
+                    id: "vm.spec.platform.windows.vmtools.description",
+                    defaultMessage:
+                      "To use a Windows VM specification, make sure all VMTools components are installed in the image or template you use.",
+                  })
+                : null
+            }
           >
             <Select className="width-240">
               {Object.values(VmSpecPlatform).map((platform) => (

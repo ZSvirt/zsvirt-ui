@@ -142,6 +142,7 @@ export {
   DrawerPortal,
   DrawerOverlay,
   DrawerContent,
+  DrawerTitle,
   DrawerHeader,
   DrawerFooter,
   DrawerBody,

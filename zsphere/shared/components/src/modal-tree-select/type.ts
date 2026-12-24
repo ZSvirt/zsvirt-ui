@@ -1,4 +1,4 @@
-import { TableColumnType } from "antd";
+import type { TableColumnType } from "antd";
 import React from "react";
 
 import type { IAlertProps } from "../a-cloud-old-components/alert/type";
@@ -9,10 +9,13 @@ export interface Item {
 
 export interface TreeItem {
   attr?: any;
+  name?: React.ReactNode | string;
   title: React.ReactNode | string;
   state?: string;
   icon?: string;
   key: string;
+  type?: "host" | "cluster";
+  extra?: React.ReactNode;
   children?: TreeItem[];
   disabled?: boolean;
   tooltip?: string;
@@ -69,6 +72,10 @@ export interface ISelectTableProps<T extends Item> {
   setVisible?: (visible: boolean) => void;
   columnConfig?: TableColumnType<T>[];
   transformKey?: string;
+  title?: string | React.ReactNode;
+  modalTitle?: React.ReactNode;
+  modalWidth?: number;
+  modalZIndex?: number;
   treeData: TreeItem[];
   checkItemDisabled?: (
     item: any,

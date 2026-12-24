@@ -1,14 +1,20 @@
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { getMenuTree } from "@zstack/zsphere-config";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
-import type { FormInstance } from "antd/es/form";
-import { forEach as _forEach, chunk as _chunk } from "lodash-es";
+import { chunk as _chunk } from "lodash-es";
 import React, { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import { createRole } from "../../../gql/role.gql";
+import {
+  createRoleConfigSchema,
+  type RoleConfigFormValues,
+} from "../action/schema";
 import allApis from "../detail/api-auth/configures/apis.json";
 import { usePrivilegeBuilder } from "../hooks/use-ui-privilege/use-privilege-builder";
 import { useRoleFilterConfig } from "../hooks/use-ui-privilege/use-role-filter-config";
@@ -20,68 +26,67 @@ import {
   collectFilteredMenuTreeKeys,
 } from "./collect-default-checked-keys";
 
-export const initialValues = {
-  name: "",
-  description: "",
-  uiPrivilege: {
-    uiPrivilege: {},
-    checkedKeys: [],
-  },
-};
-
 const CreateRole: React.FC<IActionWrapperProps<any>> = ({
   visible,
   setVisible,
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
-  const formRef = React.createRef<FormInstance>();
   const menu = useMemo(() => getMenuTree("root", intl), [intl]);
   const { buildPrivilegeMap } = usePrivilegeBuilder();
   const { filteredMenuKeys } = useRoleFilterConfig();
-  const uiPrivilegeForRoleType = buildPrivilegeMap({
-    roleUuid: "",
-    isSodOrViewer: false,
-  });
-  const defaultCheckedKeys = useMemo(
-    () => collectDefaultCheckedKeys(menu, filteredMenuKeys),
-    [menu, filteredMenuKeys],
+  const uiPrivilegeForRoleType = useMemo(
+    () =>
+      buildPrivilegeMap({
+        roleUuid: "",
+        isSodOrViewer: false,
+      }),
+    [buildPrivilegeMap],
   );
+
+  const defaultValues = useMemo<RoleConfigFormValues>(() => {
+    const privilegeWithDefaults = Object.fromEntries(
+      Object.entries(uiPrivilegeForRoleType).map(([key, privilege]) => [
+        key,
+        {
+          ...privilege,
+          views: privilege.views.map((view) => ({ ...view, selected: true })),
+          actions: privilege.actions.map((action) => ({
+            ...action,
+            selected: true,
+          })),
+        },
+      ]),
+    );
+
+    return {
+      name: "",
+      description: "",
+      uiPrivilege: {
+        uiPrivilege: privilegeWithDefaults,
+        checkedKeys: collectDefaultCheckedKeys(menu, filteredMenuKeys),
+      },
+    };
+  }, [menu, filteredMenuKeys, uiPrivilegeForRoleType]);
   const filteredCheckedKeys = useMemo(
     () => collectFilteredMenuTreeKeys(menu, filteredMenuKeys),
     [menu, filteredMenuKeys],
   );
+  const formSchema = useMemo(() => createRoleConfigSchema(intl), [intl]);
+  const form = useForm<RoleConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
   useEffect(() => {
     if (visible) {
-      form.resetFields();
-      const privilegeWithDefaults = _forEach(
-        structuredClone(uiPrivilegeForRoleType),
-        (item) => {
-          item.views.forEach((view: any) => {
-            view.selected = true;
-          });
-
-          item.actions.forEach((action: any) => {
-            action.selected = true;
-          });
-        },
-      );
-
-      form.setFields([
-        {
-          name: "uiPrivilege",
-          value: {
-            uiPrivilege: privilegeWithDefaults,
-            checkedKeys: defaultCheckedKeys,
-          },
-        },
-      ]);
+      form.reset(defaultValues);
     }
-  }, [visible, form, uiPrivilegeForRoleType, defaultCheckedKeys]);
+  }, [defaultValues, form, visible]);
 
-  const submitHandle = (data: any) => {
+  const submitHandle = (data: RoleConfigFormValues) => {
     const _actions = _chunk(allApis, 500);
     const policies = _actions.map((apiList: any) => ({
       effect: "Allow",
@@ -116,15 +121,15 @@ const CreateRole: React.FC<IActionWrapperProps<any>> = ({
         id: "virtualization.new.role.title",
         defaultMessage: "New Role",
       })}
-      form={form}
+      form={dialogForm}
       widthClassName="w-150"
       visible={visible}
       setVisible={setVisible}
       onOk={submitHandle}
       onCancel={() => setVisible(false)}
     >
-      <Form form={form} ref={formRef} initialValues={initialValues}>
-        <BasicConfig />
+      <Form {...form}>
+        <BasicConfig form={form} />
         <AuthConfig form={form} />
       </Form>
     </DialogForm>

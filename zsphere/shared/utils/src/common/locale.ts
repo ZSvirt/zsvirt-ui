@@ -1,9 +1,58 @@
+const localePattern =
+  /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$/;
+const languagePackKeyPattern = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i;
+
+export const LANGUAGE_PACK_LOCALE_MAX_LENGTH = 16;
+
+// Minimized codes for the ordinary edition's built-in zh-CN and en-US.
+const reservedLanguagePackLocales = new Set(["zh", "en"]);
+
+export function isZsvLocaleCode(locale: string): boolean {
+  return localePattern.test(locale);
+}
+
+export function normalizeLanguagePackLocale(value: string): string | undefined {
+  const input = value.trim();
+  if (
+    input.length > LANGUAGE_PACK_LOCALE_MAX_LENGTH ||
+    !languagePackKeyPattern.test(input)
+  )
+    return;
+
+  try {
+    const locale = new Intl.Locale(input);
+    if (reservedLanguagePackLocales.has(locale.minimize().baseName)) return;
+    const canonical = locale.toString();
+    if (canonical.length <= LANGUAGE_PACK_LOCALE_MAX_LENGTH) return canonical;
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+  }
+  return input.toLowerCase();
+}
+
+export function isLanguagePackLocaleKey(locale: string): boolean {
+  return normalizeLanguagePackLocale(locale) === locale;
+}
+
+export function getLanguagePackFormattingLocale(locale: string): string {
+  try {
+    return (
+      Intl.PluralRules.supportedLocalesOf(locale, {
+        localeMatcher: "lookup",
+      })[0] ?? "en-US"
+    );
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return "en-US";
+  }
+}
+
 /**
  * Get locale from localStorage, handling both quoted and unquoted values
  * localStorage may store locale as: "en-US" (with quotes) or en-US (without quotes)
  * This function normalizes both cases
  */
-function getLocaleFromStorage(fallback: string = "zh-CN"): string {
+export function getLocalePreferenceFromStorage(fallback = "zh-CN"): string {
   try {
     // Try new 'locale' key first, then fallback to legacy 'umi_locale'
     let raw = window.localStorage.getItem("locale");
@@ -27,32 +76,53 @@ function getLocaleFromStorage(fallback: string = "zh-CN"): string {
   }
 }
 
-/**
- * Set locale to localStorage, storing as plain string (not quoted)
- */
-function setLocaleToStorage(locale: string): void {
+/** Read the built-in language used by features with a fixed set of resources. */
+export function getLocaleFromStorage(fallback = "zh-CN"): string {
+  const locale = getLocalePreferenceFromStorage("");
+  return locale ? getZsvBuiltInCompanionLocale(locale) : fallback;
+}
+
+/** Save the exact preference and the built-in locale for legacy consumers. */
+export function setLocaleToStorage(locale: string): void {
   try {
-    window.localStorage.setItem("locale", locale);
-    // Also set legacy key for backward compatibility
-    window.localStorage.setItem("umi_locale", locale);
+    const storage = window.localStorage;
+    const existing = storage.getItem("locale");
+    // Updating historical plain text must not require space for JSON quotes.
+    storage.setItem(
+      "locale",
+      existing && !existing.startsWith('"') ? locale : JSON.stringify(locale),
+    );
+  } catch {
+    // A full store can reject a new key but still allow an existing key to be updated.
+  }
+  try {
+    window.localStorage.setItem(
+      "umi_locale",
+      getZsvBuiltInCompanionLocale(locale),
+    );
   } catch {
     // ignore localStorage errors
   }
 }
 
 /**
- * Get locale safely with validation
- * Returns a valid locale string, ensuring it's in format like 'en-US' or 'zh-CN'
+ * Return the browser preference when it has a supported locale code shape.
  */
-function getValidLocale(fallback: string = "zh-CN"): string {
-  const locale = getLocaleFromStorage(fallback);
+export function getValidLocale(fallback: string = "zh-CN"): string {
+  const locale = getLocalePreferenceFromStorage(fallback);
 
-  // Validate format (should be like en-US, zh-CN, etc.)
-  if (/^[a-z]{2}(-[A-Z]{2})?$/.test(locale)) {
+  if (isZsvLocaleCode(locale) || isLanguagePackLocaleKey(locale)) {
     return locale;
   }
 
   return fallback;
 }
 
-export { getLocaleFromStorage, setLocaleToStorage, getValidLocale };
+export function getZsvBuiltInCompanionLocale(
+  locale: string,
+  fixedLocale?: "en-US",
+): "zh-CN" | "en-US" {
+  return (
+    fixedLocale ?? (locale === "zh-CN" || locale === "zh_CN" ? "zh-CN" : "en-US")
+  );
+}

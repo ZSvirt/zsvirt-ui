@@ -465,7 +465,6 @@ export enum ConstantType {
   IPSecStatus = "IPSecStatus",
   InstanceOfferingAllocatorStrategy = "InstanceOfferingAllocatorStrategy",
   InstanceOfferingState = "InstanceOfferingState",
-  InspectionSubTaskHealthState = "InspectionSubTaskHealthState",
   NicState = "NicState",
   HealthState = "HealthState",
   ECCWarning = "ECCWarning",
@@ -6177,46 +6176,7 @@ export const useConstantMap = (intl: any) => {
       color: { color: "positive", number: 500 },
       prefix: "icon",
     });
-    _map.set("InspectionSubTaskHealthState-CRITICAL", {
-      i18nKey: "inspection.critical",
-      name: intl.formatMessage({
-        id: "inspection.critical",
-        defaultMessage: "Fault",
-      }),
-      icon: "alert-triangle-fill",
-      color: { color: "danger", number: 500 },
-      prefix: "icon",
-    });
-    _map.set("InspectionSubTaskHealthState-WARN", {
-      i18nKey: "inspection.warn",
-      name: intl.formatMessage({
-        id: "inspection.warn",
-        defaultMessage: "Warning",
-      }),
-      icon: "alert-triangle-fill",
-      color: { color: "alert", number: 500 },
-      prefix: "icon",
-    });
-    _map.set("InspectionSubTaskHealthState-NORMAL", {
-      i18nKey: "inspection.normal",
-      name: intl.formatMessage({
-        id: "inspection.normal",
-        defaultMessage: "Normal",
-      }),
-      icon: "checkmark-circle-fill",
-      color: { color: "positive", number: 500 },
-      prefix: "icon",
-    });
-    _map.set("InspectionSubTaskHealthState-FAILED", {
-      i18nKey: "inspection.failed",
-      name: intl.formatMessage({
-        id: "inspection.failed",
-        defaultMessage: "Failed",
-      }),
-      icon: "alert-triangle-fill",
-      color: { color: "neutral", number: 500 },
-      prefix: "icon",
-    });
+
     _map.set("NicState-UP", {
       i18nKey: "up",
       name: intl.formatMessage({ id: "up", defaultMessage: "UP" }),

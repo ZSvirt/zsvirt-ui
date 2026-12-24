@@ -11,6 +11,5 @@
     "useDefineForClassFields": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src"],
-  "exclude": ["core", "tpl"]
+  "include": ["src"]
 }

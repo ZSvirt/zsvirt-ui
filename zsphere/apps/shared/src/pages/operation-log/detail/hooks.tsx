@@ -10,6 +10,8 @@ import type {
 import { useCallback } from "react";
 import { useIntl } from "react-intl";
 
+import { getBaremetalImportFailureReason } from "./baremetal-import-failure";
+
 const useOperation = () => {
   const intl = useIntl();
 
@@ -26,6 +28,10 @@ const useOperation = () => {
 
       try {
         const res = JSON.parse(resp);
+        const importReason = getBaremetalImportFailureReason(res, api);
+        if (importReason) {
+          return importReason;
+        }
         const jobResult = JSON.parse(res.jobResult ?? "{}");
 
         return (

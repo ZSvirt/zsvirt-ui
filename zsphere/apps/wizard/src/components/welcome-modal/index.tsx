@@ -1,6 +1,7 @@
 import { Button } from "@zstack/design";
 import { Icon, type IconTypes } from "@zstack/icon";
 import { DialogBase } from "@zstack/zsphere-design-biz";
+import { useInitializationBlocker } from "@zstack/zsphere-platform-store";
 import React, { useCallback, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router";
@@ -25,6 +26,7 @@ const WelcomeModal: React.FC<{
   const [backupRestoreVisible, setBackupRestoreVisible] =
     useState<boolean>(false);
   const [autoInitVisible, setAutoInitVisible] = useState<boolean>(false);
+  useInitializationBlocker(visible);
 
   /**
    * 检测到环境走了bootstrap部署的，能够获得平台硬件及存储信息的。 登录至ZSphere平台后，提供三种初始化方式
@@ -145,7 +147,7 @@ const WelcomeModal: React.FC<{
               id="modal-ok"
               key="confirm"
               variant="primary"
-              icon={<Icon style={{ marginLeft: 4 }} type="arrow-ios-right" />}
+              className="gap-1"
               onClick={onNextButton}
               disabled={!visible}
             >
@@ -153,6 +155,7 @@ const WelcomeModal: React.FC<{
                 id: "nextStep",
                 defaultMessage: "Next",
               })}
+              <Icon className="shrink-0" type="arrow-ios-right" />
             </Button>
           </>
         }

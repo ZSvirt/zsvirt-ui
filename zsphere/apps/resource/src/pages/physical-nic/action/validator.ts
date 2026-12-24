@@ -52,10 +52,13 @@ export const verifyEditIPv4Address = async (
 ) =>
   !current?.bondingUuid &&
   !(current?.interfaceType === "bridgeSlave") &&
-  !current?.ipAddresses?.some((ip) =>
-    ip.includes(source?.managementIp ?? ""),
-  ) &&
-  !current?.ipAddresses?.some((ip) => ip.includes(source?.callBackIp ?? ""));
+  !current?.ipAddresses?.some((ip) => {
+    const address = ip.split("/")[0];
+    return (
+      (Boolean(source?.managementIp) && address === source.managementIp) ||
+      (Boolean(source?.callBackIp) && address === source.callBackIp)
+    );
+  });
 
 // 设置物理网络类型
 export const verifySetPhysicalNetworkType = (current: PhysicalNic) => {

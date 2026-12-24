@@ -11,7 +11,7 @@ const STYLE_ROLE_LIST = { wordBreak: "keep-all" } as const;
 
 interface RoleListProps {
   current: {
-    role: IZsvRole[];
+    role?: IZsvRole[] | null;
   };
   uuid: string;
   goToabstract: () => void;
@@ -149,37 +149,7 @@ const RoleList: React.FC<RoleListProps> = ({ current, uuid, goToabstract }) => {
         </React.Fragment>
       );
     });
-  }, [current.role, intl, uuid]);
-
-  const tooltipTitle = useMemo(() => {
-    return current.role.map((role: IZsvRole) => (
-      <div key={role.uuid}>
-        {role.uuid === uuid ? (
-          <a onClick={goToabstract}>
-            <ResourceName
-              value={transformRoleName(intl, {
-                uuid: role.uuid,
-                name: role.name,
-              })}
-              className={styles.link}
-            />
-          </a>
-        ) : (
-          <ResourceName
-            value={transformRoleName(intl, {
-              uuid: role.uuid,
-              name: role.name,
-            })}
-            link={{
-              uuid: role.uuid,
-              to: "/role",
-              microAppName: "virtualization-administration",
-            }}
-          />
-        )}
-      </div>
-    ));
-  }, [current.role, intl, uuid]);
+  }, [current.role, goToabstract, intl, uuid]);
 
   return (
     <div style={STYLE_ROLE_LIST} className={styles.roleList}>

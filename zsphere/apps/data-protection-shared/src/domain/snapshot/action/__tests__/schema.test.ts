@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createSnapshotCreateSchema,
+  createSnapshotRevertSchema,
   createSnapshotUpdateSchema,
 } from "../schema";
 
@@ -77,5 +78,40 @@ describe("snapshot action schemas", () => {
       name: "valid-name",
       description: "",
     });
+  });
+
+  it("keeps revert method and recoveryStart validation", () => {
+    const schema = createSnapshotRevertSchema();
+
+    expect(
+      schema.parse({
+        recoverMethod: "CompleteMachineRecovery",
+        recoveryStart: false,
+      }),
+    ).toEqual({
+      recoverMethod: "CompleteMachineRecovery",
+      recoveryStart: false,
+    });
+    expect(
+      schema.parse({
+        recoverMethod: "CustomRecovery",
+        recoveryStart: true,
+      }),
+    ).toEqual({
+      recoverMethod: "CustomRecovery",
+      recoveryStart: true,
+    });
+    expect(
+      schema.safeParse({
+        recoverMethod: "OtherRecovery",
+        recoveryStart: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        recoverMethod: "CompleteMachineRecovery",
+        recoveryStart: "true",
+      }).success,
+    ).toBe(false);
   });
 });

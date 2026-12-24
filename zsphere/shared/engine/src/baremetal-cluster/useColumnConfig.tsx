@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +6,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'uuid' | 'hypervisorType' | 'baremetalChassisNum' | 'createDate' | '__action__'
 
@@ -165,19 +163,7 @@ function useColumnConfig<T extends Item>(
     ],
     viewMap: {
       'main': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'select': ['name', 'hypervisorType', 'createDate'],
-      'select.baremetal.chassis.add': ['name', 'hypervisorType', 'createDate'],
-      'select.baremetalpxeservice.baremetal': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'select.baremetalpxeservice.create': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'select.l2.network.attach': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'select.l2network.detach': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'select.virtualization.iscsi.server': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'sub': [],
-      'sub.iscsi.server': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'sub.l2.network': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
       'sub.pxe.server': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'sub.virtualization.iscsi.server': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
-      'sub.zone': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
     }
   }), [intl, getServerTime])
 

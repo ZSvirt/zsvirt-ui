@@ -21,32 +21,6 @@ export default ({ source }: { source?: Bond }) => {
 
   return useActionConfig<PhysicalNic>([
     {
-      key: "cluster.phynic.sriov.generate",
-      validators: [verifyGenerateSriov],
-      ActionWrapper: require("../action/sriov-generate-modal").default,
-      description: (
-        <ReactMarkdown>
-          {intl.formatMessage({
-            id: "physicalNic.action.sriov.generate.tooltip",
-            defaultMessage: `### SR-IOV
-
-1. Make sure that physical NICs support Single Root I/O Virtualization (SR-IOV).
-
-2. Make sure that Intel VT-d or AMD IOMMU is enabled in the BIOS of the host whose physical NICs are to be virtualized.
-
-3. Make sure that IOMMU of the host added to the platform is in Available status.
-
-4. If the L2 network associated with the cluster uses the Smart NIC network acceleration mode, the maximum number of virtual NICs we recommend you virtualize a smart NIC is 32. `,
-          })}
-        </ReactMarkdown>
-      ),
-    },
-    {
-      key: "cluster.phynic.sriov.ungenerate",
-      validators: [verifyUngenerateSriov],
-      ActionWrapper: require("../action/sriov-ungenerate-modal").default,
-    },
-    {
       key: "host.phynic.sriov.generate",
       validators: [verifyGenerateSriov],
       ActionWrapper: require("../action/sriov-generate-modal").default,
@@ -79,8 +53,7 @@ export default ({ source }: { source?: Bond }) => {
       tooltipPlacement: "left",
       tooltip: intl.formatMessage({
         id: "physicalNic.action.edit.ipAddress.tooltip",
-        defaultMessage:
-          "Cannot modify the IP address because the NIC has been added to a bond or used as a management network IP.",
+        defaultMessage: "Cannot modify the IP address because the NIC has been added to a bond or used as a management network IP.",
       }),
     },
     {
@@ -118,8 +91,7 @@ export default ({ source }: { source?: Bond }) => {
       preValidators: [verifyAddNic, verifyNicVsiwth],
       tooltip: intl.formatMessage({
         id: "bond.action.with.vswitch.disabled.tooltip.in.bond.list",
-        defaultMessage:
-          "This aggregated port has been linked to the upstream link, please go to the \\\"Distributed Switch > Upstream Link\\\" page to modify the configuration.",
+        defaultMessage: "This aggregated port has been linked to the upstream link, please go to the \\\"Distributed Switch > Upstream Link\\\" page to modify the configuration.",
       }),
       ActionWrapper:
         require("@zstack/virtualization-resource/src/pages/bond/action/add-physical-nic")
@@ -131,8 +103,7 @@ export default ({ source }: { source?: Bond }) => {
       validators: [verifyZSVRemoveNic, verifyWithoutVsiwth],
       tooltip: intl.formatMessage({
         id: "bond.action.with.vswitch.disabled.tooltip.in.bond.list",
-        defaultMessage:
-          "This aggregated port has been linked to the upstream link, please go to the \\\"Distributed Switch > Upstream Link\\\" page to modify the configuration.",
+        defaultMessage: "This aggregated port has been linked to the upstream link, please go to the \\\"Distributed Switch > Upstream Link\\\" page to modify the configuration.",
       }),
       ActionWrapper:
         require("@zstack/virtualization-resource/src/pages/bond/action/remove-physical-nic")

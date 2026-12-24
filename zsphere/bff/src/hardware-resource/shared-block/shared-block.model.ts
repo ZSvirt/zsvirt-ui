@@ -1,4 +1,4 @@
-import { Field, Float, ID, ObjectType } from '@nestjs/graphql'
+import { Field, Float, ObjectType } from '@nestjs/graphql'
 
 import { LunSource, SharedBlockState, SharedBlockStatus } from '@/common/enum'
 import { QueryCommonResponse } from '@/common/model/action-query.model'
@@ -72,6 +72,12 @@ export class CandidateSharedBlock {
 
   @Field(() => String, { description: '磁盘全局唯一表示' })
   wwid: string
+
+  @Field(() => String, { description: 'LUN 纳管状态：managed 或 unmanaged' })
+  managementStatus: 'managed' | 'unmanaged'
+
+  @Field(() => String, { nullable: true, description: '平台纳管的 LUN UUID' })
+  managedLunUuid?: string
 
   @Field(() => String, { description: '磁盘WWN', nullable: true })
   wwn: string
@@ -147,6 +153,9 @@ export class DiscoveredSharedBlock {
 
   @Field(() => String, { description: '供应商' })
   vendor: string
+
+  @Field(() => String, { nullable: true, description: 'LUN source' })
+  source?: string
 }
 
 /**
@@ -188,4 +197,10 @@ export class SharedBlockGroupLunsResponse {
     description: 'Map<vgUuid, SharedBlockGroupLunInfo> 以数组形式返回'
   })
   lunInfos: SharedBlockGroupLunInfo[]
+
+  @Field(() => [String], {
+    defaultValue: [],
+    description: 'List of candidate VG UUIDs that must be reset'
+  })
+  resetVgUuidRequiredUuids: string[]
 }

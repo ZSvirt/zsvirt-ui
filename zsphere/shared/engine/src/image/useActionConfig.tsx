@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'add.image' | 'virtualization.create.vm' | 'export.image' | 'sync.image' | 'virtualization.edit.nameandDescription' | 'modify.config' | 'storage.migrate' | 'set.share.type' | 'share.resource' | 'cancel.share' | 'delete' | 'recover' | 'expunge' | 'download' | 'copy.url' | 'delete.exported'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.image',
@@ -179,34 +178,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: [],
-        activeKeys: ['export.image', 'sync.image', 'storage.migrate', 'set.share.type', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['export.image', 'sync.image', 'storage.migrate', 'set.share.type', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['add.image'],
-        activeKeys: ['export.image', 'sync.image', 'set.share.type', 'delete'],
-      },
-      'sub.virtualization.account.shared/row': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.vm'],
-      },
-      'sub.virtualization.account.shared/toolbar': {
-        extraKeys: ['delete'],
-        activeKeys: ['add.image'],
-      },
-      'sub.virtualization.backup-storage.detail.exported/row': {
-        extraKeys: [],
-        activeKeys: ['download', 'copy.url', 'delete.exported'],
-      },
-      'sub.virtualization.backup-storage.detail.exported/toolbar': {
-        extraKeys: ['delete.exported'],
-        activeKeys: [],
-      },
       'sub.virtualization.backup-storage/row': {
         extraKeys: [],
         activeKeys: ['virtualization.create.vm', 'export.image', 'sync.image', 'virtualization.edit.nameandDescription', 'modify.config', 'storage.migrate', 'set.share.type', 'delete'],
@@ -239,22 +210,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['share.resource', 'cancel.share'],
         activeKeys: [],
       },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: ['export.image', 'sync.image', 'storage.migrate', 'set.share.type', 'delete'],
-      },
-      'sub/toolbar': {
-        extraKeys: ['add.image'],
-        activeKeys: ['sync.image', 'set.share.type', 'delete'],
-      },
-      'virtualization.account.shared.dir.template.image/directory': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.vm'],
-      },
-      'virtualization.account.shared.dir.template.image/header': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.vm'],
-      },
       'virtualization.dir.template.image/directory': {
         extraKeys: [],
         activeKeys: ['virtualization.create.vm', 'export.image', 'sync.image', 'virtualization.edit.nameandDescription', 'modify.config', 'storage.migrate', 'set.share.type', 'delete'],
@@ -265,19 +220,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('image', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

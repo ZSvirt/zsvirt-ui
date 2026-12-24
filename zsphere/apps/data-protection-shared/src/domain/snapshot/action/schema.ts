@@ -30,3 +30,14 @@ export const createSnapshotUpdateSchema = (intl: IntlLike) =>
 export type SnapshotUpdateFormValues = z.infer<
   ReturnType<typeof createSnapshotUpdateSchema>
 >;
+
+export const createSnapshotRevertSchema = () =>
+  z.object({
+    recoverMethod: z.enum(["CompleteMachineRecovery", "CustomRecovery"]),
+    recoveryStart: z.boolean().optional(),
+    customRecovery: z.array(z.string()).optional(),
+  });
+
+export type SnapshotRevertFormValues = z.infer<
+  ReturnType<typeof createSnapshotRevertSchema>
+>;

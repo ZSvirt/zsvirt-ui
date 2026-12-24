@@ -1,64 +1,54 @@
-import { RadioGroup } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
-import { InputDebounce, TextArea } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
+import { FormItem, FormLabel, Text } from "@zstack/design";
+import { InputField, RadioGroupField, TextareaField } from "@zstack/form";
 import { VmSchedulingRuleMode } from "@zstack/zsphere-types";
 import type { VmSchedulingRule } from "@zstack/zsphere-types/graphql";
 import React from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 import { renderVmSchedulingRuleType } from "zsv_reliability_shared/vm-scheduling-rule/vm-group/utils";
 
+import type { ModifyVmSchedulingRuleConfigFormValues } from "../schema";
+
 import style from "./style.module.less";
 
-const { Item } = Form;
 interface IProps {
-  form: any;
+  form: UseFormReturn<ModifyVmSchedulingRuleConfigFormValues>;
   current?: VmSchedulingRule;
 }
 
-const BasicPart: React.FC<IProps> = ({ current }) => {
+const BasicPart: React.FC<IProps> = ({ form, current }) => {
   const intl = useIntl();
-  const { commonNameRules, commonDescriptionRules } = useValidator(intl);
 
   return (
     <div className={style.card} id="vmSchedulingRuleModal2">
-      <Item
-        label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+      <InputField
+        form={form}
         name="name"
-        rules={commonNameRules}
-      >
-        <InputDebounce className={style["width-320"]} />
-      </Item>
+        label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+        required
+        size="m"
+      />
 
-      <Item
+      <TextareaField
+        form={form}
         name="description"
         label={intl.formatMessage({
           id: "description",
           defaultMessage: "Description",
         })}
-        rules={commonDescriptionRules}
-      >
-        <TextArea
-          rows={3}
-          isShowLimit
-          maxLength={256}
-          className={style["width-320"]}
-        />
-      </Item>
+        rows={3}
+        size="m"
+        maxLength={256}
+      />
 
-      <Item
-        name="rule"
-        label={intl.formatMessage({
-          id: "type",
-          defaultMessage: "Type",
-        })}
-        icon="info"
-        iconTooltip={
-          <ReactMarkdown>
-            {intl.formatMessage({
-              id: "vmSchedulingRule.field.type.tooltip",
-              defaultMessage: `### Type
+      <FormItem className="flex min-h-8 flex-row items-center gap-2">
+        <FormLabel
+          info={
+            <ReactMarkdown>
+              {intl.formatMessage({
+                id: "vmSchedulingRule.field.type.tooltip",
+                defaultMessage: `### Type
 
 Supports four types of VM scheduling policies: VM Exclusive from Each Other, VM Affinitive to Each Other, VMs Affinitive to Hosts, and VMs Exclusive from Hosts. Each policy has two execution mechanisms: Hard and Soft. Virtual machines are scheduled based on their associated scheduling policies and policy execution mechanisms:
 
@@ -66,20 +56,30 @@ Supports four types of VM scheduling policies: VM Exclusive from Each Other, VM 
 - VM Affinitive to Each Other: Virtual machines in the same VM scheduling group should/must run on the same host.
 - VMs Exclusive from Hosts: Given any one of the virtual machines in a VM scheduling group and any one of the hosts in a host scheduling group, the virtual machine should not/must not run the host.
 - VMs Affinitive to Hosts: Given any one of the virtual machines in a VM scheduling group and any one of the hosts in a host scheduling group, the virtual machine should/must run the host.`,
-            })}
-          </ReactMarkdown>
-        }
-      >
-        {current ? renderVmSchedulingRuleType(intl, current) : ""}
-      </Item>
-      <Item
+              })}
+            </ReactMarkdown>
+          }
+          className="flex h-8"
+        >
+          {intl.formatMessage({
+            id: "type",
+            defaultMessage: "Type",
+          })}
+        </FormLabel>
+        <div className="flex min-h-8 items-center">
+          <Text>
+            {current ? renderVmSchedulingRuleType(intl, current) : ""}
+          </Text>
+        </div>
+      </FormItem>
+      <RadioGroupField
+        form={form}
         name="mode"
         label={intl.formatMessage({
           id: "excuteMode",
           defaultMessage: "Execution Mechanism",
         })}
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "vmSchedulingRule.field.excuteMode.tooltip",
@@ -94,26 +94,23 @@ A VM scheduling policy can be executed based on either of the following mechanis
             })}
           </ReactMarkdown>
         }
-      >
-        <RadioGroup
-          options={[
-            {
-              value: VmSchedulingRuleMode.HARD,
-              label: intl.formatMessage({
-                id: "vmSchedulingRuleMode.force",
-                defaultMessage: "Hard",
-              }),
-            },
-            {
-              value: VmSchedulingRuleMode.SOFT,
-              label: intl.formatMessage({
-                id: "vmSchedulingRuleMode.priority",
-                defaultMessage: "Soft",
-              }),
-            },
-          ]}
-        />
-      </Item>
+        options={[
+          {
+            value: VmSchedulingRuleMode.HARD,
+            label: intl.formatMessage({
+              id: "vmSchedulingRuleMode.force",
+              defaultMessage: "Hard",
+            }),
+          },
+          {
+            value: VmSchedulingRuleMode.SOFT,
+            label: intl.formatMessage({
+              id: "vmSchedulingRuleMode.priority",
+              defaultMessage: "Soft",
+            }),
+          },
+        ]}
+      />
     </div>
   );
 };

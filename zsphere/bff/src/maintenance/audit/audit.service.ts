@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common'
+import { Injectable, Inject, Logger } from '@nestjs/common'
 import DataLoader from 'dataloader'
 import * as _ from 'lodash'
 
@@ -23,6 +23,8 @@ export class AuditService extends ActionService {
   @Inject() getCurrentTimeAction: GetCurrentTimeAction
   @Inject() getPlatformTimeZoneAction: GetPlatformTimeZoneAction
   @Inject() getResourceNamesAction: GetResourceNamesAction
+
+  private readonly auditLogger = new Logger(AuditService.name)
 
   private operatorDataLoader
   private currentResourceNameDataLoader
@@ -124,13 +126,31 @@ export class AuditService extends ActionService {
 
     // 处理当前页数据相关字段
     const list = inventories.map(item => {
-      const response = JSON.parse(item.responseDump)
-      item.responseUuid = response.id
+      // responseDump 是附加诊断数据，可能已被上游截断；保留原文，不让其阻断审计查询。
+      let response: unknown
+      if (item.responseDump) {
+        try {
+          response = JSON.parse(item.responseDump)
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error
+          // JSON.parse 的错误消息可能包含响应内容，不输出原文或错误消息。
+          this.auditLogger.warn({
+            message: 'Unable to parse audit responseDump; retaining the original audit record',
+            auditId: item.id,
+            responseDumpLength: item.responseDump.length,
+            errorType: error.name
+          })
+        }
+      }
+      item.responseUuid = _.get(response, 'id')
       // 转换 isError 字段
       if (item.apiName === 'CreateResourceStack') {
-        if (response.inventory.status === 'Rollbacked' && response.inventory.reason) {
+        if (
+          _.get(response, 'inventory.status') === 'Rollbacked' &&
+          _.get(response, 'inventory.reason')
+        ) {
           item.isError = true
-          item.reason = response.inventory.reason // 错误消息
+          item.reason = _.get(response, 'inventory.reason') // 错误消息
         }
       }
       if (!!item.error) {

@@ -1,5 +1,5 @@
 import { gql, useLazyQuery } from "@apollo/client";
-import { Button, Text } from "@zstack/design";
+import { DocMarkdown, Text } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { getStorageMigrateVmInstancedepends } from "@zstack/virtualization-resource/src/gql/vm.gql";
 import List from "@zstack/virtualization-resource/src/pages/host/list";
@@ -33,6 +33,8 @@ import React, { useMemo, useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
+import { isVmEncryptionEnabled } from "../../create/encryption-ui";
+import MigrationEncryptionField from "./components/MigrationEncryptionField";
 import { getMigrateAlertMessage } from "./utils";
 
 import styles from "../style.module.less";
@@ -86,6 +88,7 @@ const RESOURCE_CONFIG_LIST = gql`
 
 interface fromData {
   autoconvergencePolicy?: boolean;
+  migrationEncrypt?: boolean;
   sourceHost?: string;
   targetHost?: IHost[];
   vmInstance?: string;
@@ -108,7 +111,6 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
     useState<boolean>(false);
   const [preConfirmVisible, setPreConfirmVisible] = useState<boolean>(false);
   const [preConfirmed, setPreConfirmed] = useState<boolean>(false);
-
   const {
     vm,
     vmInstanceUuid,
@@ -165,6 +167,8 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
   const allAreLocalStorageVolume: boolean = allVolumesWithoutMemory?.every(
     (volume) => volume?.primaryStorage?.type === "LocalStorage",
   );
+
+  const isEncryptedVm = isVmEncryptionEnabled(vm);
 
   const [queryConfig, { data: resourceConfig }] = useLazyQuery(
     RESOURCE_CONFIG_LIST,
@@ -227,12 +231,15 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
       // 获取依赖
       getDepends({ variables: { uuid: vmInstanceUuid } });
       setStrategy(isAutoConverge);
+      form.setFieldsValue({
+        migrationEncrypt: isEncryptedVm,
+      });
 
       // reset pre-confirm when opening
       setPreConfirmed(false);
       setPreConfirmVisible(_includes([VmInstanceState.Running], state));
     }
-  }, [visible, vmInstanceUuid, isAutoConverge, state]);
+  }, [visible, vmInstanceUuid, isAutoConverge, state, isEncryptedVm]);
 
   const defaultQuery: IQuery = useMemo(() => {
     return {
@@ -289,14 +296,18 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
       allAreLocalStorageVolume &&
       _includes([VmInstanceState.Running, VmInstanceState.Stopped], state)
     ) {
-      const payload: StorageMigratePayload = {
-        vmInstanceUuid: vmInstanceUuid || "",
-        dstPrimaryStorageUuid: primaryStorage?.uuid || "",
-        dstHostUuid: hostUuid || "",
-        strategy: values?.autoconvergencePolicy ? "auto-converge" : undefined,
-        withDataVolumes: true,
-        withSnapshots: state === VmInstanceState.Stopped,
-      };
+      const payload: StorageMigratePayload & { enableMigrationTls?: boolean } =
+        {
+          vmInstanceUuid: vmInstanceUuid || "",
+          dstPrimaryStorageUuid: primaryStorage?.uuid || "",
+          dstHostUuid: hostUuid || "",
+          strategy: values?.autoconvergencePolicy ? "auto-converge" : undefined,
+          withDataVolumes: true,
+          withSnapshots: state === VmInstanceState.Stopped,
+          enableMigrationTls: Boolean(
+            isEncryptedVm || values?.migrationEncrypt,
+          ),
+        };
       performMigration(payload, storageMigrateVmInstance);
     } else if (
       _includes([VmInstanceState.Running, VmInstanceState.Paused], state)
@@ -305,6 +316,7 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
         vmInstanceUuid: vmInstanceUuid || "",
         strategy: values?.autoconvergencePolicy ? "auto-converge" : undefined,
         hostUuid,
+        enableMigrationTls: Boolean(isEncryptedVm || values?.migrationEncrypt),
       };
       performMigration(payload, _migrateVm);
     } else if (_includes([VmInstanceState.Stopped], state)) {
@@ -514,6 +526,7 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
               <Switch checked={strategy} onChange={(val) => setStrategy(val)} />
             </Form.Item>
           )}
+          <MigrationEncryptionField disabled={isEncryptedVm} />
         </Form>
       </DialogForm>
     </>
@@ -590,13 +603,13 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
       visible={preConfirmVisible}
       setVisible={setPreConfirmVisible}
       description={
-        <ReactMarkdown>
+        <DocMarkdown>
           {intl.formatMessage({
             id: "vm.modal.change.host.preconfirm.message",
             defaultMessage:
               "To ensure a smooth migration and minimize impact on your applications, we recommend：\n\n- Avoid large-scale data operations during the migration.\n- Reduce non-critical workloads appropriately.\n- Perform migration during off-peak business hours.",
           })}
-        </ReactMarkdown>
+        </DocMarkdown>
       }
     />
   );
@@ -695,6 +708,10 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
                 </div>
               </div>
             </div>
+            <MigrationEncryptionField
+              disabled={isEncryptedVm}
+              alignWithCardTitle
+            />
           </ZSVForm.Card>
           {_includes(
             [VmInstanceState.Running, VmInstanceState.Paused],

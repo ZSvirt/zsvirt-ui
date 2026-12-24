@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'virtualCapacityAllocationRatio' | 'capacity.usage' | 'securityPolicy' | 'createDate' | '__action__'
 
@@ -159,7 +158,6 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'select': ['name', 'virtualCapacityAllocationRatio', 'capacity.usage', 'securityPolicy', 'createDate'],
       'virtualization.main': ['name', 'virtualCapacityAllocationRatio', 'capacity.usage', 'securityPolicy', 'createDate'],
     }
   }), [intl, getServerTime])

@@ -1,6 +1,7 @@
 // 非flow创建
 import { Inject } from '@nestjs/common'
 import { Mutation, Args, InputType, Field } from '@nestjs/graphql'
+import { GraphQLError } from 'graphql'
 import { Address6 } from 'ip-address'
 import { pick as _pick } from 'lodash'
 
@@ -20,7 +21,7 @@ import {
   AttachNetworkServiceToL3NetworkAction,
   AttachNetworkServiceToL3NetworkActionParam
 } from '@/api/zstack/AttachNetworkServiceToL3NetworkAction'
-import { ActionInfo } from '@/api/zstack/base/types'
+import { ActionInfo, PostActionInfo } from '@/api/zstack/base/types'
 import { CreateL2PortGroupAction } from '@/api/zstack/CreateL2PortGroupAction'
 import { CreateL3NetworkAction } from '@/api/zstack/CreateL3NetworkAction'
 import { CreatePortGroupAction } from '@/api/zstack/CreatePortGroupAction'
@@ -32,6 +33,7 @@ import {
 } from '@/api/zstack/SetL3NetworkRouterInterfaceIpAction'
 import { ActionService } from '@/base/action-service'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
+import { ZnsMutationGuardService } from '@/network-resource/zns-network-projection/zns-mutation-guard.service'
 
 import { CreateL3NetworkInputParam } from '../../l3-network.model'
 
@@ -69,6 +71,7 @@ export class CreateL3NetworkActionService extends ActionService {
   @Inject() addDnsToL3NetworkAction: AddDnsToL3NetworkAction
   @Inject() createL2PortGroupAction: CreateL2PortGroupAction
   @Inject() createPortGroupAction: CreatePortGroupAction
+  @Inject() znsMutationGuardService: ZnsMutationGuardService
 
   @Mutation(() => ActionResult)
   createL3Network(@Args('input') input: CreateL3NetworkInput) {
@@ -92,6 +95,13 @@ export class CreateL3NetworkActionService extends ActionService {
   }
 
   create = async (payload: CreateL3NetworkInputParam, taskInfoSetting: ActionInfo) => {
+    if (payload.showNetworkServiceType === 'ZNS') {
+      throw new GraphQLError('Unsupported network service type', {
+        extensions: { code: 'UNSUPPORTED_NETWORK_SERVICE_TYPE' }
+      })
+    }
+    await this.znsMutationGuardService.assertNoZnsSwitch([payload.l2NetworkUuid])
+
     const {
       createL3NetworkParam,
       createPortGroupParam,
@@ -101,19 +111,11 @@ export class CreateL3NetworkActionService extends ActionService {
       setInterfaceIpParam,
       attachVpcRouterParam
     } = this.buildL3NetworkParams(payload)
-
     const { inventory } = await this.createPortGroupAction.call(
-      {
-        ...createPortGroupParam,
-        vSwitchUuid: payload.l2NetworkUuid,
-        vlan: createPortGroupParam.vlan
-      },
+      { ...createPortGroupParam, vSwitchUuid: payload.l2NetworkUuid },
       taskInfoSetting
     )
-
     const l3NetworkUuid = inventory.uuid
-
-    const taskList = []
 
     if (!createL3NetworkParam.system) {
       const attachParam = await this.getAttachServiceParam(
@@ -121,48 +123,31 @@ export class CreateL3NetworkActionService extends ActionService {
         l3NetworkUuid
       )
       if (attachParam) {
-        // vcenter网络有不需要挂载网络服务的网络
-        await this.attachNetworkServiceToL3NetworkAction.call(
-          // 先添加网络服务才能 成功添加dhcp服务
-          attachParam,
-          taskInfoSetting
-        )
+        await this.attachNetworkServiceToL3NetworkAction.call(attachParam, taskInfoSetting)
       }
     }
 
+    const taskList: Promise<unknown>[] = []
     if (createL3NetworkParam.enableIPAM ?? true) {
       taskList.push(this.addIpRange(addIpRangeParam, taskInfoSetting, l3NetworkUuid))
     }
     if (addDnsParam.dns) {
       taskList.push(
-        this.addDnsToL3NetworkAction.call(
-          {
-            ...addDnsParam,
-            l3NetworkUuid
-          },
-          taskInfoSetting
-        )
+        this.addDnsToL3NetworkAction.call({ ...addDnsParam, l3NetworkUuid }, taskInfoSetting)
       )
     }
-
-    await Promise.all(taskList) // 添加完网络段之后才能加载路由器
+    await Promise.all(taskList)
 
     if (setInterfaceIpParam.routerInterfaceIp) {
       await this.setL3NetworkRouterInterfaceIpAction.call(
-        {
-          ...setInterfaceIpParam,
-          l3NetworkUuid
-        } as SetL3NetworkRouterInterfaceIpActionParam,
+        { ...setInterfaceIpParam, l3NetworkUuid } as SetL3NetworkRouterInterfaceIpActionParam,
         taskInfoSetting
       )
     }
 
     if (attachVpcRouterParam.vmInstanceUuid) {
       await this.attachL3NetworkToVmAction.call(
-        {
-          ...attachVpcRouterParam,
-          l3NetworkUuid
-        },
+        { ...attachVpcRouterParam, l3NetworkUuid },
         taskInfoSetting
       )
     }
@@ -297,8 +282,9 @@ export class CreateL3NetworkActionService extends ActionService {
     }
   }
 
-  getAttachServiceParam = async (param, l3NetworkUuid) => {
+  private getAttachServiceParam = async (param, l3NetworkUuid) => {
     const { showNetworkServiceType, dhcpService, dns, l2NetworkUuid, enableIPAM = true } = param
+
     if (!['Flat', 'vrouter', 'VirtualRouter', 'Public', 'Vpc'].includes(showNetworkServiceType)) {
       return
     }
@@ -428,7 +414,11 @@ export class CreateL3NetworkActionService extends ActionService {
     return _param as AttachNetworkServiceToL3NetworkActionParam
   }
 
-  addIpRange = async (input: Partial<IAddIpRange>, taskInfoSetting, l3NetworkUuid) => {
+  addIpRange = async (
+    input: Partial<IAddIpRange>,
+    taskInfoSetting: PostActionInfo,
+    l3NetworkUuid: string
+  ) => {
     const { ipVersion, dhcpIp, ...resInput } = input
     const { networkCidr } = resInput
     resInput.l3NetworkUuid = l3NetworkUuid

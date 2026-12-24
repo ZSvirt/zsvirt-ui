@@ -39,6 +39,7 @@ const SelectL3Network: React.FC<ISelectL3NetworkProps> = ({ form }) => {
             return (
               <Form.Item className={styles.emptyForm} name="l3">
                 <Button
+                  type="button"
                   style={STYLE_LINK_BUTTON}
                   variant="link"
                   icon={<Icon type="plus" />}
@@ -95,6 +96,7 @@ const SelectL3Network: React.FC<ISelectL3NetworkProps> = ({ form }) => {
                 </>
               </Form.Item>
               <Button
+                type="button"
                 className={styles.addBtnOutside}
                 variant="link"
                 icon={<Icon type="plus" />}

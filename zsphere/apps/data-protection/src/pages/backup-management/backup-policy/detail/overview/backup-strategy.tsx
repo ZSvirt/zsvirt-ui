@@ -1,6 +1,7 @@
 import { useQuery } from "@apollo/client";
 import type { ListItem, IDraggableCardProps } from "@zstack/zsphere-components";
 import { List, DraggableCard } from "@zstack/zsphere-components";
+import { globalConfig } from "@zstack/zsphere-hooks";
 import { SchedulerJobGroupType, SchedulerType } from "@zstack/zsphere-types";
 import type { SchedulerJobGroup } from "@zstack/zsphere-types/graphql";
 import dayjs from "dayjs";
@@ -8,7 +9,6 @@ import { partition } from "lodash-es";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
-import { globalConfig } from "../../../../../../../administration/src/gql/global-config.gql";
 import { getChainLength } from "../../action/components/ChainLength";
 import type { IFormatCronProps, ICronParam } from "../../utils";
 import {

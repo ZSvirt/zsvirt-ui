@@ -14,10 +14,9 @@ import {
   BackupStorageType,
 } from "@zstack/zsphere-types";
 import type { BackupStorage as IBackupStorage } from "@zstack/zsphere-types/graphql";
-import qs from "qs";
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useEffect } from "react";
 import { useIntl } from "react-intl";
-import { useNavigate, useLocation, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import AuditList from "zsv_auditing/auditing-sub-list";
 import ZWatchAlarmInDetailTab from "zsv_shared/zwatch-alarm/alarm-tab";
 import { useShallow } from "zustand/react/shallow";
@@ -57,31 +56,6 @@ const BackupStorageDetail: React.FC = () => {
   const [searchParams] = useSearchParams();
   const uuid = searchParams.get("uuid") || "";
   const intl = useIntl();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [routerTabTarget, setRouterTabTarget] = useState("");
-
-  useEffect(() => {
-    const { pathname, search, state } = location;
-    const searchObj = qs.parse(search, { ignoreQueryPrefix: true });
-    const { uuid: _uuid, toExport, ...rest } = searchObj;
-    let searchStr = _uuid ? `?uuid=${_uuid}&` : "?";
-    searchStr += Object.keys(rest ?? {})
-      .map((key) => `${key}=${rest[key]}`)
-      .join("&");
-    if (toExport) {
-      const locationState = (state ?? {}) as Record<string, unknown>;
-      navigate(`${pathname}${searchStr}`, {
-        replace: true,
-        state: {
-          ...locationState,
-          _keyArr: ["exportRecord"],
-          toExport,
-        },
-      });
-      setRouterTabTarget("exportRecord");
-    }
-  }, [location, navigate]);
 
   const { data, refetch } = useQuery<{ backupStorage: IBackupStorage }>(
     backupStorage,
@@ -335,7 +309,6 @@ const BackupStorageDetail: React.FC = () => {
         variant="line"
         tabsList={tabsList}
         contentId="main-tab"
-        routerTarget={routerTabTarget}
         rootClassName="flex flex-col flex-1"
         listClassName="pl-6"
         contentClassName="px-6 py-5 flex-1 flex min-w-0 flex-col"

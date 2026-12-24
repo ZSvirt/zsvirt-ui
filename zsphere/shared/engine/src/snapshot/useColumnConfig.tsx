@@ -1,15 +1,13 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
 import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
-import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'snapshotType' | 'size' | 'memoryInFormation' | 'createDate' | '__action__'
+type IKey = 'name' | 'size' | 'memoryInFormation' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -41,33 +39,6 @@ function useColumnConfig<T extends Item>(
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap items-center gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'snapshotType', defaultMessage: 'Snapshot Type' }),
-        i18nKey: 'snapshotType',
-        key: 'snapshotType',
-        width: 200,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('snapshotType', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('snapshotType', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
                 <div className="min-w-0 flex-auto">
                   {renderText(value)}
                 </div>
@@ -164,13 +135,7 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'snapshotType', 'size', 'memoryInFormation', 'createDate'],
       'main.virtualization': ['name', 'size', 'memoryInFormation', 'createDate'],
-      'main.volume': ['name', 'size', 'createDate'],
-      'select': ['name', 'snapshotType', 'size', 'memoryInFormation', 'createDate'],
-      'sub': ['name', 'snapshotType', 'size', 'memoryInFormation', 'createDate'],
-      'sub.vm': ['name', 'size', 'createDate'],
-      'sub.volume': ['name', 'size', 'createDate'],
     }
   }), [intl, getServerTime])
 

@@ -10,7 +10,7 @@ import {
   PrimaryStorageState,
   PrimaryStorageStatus,
 } from "@zstack/zsphere-types";
-import { formatConditions } from "@zstack/zsphere-utils";
+import { formatConditions, isVhostStorage } from "@zstack/zsphere-utils";
 import { includes } from "lodash-es";
 import React from "react";
 import { useIntl } from "react-intl";
@@ -95,13 +95,15 @@ const PSWithPool: React.FC<IProps> = ({
         // 使用值比较而非引用比较，避免无限循环
         return (
           pre.runPath?.[0]?.uuid !== cur.runPath?.[0]?.uuid ||
-          pre[`diskCreateType-${index}`] !== cur[`diskCreateType-${index}`]
+          pre[`diskCreateType-${index}`] !== cur[`diskCreateType-${index}`] ||
+          pre[`diskEncryption-${index}`] !== cur[`diskEncryption-${index}`]
         );
       }}
     >
       {() => {
         const type = form?.getFieldValue(`diskCreateType-${index}`);
         const runPath = form.getFieldValue("runPath");
+        const diskEncryption = form.getFieldValue(`diskEncryption-${index}`);
 
         if (type === "created" || type === "rdm") {
           return;
@@ -258,6 +260,9 @@ const PSWithPool: React.FC<IProps> = ({
                 <PrimaryStorageList
                   view="select"
                   gql={primaryStorageForCreateResourceList}
+                  filterItem={(current) =>
+                    Boolean(diskEncryption && isVhostStorage(current))
+                  }
                   defaultQuery={{
                     conditions,
                     type: queryType,

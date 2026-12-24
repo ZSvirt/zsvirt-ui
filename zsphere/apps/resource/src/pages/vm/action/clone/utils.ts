@@ -5,6 +5,11 @@ import type {
 import { compact, keys } from "lodash-es";
 
 import { TpmConfigMethodEnum } from "../../create-vm-by-resource/vm-template/advance-card/hardware/tpm";
+import {
+  getDiskEncryptionField,
+  isVmEncryptionEnabled,
+  VM_ENCRYPTION_FIELD,
+} from "../../create/encryption-ui";
 
 export enum CloneTypeEnum {
   FullClone = "FullClone",
@@ -23,6 +28,7 @@ export const getCloneInitialValues = (
   vmGroupList: [],
   hostname: "",
   tpmConfigMethod: TpmConfigMethodEnum.Retain,
+  [VM_ENCRYPTION_FIELD]: isVmEncryptionEnabled(sourceVm),
 });
 
 const formatValue = (value: number) => (value && value.toString()) || undefined;
@@ -236,6 +242,31 @@ const buildVmNicParams = (vmNicConfigList: any[], cpuNum?: number) =>
     }),
   );
 
+const getDiskSystemTags = (
+  values: any,
+  index: number,
+  storage: { uuid?: string } | undefined,
+) => {
+  const systemTags: string[] = [];
+
+  if (values[`allocationType-${index}`] && storage?.uuid) {
+    systemTags.push(
+      `volumeProvisioningStrategy::${values[`allocationType-${index}`]}`,
+    );
+  }
+
+  const poolName = values[`volumeStoragePool-${index}`]?.[0]?.poolName;
+  if (poolName) {
+    systemTags.push(
+      index === 0
+        ? `ceph::rootPoolName::${poolName}`
+        : `ceph::pool::${poolName}`,
+    );
+  }
+
+  return systemTags;
+};
+
 const collectDiskConfig = (values: any, payload: CloneVmInstancePayload) => {
   const rootStorage = values["storePath-0"]?.[0];
   const dataStorage = values["storePath-1"]?.[0] ?? rootStorage;
@@ -247,24 +278,42 @@ const collectDiskConfig = (values: any, payload: CloneVmInstancePayload) => {
     payload.primaryStorageUuidForDataVolume = dataStorage.uuid;
   }
 
-  const rootVolumeSystemTags: string[] = [];
-  const dataVolumeSystemTags: string[] = [];
-
-  const appendDiskTags = (index: number, tags: string[]) => {
-    const storage = values[`storePath-${index}`]?.[0];
-    if (values[`allocationType-${index}`] && storage?.uuid) {
-      tags.push(
-        `volumeProvisioningStrategy::${values[`allocationType-${index}`]}`,
-      );
-    }
-  };
-
-  appendDiskTags(0, rootVolumeSystemTags);
-  appendDiskTags(1, dataVolumeSystemTags);
-
-  payload.rootVolumeSystemTags = rootVolumeSystemTags;
-  payload.dataVolumeSystemTags = dataVolumeSystemTags;
+  payload.rootVolumeSystemTags = getDiskSystemTags(values, 0, rootStorage);
+  payload.dataVolumeSystemTags = getDiskSystemTags(
+    values,
+    1,
+    values["storePath-1"]?.[0],
+  );
 };
+
+const buildDiskAOs = (values: any) =>
+  Object.keys(values)
+    .map((key) => key.match(/^diskUuid-(\d+)$/))
+    .filter((match): match is RegExpMatchArray => Boolean(match))
+    .map((match) => Number(match[1]))
+    .sort((left, right) => left - right)
+    .flatMap((index) => {
+      const sourceUuid = values[`diskUuid-${index}`];
+      const encrypted = values[getDiskEncryptionField(index)];
+      const configIndex = index === 0 ? 0 : 1;
+      const primaryStorage = values[`storePath-${configIndex}`]?.[0];
+      const systemTags = getDiskSystemTags(values, configIndex, primaryStorage);
+
+      if (!sourceUuid) {
+        return [];
+      }
+
+      return [
+        {
+          sourceUuid,
+          ...(primaryStorage?.uuid
+            ? { primaryStorageUuid: primaryStorage.uuid }
+            : {}),
+          ...(systemTags.length ? { systemTags } : {}),
+          ...(typeof encrypted === "boolean" ? { encrypted } : {}),
+        },
+      ];
+    });
 
 export const buildCloneVmPayload = ({
   values,
@@ -282,14 +331,18 @@ export const buildCloneVmPayload = ({
     full: true,
     strategy: values.strategy ? "InstantStart" : "CreateStopped",
     systemTags: [],
-    rootVolumeSystemTags: [],
-    dataVolumeSystemTags: [],
+    vmEncryption: Boolean(values[VM_ENCRYPTION_FIELD]),
   };
+
+  const diskAOs = buildDiskAOs(values);
+  if (diskAOs.length) {
+    payload.diskAOs = diskAOs;
+  }
 
   if (cloneType === CloneTypeEnum.FastFullClone) {
     payload.systemTags?.push("ephemeral::volume::fastCreate");
     payload.systemTags?.push("ephemeral::volume::flatten");
-  } else {
+  } else if (!diskAOs.length) {
     collectDiskConfig(values, payload);
   }
 
@@ -307,9 +360,9 @@ export const buildCloneVmPayload = ({
   }
 
   const vmNicConfig = collectVmNicConfig(values, sourceVm?.platform);
+  payload.l3NetworkUuids = vmNicConfig.map((item) => item.l3NetworkUuid);
   if (vmNicConfig.length) {
     payload.vmNicConfig = vmNicConfig;
-    payload.l3NetworkUuids = vmNicConfig.map((item) => item.l3NetworkUuid);
     payload.defaultL3NetworkUuid = vmNicConfig[0]?.l3NetworkUuid;
     payload.vmNicParams = buildVmNicParams(vmNicConfig, sourceVm?.cpuNum);
   }

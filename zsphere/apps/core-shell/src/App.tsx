@@ -1,18 +1,18 @@
 import { ApolloProvider } from "@apollo/client";
 import { OverlayProvider, Toaster } from "@zstack/design";
+import { AppearanceSettingsProvider } from "@zstack/zsphere-design-biz";
 import {
   platformStore,
   usePlatformStore,
 } from "@zstack/zsphere-platform-store";
 import type { ActionTaskResult } from "@zstack/zsphere-types/graphql";
-import { setLocaleToStorage } from "@zstack/zsphere-utils";
-import React, { useEffect } from "react";
+import { getLocalePreferenceFromStorage } from "@zstack/zsphere-utils";
+import React, { useEffect, useState } from "react";
 import { scan } from "react-scan";
 import { Subject } from "rxjs";
 
-import I18nDebugProvider from "./components/i18n-debug-provider";
+import { LocaleProvider } from "./components/locale-provider";
 import { useApplyDefaultTheme } from "./hooks/use-default-theme.ts";
-import { useI18nLoader } from "./hooks/use-i18n-loader.ts";
 
 /* CSS Cascade Layers 声明 - 必须最先加载 */
 import "./layers.css";
@@ -22,11 +22,7 @@ import "./tailwind.css";
 import "./global.less";
 import { Router } from "./routes/router.tsx";
 import client from "./utils/apollo.ts";
-import {
-  getZsvEffectiveLocale,
-  isZsvEnglishOnlyMode,
-  ZSV_ENGLISH_LOCALE,
-} from "./utils/locale-mode.ts";
+import { getZsvLocaleFromSearch } from "./utils/locale-mode.ts";
 import "./common.ts";
 
 if (process.env.NODE_ENV === "development") {
@@ -52,38 +48,32 @@ const UnifieWrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 const App = () => {
-  const platformLocale = usePlatformStore((state) => state.locale);
-  const currentLocale = getZsvEffectiveLocale(platformLocale);
+  const [candidates] = useState(
+    () =>
+      [
+        getZsvLocaleFromSearch(),
+        getLocalePreferenceFromStorage(""),
+        platformStore.getState().locale,
+      ] as const,
+  );
   const setApolloClient = usePlatformStore((state) => state.setApolloClient);
-  const { messages, loading: i18nLoading } = useI18nLoader(currentLocale);
 
   useEffect(() => {
     setApolloClient(client);
   }, [setApolloClient]);
 
-  useEffect(() => {
-    if (!isZsvEnglishOnlyMode() || platformLocale === ZSV_ENGLISH_LOCALE) {
-      return;
-    }
-
-    setLocaleToStorage(ZSV_ENGLISH_LOCALE);
-    platformStore.setState({ locale: ZSV_ENGLISH_LOCALE });
-  }, [platformLocale]);
-
-  if (i18nLoading) {
-    return null;
-  }
-
   return (
     <ApolloProvider client={client}>
-      <I18nDebugProvider locale={currentLocale} messages={messages}>
+      <LocaleProvider candidates={candidates}>
         <OverlayProvider>
-          <Toaster />
-          <UnifieWrapper>
-            <Router />
-          </UnifieWrapper>
+          <AppearanceSettingsProvider>
+            <Toaster />
+            <UnifieWrapper>
+              <Router />
+            </UnifieWrapper>
+          </AppearanceSettingsProvider>
         </OverlayProvider>
-      </I18nDebugProvider>
+      </LocaleProvider>
     </ApolloProvider>
   );
 };

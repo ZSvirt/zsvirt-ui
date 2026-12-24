@@ -1,14 +1,29 @@
-import { useLazyQuery } from "@apollo/client";
+import { gql, useLazyQuery, useQuery } from "@apollo/client";
+import { Button } from "@zstack/design";
 import { queryClusterForZSVCreateInstance } from "@zstack/virtualization-resource/src/gql/cluster.gql";
 import { queryHostForZSVCreateInstance } from "@zstack/virtualization-resource/src/gql/host.gql";
 import { Form } from "@zstack/zsphere-components";
 import type { FormCreateType, IQuery } from "@zstack/zsphere-types";
 import { Op, HostState } from "@zstack/zsphere-types";
 import _ from "lodash-es";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import ModalTreeSelect from "./modal-tree-select";
+import type { ISelectTableProps } from "./modal-tree-select";
+
+const queryVmNetworkHostCandidates = gql`
+  query vmNetworkHostCandidates($conditions: [Condition!]) {
+    hostList(conditions: $conditions) {
+      list {
+        uuid
+        cluster {
+          uuid
+        }
+      }
+    }
+  }
+`;
 
 interface IProps {
   hideTag?: boolean;
@@ -43,7 +58,65 @@ const RunInPosition: React.FC<IProps> = ({ form, zoneUuid, source }) => {
   const isEdit = source?.__typename === "VmInstance";
   const [runPathName, setRunPathName] = useState("");
   const [loading, setLoading] = useState(true);
-  const [runPathTreeData, setRunPathTreeData] = useState<any[]>([]);
+  const [runPathTreeData, setRunPathTreeData] = useState<
+    ISelectTableProps<{ uuid: string }>["treeData"]
+  >([]);
+  const values = Form.useWatch([], form) as Record<string, unknown> | undefined;
+  const networkUuidKey = JSON.stringify(
+    [
+      ...new Set(
+        Object.entries(values ?? {}).flatMap(([key, value]) =>
+          /^l3NetworkUuids-\d+$/.test(key) && Array.isArray(value)
+            ? (value as { uuid: string }[]).map((network) => network.uuid)
+            : [],
+        ),
+      ),
+    ].sort(),
+  );
+  const networkUuids = useMemo(
+    () => JSON.parse(networkUuidKey) as string[],
+    [networkUuidKey],
+  );
+  const filterByNetworks =
+    !isEdit && source?.__typename !== "HostVO" && networkUuids.length > 0;
+  const {
+    data: networkHosts,
+    loading: networkLoading,
+    error: networkError,
+    refetch: refetchNetworkHosts,
+  } = useQuery<{
+    hostList: { list: { uuid: string; cluster: { uuid: string } }[] };
+  }>(queryVmNetworkHostCandidates, {
+    skip: !filterByNetworks,
+    fetchPolicy: "no-cache",
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      conditions: [
+        { key: "zoneUuid", op: Op.eq, value: source?.zoneUuid || zoneUuid },
+        { key: "state", op: Op.eq, value: HostState.Enabled },
+        { key: "status", op: Op.in, values: ["Connected"] },
+        { key: "vmL3NetworkUuids", op: Op.in, values: networkUuids },
+      ],
+    },
+  });
+  const candidatesLoading = filterByNetworks && networkLoading;
+  const candidatesFailed = filterByNetworks && !!networkError;
+  const availableHosts = networkHosts?.hostList.list;
+  const filteredTreeData = !filterByNetworks
+    ? runPathTreeData
+    : candidatesLoading || candidatesFailed || !availableHosts
+      ? []
+      : runPathTreeData
+          .map((cluster) => ({
+            ...cluster,
+            children:
+              cluster.children?.filter((host) =>
+                availableHosts.some(
+                  (candidate) => candidate.uuid === host.uuid,
+                ),
+              ) ?? [],
+          }))
+          .filter((cluster) => cluster.children.length > 0);
 
   const [getClusters, { data: clusterData }] = useLazyQuery(
     queryClusterForZSVCreateInstance,
@@ -209,10 +282,39 @@ const RunInPosition: React.FC<IProps> = ({ form, zoneUuid, source }) => {
           defaultMessage: "Location",
         })}
         name="runPath"
+        extra={
+          candidatesFailed && (
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span role="alert" className="text-danger-600">
+                {intl.formatMessage({
+                  id: "virtualization.create.instance.run.path.candidates.error",
+                  defaultMessage: "Failed to load host candidates",
+                })}
+              </span>
+              <Button
+                type="button"
+                variant="link"
+                disabled={candidatesLoading}
+                onClick={() => {
+                  void refetchNetworkHosts().catch(() => {
+                    // Apollo publishes failed retries through networkError.
+                  });
+                }}
+              >
+                {intl.formatMessage({
+                  id: "common.retry",
+                  defaultMessage: "Retry",
+                })}
+              </Button>
+            </div>
+          )
+        }
       >
         <ModalTreeSelect
-          treeData={runPathTreeData}
-          loading={loading}
+          key={networkUuidKey}
+          treeData={filteredTreeData}
+          loading={loading || candidatesLoading}
+          disabledItem={candidatesFailed}
           modalWidth={800}
           title={intl.formatMessage({
             id: "virtualization.create.instance.run.path.select.modal.title",

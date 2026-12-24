@@ -5,7 +5,7 @@ import { Op } from '@/api/zstack/base/query-base'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 
 import { QueryL2NetworkArgs } from './l2.network.model'
-import { L2NetworkService } from './l2.network.service'
+import { L2NetworkService, type L2NetworkQueryResult } from './l2.network.service'
 
 @Injectable()
 export class L2NetworkDataloader {
@@ -29,7 +29,7 @@ export class L2NetworkDataloader {
     return this.l2NetworkDataloader.load(uuid)
   }
 
-  _query = async (uuids: string[]) => {
+  _query = async (uuids: string[]): Promise<Array<L2NetworkQueryResult['list'][number] | null>> => {
     const l2NetworkUuids = uuids.map(uuid => this.l2NetworkMap[uuid].l2NetworkUuid)
 
     const { conditions: _conditions = [], ..._params } = this.params

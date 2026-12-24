@@ -8,15 +8,9 @@ const { MonitorChart, MonitorTitle } = BusinessMonitor;
 
 interface IProps extends IBusinessMonitorProps {
   monitorKey: string;
-  zwatchState?: string;
 }
 
-const DiskUsageChart: FC<IProps> = ({
-  zwatchState,
-  monitorKey,
-  isEmpty,
-  ...props
-}) => {
+const DiskUsageChart: FC<IProps> = ({ monitorKey, isEmpty, ...props }) => {
   const intl = useIntl();
 
   const metricNameMap = new Map([
@@ -71,7 +65,7 @@ const DiskUsageChart: FC<IProps> = ({
           defaultMessage: "Advanced Monitoring",
         });
       }}
-      isEmpty={isEmpty || zwatchState !== "Running"}
+      isEmpty={isEmpty}
       {...props}
     />
   );

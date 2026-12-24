@@ -1,22 +1,89 @@
-import { RadioGroup } from "@zstack/design";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+  Input,
+} from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  InputPasswordField,
+  RadioGroupField,
+} from "@zstack/form";
 import { ZSVForm } from "@zstack/zsphere-components";
-import { Form, Input } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
-import { ipToInt, isIP, isPort } from "@zstack/zsphere-utils";
-import { Space } from "antd";
 import type { FC } from "react";
-import React, { useState } from "react";
+import React from "react";
+import type { UseFormReturn } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import style from "./style.module.less";
+import type { HostCreateFormValues } from "./schema";
 
 const { Card } = ZSVForm;
-const { Item } = Form;
 
-const HostConfig: FC = () => {
+const IpRangeField: FC<{ form: UseFormReturn<HostCreateFormValues> }> = ({
+  form,
+}) => {
   const intl = useIntl();
-  const [addMode, setAddMode] = useState("single");
-  const { isRequired } = useValidator(intl);
+
+  return (
+    <div className="flex flex-row gap-2">
+      <div className="box-border flex h-8 w-40 min-w-40 items-center gap-1 text-sm text-neutral-600">
+        <span>
+          {intl.formatMessage({
+            id: "ipRange",
+            defaultMessage: "IP Range",
+          })}
+        </span>
+        <span className="text-danger-500">*</span>
+      </div>
+      <div className="flex flex-col">
+        <div className="flex items-start gap-2">
+          <FormField
+            control={form.control}
+            name="startIp"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Input
+                    {...field}
+                    value={field.value ?? ""}
+                    className="w-[160px]"
+                  />
+                </FormControl>
+                <FormMessage className="w-[160px]" />
+              </FormItem>
+            )}
+          />
+          <span className="flex h-8 items-center text-neutral-500">-</span>
+          <FormField
+            control={form.control}
+            name="endIp"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Input
+                    {...field}
+                    value={field.value ?? ""}
+                    className="w-[160px]"
+                  />
+                </FormControl>
+                <FormMessage className="w-[160px]" />
+              </FormItem>
+            )}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const HostConfig: FC<{ form: UseFormReturn<HostCreateFormValues> }> = ({
+  form,
+}) => {
+  const intl = useIntl();
+  const addMode = useWatch({ control: form.control, name: "addMode" });
 
   return (
     <Card
@@ -25,16 +92,15 @@ const HostConfig: FC = () => {
         defaultMessage: "Host Info",
       })}
     >
-      <Item
-        label={intl.formatMessage({
-          id: "addMode",
-          defaultMessage: "Addition Method",
-        })}
-        name="addMode"
-        required
-      >
-        <RadioGroup
-          onValueChange={(val) => setAddMode(val)}
+      <FieldStack>
+        <RadioGroupField
+          form={form}
+          name="addMode"
+          label={intl.formatMessage({
+            id: "addMode",
+            defaultMessage: "Addition Method",
+          })}
+          required
           options={[
             {
               value: "single",
@@ -52,197 +118,63 @@ const HostConfig: FC = () => {
             },
           ]}
         />
-      </Item>
 
-      {addMode === "batch" ? (
-        <Item
-          label={intl.formatMessage({
-            id: "ipRange",
-            defaultMessage: "IP Range",
-          })}
-          required={true}
-          className={style["ip-range"]}
-        >
-          <Space size={8} split="-" align="center">
-            <Item
-              name="startIp"
-              tooltip={intl.formatMessage(
-                {
-                  id: "host.field.startIp.hover",
-                  defaultMessage: "Sample: {ip}",
-                },
-                {
-                  ip: "192.168.0.100",
-                },
-              )}
-              dependencies={["endIp"]}
-              rules={[
-                isRequired(),
-                () => ({
-                  validator(rule, values) {
-                    if (!values || isIP(values)) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(
-                      Error(
-                        intl.formatMessage({
-                          id: "host.field.startIp.validator.format",
-                          defaultMessage: "Invalid IP address.",
-                        }),
-                      ),
-                    );
-                  },
-                }),
-              ]}
-              noStyle
-            >
-              <Input className="width-160" />
-            </Item>
-            <Item
-              name="endIp"
-              tooltip={intl.formatMessage(
-                {
-                  id: "host.field.endIp.hover",
-                  defaultMessage: "Sample: {ip}",
-                },
-                {
-                  ip: "192.168.0.255",
-                },
-              )}
-              dependencies={["startIp"]}
-              rules={[
-                isRequired(),
-                ({ getFieldValue: _getFieldValue }) => ({
-                  validator(rule, values) {
-                    if (!values || isIP(values)) {
-                      const _startIp = _getFieldValue("startIp");
-                      if (isIP(_startIp)) {
-                        if (
-                          Math.abs(ipToInt(values) - ipToInt(_startIp)) >= 500
-                        ) {
-                          return Promise.reject(
-                            Error(
-                              intl.formatMessage({
-                                id: "host.field.endIp.validator.rangeSize",
-                                defaultMessage: "Up to 500 hosts allowed at one time.",
-                              }),
-                            ),
-                          );
-                        }
-                      }
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(
-                      Error(
-                        intl.formatMessage({
-                          id: "host.field.endIp.validator.format",
-                          defaultMessage: "Invalid IP address.",
-                        }),
-                      ),
-                    );
-                  },
-                }),
-              ]}
-              noStyle
-            >
-              <Input className="width-160" />
-            </Item>
-          </Space>
-        </Item>
-      ) : (
-        <Item
-          name="managementIp"
-          label={intl.formatMessage({
-            id: "ipAdress",
-            defaultMessage: "IP Address",
-          })}
-          tooltip={intl.formatMessage(
-            {
-              id: "host.field.hostIp.hover",
-              defaultMessage: "Sample: {ip}",
-            },
-            {
-              ip: "192.168.0.100",
-            },
-          )}
-          rules={[
-            isRequired(),
-            () => ({
-              validator(rule, values) {
-                if (!values || isIP(values)) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(
-                  Error(
-                    intl.formatMessage({
-                      id: "host.field.hostIp.validator.format",
-                      defaultMessage: "Invalid IP address.",
-                    }),
-                  ),
-                );
+        {addMode === "batch" ? (
+          <IpRangeField form={form} />
+        ) : (
+          <InputField
+            form={form}
+            name="managementIp"
+            label={intl.formatMessage({
+              id: "ipAdress",
+              defaultMessage: "IP Address",
+            })}
+            inputTooltip={intl.formatMessage(
+              {
+                id: "host.field.hostIp.hover",
+                defaultMessage: "Sample: {ip}",
               },
-            }),
-          ]}
-        >
-          <Input className={style["width-400"]} />
-        </Item>
-      )}
+              {
+                ip: "192.168.0.100",
+              },
+            )}
+            required
+            size="l"
+          />
+        )}
 
-      <Item
-        label={intl.formatMessage({ id: "sshPort", defaultMessage: "SSH Port" })}
-        name="sshPort"
-        normalize={(value) => {
-          if (!value) {
-            return value;
-          }
-          const result = Number(value);
-          if (Number.isNaN(result)) {
-            return value;
-          }
-          return result;
-        }}
-        rules={[
-          isRequired(),
-          () => ({
-            validator(rule, values) {
-              if (values === "" || isPort(values)) {
-                return Promise.resolve();
-              }
-              return Promise.reject(
-                Error(
-                  intl.formatMessage({
-                    id: "host.field.sshPort.validator.format",
-                    defaultMessage: "Invalid SSH port.",
-                  }),
-                ),
-              );
-            },
-          }),
-        ]}
-      >
-        <Input className={style["width-160"]} />
-      </Item>
-      <Item
-        label={intl.formatMessage({
-          id: "ssh.username",
-          defaultMessage: "SSH Username",
-        })}
-        name="username"
-        rules={[isRequired()]}
-      >
-        <Input className={style["width-400"]} />
-      </Item>
+        <InputField
+          form={form}
+          label={intl.formatMessage({
+            id: "sshPort",
+            defaultMessage: "SSH Port",
+          })}
+          name="sshPort"
+          required
+          className="w-[160px]"
+        />
+        <InputField
+          form={form}
+          label={intl.formatMessage({
+            id: "ssh.username",
+            defaultMessage: "SSH Username",
+          })}
+          name="username"
+          required
+          size="l"
+        />
 
-      <Item
-        label={intl.formatMessage({
-          id: "ssh.password",
-          defaultMessage: "SSH Password",
-        })}
-        name="password"
-        rules={[isRequired()]}
-      >
-        <Input.Password className={style["width-400"]} />
-      </Item>
+        <InputPasswordField
+          form={form}
+          label={intl.formatMessage({
+            id: "ssh.password",
+            defaultMessage: "SSH Password",
+          })}
+          name="password"
+          required
+          size="l"
+        />
+      </FieldStack>
     </Card>
   );
 };

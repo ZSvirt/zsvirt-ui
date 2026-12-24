@@ -1,0 +1,110 @@
+@import url("../theme.less");
+
+.messageContainer {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+
+  .textContainer {
+    width: 230px;
+    text-align: left;
+  }
+
+  .closeIcon {
+    cursor: pointer;
+    margin-left: 8px;
+    margin-right: 0px !important;
+    color: @neutral-700 !important;
+    display: flex;
+    align-items: center;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+}
+
+.successMessage {
+  margin-top: 4px;
+  text-align: left;
+  padding-right: 24px;
+  color: @neutral-600;
+  line-height: 20px;
+  font-size: 12px;
+}
+
+.messageBox {
+  :global {
+    .ant-message {
+      position: absolute;
+    }
+
+    .ant-message-notice-content {
+      width: 320px;
+      border-radius: 2px;
+      border: 1px solid;
+      padding: 7px 12px;
+      color: @neutral-700;
+    }
+
+    .ant-message-custom-content {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+
+      > span:last-child {
+        flex: 1;
+      }
+
+      > span:first-child {
+        display: flex;
+        align-items: center;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+
+      > span.zstack-icon {
+        display: flex;
+        align-items: center;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+    }
+  }
+}
+
+.loading {
+  :global {
+    .ant-message-notice-content {
+      background: @info-50;
+      border-color: @info-400;
+    }
+  }
+}
+
+.success {
+  :global {
+    .ant-message-notice-content {
+      background: @positive-50;
+      border-color: @positive-400;
+    }
+  }
+}
+
+.fail {
+  :global {
+    .ant-message-notice-content {
+      background: @danger-50;
+      border-color: @danger-400;
+    }
+  }
+}
+
+.exception {
+  :global {
+    .ant-message-notice-content {
+      background: @alert-50;
+      border-color: @alert-400;
+    }
+  }
+}

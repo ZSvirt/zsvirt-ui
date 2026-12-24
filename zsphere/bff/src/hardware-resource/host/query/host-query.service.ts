@@ -10,6 +10,7 @@ import {
   extractAndRemoveExtraCondition
 } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
+import { publicL3NetworkUuidCondition } from '@/network-resource/zns-network-projection/network-visibility'
 import { GetCandidateHostKernelInterfacesAction } from '@/api/zstack/GetCandidateHostKernelInterfacesAction'
 import {
   GetCandidateZonesClustersHostsForCreatingVmAction,
@@ -118,7 +119,9 @@ export class HostQueryService {
   }
 
   async query(params, action: ZQLAction = ZQLAction.QUERY) {
-    const { type = HostQueryType.Normal, conditions = [] } = params
+    const { type = HostQueryType.Normal } = params
+    // Sibling GraphQL fields can share the input array, but condition extraction mutates it.
+    const conditions = params.conditions?.slice() ?? []
     let _extrazqlConditions
 
     const [_conditions = [], _extraConditionMap] = extractAndRemoveExtraCondition(conditions, [
@@ -130,8 +133,39 @@ export class HostQueryService {
       'qemuState',
       'l2NetworkUuid',
       'externalNetwork',
-      'internalNetwork'
+      'internalNetwork',
+      'vmL3NetworkUuids'
     ])
+
+    const vmL3NetworkScope = _extraConditionMap['vmL3NetworkUuids']
+    let vmL3NetworkUuids: string[] = []
+    if (vmL3NetworkScope) {
+      const { op, values } = vmL3NetworkScope
+      if (
+        op !== Op.in ||
+        !Array.isArray(values) ||
+        values.length > 256 ||
+        values.some(uuid => typeof uuid !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(uuid))
+      ) {
+        throw new Error('Invalid VM network scope')
+      }
+
+      vmL3NetworkUuids = [...new Set<string>(values)]
+      if (vmL3NetworkUuids.length > 0) {
+        // MN applies session ACL to the outer query, not the L3 subquery in the host filter.
+        const zql = ZQL.stringify({
+          tableName: 'L3Network',
+          fields: ['uuid'],
+          condition: { [ZOp.and]: [{ uuid: { [ZOp.in]: vmL3NetworkUuids } }, { uuid: publicL3NetworkUuidCondition }] }
+        })
+        const { results } = await this.zqlService.call(zql, { throwOnPermissionDenied: true })
+        const inventories: { uuid: string }[] = results[0].inventories
+        const visibleL3Uuids = new Set(inventories.map(({ uuid }) => uuid))
+        if (vmL3NetworkUuids.some(uuid => !visibleL3Uuids.has(uuid))) {
+          return { list: [], total: 0 }
+        }
+      }
+    }
 
     switch (type) {
       // 普通查询
@@ -251,6 +285,42 @@ export class HostQueryService {
     }
 
     const specicalCondition = []
+    if (vmL3NetworkUuids.length > 0) {
+      // All NICs must be supported by the same host, not merely by hosts in the same cluster.
+      for (const uuid of vmL3NetworkUuids) {
+        specicalCondition.push({
+          uuid: {
+            [ZOp.in]: {
+              [ZOp.query]: {
+                tableName: 'L2NetworkHostRef',
+                fields: ['hostUuid'],
+                condition: {
+                  l2NetworkUuid: {
+                    [ZOp.in]: {
+                      [ZOp.query]: {
+                        tableName: 'L2PortGroupNetwork',
+                        fields: ['vSwitchUuid'],
+                        condition: {
+                          uuid: {
+                            [ZOp.in]: {
+                              [ZOp.query]: {
+                                tableName: 'L3Network',
+                                fields: ['l2NetworkUuid'],
+                                condition: { uuid }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        })
+      }
+    }
 
     if (_extraConditionMap['__tagUuid__']) {
       const tagQueryOp = _extraConditionMap['__tagUuid__'].op

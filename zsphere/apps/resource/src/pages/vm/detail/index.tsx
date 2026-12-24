@@ -275,6 +275,7 @@ const VmDetail: React.FC = () => {
       resourceConfig,
       resourceConfigLoading,
       uuid,
+      data?.vmInstance,
       zWatchAlarmDefaultQuery,
       auditDefaultQuery,
     ],

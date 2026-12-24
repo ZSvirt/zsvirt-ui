@@ -3,16 +3,16 @@ interface IItem {
   data: any;
 }
 
-const removeMinCountItem = (items: IItem[]) => {
+const removeMinCountItem = (items: IItem[], retainedUuid?: string) => {
   if (items.length === 0) {
     return items;
   }
 
-  let minCount = items[0].count;
-  let minIndex = 0;
+  let minCount = Infinity;
+  let minIndex = -1;
 
-  for (let i = 1; i < items.length - 1; i++) {
-    if (items[i].count < minCount) {
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].data.uuid !== retainedUuid && items[i].count < minCount) {
       minCount = items[i].count;
       minIndex = i;
     }
@@ -27,31 +27,33 @@ export const processCache = (
   setCachedInstances: (v: any) => void,
   newData: any,
 ) => {
-  let cachedInstance;
+  let nextCachedInstances = cachedInstances;
   const cachedInstanceIndex = cachedInstances.findIndex(
     (item) => item?.data?.uuid === uuid,
   );
   if (newData) {
     if (cachedInstanceIndex > -1) {
-      const tempCachedInstances = [...cachedInstances];
-      tempCachedInstances[cachedInstanceIndex] = {
+      nextCachedInstances = [...cachedInstances];
+      nextCachedInstances[cachedInstanceIndex] = {
         data: newData,
-        count: tempCachedInstances[cachedInstanceIndex].count + 1,
+        count: cachedInstances[cachedInstanceIndex].count + 1,
       };
-      setCachedInstances(tempCachedInstances);
     } else {
-      setCachedInstances([...cachedInstances, { data: newData, count: 0 }]);
+      nextCachedInstances = [...cachedInstances, { data: newData, count: 0 }];
     }
-  }
-  if (cachedInstanceIndex > -1) {
-    cachedInstance = cachedInstances[cachedInstanceIndex].data;
   }
 
   const MAX_CACHE_LENGTH = 50;
 
-  if (cachedInstances.length > MAX_CACHE_LENGTH) {
-    // use LRU to clean the cache
-    setCachedInstances(removeMinCountItem(cachedInstances));
+  while (nextCachedInstances.length > MAX_CACHE_LENGTH) {
+    // Evict the least-used entry while preserving this write.
+    nextCachedInstances = removeMinCountItem(
+      nextCachedInstances,
+      newData ? uuid : undefined,
+    );
   }
-  return cachedInstance;
+  if (nextCachedInstances !== cachedInstances) {
+    setCachedInstances(nextCachedInstances);
+  }
+  return nextCachedInstances.find((item) => item?.data?.uuid === uuid)?.data;
 };

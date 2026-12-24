@@ -29,7 +29,7 @@ const AlarmMessageTab: React.FC<IProps> = ({ current }) => {
   );
 
   // 判断第三方消息报警消息是否显示
-  const [_showThirdparty, _setShowThirdparty] = useState("false");
+  const [_showThirdparty, setShowThirdparty] = useState("false");
   const { data: _data } = useQuery(globalConfig, {
     variables: {
       category: "zwatch",

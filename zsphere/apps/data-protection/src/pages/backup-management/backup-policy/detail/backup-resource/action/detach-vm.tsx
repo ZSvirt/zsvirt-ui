@@ -7,7 +7,7 @@ import type {
   VmInstance,
   SchedulerJobGroup,
 } from "@zstack/zsphere-types/graphql";
-import React, { useCallback } from "react";
+import { useCallback } from "react";
 import { useIntl } from "react-intl";
 
 const schedulerJobGroupList = gql`
@@ -32,7 +32,63 @@ const schedulerJobGroupList = gql`
     ) {
       total
       list {
-        ...schedulerJobGroupFields
+        uuid
+        name
+        description
+        state
+        jobType
+        jobData
+        triggersUuid
+        jobsUuid
+        owner {
+          name
+          uuid
+          type
+        }
+        localBackupStorage {
+          name
+          uuid
+        }
+        remoteBackupStorage {
+          name
+          uuid
+        }
+        schedulerTriggers {
+          uuid
+          name
+          description
+          jobsUuid
+          schedulerType
+          schedulerInterval
+          repeatCount
+          startTime
+          stopTime
+          state
+          cron
+        }
+        createDate
+        lastOpDate
+        zoneUuid
+        zone {
+          uuid
+          name
+        }
+        lastJobResult {
+          id
+          fireInstanceId
+          successCount
+          failCount
+          runningCount
+        }
+        jobs {
+          uuid
+          jobData
+          targetResourceUuid
+          schedulerJobGroupJobRefs {
+            schedulerJobGroupUuid
+            priority
+          }
+        }
       }
     }
   }
@@ -64,8 +120,15 @@ export default function DetachVm({
   });
 
   const onOk = useCallback(() => {
+    const resourceUuids = Array.from(
+      new Set(
+        selectedList
+          .flatMap((item) => [item.rootVolumeUuid, item.uuid])
+          .filter((uuid): uuid is string => Boolean(uuid)),
+      ),
+    );
     const payload = {
-      resourceUuids: selectedList.map((item) => item.rootVolumeUuid!),
+      resourceUuids,
       uuid: source?.uuid ?? "",
     };
 

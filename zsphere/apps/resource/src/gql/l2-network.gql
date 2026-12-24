@@ -81,10 +81,6 @@ query physicalInterfaceList($clusterUuid: String!, $networkAccelerationMode: Str
   }
 }
 
-query physicalInterfaceListByClusterList($clusterUuids: [String!]!) {
-  physicalInterfaceListByClusterList(clusterUuids: $clusterUuids)
-}
-
 mutation DELETE_L2_NETWORKS($input: DeleteL2NetworkActionInput!) {
   deleteL2Networks(input: $input) {
     actionId

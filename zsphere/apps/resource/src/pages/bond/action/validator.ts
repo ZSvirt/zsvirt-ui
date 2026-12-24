@@ -39,6 +39,3 @@ export const verifyPublicNetworkorl2Network = (current: Bond, source: Host) => {
     !current?.ipAddresses?.some((ip) => ip.includes(source?.callBackIp ?? ""))
   );
 };
-
-export const verifyVSwitchIsNotDefault = (current: Bond, source: any) =>
-  !source?.isDefault;

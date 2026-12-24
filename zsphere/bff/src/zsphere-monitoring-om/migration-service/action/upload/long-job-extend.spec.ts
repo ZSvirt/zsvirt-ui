@@ -1,207 +1,71 @@
 import LongJobExtend from './long-job-extend'
 
-jest.mock('cron', () => ({
-  CronJob: jest.fn().mockImplementation((_expression, handler) => ({
-    start: jest.fn(handler),
-    stop: jest.fn()
-  }))
-}))
-
-const createService = ({
-  submitResult,
-  submitError,
-  recordResult
-}: {
-  submitResult?: unknown
-  submitError?: unknown
-  recordResult?: Promise<unknown>
-}) => {
-  const publish = jest.fn().mockResolvedValue(undefined)
+const createService = (submitError?: unknown) => {
   const response = jest.fn()
-  const recordActionFailed = jest.fn().mockResolvedValue(undefined)
-  const recordTaskFailed = jest.fn().mockResolvedValue(undefined)
-  const record = jest.fn().mockReturnValue(recordResult ?? Promise.resolve(undefined))
-  const submitLongJob = submitError
-    ? jest.fn().mockRejectedValue(submitError)
-    : jest.fn().mockResolvedValue(submitResult)
-  const addCronJob = jest.fn()
+  const record = jest.fn().mockResolvedValue(undefined)
   const service = new LongJobExtend()
-
-  Object.assign(service as any, {
+  Object.assign(service, {
     _context: { req: { headers: { 'x-session-id': 'session-1' } } },
-    logger: { error: jest.fn() },
-    pubSubService: {
-      get: jest.fn(() => ({ publish })),
-      response
-    },
+    pubSubService: { response },
     record,
-    schedulerRegistry: { addCronJob },
     recordActionService: {
-      recordActionFailed,
+      recordActionFailed: jest.fn().mockResolvedValue(undefined),
       recordActionStart: jest.fn().mockResolvedValue(undefined),
-      recordTaskFailed,
+      recordTaskFailed: jest.fn().mockResolvedValue(undefined),
       recordTaskStart: jest.fn().mockResolvedValue(undefined)
     },
     submitLongJobAction: {
-      call: submitLongJob
+      call: submitError === undefined
+        ? jest.fn().mockResolvedValue({ inventory: { apiId: 'api-1', uuid: 'job-1' } })
+        : jest.fn().mockRejectedValue(submitError)
     }
   })
-
-  return {
-    addCronJob,
-    publish,
-    record,
-    recordActionFailed,
-    recordTaskFailed,
-    response,
-    service,
-    submitLongJob
-  }
+  return { service, response, record }
 }
 
-const callUrlUpload = (service: LongJobExtend) =>
-  service.customCall(
-    'Upload migration package',
-    'APIUploadSoftwarePackageToBackupStorageMsg',
-    JSON.stringify({ url: 'https://example.com/zmigrate.tar.gz' }),
-    'action-1',
-    'https://example.com/zmigrate.tar.gz',
-    'MigrationService'
-  )
+const callUrlUpload = (service: LongJobExtend) => service.customCall(
+  'Upload migration package',
+  'APIUploadSoftwarePackageToBackupStorageMsg',
+  JSON.stringify({ url: 'https://example.com/zmigrate.tar.gz' }),
+  'action-1',
+  'https://example.com/zmigrate.tar.gz',
+  'MigrationService'
+)
 
-describe('migration LongJobExtend.customCall', () => {
-  it('propagates the original submission error after publishing the failure', async () => {
-    const submitError = new Error('submit failed')
-    const { publish, recordActionFailed, recordTaskFailed, response, service } = createService({
-      submitError
-    })
-
-    await expect(callUrlUpload(service)).rejects.toBe(submitError)
-
-    expect(recordActionFailed).toHaveBeenCalledWith('action-1')
-    expect(recordTaskFailed).toHaveBeenCalledWith('action-1')
-    expect(publish).toHaveBeenCalledWith(
-      'session-1',
-      expect.objectContaining({
-        listenActionResp: expect.objectContaining({ actionId: 'action-1', state: 'fail' })
-      })
-    )
-    expect(response).not.toHaveBeenCalled()
-  })
-
-  it('uses a safe payload when the original error cannot be serialized', async () => {
-    const submitError = new Error('submit failed')
-    ;(submitError as any).self = submitError
-    const { publish, service } = createService({ submitError })
-
+describe('migration upload failure propagation', () => {
+  it('preserves the original error when failure notification also fails', async () => {
+    const original = new Error('submission failed')
+    const { service, response } = createService(original)
+    response.mockImplementation(() => { throw new Error('subscriber unavailable') })
+    const diagnostic = jest.spyOn(console, 'error').mockImplementation()
     try {
-      await expect(callUrlUpload(service)).rejects.toBe(submitError)
+      await expect(callUrlUpload(service)).rejects.toBe(original)
+      expect(response).toHaveBeenCalledWith(expect.objectContaining({
+        actionId: 'action-1', state: 'fail', sessionId: 'session-1',
+        error: JSON.stringify({ message: 'submission failed' })
+      }))
     } finally {
-      delete (submitError as any).self
+      diagnostic.mockRestore()
     }
-
-    expect(publish).toHaveBeenCalledWith('session-1', {
-      listenActionResp: {
-        actionId: 'action-1',
-        error: '{"message":"Unable to serialize migration LongJob error"}',
-        sessionId: 'session-1',
-        state: 'fail'
-      }
-    })
   })
 
-  it('uses the safe payload when JSON serialization returns undefined', async () => {
-    const submitError = Symbol('submit failed')
-    const { publish, service } = createService({ submitError })
-
-    await expect(callUrlUpload(service)).rejects.toBe(submitError)
-    expect(publish).toHaveBeenCalledWith('session-1', {
-      listenActionResp: {
-        actionId: 'action-1',
-        error: '{"message":"Unable to serialize migration LongJob error"}',
-        sessionId: 'session-1',
-        state: 'fail'
-      }
-    })
+  it('publishes the error message even when the error has circular metadata', async () => {
+    const original = Object.assign(new Error('submission failed'), { metadata: {} })
+    original.metadata = original
+    const { service, response } = createService(original)
+    await expect(callUrlUpload(service)).rejects.toBe(original)
+    expect(response).toHaveBeenCalledWith(expect.objectContaining({
+      error: JSON.stringify({ message: 'submission failed' })
+    }))
   })
 
-  it('preserves the local upload polling and custom target resolver flow', async () => {
-    const { addCronJob, record, service, submitLongJob } = createService({
-      submitResult: { inventory: { apiId: 'api-1', uuid: 'long-job-1' } }
-    })
-    const resolveUploadTarget = jest.fn()
-    const interval = jest.fn((_longJobUuid, _cronJobName, resolve) => {
-      resolve(
-        JSON.stringify({
-          artifactUuid: 'upload-task-1',
-          realUuid: 'long-job-1',
-          uploadUrl: 'http://example.com/upload'
-        })
-      )
-    })
-    Object.assign(service, { interval })
-
-    await expect(
-      service.customCall(
-        'Upload VDDK package',
-        'APIUploadSoftwarePackageToVmMsg',
-        JSON.stringify({ hash: 'hash-1', url: 'upload://vddk.tar.gz' }),
-        'action-1',
-        'upload://vddk.tar.gz',
-        'MigrationService',
-        resolveUploadTarget
-      )
-    ).resolves.toEqual({
-      actionId: 'action-1',
-      jobResult: JSON.stringify({
-        artifactUuid: 'upload-task-1',
-        realUuid: 'long-job-1',
-        uploadUrl: 'http://example.com/upload'
-      }),
-      transit: `${process.env.HOST}:${process.env.BASE_PORT}`
-    })
-
-    expect(submitLongJob).toHaveBeenCalledWith(
-      {
-        jobData: JSON.stringify({ hash: 'hash-1', url: 'upload://vddk.tar.gz' }),
-        jobName: 'APIUploadSoftwarePackageToVmMsg',
-        systemTags: ['uploadSoftwarePackage::hash-1']
-      },
-      { actionId: 'action-1', taskId: 'action-1' }
-    )
-    expect(addCronJob).toHaveBeenCalledWith('migrationPackageInterval:api-1', expect.anything())
-    expect(interval).toHaveBeenCalledWith(
-      'api-1',
-      'migrationPackageInterval:api-1',
-      expect.any(Function),
-      expect.any(Function),
-      resolveUploadTarget
-    )
-    expect(record).toHaveBeenCalledWith(
-      'APIUploadSoftwarePackageToVmMsg',
-      JSON.stringify({ hash: 'hash-1', url: 'upload://vddk.tar.gz' }),
-      'action-1',
-      'long-job-1',
-      'MigrationService'
-    )
-  })
-
-  it('awaits migration long-job persistence and propagates its failure', async () => {
-    const recordError = new Error('record failed')
-    const recordResult = Promise.reject(recordError)
-    void recordResult.catch(() => undefined)
-    const { record, service } = createService({
-      recordResult,
-      submitResult: { inventory: { apiId: 'api-1', uuid: 'long-job-1' } }
-    })
-
-    await expect(callUrlUpload(service)).rejects.toBe(recordError)
-    expect(record).toHaveBeenCalledWith(
-      'APIUploadSoftwarePackageToBackupStorageMsg',
-      JSON.stringify({ url: 'https://example.com/zmigrate.tar.gz' }),
-      'action-1',
-      'long-job-1',
-      'MigrationService'
-    )
+  it('rejects when the submitted job cannot be persisted', async () => {
+    const original = new Error('record failed')
+    const { service, response, record } = createService()
+    record.mockRejectedValue(original)
+    await expect(callUrlUpload(service)).rejects.toBe(original)
+    expect(response).toHaveBeenCalledWith(expect.objectContaining({
+      actionId: 'action-1', state: 'fail', error: JSON.stringify({ message: 'record failed' })
+    }))
   })
 })

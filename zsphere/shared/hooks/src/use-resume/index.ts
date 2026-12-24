@@ -1,14 +1,23 @@
+import { UploadConfirmDialog } from "@zstack/zsphere-design-biz/upload-confirm-dialog";
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
 import type {
   OperationLog,
   OperationLongjob,
 } from "@zstack/zsphere-types/graphql";
 import { FileUpload, simpleHash } from "@zstack/zsphere-utils";
-import { Modal } from "antd";
 import React, { useCallback, useMemo, useRef } from "react";
-import { useIntl, type IntlShape } from "react-intl";
+import { createRoot, type Root } from "react-dom/client";
+import { RawIntlProvider, useIntl, type IntlShape } from "react-intl";
 
-import useUploadAutoResume from "../use-upload-auto-resume";
+import useUploadAutoResume, {
+  UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY,
+  notifyUploadOperationLogRefresh,
+} from "../use-upload-auto-resume";
+import {
+  getUploadFileHandle,
+  removeUploadFileHandle,
+  requestUploadFileReadPermission,
+} from "../use-upload-file-handle";
 import {
   getUploadSessionOffset,
   getUploadFileMetadata,
@@ -19,7 +28,11 @@ import {
 } from "../use-upload-session";
 import useUploadTargetTime from "../use-upload-target-time";
 
-type UploadType = "image" | "storagePackage" | "migrationServicePackage";
+type UploadType =
+  | "image"
+  | "storagePackage"
+  | "migrationServicePackage"
+  | "platformServicePackage";
 
 export interface UploadConfirmModalHandle {
   destroy: () => void;
@@ -82,7 +95,59 @@ interface UploadResumeCheckResult {
   uuid?: string;
 }
 
-export const openUploadConfirmModal: OpenUploadConfirmModal = ({
+interface ResumeSelectedFileOptions {
+  silentMismatch?: boolean;
+}
+
+interface ResumeActionOptions {
+  onResumeStarted?: () => void;
+}
+
+interface PauseActionOptions {
+  onPaused?: () => void;
+}
+
+const FILE_AVAILABLE_HEARTBEAT_TTL = 2 * 60 * 1000;
+const FILE_READ_CHECK_BYTES = 1;
+
+const readBlobAsArrayBuffer = (blob: Blob) =>
+  new Promise<ArrayBuffer>((resolve, reject) => {
+    const fileReader = new FileReader();
+    fileReader.onload = () => {
+      resolve(fileReader.result as ArrayBuffer);
+    };
+    fileReader.onerror = () => {
+      reject(fileReader.error ?? new Error("Failed to read local file"));
+    };
+    fileReader.onabort = () => {
+      reject(new Error("Local file read was aborted"));
+    };
+    fileReader.readAsArrayBuffer(blob);
+  });
+
+const getFileFromUpload = (fileUpload: FileUpload) =>
+  (fileUpload as unknown as { file?: File }).file;
+
+const assertUploadFileReadable = async (
+  fileUpload: FileUpload,
+  offset?: number,
+) => {
+  const file = getFileFromUpload(fileUpload);
+  if (!file) {
+    await fileUpload.getFileHash();
+    return;
+  }
+  if (file.size <= 0) {
+    return;
+  }
+  const start = Math.min(
+    Math.max(offset ?? 0, 0),
+    Math.max(file.size - FILE_READ_CHECK_BYTES, 0),
+  );
+  await readBlobAsArrayBuffer(file.slice(start, start + FILE_READ_CHECK_BYTES));
+};
+
+export function openUploadConfirmModal({
   intl,
   title,
   content,
@@ -90,31 +155,46 @@ export const openUploadConfirmModal: OpenUploadConfirmModal = ({
   onCancel,
   cancelable = true,
   zIndex = UPLOAD_CONFIRM_MODAL_Z_INDEX,
-}) => {
+}: UploadConfirmModalOptions): UploadConfirmModalHandle | null {
   if (typeof document === "undefined") {
     return null;
   }
 
-  const modal = Modal.confirm({
-    cancelButtonProps: cancelable ? undefined : { style: { display: "none" } },
-    cancelText: intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" }),
-    closable: false,
-    content,
-    icon: null,
-    maskClosable: false,
-    okText: intl.formatMessage({ id: "ok", defaultMessage: "OK" }),
-    title,
-    zIndex,
-    onCancel: () => {
-      onCancel?.();
-    },
-    onOk: () => {
-      onOk?.();
-    },
-  });
+  const container = document.createElement("div");
+  document.body.appendChild(container);
 
-  return { destroy: modal.destroy };
-};
+  const root: Root = createRoot(container);
+  let destroyed = false;
+
+  const destroy = () => {
+    if (destroyed) {
+      return;
+    }
+    destroyed = true;
+    root.unmount();
+    if (container.isConnected) {
+      container.remove();
+    }
+  };
+
+  root.render(
+    React.createElement(
+      RawIntlProvider,
+      { value: intl },
+      React.createElement(UploadConfirmDialog, {
+        cancelable,
+        content,
+        destroy,
+        onCancel,
+        onOk,
+        title,
+        zIndex,
+      }),
+    ),
+  );
+
+  return { destroy };
+}
 
 export const isSameUploadSessionFile = (
   uploadSession: UploadSessionSnapshot | undefined,
@@ -175,6 +255,13 @@ const UPLOAD_TYPE_CONFIG = {
     uploadUrlKey: "softwarePackageUploadUrl" as const,
     uuidKey: "softwarePackageUuid" as const,
   },
+  platformServicePackage: {
+    hashCheckPath: (hash: string) =>
+      `/api/uploadPlatformServicePackagehashcheck/${hash}`,
+    resumeStateKey: "platformServicePackageResume" as const,
+    uploadUrlKey: "softwarePackageUploadUrl" as const,
+    uuidKey: "softwarePackageUuid" as const,
+  },
 } as const;
 
 // Job name to upload type mapping
@@ -184,8 +271,11 @@ const JOB_NAME_TYPE_MAP: Record<string, UploadType> = {
   APIUploadSoftwarePackageToBackupStorageMsg: "migrationServicePackage",
   APIUploadAndExecuteSoftwareUpgradePackageMsg: "migrationServicePackage",
   APIUploadSoftwarePackageToVmMsg: "migrationServicePackage",
+  APIUploadPlatformServicePackageMsg: "platformServicePackage",
 };
 
+export const isUploadResumeSupported = (jobName?: string) =>
+  jobName !== "APIUploadPlatformServicePackageMsg";
 const isMemoryOnlyUploadJob = (jobName?: string) =>
   jobName === "APIUploadSoftwarePackageToVmMsg";
 
@@ -195,6 +285,109 @@ export function getUploadTypeFromJobName(jobName?: string): UploadType {
   }
   return "image";
 }
+
+const getUploadTypeTitle = (intl: IntlShape, type: UploadType) => {
+  if (type === "storagePackage") {
+    return intl.formatMessage({
+      id: "storage.package.upload",
+      defaultMessage: "软件包上传",
+    });
+  }
+  if (type === "migrationServicePackage") {
+    return intl.formatMessage({
+      id: "migration.service.package.upload",
+      defaultMessage: "迁移服务包上传",
+    });
+  }
+  if (type === "platformServicePackage") {
+    return intl.formatMessage({
+      id: "platform.service.package.upload",
+      defaultMessage: "平台服务包上传",
+    });
+  }
+  return intl.formatMessage({
+    id: "image.upload",
+    defaultMessage: "Upload Image",
+  });
+};
+
+const getUploadHashMismatchMessage = (intl: IntlShape, type: UploadType) => {
+  if (type === "storagePackage") {
+    return intl.formatMessage({
+      id: "storage.package.upload.hash.description",
+      defaultMessage: "续传文件与已上传软件包不一致，请重新选择文件",
+    });
+  }
+  if (type === "migrationServicePackage") {
+    return intl.formatMessage({
+      id: "migration.service.package.upload.hash.description",
+      defaultMessage: "续传文件与已上传迁移服务包不一致，请重新选择文件",
+    });
+  }
+  if (type === "platformServicePackage") {
+    return intl.formatMessage({
+      id: "platform.service.package.upload.hash.description",
+      defaultMessage: "续传文件与已上传平台服务包不一致，请重新选择文件",
+    });
+  }
+  return intl.formatMessage({
+    id: "image.upload.hash.description",
+    defaultMessage: "The file to be uploaded is inconsistent with the one you uploaded before. Please select a new one.",
+  });
+};
+
+const getUploadReselectFileMessage = (intl: IntlShape, type: UploadType) => {
+  if (type === "storagePackage") {
+    return intl.formatMessage({
+      id: "storage.package.upload.reselect.file",
+      defaultMessage: "请重新选择软件包",
+    });
+  }
+  if (type === "migrationServicePackage") {
+    return intl.formatMessage({
+      id: "migration.service.package.upload.reselect.file",
+      defaultMessage: "请重新选择迁移服务包",
+    });
+  }
+  if (type === "platformServicePackage") {
+    return intl.formatMessage({
+      id: "platform.service.package.upload.reselect.file",
+      defaultMessage: "请重新选择平台服务包",
+    });
+  }
+  return intl.formatMessage({
+    id: "image.upload.reselect.file",
+    defaultMessage: "Select a file again.",
+  });
+};
+
+const getUploadLocalFileUnavailableMessage = (
+  intl: IntlShape,
+  type: UploadType,
+) => {
+  if (type === "storagePackage") {
+    return intl.formatMessage({
+      id: "storage.package.upload.local.file.unavailable",
+      defaultMessage: "本地软件包不可用，请重新选择文件后继续上传",
+    });
+  }
+  if (type === "migrationServicePackage") {
+    return intl.formatMessage({
+      id: "migration.service.package.upload.local.file.unavailable",
+      defaultMessage: "本地迁移服务包不可用，请重新选择文件后继续上传",
+    });
+  }
+  if (type === "platformServicePackage") {
+    return intl.formatMessage({
+      id: "platform.service.package.upload.local.file.unavailable",
+      defaultMessage: "本地平台服务包不可用，请重新选择文件后继续上传",
+    });
+  }
+  return intl.formatMessage({
+    id: "image.upload.local.file.unavailable",
+    defaultMessage: "本地文件不可用，请重新选择文件后继续上传",
+  });
+};
 
 function getPrimaryLongjob(ele: OperationLog): OperationLongjob | undefined {
   return (
@@ -355,6 +548,8 @@ export default function useResume(options: UseResumeOptions = {}) {
     setStoragePackageResume,
     migrationServicePackageResume,
     setMigrationServicePackageResume,
+    platformServicePackageResume,
+    setPlatformServicePackageResume,
   } = usePlatformStore();
 
   const intl = useIntl();
@@ -368,8 +563,14 @@ export default function useResume(options: UseResumeOptions = {}) {
       fileResume,
       storagePackageResume,
       migrationServicePackageResume,
+      platformServicePackageResume,
     }),
-    [fileResume, migrationServicePackageResume, storagePackageResume],
+    [
+      fileResume,
+      migrationServicePackageResume,
+      platformServicePackageResume,
+      storagePackageResume,
+    ],
   );
 
   const setResumeStateMap = useMemo(
@@ -377,8 +578,14 @@ export default function useResume(options: UseResumeOptions = {}) {
       fileResume: setFileResume,
       storagePackageResume: setStoragePackageResume,
       migrationServicePackageResume: setMigrationServicePackageResume,
+      platformServicePackageResume: setPlatformServicePackageResume,
     }),
-    [setFileResume, setMigrationServicePackageResume, setStoragePackageResume],
+    [
+      setFileResume,
+      setMigrationServicePackageResume,
+      setPlatformServicePackageResume,
+      setStoragePackageResume,
+    ],
   );
 
   // 获取input
@@ -394,12 +601,111 @@ export default function useResume(options: UseResumeOptions = {}) {
     return input;
   }, []);
 
+  const resumeSelectedFile = useCallback(
+    async (
+      jobId: string,
+      type: UploadType,
+      uploadSession: UploadSessionSnapshot | undefined,
+      file: File,
+      options: ResumeSelectedFileOptions = {},
+    ) => {
+      const selectedHash = await simpleHash(file);
+      const config = UPLOAD_TYPE_CONFIG[type];
+      const resumeState = resumeStateMap[config.resumeStateKey];
+      const setResumeState = setResumeStateMap[config.resumeStateKey];
+      const expectedUploadSession = await getUploadSessionByLongJobUuid(
+        jobId,
+        uploadSession,
+      );
+      const uploadCheck = await resolveUploadResumeCheck({
+        config,
+        file,
+        jobId,
+        selectedHash,
+        uploadSession: expectedUploadSession,
+      });
+
+      if (!uploadCheck?.uploadUrl || !uploadCheck.uuid) {
+        if (!options.silentMismatch) {
+          openUploadConfirmModal({
+            cancelable: false,
+            intl,
+            title: getUploadTypeTitle(intl, type),
+            content: getUploadHashMismatchMessage(intl, type),
+          });
+        }
+        return false;
+      }
+
+      const { hash, next, uploadUrl, uuid } = uploadCheck;
+      await resumeLongJobIfNeeded(jobId, expectedUploadSession);
+      const targetUploadTime = await getUploadTargetTime(type);
+      try {
+        await registerUploadSession({
+          uploadType: type,
+          hash,
+          ...getUploadFileMetadata(file),
+          longJobUuid: jobId,
+          artifactUuid: uuid,
+          uploadUrl,
+          offset: next,
+          status: "UPLOADING",
+          retryStatus: "UPLOADING",
+          fileAvailable: true,
+          fileAvailableUntil: new Date(
+            Date.now() + FILE_AVAILABLE_HEARTBEAT_TTL,
+          ),
+          jobName: expectedUploadSession?.jobName,
+          jobData: expectedUploadSession?.jobData,
+          actionName: expectedUploadSession?.actionName,
+          resourceType: expectedUploadSession?.resourceType,
+        });
+      } catch {
+        return false;
+      }
+
+      const uploadAutoResumeConfig = getUploadAutoResumeConfig({
+        uploadType: type,
+        hash,
+        hashCheckPath: config.hashCheckPath(hash),
+        jobId,
+      });
+      const newProcess = new FileUpload(
+        file,
+        uploadUrl,
+        jobId,
+        uuid,
+        next,
+        type,
+        undefined,
+        { targetUploadTime, ...uploadAutoResumeConfig },
+      );
+      newProcess.launch();
+      notifyUploadOperationLogRefresh(
+        UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY,
+      );
+      const obj: { [key: string]: FileUpload } = {};
+      obj[jobId] = newProcess;
+      obj[hash] = newProcess;
+      setResumeState({ ...resumeState, ...obj });
+      return true;
+    },
+    [
+      intl,
+      resumeStateMap,
+      setResumeStateMap,
+      getUploadTargetTime,
+      getUploadAutoResumeConfig,
+    ],
+  );
+
   // 选择并上传文件
   const selectFile = useCallback(
     (
       jobId: string,
       type: UploadType,
       uploadSession?: UploadSessionSnapshot,
+      options?: ResumeActionOptions,
     ) => {
       const cur = getInputDom(jobId);
       cur.value = "";
@@ -408,97 +714,74 @@ export default function useResume(options: UseResumeOptions = {}) {
         if (!file) {
           return;
         }
-        const selectedHash = await simpleHash(file);
-        const config = UPLOAD_TYPE_CONFIG[type];
-        const resumeState = resumeStateMap[config.resumeStateKey];
-        const setResumeState = setResumeStateMap[config.resumeStateKey];
-        const expectedUploadSession = await getUploadSessionByLongJobUuid(
+        const resumed = await resumeSelectedFile(
           jobId,
+          type,
           uploadSession,
-        );
-        const uploadCheck = await resolveUploadResumeCheck({
-          config,
           file,
-          jobId,
-          selectedHash,
-          uploadSession: expectedUploadSession,
-        });
-
-        if (!uploadCheck?.uploadUrl || !uploadCheck.uuid) {
-          openConfirmModal({
-            cancelable: false,
-            intl,
-            title: intl.formatMessage({
-              id: "image.upload",
-              defaultMessage: "Upload Image",
-            }),
-            content: intl.formatMessage({
-              id: "image.upload.hash.description",
-              defaultMessage:
-                "The file to be uploaded is inconsistent with the one you uploaded before. Please select a new one.",
-            }),
-          });
-        } else {
-          const { hash, next, uploadUrl, uuid } = uploadCheck;
-          return resumeLongJobIfNeeded(jobId, expectedUploadSession).then(
-            async () => {
-              const targetUploadTime = await getUploadTargetTime(type);
-              try {
-                await registerUploadSession({
-                  uploadType: type,
-                  hash,
-                  ...getUploadFileMetadata(file),
-                  longJobUuid: jobId,
-                  artifactUuid: uuid,
-                  uploadUrl,
-                  offset: next,
-                  status: "UPLOADING",
-                  jobName: expectedUploadSession?.jobName,
-                  jobData: expectedUploadSession?.jobData,
-                  actionName: expectedUploadSession?.actionName,
-                  resourceType: expectedUploadSession?.resourceType,
-                });
-              } catch {
-                return;
-              }
-              const uploadAutoResumeConfig = getUploadAutoResumeConfig({
-                uploadType: type,
-                hash,
-                hashCheckPath: config.hashCheckPath(hash),
-                jobId,
-              });
-              const newProcess = new FileUpload(
-                file,
-                uploadUrl,
-                jobId as string,
-                uuid,
-                next,
-                type,
-                undefined,
-                { targetUploadTime, ...uploadAutoResumeConfig },
-              );
-              newProcess.launch();
-              const obj: { [key: string]: any } = {};
-              obj[jobId as string] = newProcess;
-              obj[hash] = newProcess;
-              setResumeState({ ...resumeState, ...obj });
-              // 移除对应的input
-              cur.parentNode?.removeChild(cur);
-            },
-          );
+        );
+        if (resumed) {
+          options?.onResumeStarted?.();
+          // 移除对应的input
+          cur.parentNode?.removeChild(cur);
         }
       });
       cur?.click();
     },
-    [
-      getInputDom,
-      intl,
-      openConfirmModal,
-      resumeStateMap,
-      setResumeStateMap,
-      getUploadTargetTime,
-      getUploadAutoResumeConfig,
-    ],
+    [getInputDom, resumeSelectedFile],
+  );
+
+  const continueWithStoredHandleOrSelectFile = useCallback(
+    async (
+      jobId: string,
+      type: UploadType,
+      uploadSession?: UploadSessionSnapshot,
+      options?: ResumeActionOptions,
+    ) => {
+      const fallbackToManualSelect = () => {
+        selectFile(jobId, type, uploadSession, options);
+      };
+
+      const storedHandle = await getUploadFileHandle(uploadSession?.hash);
+      if (!storedHandle) {
+        fallbackToManualSelect();
+        return;
+      }
+
+      try {
+        const permitted = await requestUploadFileReadPermission(
+          storedHandle.handle,
+        );
+        if (!permitted) {
+          fallbackToManualSelect();
+          return;
+        }
+
+        const file = await storedHandle.handle.getFile();
+        if (!isSameUploadSessionFile(uploadSession, file)) {
+          void removeUploadFileHandle(uploadSession?.hash).catch(() => null);
+          fallbackToManualSelect();
+          return;
+        }
+
+        const resumed = await resumeSelectedFile(
+          jobId,
+          type,
+          uploadSession,
+          file,
+          { silentMismatch: true },
+        );
+        if (!resumed) {
+          void removeUploadFileHandle(uploadSession?.hash).catch(() => null);
+          fallbackToManualSelect();
+          return;
+        }
+        options?.onResumeStarted?.();
+      } catch {
+        fallbackToManualSelect();
+      }
+    },
+    [resumeSelectedFile, selectFile],
   );
 
   const getModal = useCallback(
@@ -506,22 +789,25 @@ export default function useResume(options: UseResumeOptions = {}) {
       jobId: string,
       type: UploadType,
       uploadSession?: UploadSessionSnapshot,
+      options?: ResumeActionOptions,
+      content?: React.ReactNode,
     ) => {
       return openConfirmModal({
         intl,
-        title: intl.formatMessage({
-          id: "image.upload",
-          defaultMessage: "Upload Image",
-        }),
-        content: intl.formatMessage({
-          id: "image.upload.reselect.file",
-          defaultMessage: "Select a file again.",
-        }),
-        onOk: () => selectFile(jobId, type, uploadSession),
+        title: getUploadTypeTitle(intl, type),
+        content: content ?? getUploadReselectFileMessage(intl, type),
+        onOk: () => {
+          void continueWithStoredHandleOrSelectFile(
+            jobId,
+            type,
+            uploadSession,
+            options,
+          );
+        },
         onCancel: () => {},
       });
     },
-    [intl, openConfirmModal, selectFile],
+    [continueWithStoredHandleOrSelectFile, intl, openConfirmModal],
   );
 
   return useCallback(
@@ -531,12 +817,22 @@ export default function useResume(options: UseResumeOptions = {}) {
         return {
           pause: () => {},
           goingOn: () => {},
-          getFile: () => undefined,
+          goingOnWithFile: () => Promise.resolve(false),
+          getFile: () => {},
           del: () => {},
         };
       }
       const jobId = longjob.longJobUuid;
       const jobName = longjob?.jobName;
+      if (!isUploadResumeSupported(jobName)) {
+        return {
+          pause: () => {},
+          goingOn: () => {},
+          goingOnWithFile: () => Promise.resolve(false),
+          getFile: () => {},
+          del: () => {},
+        };
+      }
       const actualUploadType = getUploadTypeFromJobName(jobName);
       const memoryOnly = isMemoryOnlyUploadJob(jobName);
       const uploadSession = getUploadSessionFromOperationLog(ele);
@@ -549,6 +845,7 @@ export default function useResume(options: UseResumeOptions = {}) {
       const del = () => {
         const file = getFile();
         if (!memoryOnly) {
+          void removeUploadFileHandle(uploadSession?.hash).catch(() => null);
           void updateUploadSession(jobId, { status: "CANCELED" }).catch(
             () => null,
           );
@@ -563,12 +860,13 @@ export default function useResume(options: UseResumeOptions = {}) {
         return {
           pause: () => {},
           goingOn: () => {},
+          goingOnWithFile: () => Promise.resolve(false),
           getFile,
           del,
         };
       }
 
-      const pause = () => {
+      const pause = (options?: PauseActionOptions) => {
         openConfirmModal({
           intl,
           title: intl.formatMessage({
@@ -577,28 +875,26 @@ export default function useResume(options: UseResumeOptions = {}) {
           }),
           content: intl.formatMessage({
             id: "image.upload.pause.description",
-            defaultMessage:
-              "The upload job can be paused for up to 72 hours, after which the job will fail.",
+            defaultMessage: "The upload job can be paused for up to 72 hours, after which the job will fail.",
           }),
           onOk: () => {
             const fileUpload = getUploadFromResumeState(resumeState, jobId);
             if (fileUpload) {
               fileUpload.pause();
-              void updateUploadSession(jobId, { status: "PAUSED" }).catch(
-                () => null,
-              );
+              options?.onPaused?.();
               return Promise.resolve();
             }
-            void updateUploadSession(jobId, { status: "PAUSED" }).catch(
-              () => null,
-            );
-            return Promise.resolve();
+            return updateUploadSession(jobId, {
+              status: "PAUSED",
+            }).then(() => {
+              options?.onPaused?.();
+            });
           },
           onCancel: () => {},
         });
       };
 
-      const goingOn = () => {
+      const goingOn = (options?: ResumeActionOptions) => {
         const _goingOn = async () => {
           const fileUpload = getUploadFromResumeState(resumeState, jobId);
           if (fileUpload) {
@@ -618,6 +914,20 @@ export default function useResume(options: UseResumeOptions = {}) {
             const serverOffset =
               Number.isFinite(next) && next >= 0 ? next : undefined;
 
+            try {
+              await assertUploadFileReadable(fileUpload, serverOffset);
+            } catch {
+              modal.current?.destroy();
+              modal.current = getModal(
+                jobId,
+                actualUploadType,
+                uploadSession,
+                options,
+                getUploadLocalFileUnavailableMessage(intl, actualUploadType),
+              );
+              return;
+            }
+
             await resumeLongJobIfNeeded(jobId, uploadSession);
 
             const targetUploadTime =
@@ -625,18 +935,40 @@ export default function useResume(options: UseResumeOptions = {}) {
             fileUpload.setTargetUploadTime(targetUploadTime);
             void updateUploadSession(jobId, {
               status: "UPLOADING",
+              retryStatus: "UPLOADING",
               offset: serverOffset,
             }).catch(() => null);
             fileUpload.resume(serverOffset);
+            notifyUploadOperationLogRefresh(
+              UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY,
+            );
+            options?.onResumeStarted?.();
             return;
           }
           modal.current?.destroy();
-          modal.current = getModal(jobId, actualUploadType, uploadSession);
+          modal.current = getModal(
+            jobId,
+            actualUploadType,
+            uploadSession,
+            options,
+          );
         };
         _goingOn();
       };
 
-      return { pause, goingOn, getFile, del };
+      const goingOnWithFile = (
+        file: File,
+        options?: ResumeSelectedFileOptions,
+      ) =>
+        resumeSelectedFile(
+          jobId,
+          actualUploadType,
+          uploadSession,
+          file,
+          options,
+        );
+
+      return { pause, goingOn, goingOnWithFile, getFile, del };
     },
     [
       resumeStateMap,
@@ -645,6 +977,7 @@ export default function useResume(options: UseResumeOptions = {}) {
       intl,
       getUploadTargetTime,
       openConfirmModal,
+      resumeSelectedFile,
     ],
   );
 }

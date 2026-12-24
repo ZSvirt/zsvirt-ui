@@ -377,12 +377,6 @@ const SingleConfigModal: React.FC<IProps> = ({
                                         <div className={style.action}>
                                           <span
                                             onClick={() => {
-                                              setNetworkConfigs([
-                                                getFieldValue([
-                                                  "networkDevices",
-                                                  index,
-                                                ]),
-                                              ]);
                                               setAddNetworkModalVisible(true);
                                               setEditingIndex(index);
                                             }}

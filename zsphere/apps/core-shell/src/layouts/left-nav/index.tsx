@@ -98,14 +98,27 @@ export const LeftNav: React.FC = () => {
         return;
       }
       const leftNav = key as LeftNavType;
+      if (
+        leftNav === LeftNavType.Network &&
+        location.pathname.startsWith("/virtualization-resource/") &&
+        new URLSearchParams(location.search).get("leftnav") === leftNav
+      ) {
+        return;
+      }
       const navView = (sessionStorage.getItem(`${leftNav}-virRscNavView`) ||
         NavView.Resource) as NavView;
-      const treeStatus = getTreeStatus({ key: getTreeKey(leftNav, navView) });
+
+      // Let the resource tree resolve the default network kind before restoring
+      // its selection. The legacy Network key only represents Flat networks.
+      const treeStatus =
+        leftNav === LeftNavType.Network
+          ? undefined
+          : getTreeStatus({ key: getTreeKey(leftNav, navView) });
 
       sessionStorage.setItem(`${leftNav}-virRscNavView`, navView);
       sessionStorage.setItem("resource_active_left_nav", leftNav);
 
-      if (treeStatus.selectedResource) {
+      if (treeStatus?.selectedResource) {
         navigate(
           `/virtualization-resource/${treeStatus.selectedResource}/detail?uuid=${treeStatus.selectedKey}&leftnav=${leftNav}&navView=${navView}`,
         );

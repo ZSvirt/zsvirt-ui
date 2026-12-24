@@ -10,13 +10,16 @@ import {
   getOutput,
   getServerPort,
   getCodeInspectorConfig,
+  getI18nBuildPlugin,
 } from "@zstack/zsphere-mf-hub";
 
 // TODO: 修改为你的应用名称
 const APP_NAME = "zsv-zwatch";
 
 export default defineConfig({
+  html: { crossorigin: "anonymous" },
   plugins: [
+    getI18nBuildPlugin(),
     pluginReact(),
     pluginLess(),
     pluginSvgr(),

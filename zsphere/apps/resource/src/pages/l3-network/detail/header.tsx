@@ -1,6 +1,11 @@
-import { Action, Tag, useShare } from "@zstack/zsphere-components";
-import { Header, DetailBreadcrumb } from "@zstack/zsphere-components";
-import type { L3Network as IL3Network } from "@zstack/zsphere-types/graphql";
+import {
+  Action,
+  DetailBreadcrumb,
+  Header,
+  Tag,
+  useShare,
+} from "@zstack/zsphere-components";
+import type { L3Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
@@ -9,7 +14,7 @@ import { useActionConfig } from "../config";
 import style from "./style.module.less";
 
 interface IProps {
-  current: IL3Network;
+  current: L3Network;
   refetch?: any;
   iconType?: any;
 }

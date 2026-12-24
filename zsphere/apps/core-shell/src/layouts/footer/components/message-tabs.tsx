@@ -27,7 +27,7 @@ interface AlarmTabsProps {
 
 const MessageTabs: React.FC<AlarmTabsProps> = memo(
   ({
-    currentTab: _currentTab,
+    currentTab,
     visible,
     operationNum,
     tabBarLeftExtraContent,
@@ -112,9 +112,15 @@ const MessageTabs: React.FC<AlarmTabsProps> = memo(
       controllerRefs,
       platformAlarmMessageDefaultQuery,
     ]);
+    const activeKey = visible
+      ? (tabsItems.find(({ key }) => key === currentTab)?.key ??
+        tabsItems[0]?.key ??
+        TAB_KEYS.UNEXISTED_TAB)
+      : TAB_KEYS.UNEXISTED_TAB;
 
     return (
       <Tabs
+        activeKey={activeKey}
         className={cls(style["tab-container"], {
           [style["tab-container-resizing-active"]]: resizing,
         })}

@@ -7,6 +7,7 @@ import { Button } from "./button";
 import { Toast, ToastProvider, ToastViewport } from "./toast/toast";
 
 interface SelectionCancellationProps {
+  testId?: string;
   selectedCount: number;
   onCancel: () => void;
   open: boolean;
@@ -18,6 +19,7 @@ export const SelectionCancellation: React.FC<SelectionCancellationProps> = ({
   onCancel,
   open,
   viewPortClassName,
+  testId,
 }) => {
   const intl = useIntl();
   return (
@@ -39,7 +41,12 @@ export const SelectionCancellation: React.FC<SelectionCancellationProps> = ({
               },
             )}
           </span>
-          <Button onClick={onCancel} variant="link" className="ml-1 px-0">
+          <Button
+            data-testid={testId ? `${testId}.cancel` : undefined}
+            onClick={onCancel}
+            variant="link"
+            className="ml-1 px-0"
+          >
             {intl.formatMessage({
               id: "cancel.selection",
               defaultMessage: "取消选择",

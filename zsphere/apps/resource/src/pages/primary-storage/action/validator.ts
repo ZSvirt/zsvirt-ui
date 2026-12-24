@@ -3,14 +3,49 @@ import type { IQuery } from "@zstack/zsphere-types";
 import {
   Op,
   PrimaryStorageQueryType,
+  PrimaryStorageStatus,
   PrimaryStorageType,
 } from "@zstack/zsphere-types";
 import type {
   PrimaryStorageVO as IPrimaryStorage,
   Cluster as ICluster,
 } from "@zstack/zsphere-types/graphql";
+import type { IntlShape } from "react-intl";
 
 const { apolloClient } = window.g_main;
+
+interface IRegisterVmRunLocation {
+  type?: string;
+  attr?: {
+    hasConnectedHost?: boolean;
+  };
+}
+
+export const validateRegisterVmRunLocation = (
+  selected: IRegisterVmRunLocation | undefined,
+  intl: IntlShape,
+): Promise<void> => {
+  if (!selected) {
+    return Promise.reject(
+      intl.formatMessage({
+        id: "primaryStorage.registerVm.runLocation.placeholder",
+        defaultMessage: "Select a location.",
+      }),
+    );
+  }
+
+  if (selected.type === "cluster" && !selected.attr?.hasConnectedHost) {
+    return Promise.reject(
+      intl.formatMessage({
+        id: "primaryStorage.registerVm.runLocation.noHostAccess",
+        defaultMessage:
+          "No host has access to the data storage where the configuration file is located.",
+      }),
+    );
+  }
+
+  return Promise.resolve();
+};
 
 // verifyZone
 export const verifyZone = async (selectedList: IPrimaryStorage[]) => {
@@ -204,4 +239,19 @@ export const verifyConsistencyCheckAttachCluster = async (
   current: IPrimaryStorage,
 ) => {
   return (current?.attachedClusterUuids?.length || 0) > 0;
+};
+
+// 一致性检查仅支持未连接的主存储
+export const verifyConsistencyCheckStatus = async (
+  current: IPrimaryStorage,
+) => {
+  return current.status === PrimaryStorageStatus.Disconnected;
+};
+
+export const verifyUpdateVhostPassword = (current: IPrimaryStorage) => {
+  return (
+    current?.type === PrimaryStorageType.Addon &&
+    current?.defaultProtocol === "Vhost" &&
+    !!current?.url
+  );
 };

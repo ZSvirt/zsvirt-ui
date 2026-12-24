@@ -7,7 +7,6 @@ import { ZWatchAlarmModule } from '@/maintenance/zwatch-alarm/zwatch.alarm.modul
 import { CapacityCalculationModule } from './capacity-calculation/capacity-calculation.module'
 import { CapacityManagementModule } from './capacity-management/capacity-management.module'
 import { EventRuleTemplateModule } from './event-rule-template/event-rule-template.module'
-import { InspectionModule } from './inspection/inspection.module'
 import { MetricRuleTemplateModule } from './metric-rule-template/metric-rule-template.module'
 import { MonitorGroupModule } from './monitor-group/monitor-group.module'
 import { MonitorTemplateModule } from './monitor-template/monitor-template.module'
@@ -45,7 +44,6 @@ import { ThirdpartyPlatformModule } from './zwatch-thirdparty-platform/zwatch-th
     EventRuleTemplateModule,
     NetworkTopologyModule,
     PerformanceModule,
-    InspectionModule,
     CapacityCalculationModule,
 
     SNSWeComAtPersonModule,

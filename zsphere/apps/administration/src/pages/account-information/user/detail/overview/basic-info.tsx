@@ -1,4 +1,5 @@
 import { gql, useQuery } from "@apollo/client";
+import { Constant } from "@zstack/design";
 import { useTime } from "@zstack/hooks";
 import type { ListItem } from "@zstack/zsphere-components";
 import {
@@ -9,13 +10,14 @@ import {
   Tag,
   useAuth,
 } from "@zstack/zsphere-components";
+import { type ConstantEnum, ConstantType } from "@zstack/zsphere-constant";
 import { AccountType, ZsvRoleQueryType } from "@zstack/zsphere-types";
 import type {
   AccountVO as IAccount,
   ZsvRole,
 } from "@zstack/zsphere-types/graphql";
 import type { FC } from "react";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { AccountState } from "zsv_administration_shared/account-information/mf-index";
 
@@ -56,27 +58,12 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
   const { data: twoFaConfig } = useQuery<{
     globalConfig?: { value?: "true" | "false" };
   }>(globalConfig, {
-    variables: {
-      category: "twofa",
-      name: "twofa.enable",
-    },
+    variables: { category: "twofa", name: "twofa.enable" },
   });
 
-  const [secret, setSecret] = useState<string>("");
-
-  const { data: _data } = useQuery(twoFactorAuthenticationList, {
+  const { data: twoFaData } = useQuery(twoFactorAuthenticationList, {
     fetchPolicy: "network-only",
-    variables: {
-      conditions: [
-        {
-          key: "accountUuid",
-          value: uuid,
-        },
-      ],
-    },
-    onCompleted(data) {
-      setSecret(data?.twoFactorAuthenticationList?.list?.[0]?.secret ?? "");
-    },
+    variables: { conditions: [{ key: "accountUuid", value: uuid }] },
   });
 
   const hasRoleAuth = hasAuth({
@@ -112,40 +99,40 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
         id: "subAccountSource",
         defaultMessage: "Source",
       }),
-      value:
-        detail.type === "ThirdParty"
-          ? intl.formatMessage({
-              id: "third.party.sub.account",
-              defaultMessage: "SSO",
-            })
-          : intl.formatMessage({
-              id: "local.sub.account",
-              defaultMessage: "Local",
-            }),
+      value: detail.source ? (
+        <Constant
+          enumType={ConstantType.AccountInformationSubAccountSource}
+          value={detail.source as ConstantEnum}
+        />
+      ) : undefined,
     },
   ];
 
-  const getTwoFactorItems = (): ListItem[] =>
-    twoFaConfig?.globalConfig?.value === "true"
-      ? [
-          {
-            label: intl.formatMessage({
-              id: "bifactorQrode",
-              defaultMessage: "Verification Code",
-            }),
-            value: (
-              <QRCode
-                value={`otpauth://totp/${detail.name}?secret=${secret}`}
-                title={intl.formatMessage({
-                  id: "view.qrode",
-                  defaultMessage: "View QR Code",
-                })}
-                placement="top"
-              />
-            ),
-          },
-        ]
-      : [];
+  const getTwoFactorItems = (): ListItem[] => {
+    const twoFactor = twoFaData?.twoFactorAuthenticationList?.list?.[0];
+    if (twoFaConfig?.globalConfig?.value !== "true" || !twoFactor?.secret) {
+      return [];
+    }
+
+    return [
+      {
+        label: intl.formatMessage({
+          id: "bifactorQrode",
+          defaultMessage: "双因子二维码",
+        }),
+        value: (
+          <QRCode
+            value={`otpauth://totp/${encodeURIComponent(detail.name)}?secret=${twoFactor.secret}`}
+            title={intl.formatMessage({
+              id: "view.qrode",
+              defaultMessage: "查看二维码",
+            })}
+            placement="top"
+          />
+        ),
+      },
+    ];
+  };
 
   const getRoleItems = (): ListItem[] => {
     if (!hasRoleAuth) {
@@ -362,7 +349,7 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
       ...getResourceItems(),
       ...getMetadataItems(),
     ],
-    [intl, getServerTime, detail, secret, twoFaConfig],
+    [detail, getServerTime, hasRoleAuth, intl, twoFaConfig, twoFaData],
   );
 
   return (

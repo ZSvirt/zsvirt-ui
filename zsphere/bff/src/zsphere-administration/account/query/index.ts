@@ -126,11 +126,11 @@ export class AccountQueryService {
     const specicalCondition = []
 
     if (_extraConditionMap['subAccountSource']) {
-      const types = _extraConditionMap['subAccountSource'].values
-      if (types?.length) {
+      const sources = _extraConditionMap['subAccountSource'].values
+      if (sources?.length) {
         specicalCondition.push({
-          type: {
-            [ZOp.in]: types
+          source: {
+            [ZOp.in]: sources
           }
         })
       }

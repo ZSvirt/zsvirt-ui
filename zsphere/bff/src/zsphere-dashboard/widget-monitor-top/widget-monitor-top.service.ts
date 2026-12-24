@@ -5,6 +5,7 @@ import { ZQLService } from '@/api/zstack/base/zql-query'
 import { Cache, CacheService } from '@/common/cache'
 import { SortDirectionValidValues } from '@/common/model/action-query.model'
 import ZQL, { ZQLAction, ZOp } from '@/common/zql/index'
+import { publicL3NetworkUuidCondition } from '@/network-resource/zns-network-projection/network-visibility'
 
 @Injectable()
 export class WidgetMonitorTopService {
@@ -108,6 +109,7 @@ export class WidgetMonitorTopService {
           zoneUuid,
           'L3Network',
           {
+            uuid: publicL3NetworkUuidCondition,
             'l2Network.cluster.type': {
               [operator]: 'vmware'
             }

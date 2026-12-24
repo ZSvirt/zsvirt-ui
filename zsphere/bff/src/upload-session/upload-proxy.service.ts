@@ -1,8 +1,8 @@
-import { IncomingMessage } from 'http'
-import * as http from 'http'
-import * as https from 'https'
-import { isIP } from 'net'
-import { pipeline } from 'stream'
+import { IncomingMessage } from 'node:http'
+import * as http from 'node:http'
+import * as https from 'node:https'
+import { isIP } from 'node:net'
+import { pipeline } from 'node:stream'
 
 import {
   BadRequestException,
@@ -14,8 +14,7 @@ import {
 } from '@nestjs/common'
 import { FastifyReply, FastifyRequest } from 'fastify'
 
-import type { UploadSessionType } from './upload-session.service'
-import { UploadSessionService } from './upload-session.service'
+import { UploadSessionService, type UploadSessionType } from './upload-session.service'
 
 type HeaderValue = string | string[] | number | undefined
 type HeaderRecord = Record<string, HeaderValue>
@@ -34,6 +33,10 @@ export interface UploadProxyRequestOptions {
   uploadTypes: UploadSessionType[]
   forwardHeaderNames: string[]
   fileSizeHeaderName: string
+  /** A feature-owned, pre-authorized backend target. */
+  targetUrl?: string
+  /** Feature-owned acknowledgement hook for successfully forwarded chunks. */
+  onBackendResponse?: (statusCode: number) => void | Promise<void>
 }
 
 export interface ResolveUploadProxyTargetOptions {
@@ -244,7 +247,9 @@ export class UploadProxyService {
 
     try {
       validateUploadChunkHeaders(request.headers as HeaderRecord)
-      targetUrl = await this.resolveTargetUrl(request, uploadTypes)
+      targetUrl = options.targetUrl
+        ? validateUploadTargetUrl(options.targetUrl)
+        : await this.resolveTargetUrl(request, uploadTypes)
     } catch (error) {
       this.sendException(response, error)
       return
@@ -273,6 +278,19 @@ export class UploadProxyService {
         backendResponse.on('error', () => {
           if (!response.raw.writableEnded) {
             response.raw.end()
+          }
+        })
+        backendResponse.on('end', () => {
+          if (
+            backendResponse.statusCode &&
+            backendResponse.statusCode >= 200 &&
+            backendResponse.statusCode < 300
+          ) {
+            void Promise.resolve()
+              .then(() => options.onBackendResponse?.(backendResponse.statusCode!))
+              .catch(error => {
+                console.error('Upload backend acknowledgement hook failed:', error)
+              })
           }
         })
         backendResponse.pipe(response.raw)

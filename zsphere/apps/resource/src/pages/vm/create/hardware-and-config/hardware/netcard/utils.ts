@@ -35,3 +35,10 @@ export const getNetCardType = (
     value: item,
   }));
 };
+
+export const getNicModelChangeFields = (index: number, nicType: string) => [
+  { name: `nicDevice-${index}`, value: undefined },
+  ...(nicType === "SR-IOV"
+    ? [{ name: `netCardState-${index}`, value: true }]
+    : []),
+];

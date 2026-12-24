@@ -1,6 +1,6 @@
 import type { DocumentNode } from "@apollo/client";
 import { useQuery } from "@apollo/client";
-import { Tooltip } from "@zstack/design";
+import { Alert, Button, Tooltip } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { Input, Spin, useRegisterCommand } from "@zstack/zsphere-components";
 import {
@@ -12,7 +12,13 @@ import { ActionTaskState } from "@zstack/zsphere-types";
 import type { ActionTaskResult } from "@zstack/zsphere-types/graphql";
 import { omit } from "lodash-es";
 import qs from "qs";
-import React, { useMemo, useRef, useState, useEffect } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import { useLocation, useNavigate } from "react-router";
 import { useShallow } from "zustand/react/shallow";
@@ -115,6 +121,7 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
   const search = qs.parse(searchString, { ignoreQueryPrefix: true });
 
   const leftNav = activeKey ?? LeftNavType.ClusterHost;
+  const isNetwork = leftNav === LeftNavType.Network;
 
   let resourceUuid = (search.uuid as string) || null;
   let resourceType = pathname.split("/")[2];
@@ -126,11 +133,27 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
   const selectedKey =
     resourceUuid && resourceUuid !== "-2" ? resourceUuid : null;
 
-  const treeInView = useMemo(() => {
-    return getTreeKey(leftNav, navView);
-  }, [leftNav, navView]);
+  const buildNavigationSearch = useCallback(
+    ({
+      key,
+      targetNavView = navView,
+    }: {
+      key: string;
+      targetNavView?: NavView;
+    }) => {
+      const params = new URLSearchParams({
+        uuid: key,
+        leftnav: leftNav,
+        navView: targetNavView,
+      });
+      return `?${params.toString()}`;
+    },
+    [leftNav, navView],
+  );
 
-  useEffect(() => {
+  const treeInView = getTreeKey(leftNav, navView);
+
+  const syncTreeSelection = useCallback(() => {
     if (!treeResourceTypes.has(resourceType as any)) {
       return;
     }
@@ -152,7 +175,7 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
       // URL 驱动：使用 React Router 的 navigate
       navigate({
         pathname: `/virtualization-resource/${treeStatus.selectedResource}/detail`,
-        search: `?uuid=${treeStatus.selectedKey}&leftnav=${leftNav}&navView=${navView}`,
+        search: buildNavigationSearch({ key: treeStatus.selectedKey }),
       });
       return;
     }
@@ -170,7 +193,14 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
     navView,
     navigate,
     searchString,
+    buildNavigationSearch,
   ]);
+
+  useEffect(() => {
+    if (!isNetwork) {
+      syncTreeSelection();
+    }
+  }, [isNetwork, syncTreeSelection]);
 
   const onNodeSelect = (
     key: string,
@@ -181,7 +211,7 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
     navigate(
       {
         pathname: `/virtualization-resource/${resource}/detail`,
-        search: `?uuid=${key}&leftnav=${leftNav}&navView=${navView}`,
+        search: buildNavigationSearch({ key }),
       },
       {
         state: searchValue ? { navSearch: searchValue } : undefined,
@@ -195,11 +225,11 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
     // URL 驱动：使用 React Router 的 navigate
     navigate({
       pathname: `/virtualization-resource/${resource}/detail`,
-      search: `?uuid=${newKey}&leftnav=${leftNav}&navView=${navView}`,
+      search: buildNavigationSearch({ key: newKey }),
     });
   };
 
-  const onSelectedKeyMismatch = () => {
+  const onSelectedKeyMismatch = useCallback(() => {
     // 在视图切换过程中，URL 可能还没有更新完成，或者旧树组件还在渲染
     // 需要检查 URL 对应的 treeKey 是否与当前期望的 treeKey 一致
     const currentSearch = qs.parse(window.location.search, {
@@ -227,10 +257,10 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
       // URL 驱动：使用 React Router 的 navigate
       navigate({
         pathname: "/virtualization-resource/root-node/detail",
-        search: `?uuid=-1&leftnav=${leftNav}&navView=${navView}`,
+        search: buildNavigationSearch({ key: "-1" }),
       });
     }
-  };
+  }, [treeInView, selectedKey, navigate, buildNavigationSearch]);
 
   const onNavViewChange = (newNavView: NavView) => {
     if (newNavView === navView) {
@@ -245,7 +275,10 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
     // 切换视图时，需要同时更新 pathname 和 uuid，确保导航到正确的资源页面
     navigate({
       pathname: `/virtualization-resource/${newTreeStatus.selectedResource}/detail`,
-      search: `?uuid=${newTreeStatus.selectedKey}&leftnav=${leftNav}&navView=${newNavView}`,
+      search: buildNavigationSearch({
+        key: newTreeStatus.selectedKey,
+        targetNavView: newNavView,
+      }),
     });
   };
 
@@ -295,6 +328,7 @@ const ResourceTree: React.FC<IProps> = ({ activeKey }) => {
     case VirRscTreeType.Network:
       return (
         <NetworkTree
+          onTreeReady={syncTreeSelection}
           selectedKey={selectedKey}
           onNodeSelect={onNodeSelect}
           treeViewName={treeViewName}
@@ -352,6 +386,7 @@ interface ITreeProps {
   treeViewName: React.ReactNode;
   onNodeDelete?: (path: VirtualizationDirDataNode[], idx: number) => void;
   onSelectedKeyMismatch?: () => void;
+  onTreeReady?: () => void;
   searchPlaceholder?: string;
 }
 
@@ -367,6 +402,7 @@ function Tree({
   searchPlaceholder,
   onNodeDelete,
   onSelectedKeyMismatch,
+  onTreeReady,
 }: ITreeProps) {
   const intl = useIntl();
   const [searchValue, setSearchValue] = useState("");
@@ -391,7 +427,9 @@ function Tree({
   }
   // 计算 URL 对应的 treeKey
   const urlTreeKey =
-    urlLeftNav && urlNavView ? getTreeKey(urlLeftNav, urlNavView) : null;
+    urlLeftNav && urlNavView
+      ? getTreeKey(urlLeftNav, urlNavView)
+      : null;
 
   useEffect(() => {
     const navSearch = (location.state as { navSearch?: string })?.navSearch;
@@ -408,10 +446,21 @@ function Tree({
     }
   }, [selectedKey, location, navigate]);
 
-  const { data, loading, refetch } = useQuery(gql, {
+  const isNetworkTree = treeKey === VirRscTreeType.Network;
+  const { data, error, loading, refetch } = useQuery(gql, {
     variables: treeSortVariables,
     fetchPolicy: "no-cache",
+    notifyOnNetworkStatusChange: isNetworkTree,
   });
+  const networkTreeError = isNetworkTree && error;
+  const networkTreeReady =
+    isNetworkTree && !loading && !error && data?.[gqlKey] != null;
+
+  useEffect(() => {
+    if (networkTreeReady) {
+      onTreeReady?.();
+    }
+  }, [networkTreeReady, onTreeReady]);
 
   const treeInfo = useMemo<TreeInfo>(() => {
     const children: VirtualizationDirDataNode[] = data?.[gqlKey]?.list ?? [];
@@ -505,7 +554,9 @@ function Tree({
     // 这可以防止在视图切换过程中，URL 还没更新完成时错误地触发 mismatch
     // 因为 navigate() 是异步的，URL 的更新可能滞后于 React 状态的更新
     const expectedTreeKeyFromUrl =
-      urlLeftNav && urlNavView ? getTreeKey(urlLeftNav, urlNavView) : null;
+      urlLeftNav && urlNavView
+        ? getTreeKey(urlLeftNav, urlNavView)
+        : null;
     const isUrlNavViewConsistent = expectedTreeKeyFromUrl === treeKey;
 
     if (
@@ -515,6 +566,7 @@ function Tree({
       isSelectedKeyFromCurrentTree &&
       isUrlUuidFromCurrentTree &&
       !loading &&
+      (!isNetworkTree || networkTreeReady) &&
       !searchValue &&
       !treeInfo.selectionInfo.treeHasSelectedKey
     ) {
@@ -522,7 +574,10 @@ function Tree({
     }
   }, [
     treeInfo.selectionInfo.treeHasSelectedKey,
+    onSelectedKeyMismatch,
     loading,
+    isNetworkTree,
+    networkTreeReady,
     urlTreeKey,
     treeKey,
     selectedKey,
@@ -546,6 +601,7 @@ function Tree({
       "Image",
       "L2Network",
       "L3Network",
+      "Owner",
       "VmTemplate",
       "DirectoryGroup",
       "VolumeSnapshotGroup",
@@ -555,7 +611,12 @@ function Tree({
     onFinish: (result: ActionTaskResult) => {
       if (needRefetch(result)) {
         refetch();
-        if (!loading && selectedKey && onNodeDelete) {
+        if (
+          !loading &&
+          (!isNetworkTree || networkTreeReady) &&
+          selectedKey &&
+          onNodeDelete
+        ) {
           const inventory = result.inventory
             ? JSON.parse(result.inventory)
             : {};
@@ -731,11 +792,34 @@ function Tree({
         />
       </div>
       <div className={style["tree-body-container"]}>
-        <Spin spinning={loading} className={style.spin}>
-          {loading || !treeInfo.treeData.length
-            ? renderEmpty()
-            : renderTree(treeInfo)}
-        </Spin>
+        {networkTreeError ? (
+          <Alert variant="danger" role="alert">
+            {intl.formatMessage({
+              id: "common.fetch.error",
+              defaultMessage: "Data Query Failed",
+            })}
+            <Button
+              type="button"
+              variant="link"
+              disabled={loading}
+              onClick={() => {
+                // Apollo exposes retry failures through its query error state.
+                void refetch().catch(() => null);
+              }}
+            >
+              {intl.formatMessage({
+                id: "common.retry",
+                defaultMessage: "Retry",
+              })}
+            </Button>
+          </Alert>
+        ) : (
+          <Spin spinning={loading} className={style.spin}>
+            {(loading && !(isNetworkTree && data)) || !treeInfo.treeData.length
+              ? renderEmpty()
+              : renderTree(treeInfo)}
+          </Spin>
+        )}
       </div>
     </div>
   );
@@ -748,6 +832,7 @@ type TreeProps = Pick<
   | "onNodeSelect"
   | "onNodeDelete"
   | "onSelectedKeyMismatch"
+  | "onTreeReady"
 >;
 
 function ClusterHostTree(props: TreeProps) {
@@ -834,8 +919,8 @@ function NetworkTree(props: TreeProps) {
       defaultExpandedDepth={2}
       treeKey={VirRscTreeType.Network}
       needRefetch={(e) =>
-        ["L2Network", "L3Network", "Zone"].indexOf(e.type ?? -1) !== -1 &&
-        e.state === ActionTaskState.success
+        ["L2Network", "L3Network", "Owner", "Zone"].indexOf(e.type ?? -1) !==
+          -1 && e.state === ActionTaskState.success
       }
       {...props}
     />

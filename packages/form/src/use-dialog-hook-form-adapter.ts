@@ -53,6 +53,55 @@ const createDialogValidationError = (
   return error;
 };
 
+const escapeSelectorValue = (value: string) => {
+  if (typeof CSS !== "undefined" && CSS.escape) {
+    return CSS.escape(value);
+  }
+
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+};
+
+const normalizeNamePath = (namePath: string | number | (string | number)[]) =>
+  (Array.isArray(namePath) ? namePath : [namePath])
+    .filter((item) => item !== undefined && item !== null && item !== "")
+    .join(".");
+
+const fieldTestIdPrefixes = [
+  "field-input",
+  "field-textarea",
+  "field-select",
+  "field-input-unit",
+  "field-password",
+  "field-input-number",
+  "field-switch",
+] as const;
+
+const createFieldSelector = (escapedFieldName: string) =>
+  [
+    `[name="${escapedFieldName}"]`,
+    ...fieldTestIdPrefixes.map(
+      (prefix) => `[data-testid="${prefix}-${escapedFieldName}"]`,
+    ),
+  ].join(", ");
+
+const scrollToField = (
+  namePath: string | number | (string | number)[],
+  container: HTMLElement,
+) => {
+  const fieldName = normalizeNamePath(namePath);
+
+  if (!fieldName) {
+    return;
+  }
+
+  const escapedFieldName = escapeSelectorValue(fieldName);
+  const element = container.querySelector<HTMLElement>(
+    createFieldSelector(escapedFieldName),
+  );
+
+  element?.scrollIntoView({ block: "center", behavior: "smooth" });
+};
+
 export const useDialogHookFormAdapter = <TFieldValues extends FieldValues>(
   form: UseFormReturn<TFieldValues>,
   defaultValues: TFieldValues,
@@ -71,6 +120,8 @@ export const useDialogHookFormAdapter = <TFieldValues extends FieldValues>(
       resetFields: () => {
         form.reset(defaultValues);
       },
+      getFieldsValue: () => form.getValues(),
+      scrollToField,
     }),
     [defaultValues, form],
   );

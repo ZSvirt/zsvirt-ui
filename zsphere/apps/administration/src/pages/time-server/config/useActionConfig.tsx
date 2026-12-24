@@ -1,14 +1,11 @@
 import { Button, Tooltip } from "@zstack/design";
-import { Icon } from "@zstack/icon";
+import { IconEdit, IconSync } from "@zstack/icon";
 import { useActionConfig } from "@zstack/zsphere-engine/src/time-server";
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
 import { useInternalTimeServerCandidates } from "../hooks";
-
-const STYLE_BUTTON_ICON = { display: "flex", alignItems: "center" } as const;
-const STYLE_BUTTON_TEXT_MARGIN_LEFT_4 = { marginLeft: 4 } as const;
 
 export default () => {
   const intl = useIntl();
@@ -31,20 +28,16 @@ export default () => {
 
         const btn = (
           <Button
-            icon={<Icon type="edit" />}
+            variant="secondary"
+            icon={<IconEdit className="block" />}
             disabled={disabled}
             onClick={handleClick}
             loading={mnStatusloading}
-            style={STYLE_BUTTON_ICON}
           >
-            {
-              <span style={STYLE_BUTTON_TEXT_MARGIN_LEFT_4}>
-                {intl.formatMessage({
-                  id: "modifyConfig",
-                  defaultMessage: "Modify Configuration",
-                })}
-              </span>
-            }
+            {intl.formatMessage({
+              id: "modifyConfig",
+              defaultMessage: "修改配置",
+            })}
           </Button>
         );
 
@@ -77,20 +70,16 @@ export default () => {
 
         const btn = (
           <Button
-            icon={<Icon type="sync" />}
+            variant="secondary"
+            icon={<IconSync className="block" />}
             disabled={disabled}
             onClick={() => onClick?.()}
             loading={mnStatusloading}
-            style={STYLE_BUTTON_ICON}
           >
-            {
-              <span style={STYLE_BUTTON_TEXT_MARGIN_LEFT_4}>
-                {intl.formatMessage({
-                  id: "ntp.sync.time",
-                  defaultMessage: "Sync Time",
-                })}
-              </span>
-            }
+            {intl.formatMessage({
+              id: "ntp.sync.time",
+              defaultMessage: "同步时间",
+            })}
           </Button>
         );
         if (isDoubleManagementNode && isNodeFailure) {

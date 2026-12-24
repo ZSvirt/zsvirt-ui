@@ -198,6 +198,7 @@ export interface RadioGroupProps<T extends RadioValue = string>
       "value" | "defaultValue" | "onValueChange" | "onChange"
     >,
     VariantProps<typeof radioGroupVariants> {
+  testId?: string;
   options: RadioOptionGeneric<T>[];
   value?: T;
   defaultValue?: T;
@@ -211,6 +212,7 @@ export interface RadioGroupProps<T extends RadioValue = string>
 
 function RadioGroupInner<T extends RadioValue = string>(
   {
+    testId,
     className,
     options,
     variant = "basic",
@@ -250,12 +252,22 @@ function RadioGroupInner<T extends RadioValue = string>(
           ...item,
           value: stringItemValue,
           variant: variant!,
+          "data-testid": testId
+            ? `${testId}.option.${stringItemValue}`
+            : undefined,
         };
 
         if (item.tooltip) {
           return (
             <Tooltip key={stringItemValue} title={item.tooltip}>
-              <span className="inline-flex">
+              <span
+                data-testid={
+                  testId
+                    ? `${testId}.option.${stringItemValue}.tooltip`
+                    : undefined
+                }
+                className="inline-flex"
+              >
                 <RadioGroupItem {...itemProps} />
               </span>
             </Tooltip>

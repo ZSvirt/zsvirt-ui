@@ -15,6 +15,9 @@ describe("useUploadTargetTime helpers", () => {
     expect(getUploadGlobalConfigCategory("migrationServicePackage")).toBe(
       "softwarePackage",
     );
+    expect(getUploadGlobalConfigCategory("platformServicePackage")).toBe(
+      "image",
+    );
   });
 
   it("prefers value, falls back to defaultValue, then keeps the old safety default", () => {

@@ -6,7 +6,7 @@ import { FlowModule } from '@/common/flow/flow.module'
 import { MetricDataService } from '@/common/metric-data/metric-data.service'
 import { HostKernelInterfaceModule } from '@/hardware-resource/host-kernel-interface/host-kernel-interface.module'
 import { L2NetworkDataloader } from '@/hardware-resource/l2-network/l2-network.dataloader'
-import { L2NetworkService } from '@/hardware-resource/l2-network/l2.network.service'
+import { L2NetworkModule } from '@/hardware-resource/l2-network/l2.network.module'
 import { ZsEvent } from '@/model/zs-event.model'
 import { ZsSession } from '@/model/zs-session.model'
 import { OwnerModule } from '@/zsphere-administration/owner/owner.module'
@@ -37,13 +37,13 @@ import { QueryL3NetworkService } from './query/query.service'
     L3NetworkActionModule,
     ResourceAttributeModule,
     OwnerModule,
-    HostKernelInterfaceModule
+    HostKernelInterfaceModule,
+    L2NetworkModule
   ],
   providers: [
     L3NetworkResolver,
     QueryL3NetworkService,
     OwnerService,
-    L2NetworkService,
     L3NetworkService,
     TagService,
     MetricDataService,

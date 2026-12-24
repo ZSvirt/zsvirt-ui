@@ -1,75 +1,100 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import enUSMessages from "@zstack/i18n/zstack/zsv/locale/en-US.json";
 import React from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const OFFICIAL_VDDK_MD5 = "007ab979e52f52401f02278b75ab5c74";
+import { VDDK_TAR_GZ_FILE_NAME } from "../constants";
+import type * as VddkArchive from "./create-vddk-tar-gz";
 
 const hookMocks = vi.hoisted(() => {
+  const configs: Array<Record<string, unknown>> = [];
   const submitHandle = vi.fn(async () => null);
   return {
+    configs,
     submitHandle,
-    useUploadPackage: vi.fn((_config: Record<string, unknown>) => ({
-      submitHandle,
-    })),
+    useUploadPackage: vi.fn((config: Record<string, unknown>) => {
+      configs.push(config);
+      return { submitHandle };
+    }),
   };
 });
 
-const md5Mocks = vi.hoisted(() => ({
-  calculateFileMd5: vi.fn<() => Promise<string>>(),
+const tarGzMocks = vi.hoisted(() => ({
+  createVddkTarGz: vi.fn<() => Promise<File>>(),
 }));
+
+const messageMocks = vi.hoisted(() => ({
+  error: vi.fn(),
+}));
+
+type ValidationRule = {
+  validator?: (rule: unknown, value: File[] | undefined) => Promise<void>;
+};
+
+type UploadFileItem = {
+  uid: string;
+  name: string;
+  originFileObj?: File;
+};
+
+type UploadChangeInfo = {
+  file: UploadFileItem;
+  fileList: UploadFileItem[];
+};
+
+const VDDK_FILES = [
+  "vddk-8.0.3-linux.tar.gz",
+  "vddk-6.7.3-linux.tar.gz",
+] as const;
 
 const formMocks = vi.hoisted(() => {
   const state: {
-    selectedFile: File | null;
-    rules: Array<{
-      required?: boolean;
-      message?: string;
-      validator?: (rule: unknown, value: File | null) => Promise<void>;
-    }>;
-  } = {
-    selectedFile: null,
-    rules: [],
-  };
-
+    files: File[] | undefined;
+    rules: ValidationRule[];
+  } = { files: undefined, rules: [] };
   const form = {
-    resetFields: vi.fn(),
+    resetFields: vi.fn(() => {
+      state.files = undefined;
+    }),
+    setFieldsValue: vi.fn((values: { vddkFiles?: File[] }) => {
+      state.files = values.vddkFiles;
+    }),
     validateFields: vi.fn(async () => {
       for (const rule of state.rules) {
-        if (rule.required && !state.selectedFile) {
-          throw new Error(rule.message);
-        }
-        await rule.validator?.({}, state.selectedFile);
+        await rule.validator?.({}, state.files);
       }
-      return {
-        dragger: state.selectedFile,
-        uploadMethod: "local",
-      };
+      return { uploadMethod: "local", vddkFiles: state.files };
     }),
   };
-
   return { form, state };
 });
 
-const dialogMocks = vi.hoisted(() => ({
-  latestProps: null as null | { confirmLoading?: boolean },
-}));
-
 const fileSelectMocks = vi.hoisted(() => ({
-  fileName: "VMware-vix-disklib.tar.gz",
-  latestProps: null as null | {
-    accept?: string;
-    className?: string;
-  },
+  files: [] as File[],
+  items: null as UploadFileItem[] | null,
+  multiple: false,
+  multipleSelect: false,
+  beforeUploadResults: [] as unknown[],
+  openFileDialogOnClick: true,
 }));
 
 vi.mock("@zstack/zsphere-hooks", () => ({
   useUploadPackage: hookMocks.useUploadPackage,
 }));
 
-vi.mock("./vddk-md5", () => ({
-  calculateFileMd5: md5Mocks.calculateFileMd5,
-}));
+vi.mock("./create-vddk-tar-gz", async (importOriginal) => {
+  const actual = await importOriginal<typeof VddkArchive>();
+  return { ...actual, createVddkTarGz: tarGzMocks.createVddkTarGz };
+});
+
+vi.mock("antd", () => ({ message: messageMocks }));
 
 vi.mock("@zstack/zsphere-components", () => {
   const FormComponent = ({ children }: { children: React.ReactNode }) => (
@@ -77,37 +102,38 @@ vi.mock("@zstack/zsphere-components", () => {
   );
   const FormItem = ({
     children,
+    getValueFromEvent,
     name,
     rules = [],
+    valuePropName,
   }: {
     children?: React.ReactNode;
+    getValueFromEvent?: (info: UploadChangeInfo) => File[];
     name?: string;
-    rules?: typeof formMocks.state.rules;
+    rules?: ValidationRule[];
+    valuePropName?: string;
   }) => {
     const [errorMessage, setErrorMessage] = React.useState("");
-    if (name === "dragger") {
+    if (name === "vddkFiles") {
       formMocks.state.rules = rules;
     }
-    if (
-      !React.isValidElement<{ onChange?: (file: File | null) => void }>(
-        children,
-      )
-    ) {
+    if (name !== "vddkFiles" || !React.isValidElement(children)) {
       return <div>{children}</div>;
     }
-
-    const originalOnChange = children.props.onChange;
+    const element = children as React.ReactElement<{
+      onChange?: (info: UploadChangeInfo) => void;
+    }>;
+    const originalOnChange = element.props.onChange;
     return (
-      <div>
-        {React.cloneElement(children, {
-          onChange: (file: File | null) => {
-            originalOnChange?.(file);
+      <div data-value-prop-name={valuePropName}>
+        {React.cloneElement(element, {
+          onChange: (info: UploadChangeInfo) => {
+            const files = getValueFromEvent?.(info) ?? [];
+            formMocks.state.files = files;
+            originalOnChange?.(info);
             void (async () => {
               for (const rule of rules) {
-                if (rule.required && !file) {
-                  throw new Error(rule.message);
-                }
-                await rule.validator?.({}, file);
+                await rule.validator?.({}, files);
               }
             })().then(
               () => setErrorMessage(""),
@@ -117,7 +143,7 @@ vi.mock("@zstack/zsphere-components", () => {
                 ),
             );
           },
-        })}
+        } as never)}
         {errorMessage && <span role="alert">{errorMessage}</span>}
       </div>
     );
@@ -126,36 +152,70 @@ vi.mock("@zstack/zsphere-components", () => {
     Item: FormItem,
     useForm: () => [formMocks.form],
   });
-
   return {
     Form,
-    Upload: {
-      Select: ({
-        accept,
-        className,
-        onChange,
-      }: {
-        accept?: string;
-        className?: string;
-        onChange: (file: File) => void;
-      }) => {
-        fileSelectMocks.latestProps = {
-          accept,
-          className,
-        };
-        return (
+    Upload: ({
+      accept,
+      beforeUpload,
+      fileList = [],
+      multiple,
+      multipleSelect,
+      onChange,
+      onRemove,
+      openFileDialogOnClick,
+    }: {
+      accept?: string;
+      beforeUpload?: (file: File, fileList: File[]) => unknown;
+      fileList?: UploadFileItem[];
+      multiple?: boolean;
+      multipleSelect?: boolean;
+      onChange?: (info: UploadChangeInfo) => void;
+      onRemove?: (file: UploadFileItem) => boolean;
+      openFileDialogOnClick?: boolean;
+    }) => {
+      fileSelectMocks.multiple = Boolean(multiple);
+      fileSelectMocks.multipleSelect = Boolean(multipleSelect);
+      fileSelectMocks.openFileDialogOnClick = openFileDialogOnClick !== false;
+      return (
+        <div>
           <button
             type="button"
+            data-accept={accept}
             onClick={() => {
-              const file = new File(["vddk"], fileSelectMocks.fileName);
-              formMocks.state.selectedFile = file;
-              onChange(file);
+              if (openFileDialogOnClick === false) {
+                return;
+              }
+              const selectedFileList =
+                fileSelectMocks.items ??
+                fileSelectMocks.files.map((file, index) => ({
+                  uid: `selected-${index}`,
+                  name: file.name,
+                  originFileObj: file,
+                }));
+              fileSelectMocks.beforeUploadResults = fileSelectMocks.files.map(
+                (file) => beforeUpload?.(file, fileSelectMocks.files),
+              );
+              if (selectedFileList[0]) {
+                onChange?.({
+                  file: selectedFileList[0],
+                  fileList: selectedFileList,
+                });
+              }
             }}
           >
-            select-vddk
+            select-vddk-packages
           </button>
-        );
-      },
+          {fileList.map((file) => (
+            <div key={file.uid}>
+              <span>{file.name}</span>
+              <button
+                type="button"
+                onClick={() => onRemove?.(file)}
+              >{`remove-${file.uid}`}</button>
+            </div>
+          ))}
+        </div>
+      );
     },
   };
 });
@@ -167,6 +227,7 @@ vi.mock("@zstack/zsphere-design-biz", () => ({
     confirmLoading,
     form,
     onOk,
+    setVisible,
     title,
   }: {
     alertMessage: React.ReactNode;
@@ -174,9 +235,9 @@ vi.mock("@zstack/zsphere-design-biz", () => ({
     confirmLoading?: boolean;
     form: typeof formMocks.form;
     onOk: (data: Record<string, unknown>) => Promise<void>;
+    setVisible: (visible: boolean) => void;
     title: string;
   }) => {
-    dialogMocks.latestProps = { confirmLoading };
     return (
       <section>
         <h1>{title}</h1>
@@ -189,10 +250,14 @@ vi.mock("@zstack/zsphere-design-biz", () => ({
             void form
               .validateFields()
               .then((values) => onOk(values))
+              .then(() => setVisible(false))
               .catch(() => null);
           }}
         >
           submit-vddk
+        </button>
+        <button type="button" onClick={() => setVisible(false)}>
+          cancel-vddk
         </button>
       </section>
     );
@@ -200,80 +265,99 @@ vi.mock("@zstack/zsphere-design-biz", () => ({
 }));
 
 import UploadVddkDialog from ".";
+import { useVddkUploadLifecycle } from "./lifecycle-store";
+
+const createRequiredFiles = () => [
+  new File(["eight"], VDDK_FILES[0]),
+  new File(["six"], VDDK_FILES[1]),
+];
+
+const renderDialog = (
+  props: Partial<React.ComponentProps<typeof UploadVddkDialog>> = {},
+) =>
+  render(
+    <IntlProvider locale="en-US" messages={enUSMessages} onError={vi.fn()}>
+      <UploadVddkDialog visible setVisible={vi.fn()} {...props} />
+    </IntlProvider>,
+  );
+
+const UploadDialogHarness = () => {
+  const [visible, setVisible] = React.useState(true);
+
+  return (
+    <>
+      <button type="button" onClick={() => setVisible(true)}>
+        open-vddk-dialog
+      </button>
+      {visible && (
+        <IntlProvider locale="en-US" messages={enUSMessages} onError={vi.fn()}>
+          <UploadVddkDialog visible setVisible={setVisible} />
+        </IntlProvider>
+      )}
+      <output data-testid="dialog-visible">{String(visible)}</output>
+    </>
+  );
+};
+
+const selectCurrentFiles = () =>
+  fireEvent.click(screen.getByText("select-vddk-packages"));
 
 describe("UploadVddkDialog", () => {
   beforeEach(() => {
+    hookMocks.configs.length = 0;
     hookMocks.submitHandle.mockReset();
     hookMocks.submitHandle.mockResolvedValue(null);
     hookMocks.useUploadPackage.mockClear();
-    md5Mocks.calculateFileMd5.mockReset();
-    md5Mocks.calculateFileMd5.mockResolvedValue(OFFICIAL_VDDK_MD5);
-    formMocks.state.selectedFile = null;
+    tarGzMocks.createVddkTarGz.mockReset();
+    tarGzMocks.createVddkTarGz.mockResolvedValue(
+      new File(["archive"], VDDK_TAR_GZ_FILE_NAME, {
+        type: "application/gzip",
+      }),
+    );
+    messageMocks.error.mockClear();
+    formMocks.state.files = undefined;
     formMocks.state.rules = [];
     formMocks.form.resetFields.mockClear();
+    formMocks.form.setFieldsValue.mockClear();
     formMocks.form.validateFields.mockClear();
-    dialogMocks.latestProps = null;
-    fileSelectMocks.fileName = "VMware-vix-disklib.tar.gz";
-    fileSelectMocks.latestProps = null;
+    fileSelectMocks.files = createRequiredFiles();
+    fileSelectMocks.items = null;
+    fileSelectMocks.multiple = false;
+    fileSelectMocks.multipleSelect = false;
+    fileSelectMocks.beforeUploadResults = [];
+    fileSelectMocks.openFileDialogOnClick = true;
+    useVddkUploadLifecycle.getState().clearCurrent();
   });
 
-  it("lets the system picker select gzip files with the standard form width", () => {
-    render(
-      <IntlProvider locale="zh-CN" onError={vi.fn()}>
-        <UploadVddkDialog visible setVisible={vi.fn()} />
-      </IntlProvider>,
-    );
+  it("selects and lists both files through the OVF upload component, then submits one tar.gz", async () => {
+    renderDialog();
 
-    expect(fileSelectMocks.latestProps).toMatchObject({
-      className: "width-320",
-    });
-    expect(fileSelectMocks.latestProps?.accept).toContain(".gz");
-  });
-
-  it("rejects a gzip file that is not a tar.gz package before hashing", async () => {
-    fileSelectMocks.fileName = "VMware-vix-disklib.gz";
-
-    render(
-      <IntlProvider locale="zh-CN" onError={vi.fn()}>
-        <UploadVddkDialog visible setVisible={vi.fn()} />
-      </IntlProvider>,
-    );
-
-    fireEvent.click(screen.getByText("select-vddk"));
-
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "The VDDK package file must end with .tar.gz.",
-    );
-    expect(md5Mocks.calculateFileMd5).not.toHaveBeenCalled();
-  });
-
-  it("reuses useUploadPackage without session or hashcheck recovery", async () => {
-    render(
-      <IntlProvider locale="zh-CN" onError={vi.fn()}>
-        <UploadVddkDialog visible setVisible={vi.fn()} />
-      </IntlProvider>,
-    );
-
-    expect(screen.getByText("Upload VDDK")).toBeTruthy();
+    expect(fileSelectMocks.multiple).toBe(true);
+    expect(fileSelectMocks.multipleSelect).toBe(true);
     expect(
-      screen.getByText(
-        "VMware licensing requires users to obtain and upload the VDDK component. We recommend VMware Virtual Disk Development Kit (VDDK) 8.0.3 for Linux.",
-      ),
+      screen.getByText("VDDK 6.7.3 (Linux) and 8.0.3 (Linux) are required."),
     ).toBeTruthy();
+    expect(screen.queryByText("Go to Download")).toBeNull();
+    expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+    expect(fileSelectMocks.beforeUploadResults).toEqual([false, false]);
+    expect(screen.getByText(VDDK_FILES[0])).toBeTruthy();
+    expect(screen.getByText(VDDK_FILES[1])).toBeTruthy();
+    expect(fileSelectMocks.openFileDialogOnClick).toBe(false);
 
-    fireEvent.click(screen.getByText("select-vddk"));
-    await waitFor(() => {
-      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
-    });
     fireEvent.click(screen.getByText("submit-vddk"));
-
-    await waitFor(() => {
-      expect(hookMocks.submitHandle).toHaveBeenCalledWith(
-        expect.objectContaining({ uploadMethod: "local" }),
-        expect.objectContaining({ name: "VMware-vix-disklib.tar.gz" }),
-      );
-    });
-
+    await waitFor(() => expect(hookMocks.submitHandle).toHaveBeenCalledOnce());
+    const [data, archiveFile] = hookMocks.submitHandle.mock
+      .calls[0] as unknown as [Record<string, unknown>, File];
+    expect(archiveFile.name).toBe(VDDK_TAR_GZ_FILE_NAME);
+    expect(data.dragger).toBe(archiveFile);
+    expect(data).not.toHaveProperty("vddkFiles");
+    expect(data).not.toHaveProperty("vddkVersion");
+    expect(data).not.toHaveProperty("vddkBatchId");
+    expect(useVddkUploadLifecycle.getState().phase).toBe("initializing");
     expect(hookMocks.useUploadPackage).toHaveBeenCalledWith(
       expect.objectContaining({
         jobName: "APIUploadSoftwarePackageToVmMsg",
@@ -281,129 +365,431 @@ describe("UploadVddkDialog", () => {
         uploadType: "migrationServicePackage",
       }),
     );
-    const uploadConfig = hookMocks.useUploadPackage.mock.calls[0][0];
-    expect(uploadConfig).not.toHaveProperty("hashCheckEndpoint");
-    expect(uploadConfig).not.toHaveProperty("registerSession");
-    expect(uploadConfig).not.toHaveProperty("resumeEnabled");
-    expect(uploadConfig).not.toHaveProperty("trackUploadProcess");
-    expect(uploadConfig).not.toHaveProperty("throwOnError");
-    expect(uploadConfig).not.toHaveProperty("onStart");
-    expect(md5Mocks.calculateFileMd5).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects a selected file whose complete MD5 is not the official VDDK package", async () => {
-    md5Mocks.calculateFileMd5.mockResolvedValue(
-      "00000000000000000000000000000000",
-    );
-
-    render(
-      <IntlProvider locale="zh-CN" onError={vi.fn()}>
-        <UploadVddkDialog visible setVisible={vi.fn()} />
-      </IntlProvider>,
-    );
-
-    fireEvent.click(screen.getByText("select-vddk"));
-    expect(hookMocks.submitHandle).not.toHaveBeenCalled();
-
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "The selected file is incorrect. Select the VMware Virtual Disk Development Kit (VDDK) 8.0.3 for Linux package.",
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
-    });
+  it("rejects an incomplete selection before creating a tar.gz job", async () => {
+    fileSelectMocks.files = [createRequiredFiles()[0]];
+    renderDialog();
+    selectCurrentFiles();
+    expect((await screen.findByRole("alert")).textContent).toContain("two");
+    expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
     fireEvent.click(screen.getByText("submit-vddk"));
+    await waitFor(() =>
+      expect(formMocks.form.validateFields).toHaveBeenCalledOnce(),
+    );
+    expect(hookMocks.submitHandle).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => {
-      expect(formMocks.form.validateFields).toHaveBeenCalledTimes(1);
+  it("keeps all selected files visible and rejects a three-file selection", async () => {
+    fileSelectMocks.files = [
+      ...createRequiredFiles(),
+      new File(["extra"], "extra-vddk.tar.gz"),
+    ];
+    renderDialog();
+    selectCurrentFiles();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("two");
+    expect(screen.getByText("extra-vddk.tar.gz")).toBeTruthy();
+    expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
+    expect(hookMocks.submitHandle).not.toHaveBeenCalled();
+  });
+
+  it("does not append another picker selection before the current list is cleared", async () => {
+    renderDialog();
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+
+    fileSelectMocks.files = [new File(["extra"], "extra-vddk.tar.gz")];
+    selectCurrentFiles();
+
+    expect(screen.queryByText("extra-vddk.tar.gz")).toBeNull();
+    expect(screen.getByText(VDDK_FILES[0])).toBeTruthy();
+    expect(screen.getByText(VDDK_FILES[1])).toBeTruthy();
+    expect(formMocks.state.files).toHaveLength(2);
+  });
+
+  it("clears the selection instead of silently dropping a file without originFileObj", async () => {
+    fileSelectMocks.items = [
+      {
+        uid: "selected-0",
+        name: VDDK_FILES[0],
+        originFileObj: createRequiredFiles()[0],
+      },
+      { uid: "selected-1", name: VDDK_FILES[1] },
+    ];
+    renderDialog();
+    selectCurrentFiles();
+
+    expect(messageMocks.error).toHaveBeenCalledWith(
+      "Unable to validate the selected VDDK files.",
+    );
+    expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
+    expect(screen.queryByText(VDDK_FILES[0])).toBeNull();
+    expect(screen.queryByText(VDDK_FILES[1])).toBeNull();
+    expect(formMocks.state.files).toBeUndefined();
+  });
+
+  it("removes only the selected file and keeps other uploaded file", async () => {
+    renderDialog();
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+
+    fireEvent.click(screen.getByText("remove-selected-0"));
+
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+    expect(screen.queryByText(VDDK_FILES[0])).toBeNull();
+    expect(screen.getByText(VDDK_FILES[1])).toBeTruthy();
+    expect(fileSelectMocks.openFileDialogOnClick).toBe(true);
+    expect(formMocks.state.files).toHaveLength(1);
+
+    const replacement = new File(["replacement"], "vddk-replacement.tar.gz");
+    fileSelectMocks.files = [replacement];
+    fileSelectMocks.items = [
+      {
+        uid: "selected-1",
+        name: VDDK_FILES[1],
+        originFileObj: createRequiredFiles()[1],
+      },
+      {
+        uid: "replacement",
+        name: replacement.name,
+        originFileObj: replacement,
+      },
+    ];
+    selectCurrentFiles();
+
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+    expect(screen.getByText(replacement.name)).toBeTruthy();
+  });
+
+  it("prevents double confirmation from creating a second upload task", async () => {
+    let resolveUpload!: () => void;
+    hookMocks.submitHandle.mockImplementation(
+      () =>
+        new Promise<null>((resolve) => {
+          resolveUpload = () => resolve(null);
+        }),
+    );
+    renderDialog();
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+
+    fireEvent.click(screen.getByText("submit-vddk"));
+    fireEvent.click(screen.getByText("submit-vddk"));
+    await waitFor(() => expect(hookMocks.submitHandle).toHaveBeenCalledOnce());
+    resolveUpload();
+  });
+
+  it("cancels an in-flight archive preparation before it can create an upload task", async () => {
+    let resolveArchive!: (file: File) => void;
+    tarGzMocks.createVddkTarGz.mockImplementationOnce(
+      () =>
+        new Promise<File>((resolve) => {
+          resolveArchive = resolve;
+        }),
+    );
+    const view = renderDialog();
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+
+    fireEvent.click(screen.getByText("submit-vddk"));
+    await waitFor(() =>
+      expect(tarGzMocks.createVddkTarGz).toHaveBeenCalledOnce(),
+    );
+    expect(useVddkUploadLifecycle.getState().phase).toBe("preparing");
+
+    view.unmount();
+    expect(useVddkUploadLifecycle.getState().phase).toBe("idle");
+    await act(async () => {
+      resolveArchive(new File(["archive"], VDDK_TAR_GZ_FILE_NAME));
+      await Promise.resolve();
     });
     expect(hookMocks.submitHandle).not.toHaveBeenCalled();
-
-    const md5Rule = formMocks.state.rules.at(-1);
-    await expect(
-      md5Rule?.validator?.({}, formMocks.state.selectedFile),
-    ).rejects.toThrow(
-      "The selected file is incorrect. Select the VMware Virtual Disk Development Kit (VDDK) 8.0.3 for Linux package.",
-    );
   });
 
-  it("keeps confirmation disabled until the selected file MD5 finishes", async () => {
-    let resolveMd5!: (value: string) => void;
-    md5Mocks.calculateFileMd5.mockReturnValue(
-      new Promise((resolve) => {
-        resolveMd5 = resolve;
-      }),
-    );
+  it.each(["success", "failure"] as const)(
+    "keeps a reopened dialog and its new selection when the cancelled %s archive finishes late",
+    async (oldArchiveResult) => {
+      let resolveOldArchive!: (file: File) => void;
+      let rejectOldArchive!: (error: Error) => void;
+      tarGzMocks.createVddkTarGz.mockImplementationOnce(
+        () =>
+          new Promise<File>((resolve, reject) => {
+            resolveOldArchive = resolve;
+            rejectOldArchive = reject;
+          }),
+      );
+      render(<UploadDialogHarness />);
+      selectCurrentFiles();
+      await waitFor(() =>
+        expect(screen.getByText("submit-vddk")).toHaveProperty(
+          "disabled",
+          false,
+        ),
+      );
 
-    render(
-      <IntlProvider locale="zh-CN" onError={vi.fn()}>
-        <UploadVddkDialog visible setVisible={vi.fn()} />
-      </IntlProvider>,
-    );
+      fireEvent.click(screen.getByText("submit-vddk"));
+      await waitFor(() =>
+        expect(tarGzMocks.createVddkTarGz).toHaveBeenCalledOnce(),
+      );
+      fireEvent.click(screen.getByText("cancel-vddk"));
+      expect(screen.getByTestId("dialog-visible").textContent).toBe("false");
 
-    fireEvent.click(screen.getByText("select-vddk"));
+      fireEvent.click(screen.getByText("open-vddk-dialog"));
+      const secondBatchFiles = createRequiredFiles();
+      fileSelectMocks.files = secondBatchFiles;
+      selectCurrentFiles();
+      await waitFor(() => expect(screen.getByText(VDDK_FILES[0])).toBeTruthy());
+      expect(screen.getByText(VDDK_FILES[1])).toBeTruthy();
 
-    await waitFor(() => {
-      expect(dialogMocks.latestProps?.confirmLoading).toBe(true);
-    });
-    expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", true);
+      await act(async () => {
+        if (oldArchiveResult === "success") {
+          resolveOldArchive(new File(["old archive"], VDDK_TAR_GZ_FILE_NAME));
+        } else {
+          rejectOldArchive(new Error("late archive failure"));
+        }
+        await Promise.resolve();
+      });
 
-    resolveMd5(OFFICIAL_VDDK_MD5);
+      expect(screen.getByTestId("dialog-visible").textContent).toBe("true");
+      expect(screen.getByText(VDDK_FILES[0])).toBeTruthy();
+      expect(screen.getByText(VDDK_FILES[1])).toBeTruthy();
+      expect(hookMocks.submitHandle).not.toHaveBeenCalled();
+      expect(messageMocks.error).not.toHaveBeenCalled();
 
-    await waitFor(() => {
-      expect(dialogMocks.latestProps?.confirmLoading).toBe(false);
-    });
-  });
+      fireEvent.click(screen.getByText("submit-vddk"));
+      await waitFor(() =>
+        expect(tarGzMocks.createVddkTarGz).toHaveBeenCalledTimes(2),
+      );
+      expect(tarGzMocks.createVddkTarGz).toHaveBeenNthCalledWith(
+        2,
+        secondBatchFiles,
+      );
+      await waitFor(() =>
+        expect(hookMocks.submitHandle).toHaveBeenCalledOnce(),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("dialog-visible").textContent).toBe("false"),
+      );
+    },
+  );
 
-  it("notifies the migration page after the VDDK upload process starts", async () => {
-    const onUploadStart = vi.fn();
-
-    render(
-      <IntlProvider locale="zh-CN" onError={vi.fn()}>
-        <UploadVddkDialog
-          visible
-          setVisible={vi.fn()}
-          onUploadStart={onUploadStart}
-        />
-      </IntlProvider>,
-    );
-
-    fireEvent.click(screen.getByText("select-vddk"));
-    await waitFor(() => {
-      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
-    });
-    fireEvent.click(screen.getByText("submit-vddk"));
-
-    await waitFor(() => {
-      expect(onUploadStart).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it("does not notify the migration page when creating the upload process fails", async () => {
+  it("keeps the dialog retryable after initialization failure and closes after a successful retry", async () => {
     hookMocks.submitHandle.mockRejectedValueOnce(
-      new Error("failed to create upload process"),
+      new Error("initialization failed"),
     );
-    const onUploadStart = vi.fn();
-
-    render(
-      <IntlProvider locale="zh-CN" onError={vi.fn()}>
-        <UploadVddkDialog
-          visible
-          setVisible={vi.fn()}
-          onUploadStart={onUploadStart}
-        />
-      </IntlProvider>,
+    render(<UploadDialogHarness />);
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
     );
-
-    fireEvent.click(screen.getByText("select-vddk"));
-    await waitFor(() => {
-      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
-    });
     fireEvent.click(screen.getByText("submit-vddk"));
 
-    await waitFor(() => {
-      expect(hookMocks.submitHandle).toHaveBeenCalledTimes(1);
-    });
-    expect(onUploadStart).not.toHaveBeenCalled();
+    await waitFor(() => expect(hookMocks.submitHandle).toHaveBeenCalledOnce());
+    await waitFor(() => expect(messageMocks.error).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(useVddkUploadLifecycle.getState().phase).toBe("idle"),
+    );
+    expect(screen.getByTestId("dialog-visible").textContent).toBe("true");
+    expect(screen.getByText(VDDK_FILES[0])).toBeTruthy();
+    expect(screen.getByText(VDDK_FILES[1])).toBeTruthy();
+    expect(messageMocks.error).toHaveBeenCalledWith(
+      "Unable to start the VDDK upload. Try again.",
+    );
+
+    expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false);
+    fireEvent.click(screen.getByText("submit-vddk"));
+
+    await waitFor(() =>
+      expect(hookMocks.submitHandle).toHaveBeenCalledTimes(2),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("dialog-visible").textContent).toBe("false"),
+    );
   });
+
+  it("ignores an archive preparation error after the dialog has been cancelled", async () => {
+    let rejectArchive!: (error: Error) => void;
+    tarGzMocks.createVddkTarGz.mockImplementationOnce(
+      () =>
+        new Promise<File>((_resolve, reject) => {
+          rejectArchive = reject;
+        }),
+    );
+    const view = renderDialog();
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+
+    fireEvent.click(screen.getByText("submit-vddk"));
+    await waitFor(() =>
+      expect(tarGzMocks.createVddkTarGz).toHaveBeenCalledOnce(),
+    );
+    view.unmount();
+    await act(async () => {
+      rejectArchive(new Error("late archive failure"));
+      await Promise.resolve();
+    });
+
+    expect(hookMocks.submitHandle).not.toHaveBeenCalled();
+    expect(useVddkUploadLifecycle.getState().phase).toBe("idle");
+    expect(messageMocks.error).not.toHaveBeenCalled();
+  });
+
+  it("reports archive preparation errors without starting an upload", async () => {
+    tarGzMocks.createVddkTarGz.mockRejectedValueOnce(new Error("read failed"));
+    renderDialog();
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+    fireEvent.click(screen.getByText("submit-vddk"));
+
+    await waitFor(() =>
+      expect(messageMocks.error).toHaveBeenCalledWith(
+        "Unable to prepare the VDDK archive for upload.",
+      ),
+    );
+    expect(hookMocks.submitHandle).not.toHaveBeenCalled();
+    expect(screen.getByText(VDDK_FILES[0])).toBeTruthy();
+  });
+
+  it("keeps the one tar.gz action lifecycle after the dialog unmounts", async () => {
+    const view = renderDialog();
+    selectCurrentFiles();
+    await waitFor(() =>
+      expect(screen.getByText("submit-vddk")).toHaveProperty("disabled", false),
+    );
+    fireEvent.click(screen.getByText("submit-vddk"));
+    await waitFor(() => expect(hookMocks.submitHandle).toHaveBeenCalledOnce());
+    const config = hookMocks.configs.at(-1) as {
+      onStart?: (context: { actionId?: string }) => void;
+      onActionFinish?: (result: Record<string, number | string>) => void;
+    };
+    config.onStart?.({ actionId: "action-1" });
+    expect(useVddkUploadLifecycle.getState()).toMatchObject({
+      phase: "uploading",
+      actionId: "action-1",
+    });
+    view.unmount();
+    config.onActionFinish?.({
+      total: 1,
+      success: 0,
+      fail: 1,
+      exception: 0,
+      actionId: "action-1",
+    });
+    expect(useVddkUploadLifecycle.getState()).toMatchObject({
+      phase: "verifying",
+      actionId: "action-1",
+    });
+  });
+
+  it.each([
+    [500, "The server returned HTTP 500 while uploading VDDK."],
+    [0, "VDDK upload failed because the network connection was interrupted."],
+  ])(
+    "reports transfer status %i and marks the attempt failed",
+    async (status, text) => {
+      renderDialog();
+      selectCurrentFiles();
+      await waitFor(() =>
+        expect(screen.getByText("submit-vddk")).toHaveProperty(
+          "disabled",
+          false,
+        ),
+      );
+      fireEvent.click(screen.getByText("submit-vddk"));
+      await waitFor(() =>
+        expect(hookMocks.submitHandle).toHaveBeenCalledOnce(),
+      );
+
+      const config = hookMocks.configs.at(-1) as {
+        onStart?: (context: { actionId?: string }) => void;
+        onUploadError?: (context: Record<string, unknown>) => void;
+      };
+      config.onStart?.({ actionId: "action-tar-gz" });
+      expect(useVddkUploadLifecycle.getState()).toMatchObject({
+        phase: "uploading",
+        actionId: "action-tar-gz",
+      });
+
+      config.onUploadError?.({ error: { offset: 0, retryable: true, status } });
+      expect(useVddkUploadLifecycle.getState()).toMatchObject({
+        phase: "failed",
+        actionId: "action-tar-gz",
+      });
+      expect(messageMocks.error).toHaveBeenCalledWith(text);
+    },
+  );
+
+  it.each([
+    ["settled", "NOT_UPLOADED", "idle", undefined, 1],
+    ["confirmed uploaded", "UPLOADED", "idle", undefined, 0],
+    ["superseded", "NOT_UPLOADED", "uploading", "new-action", 0],
+    ["already reported", "NOT_UPLOADED", "idle", undefined, 1],
+  ] as const)(
+    "handles an HTTP failure callback for a %s transfer",
+    async (state, serverStatus, phase, actionId, errorCount) => {
+      const view = renderDialog();
+      selectCurrentFiles();
+      await waitFor(() =>
+        expect(screen.getByText("submit-vddk")).toHaveProperty(
+          "disabled",
+          false,
+        ),
+      );
+      fireEvent.click(screen.getByText("submit-vddk"));
+      await waitFor(() =>
+        expect(hookMocks.submitHandle).toHaveBeenCalledOnce(),
+      );
+
+      const config = hookMocks.configs.at(-1) as {
+        onStart: (context: { actionId: string }) => void;
+        onUploadError: (context: Record<string, unknown>) => void;
+      };
+      config.onStart({ actionId: "settled-action" });
+      view.unmount();
+
+      const reportError = () =>
+        config.onUploadError({
+          error: { offset: 0, retryable: true, status: 500 },
+        });
+      const lifecycle = useVddkUploadLifecycle.getState();
+      if (state === "already reported") {
+        reportError();
+      }
+      lifecycle.clearAttempt(lifecycle.attemptId, serverStatus);
+      if (state === "superseded") {
+        lifecycle.markInitialized(lifecycle.beginAttempt(), "new-action");
+      }
+      reportError();
+      if (state === "settled") {
+        reportError();
+      }
+
+      expect(messageMocks.error.mock.calls).toEqual(
+        Array.from({ length: errorCount }, () => [
+          "The server returned HTTP 500 while uploading VDDK.",
+        ]),
+      );
+      expect(useVddkUploadLifecycle.getState()).toMatchObject({
+        phase,
+        actionId,
+      });
+    },
+  );
 });

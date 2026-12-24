@@ -21,8 +21,11 @@ import {
 } from '@/common/model/action-query.model'
 import ZQL, { ZOp, QueryConditionTranslator, ZQLAction, ZQLFn } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
-import { databaseResourceUuid } from '@/zsphere-data-protection/local-backup-storage/query/local-backup-storage-query'
 
+import {
+  DATABASE_BACKUP_RESOURCE_UUID,
+  SCHEDULER_JOB_HISTORY_FULL_MODE_PATTERN
+} from '../scheduler-job-history.mapper'
 import { SchedulerJobHistoryGroupByFireInstanceIdQueryType } from '../scheduler-job-history.model'
 
 @Injectable()
@@ -254,15 +257,25 @@ export class SchedulerJobHistoryGroupByFireInstanceIdQueryService {
                 tableName: 'SchedulerJobHistory',
                 fields: ['fireInstanceId'],
                 condition: {
-                  resultDump: {
-                    [ZOp.like]: 'mode":"full'
-                  }
+                  [ZOp.or]: [
+                    {
+                      resultDump: {
+                        [ZOp.like]: SCHEDULER_JOB_HISTORY_FULL_MODE_PATTERN
+                      }
+                    },
+                    {
+                      requestDump: {
+                        [ZOp.like]: SCHEDULER_JOB_HISTORY_FULL_MODE_PATTERN
+                      },
+                      success: 'false'
+                    }
+                  ]
                 }
               }
             }
           },
           targetResourceUuid: {
-            [ZOp.ne]: databaseResourceUuid
+            [ZOp.ne]: DATABASE_BACKUP_RESOURCE_UUID
           }
         })
       }
@@ -272,11 +285,17 @@ export class SchedulerJobHistoryGroupByFireInstanceIdQueryService {
           [ZOp.or]: [
             {
               resultDump: {
-                [ZOp.like]: 'mode":"full'
+                [ZOp.like]: SCHEDULER_JOB_HISTORY_FULL_MODE_PATTERN
               }
             },
             {
-              targetResourceUuid: databaseResourceUuid
+              requestDump: {
+                [ZOp.like]: SCHEDULER_JOB_HISTORY_FULL_MODE_PATTERN
+              },
+              success: 'false'
+            },
+            {
+              targetResourceUuid: DATABASE_BACKUP_RESOURCE_UUID
             }
           ]
         })

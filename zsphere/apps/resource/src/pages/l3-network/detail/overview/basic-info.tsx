@@ -7,7 +7,7 @@ import {
   useShare,
 } from "@zstack/zsphere-components";
 import { LongText } from "@zstack/zsphere-design-biz";
-import type { L3Network as IL3Network } from "@zstack/zsphere-types/graphql";
+import type { L3Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -16,7 +16,7 @@ import EditConfig from "../../action/edit-config";
 interface IProps {
   onCollapseChange?: (e: boolean) => void;
   collapsed?: boolean;
-  current: IL3Network;
+  current: L3Network;
 }
 
 const BasicInfo: React.FC<IProps> = ({
@@ -70,7 +70,9 @@ const BasicInfo: React.FC<IProps> = ({
           id: "createDate",
           defaultMessage: "Creation Time",
         }),
-        value: getServerTime(current.createDate!).format("YYYY-MM-DD HH:mm:ss"),
+        value: current.createDate
+          ? getServerTime(current.createDate).format("YYYY-MM-DD HH:mm:ss")
+          : undefined,
         key: "createDate",
       },
     ],

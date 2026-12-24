@@ -8,11 +8,12 @@ import { useIntl } from "react-intl";
 import { Tooltip } from "../../primitive/tooltip";
 
 interface CopyProps {
+  testId?: string;
   onClick?: (e: React.MouseEvent) => void;
   className?: string;
 }
 export const Copy = (props: CopyProps) => {
-  const { onClick, className } = props;
+  const { onClick, className, testId } = props;
   const [copied, setCopied] = useState(false);
 
   const intl = useIntl();
@@ -33,6 +34,7 @@ export const Copy = (props: CopyProps) => {
       key="copy"
     >
       <span
+        data-testid={testId}
         onClick={(e: React.MouseEvent) => {
           onClick?.(e);
           setCopied(true);

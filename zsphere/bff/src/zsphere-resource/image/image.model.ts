@@ -91,7 +91,6 @@ export enum ImageQueryType {
   GET_CANDIDATE_ISO_FOR_ATTACHING_VM = 'GET_CANDIDATE_ISO_FOR_ATTACHING_VM',
   GET_DETACHABLE_ISO_FROM_VM = 'GET_DETACHABLE_ISO_FROM_VM',
   GET_IMAGE_CANDIDATES_FOR_VM_TO_CHANGE = 'GET_IMAGE_CANDIDATES_FOR_VM_TO_CHANGE',
-  GET_IMAGE_CANDIDATES_FOR_AUTO_SCALING_GROUP = 'GET_IMAGE_CANDIDATES_FOR_AUTO_SCALING_GROUP',
   SHARED_RESOURCE = 'SHARED_RESOURCE',
   MINE_RESOURCE = 'MINE_RESOURCE',
   GET_IMAGE_CANDIDATES_FOR_HYBRID_IMAGE_UPLOAD = 'GET_IMAGE_CANDIDATES_FOR_HYBRID_IMAGE_UPLOAD',
@@ -204,7 +203,7 @@ export class Image {
   baremetal2Image?: boolean
 
   @Field(() => [BackupStorageRef], { nullable: true })
-  backupStorageRefs?: [BackupStorageRef]
+  backupStorageRefs?: BackupStorageRef[]
 
   @Field(() => BackupStorage, { nullable: true })
   backupStorage?: BackupStorage

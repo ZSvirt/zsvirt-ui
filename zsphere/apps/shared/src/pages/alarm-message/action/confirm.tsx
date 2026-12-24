@@ -1,10 +1,10 @@
 import { gql } from "@apollo/client";
+import { DocMarkdown } from "@zstack/design";
 import { DialogWeak } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { AlarmHistories } from "@zstack/zsphere-types/graphql";
 import { useIntl } from "react-intl";
-import ReactMarkdown from "react-markdown";
 
 const updateSingleAlarmHistoryAsRead = gql`
   mutation updateSingleAlarmHistoryAsRead(
@@ -52,13 +52,13 @@ export default function Confirm({
       type="warning"
       onConfirm={onOk}
       description={
-        <ReactMarkdown>
+        <DocMarkdown>
           {intl.formatMessage({
             id: "alarm.message.confirm.modal.content",
             defaultMessage:
               "1. Acknowledged alarms will not be displayed in the Triggered Alarms tab but can be viewed in the All Alarms tab.\n2. After acknowledging, if the alarm issue is not resolved promptly, the alarm system will continue to trigger and push messages according to the rules. To avoid repeated notifications, you can set a silence period as needed.",
           })}
-        </ReactMarkdown>
+        </DocMarkdown>
       }
     />
   );

@@ -316,9 +316,6 @@ export class Cluster {
   @Field(() => Int, { nullable: true, description: '弹性网关节点数量' })
   baremetal2GatewayNum?: number
 
-  @Field(() => Boolean, { nullable: true, description: '是否开启了网络加速' })
-  networkHp: boolean
-
   @Field(() => String, {
     nullable: true,
     defaultValue: '600',

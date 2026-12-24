@@ -1,4 +1,4 @@
-import { gql, useLazyQuery } from "@apollo/client";
+import { gql, useQuery } from "@apollo/client";
 import { useSetTab } from "@zstack/zsphere-components";
 import { DialogP0, DialogP3 } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
@@ -11,7 +11,7 @@ import type {
 import { formatSecToPeriod } from "@zstack/zsphere-utils";
 import { get, max } from "lodash-es";
 import qs from "qs";
-import React, { useMemo, useEffect } from "react";
+import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 import { useNavigate, useLocation } from "react-router";
@@ -52,49 +52,38 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [queryDeletionPolicy, { data: deletionPolicyData }] = useLazyQuery(
-    GLOBAL_CONFIG,
-    {
-      variables: {
-        category: "image",
-        name: "deletionPolicy",
-      },
-      fetchPolicy: "network-only",
-      nextFetchPolicy: "network-only",
-    },
-  );
+  const {
+    data: deletionPolicyData,
+    loading: deletionPolicyLoading,
+    error: deletionPolicyError,
+  } = useQuery(GLOBAL_CONFIG, {
+    variables: { category: "image", name: "deletionPolicy" },
+    skip: !visible,
+    fetchPolicy: "network-only",
+    notifyOnNetworkStatusChange: true,
+  });
 
-  const [queryExpungeInterval, { data: expungeIntervalData }] = useLazyQuery(
-    GLOBAL_CONFIG,
-    {
-      variables: {
-        category: "image",
-        name: "expungeInterval",
-      },
-      fetchPolicy: "network-only",
-      nextFetchPolicy: "network-only",
-    },
-  );
+  const {
+    data: expungeIntervalData,
+    loading: expungeIntervalLoading,
+    error: expungeIntervalError,
+  } = useQuery(GLOBAL_CONFIG, {
+    variables: { category: "image", name: "expungeInterval" },
+    skip: !visible,
+    fetchPolicy: "network-only",
+    notifyOnNetworkStatusChange: true,
+  });
 
-  const [queryExpungePeriod, { data: expungePeriodData }] = useLazyQuery(
-    GLOBAL_CONFIG,
-    {
-      variables: {
-        category: "image",
-        name: "expungePeriod",
-      },
-      fetchPolicy: "network-only",
-      nextFetchPolicy: "network-only",
-    },
-  );
-
-  useEffect(() => {
-    if (visible) {
-      queryDeletionPolicy();
-      queryExpungeInterval();
-      queryExpungePeriod();
-    }
-  }, [visible]);
+  const {
+    data: expungePeriodData,
+    loading: expungePeriodLoading,
+    error: expungePeriodError,
+  } = useQuery(GLOBAL_CONFIG, {
+    variables: { category: "image", name: "expungePeriod" },
+    skip: !visible,
+    fetchPolicy: "network-only",
+    notifyOnNetworkStatusChange: true,
+  });
 
   const deletionPolicy = useMemo(() => {
     const _deletionPolicy = deletionPolicyData?.globalConfig;
@@ -113,7 +102,39 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
     };
   }, [deletionPolicyData, expungeIntervalData, expungePeriodData, intl]);
 
+  const needsExpungeTime = deletionPolicy.policy === "Delay";
+  const configLoading =
+    deletionPolicyLoading ||
+    (needsExpungeTime && (expungeIntervalLoading || expungePeriodLoading));
+  const hasExpungeTime = [expungeIntervalData, expungePeriodData].every(
+    (data) => {
+      const value = data?.globalConfig?.value;
+      return (
+        value !== undefined &&
+        value !== null &&
+        value !== "" &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= 0
+      );
+    },
+  );
+  const canConfirm =
+    !configLoading &&
+    !deletionPolicyError &&
+    (deletionPolicy.policy === "Direct" ||
+      deletionPolicy.policy === "Never" ||
+      (needsExpungeTime &&
+        !expungeIntervalError &&
+        !expungePeriodError &&
+        hasExpungeTime));
+
   const title = useMemo(() => {
+    if (!canConfirm) {
+      return intl.formatMessage({
+        id: "delete.image",
+        defaultMessage: "删除镜像",
+      });
+    }
     if (deletionPolicy?.policy === "Direct") {
       return intl.formatMessage({
         id: "image.modal.title.confirm.delete.image.direct",
@@ -124,7 +145,7 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
       id: "image.modal.title.confirm.delete.image.delay",
       defaultMessage: "Move Image to Recycle Bin?",
     });
-  }, [deletionPolicy, intl]);
+  }, [canConfirm, deletionPolicy, intl]);
 
   const doActionName = useMemo(() => {
     if (deletionPolicy?.policy !== "Direct") {
@@ -140,6 +161,14 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
   }, [deletionPolicy, intl]);
 
   const bannerMessage = useMemo(() => {
+    if (!canConfirm) {
+      return configLoading
+        ? intl.formatMessage({ id: "loading", defaultMessage: "加载中..." })
+        : intl.formatMessage({
+            id: "image.deletionPolicy.loadFailed",
+            defaultMessage: "无法读取镜像删除策略，请关闭弹窗后重试。",
+          });
+    }
     // 直接删除
     if (deletionPolicy?.policy === "Direct") {
       return (
@@ -191,7 +220,7 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
         </ReactMarkdown>
       );
     }
-  }, [deletionPolicy, intl]);
+  }, [canConfirm, configLoading, deletionPolicy, intl]);
 
   const deleteImage = gql`
     mutation deleteImage($input: DeleteImageInput!) {
@@ -250,6 +279,7 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
   }, [deletionPolicy.policy, location, intl, selectedList]);
 
   const onOk = async () => {
+    if (!canConfirm) return;
     setSelectedList?.([]);
     const payload: IDeleteImagePayload[] = selectedList.map((item) => {
       return { uuid: item.uuid };
@@ -289,6 +319,7 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
         visible={visible}
         setVisible={setVisible}
         onConfirm={onOk}
+        confirmDisabled={!canConfirm}
       />
     );
   }
@@ -305,6 +336,7 @@ const DeleteAction: React.FC<IActionWrapperProps<IImage>> = ({
       visible={visible}
       setVisible={setVisible}
       onConfirm={onOk}
+      confirmDisabled={!canConfirm}
     />
   );
 };

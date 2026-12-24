@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'device' | 'state' | 'model' | 'diskType' | 'serialNumber' | 'size' | 'slotNumber' | 'interfaceType' | 'diskUsage' | 'ssdRemainingLife' | 'temperature' | 'rotateSpeed' | 'lightSwitch' | '__action__'
+type IKey = 'device' | 'state' | 'model' | 'diskType' | 'serialNumber' | 'size' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -189,201 +188,9 @@ function useColumnConfig<T extends Item>(
           }
         },
       },
-      {
-        title: intl.formatMessage({ id: 'slotNumber', defaultMessage: 'Slot Number' }),
-        i18nKey: 'slotNumber',
-        key: 'slotNumber',
-        width: 100,sorter: true,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('slotNumber', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('slotNumber', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'interface.type', defaultMessage: 'Interface Type' }),
-        i18nKey: 'interface.type',
-        key: 'interfaceType',
-        width: 100,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('interfaceType', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('interfaceType', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'diskUsage', defaultMessage: 'Disk Usage' }),
-        i18nKey: 'diskUsage',
-        key: 'diskUsage',
-        width: 100,
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('diskUsage', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('diskUsage', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'ssdRemainingLife', defaultMessage: 'SSD Remaining Lifespan' }),
-        i18nKey: 'ssdRemainingLife',
-        key: 'ssdRemainingLife',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('ssdRemainingLife', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('ssdRemainingLife', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'ssd.temperature', defaultMessage: 'SSD Temperature' }),
-        i18nKey: 'ssd.temperature',
-        key: 'temperature',
-        width: 100,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('temperature', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('temperature', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'rotate.speed', defaultMessage: 'Rotation Speed' }),
-        i18nKey: 'rotate.speed',
-        key: 'rotateSpeed',
-        width: 100,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('rotateSpeed', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('rotateSpeed', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'lightOn', defaultMessage: 'Light Up' }),
-        i18nKey: 'lightOn',
-        key: 'lightSwitch',
-        width: 100,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('lightSwitch', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('lightSwitch', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
     ],
     viewMap: {
-      'hdd': ['model', 'size', 'slotNumber', 'interfaceType', 'rotateSpeed', 'lightSwitch'],
       'main': ['device', 'state', 'model', 'diskType', 'serialNumber', 'size'],
-      'ssd': ['size', 'slotNumber', 'interfaceType', 'diskUsage', 'ssdRemainingLife', 'temperature', 'lightSwitch'],
-      'sub.host': ['diskType', 'size', 'slotNumber', 'diskUsage', 'ssdRemainingLife', 'lightSwitch'],
     }
   }), [intl, getServerTime])
 

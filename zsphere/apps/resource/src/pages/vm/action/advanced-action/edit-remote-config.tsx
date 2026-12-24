@@ -265,7 +265,7 @@ const Action: React.FC<IActionWrapperProps<IVM> & { resourceConfig?: any }> = ({
     if (visible && vm && resourceConfig) {
       const value = {
         consoleMode: vmConsoleModeMap(
-          vm?.systemTag?.vmConsoleMode as string,
+          vm?.systemTag?.vmConsoleMode,
           vm?.consoleAddress,
         ),
         vdiMonitorNumber: vm?.systemTag?.VDIMonitorNumber || 1,

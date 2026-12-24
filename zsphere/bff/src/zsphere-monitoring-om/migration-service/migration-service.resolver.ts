@@ -1,16 +1,19 @@
 import { Inject } from '@nestjs/common'
-import { Args, Query, Resolver } from '@nestjs/graphql'
+import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql'
 
 import { QueryAction } from '@/common/model/action-query.model'
 
 import {
   MigrationServicePackage,
   MigrationServiceInfo,
+  ZMigrateAccessStatus,
   ZMigrateRuntimeConfig,
   GatewayVmInstance,
-  QueryGatewayVmInstanceResp
+  QueryGatewayVmInstanceResp,
+  VddkUploadStatus
 } from './migration-service.model'
 import { MigrationServiceService } from './migration-service.service'
+import { VddkUploadStatusQueryService } from './query/vddk-upload-status-query.service'
 
 @Resolver(() => MigrationServicePackage)
 export class MigrationServicePackageResolver {
@@ -25,6 +28,12 @@ export class MigrationServicePackageResolver {
 @Resolver(() => MigrationServiceInfo)
 export class MigrationServiceInfoResolver {
   @Inject() migrationServiceService: MigrationServiceService
+  @Inject() vddkUploadStatusQueryService: VddkUploadStatusQueryService
+
+  @ResolveField(() => VddkUploadStatus)
+  vddkUploadStatus(@Parent() info: MigrationServiceInfo): Promise<VddkUploadStatus> {
+    return this.vddkUploadStatusQueryService.getUploadStatus(info.vddkUploaded)
+  }
 
   @Query(() => MigrationServiceInfo, { nullable: true })
   async getZMigrateInfos(): Promise<MigrationServiceInfo | null> {
@@ -34,6 +43,11 @@ export class MigrationServiceInfoResolver {
   @Query(() => Boolean)
   getZMigrateVddkUploaded(): Promise<boolean> {
     return this.migrationServiceService.getZMigrateVddkUploaded()
+  }
+
+  @Query(() => ZMigrateAccessStatus)
+  getZMigrateAccessStatus(): Promise<ZMigrateAccessStatus> {
+    return this.migrationServiceService.getZMigrateAccessStatus()
   }
 }
 

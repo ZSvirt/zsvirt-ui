@@ -1,12 +1,8 @@
 import { Text } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
 import React from "react";
 import { useIntl } from "react-intl";
 
 import style from "./style.module.less";
-
-// Style constants
-const MARGIN_BOTTOM_20_STYLE = { marginBottom: 20 } as const;
 
 interface IProps {
   form: any;
@@ -27,16 +23,17 @@ const BackupInfo: React.FC<IProps> = ({ source }) => {
           })}
         </div>
       </div>
-      <Form.Item
-        label={intl.formatMessage({
-          id: "backup.data",
-          defaultMessage: "Backup Data",
-        })}
-        name="backupDataName"
-        style={MARGIN_BOTTOM_20_STYLE}
-      >
-        <Text>{source?.name}</Text>
-      </Form.Item>
+      <div className="mb-5 flex flex-row gap-2">
+        <div className="box-border flex h-8 w-40 min-w-40 items-center text-sm text-neutral-600">
+          {intl.formatMessage({
+            id: "backup.data",
+            defaultMessage: "Backup Data",
+          })}
+        </div>
+        <div className="flex min-h-8 min-w-0 items-center">
+          <Text>{source?.name}</Text>
+        </div>
+      </div>
     </div>
   );
 };

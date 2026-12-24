@@ -4,284 +4,113 @@ import { describe, it, expect, vi } from "vitest";
 
 import { InputNumber } from "../../../src/components/primitive/input-number";
 
+function ControlledNumber({
+  initialValue = 5,
+  min = 1,
+  max = 10,
+  step = 1,
+  controls = true,
+}: {
+  initialValue?: number | "";
+  min?: number;
+  max?: number;
+  step?: number;
+  controls?: boolean;
+}) {
+  const [value, setValue] = React.useState<number | "">(initialValue);
+  return (
+    <InputNumber
+      aria-label="数量"
+      value={value}
+      onValueChange={setValue}
+      min={min}
+      max={max}
+      step={step}
+      controls={controls}
+    />
+  );
+}
+
+const getInput = () => screen.getByRole("textbox", { name: "数量" });
+
 describe("InputNumber 组件", () => {
-  it("应正确渲染数字输入框", () => {
-    const handleValueChange = vi.fn();
+  it("输入数字后消费者收到新值", () => {
+    const onValueChange = vi.fn();
+    render(
+      <InputNumber aria-label="数量" value={5} onValueChange={onValueChange} />,
+    );
+    expect(getInput()).toHaveValue("5");
+    fireEvent.change(getInput(), { target: { value: "10" } });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(10);
+  });
+
+  it.each(["abc", "", "Infinity"])("输入 %s 时通知消费者清空值", (text) => {
+    const onValueChange = vi.fn();
+    render(
+      <InputNumber aria-label="数量" value={5} onValueChange={onValueChange} />,
+    );
+    fireEvent.change(getInput(), { target: { value: text } });
+    expect(onValueChange).toHaveBeenCalledWith("");
+  });
+
+  it("保留输入中的小数点，完成小数后发送数值", () => {
+    const onValueChange = vi.fn();
+    render(
+      <InputNumber aria-label="数量" value={5} onValueChange={onValueChange} />,
+    );
+    fireEvent.change(getInput(), { target: { value: "5." } });
+    expect(onValueChange).toHaveBeenLastCalledWith("5.");
+    fireEvent.change(getInput(), { target: { value: "5.5" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(5.5);
+  });
+
+  it("键盘上下箭头按步长增减并更新显示值", () => {
+    render(<ControlledNumber step={0.5} />);
+    fireEvent.keyDown(getInput(), { key: "ArrowUp" });
+    expect(getInput()).toHaveValue("5.5");
+    fireEvent.keyDown(getInput(), { key: "ArrowDown" });
+    expect(getInput()).toHaveValue("5");
+  });
+
+  it("到达最大值后继续增加不超出边界", () => {
+    render(<ControlledNumber initialValue={9} />);
+    fireEvent.keyDown(getInput(), { key: "ArrowUp" });
+    expect(getInput()).toHaveValue("10");
+    fireEvent.keyDown(getInput(), { key: "ArrowUp" });
+    expect(getInput()).toHaveValue("10");
+  });
+
+  it("到达最小值后继续减少不超出边界", () => {
+    render(<ControlledNumber initialValue={2} />);
+    fireEvent.keyDown(getInput(), { key: "ArrowDown" });
+    expect(getInput()).toHaveValue("1");
+    fireEvent.keyDown(getInput(), { key: "ArrowDown" });
+    expect(getInput()).toHaveValue("1");
+  });
+
+  it("空值开始增量操作时使用最小值", () => {
+    render(<ControlledNumber initialValue="" min={3} />);
+    fireEvent.keyDown(getInput(), { key: "ArrowUp" });
+    expect(getInput()).toHaveValue("3");
+  });
+
+  it("关闭鼠标控件时仍支持键盘调节", () => {
+    render(<ControlledNumber controls={false} />);
+    fireEvent.keyDown(getInput(), { key: "ArrowUp" });
+    expect(getInput()).toHaveValue("6");
+  });
+
+  it("禁用的输入框不可编辑", () => {
     render(
       <InputNumber
+        aria-label="数量"
         value={5}
-        onValueChange={handleValueChange}
-        data-testid="number-input"
-      />,
-    );
-
-    const input = screen.getByTestId("number-input");
-    expect(input).toBeDefined();
-    expect(input.tagName).toBe("INPUT");
-    expect((input as HTMLInputElement).value).toBe("5");
-  });
-
-  it("应正确处理值变更", () => {
-    const handleValueChange = vi.fn();
-    render(
-      <InputNumber
-        value={5}
-        onValueChange={handleValueChange}
-        data-testid="number-input"
-      />,
-    );
-
-    const input = screen.getByTestId("number-input");
-    fireEvent.change(input, { target: { value: "10" } });
-
-    expect(handleValueChange).toHaveBeenCalledTimes(1);
-    expect(handleValueChange).toHaveBeenCalledWith(10);
-  });
-
-  it("应正确处理非法输入", () => {
-    const handleValueChange = vi.fn();
-    render(
-      <InputNumber
-        value={5}
-        onValueChange={handleValueChange}
-        data-testid="number-input"
-      />,
-    );
-
-    const input = screen.getByTestId("number-input");
-
-    // 测试非数字输入
-    fireEvent.change(input, { target: { value: "abc" } });
-    expect(handleValueChange).toHaveBeenCalledWith("");
-
-    // 清空处理函数的调用记录
-    handleValueChange.mockClear();
-
-    // 测试空字符串
-    fireEvent.change(input, { target: { value: "" } });
-    expect(handleValueChange).toHaveBeenCalledWith("");
-  });
-
-  it("应支持小数点输入", () => {
-    const handleValueChange = vi.fn();
-    render(
-      <InputNumber
-        value={5}
-        onValueChange={handleValueChange}
-        data-testid="number-input"
-      />,
-    );
-
-    const input = screen.getByTestId("number-input");
-
-    // 测试小数点输入
-    fireEvent.change(input, { target: { value: "5." } });
-    expect(handleValueChange).toHaveBeenCalledWith("5.");
-
-    // 清空处理函数的调用记录
-    handleValueChange.mockClear();
-
-    // 测试小数点后输入数字
-    fireEvent.change(input, { target: { value: "5.5" } });
-    expect(handleValueChange).toHaveBeenCalledWith(5.5);
-  });
-
-  it("应正确使用上下控制按钮", () => {
-    const handleValueChange = vi.fn();
-    const { container } = render(
-      <InputNumber
-        value={5}
-        onValueChange={handleValueChange}
-        data-testid="number-input"
-      />,
-    );
-
-    // 使用CSS选择器查找上下箭头按钮
-    const upArrowSpan = container.querySelector(".h-\\[50\\%\\]:first-child");
-    const downArrowSpan = container.querySelector(".h-\\[50\\%\\]:last-child");
-
-    expect(upArrowSpan).not.toBeNull();
-    expect(downArrowSpan).not.toBeNull();
-
-    // 测试点击上箭头
-    fireEvent.click(upArrowSpan!);
-    expect(handleValueChange).toHaveBeenCalledWith(6);
-
-    // 清空处理函数的调用记录
-    handleValueChange.mockClear();
-
-    // 测试点击下箭头
-    fireEvent.click(downArrowSpan!);
-    expect(handleValueChange).toHaveBeenCalledWith(4);
-  });
-
-  it("应遵循最大和最小值限制", () => {
-    const handleValueChange = vi.fn();
-    let container = render(
-      <InputNumber
-        value={9}
-        onValueChange={handleValueChange}
-        max={10}
-        min={1}
-        data-testid="number-input"
-      />,
-    ).container;
-
-    // 查找上箭头按钮
-    const upArrowSpan = container.querySelector(".h-\\[50\\%\\]:first-child");
-
-    expect(upArrowSpan).not.toBeNull();
-
-    // 测试点击上箭头到最大值
-    fireEvent.click(upArrowSpan!);
-    expect(handleValueChange).toHaveBeenLastCalledWith(10);
-
-    // 清空处理函数的调用记录
-    handleValueChange.mockClear();
-
-    // 测试超过最大值
-    fireEvent.click(upArrowSpan!);
-    expect(handleValueChange).toHaveBeenLastCalledWith(10);
-
-    // 重置值为最小值临界点
-    handleValueChange.mockClear();
-
-    container = render(
-      <InputNumber
-        value={2}
-        onValueChange={handleValueChange}
-        max={10}
-        min={1}
-        data-testid="number-input"
-      />,
-    ).container;
-
-    // 查找下箭头按钮
-    const downArrowSpan = container.querySelector(".h-\\[50\\%\\]:last-child");
-
-    expect(downArrowSpan).not.toBeNull();
-
-    // 测试点击下箭头到最小值
-    fireEvent.click(downArrowSpan!);
-    expect(handleValueChange).toHaveBeenLastCalledWith(1);
-
-    // 清空处理函数的调用记录
-    handleValueChange.mockClear();
-
-    // 测试低于最小值
-    fireEvent.click(downArrowSpan!);
-    expect(handleValueChange).toHaveBeenLastCalledWith(1);
-  });
-
-  it("应支持自定义步长", () => {
-    const handleValueChange = vi.fn();
-    const { container } = render(
-      <InputNumber
-        value={5}
-        onValueChange={handleValueChange}
-        step={0.5}
-        data-testid="number-input"
-      />,
-    );
-
-    // 查找上箭头按钮
-    const upArrowSpan = container.querySelector(".h-\\[50\\%\\]:first-child");
-
-    expect(upArrowSpan).not.toBeNull();
-
-    // 测试自定义步长
-    fireEvent.click(upArrowSpan!);
-    expect(handleValueChange).toHaveBeenCalledWith(5.5);
-  });
-
-  it("应响应键盘箭头键", () => {
-    const handleValueChange = vi.fn();
-    render(
-      <InputNumber
-        value={5}
-        onValueChange={handleValueChange}
-        data-testid="number-input"
-      />,
-    );
-
-    const input = screen.getByTestId("number-input");
-
-    // 测试按下向上箭头键
-    fireEvent.keyDown(input, { key: "ArrowUp" });
-    expect(handleValueChange).toHaveBeenCalledWith(6);
-
-    // 清空处理函数的调用记录
-    handleValueChange.mockClear();
-
-    // 测试按下向下箭头键
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    expect(handleValueChange).toHaveBeenCalledWith(4);
-  });
-
-  it("应处理空字符串值", () => {
-    const handleValueChange = vi.fn();
-    const { container } = render(
-      <InputNumber
-        value={""}
-        onValueChange={handleValueChange}
-        min={1}
-        data-testid="number-input"
-      />,
-    );
-
-    // 查找上箭头按钮
-    const upArrowSpan = container.querySelector(".h-\\[50\\%\\]:first-child");
-
-    expect(upArrowSpan).not.toBeNull();
-
-    // 测试空值时点击上箭头
-    fireEvent.click(upArrowSpan!);
-    expect(handleValueChange).toHaveBeenCalledWith(1);
-  });
-
-  it("应支持关闭控制按钮", () => {
-    const handleValueChange = vi.fn();
-    const { container } = render(
-      <InputNumber
-        value={5}
-        onValueChange={handleValueChange}
-        controls={false}
-        data-testid="number-input"
-      />,
-    );
-
-    // 验证没有控制按钮
-    const upArrowSpan = container.querySelector(".h-\\[50\\%\\]:first-child");
-    expect(upArrowSpan).toBeNull();
-  });
-
-  it("应正确处理和传递className", () => {
-    render(
-      <InputNumber
-        value={5}
-        onValueChange={() => {}}
-        className="custom-class"
-        data-testid="number-input"
-      />,
-    );
-
-    const input = screen.getByTestId("number-input");
-    expect(input.className).toContain("custom-class");
-  });
-
-  it("应正确处理和传递其他HTML属性", () => {
-    render(
-      <InputNumber
-        value={5}
-        onValueChange={() => {}}
-        placeholder="请输入数字"
+        onValueChange={vi.fn()}
         disabled
-        data-testid="number-input"
       />,
     );
-
-    const input = screen.getByTestId("number-input") as HTMLInputElement;
-    expect(input.getAttribute("placeholder")).toBe("请输入数字");
-    expect(input.disabled).toBe(true);
+    expect(getInput()).toBeDisabled();
+    expect(getInput()).toHaveValue("5");
   });
 });

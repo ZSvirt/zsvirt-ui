@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { DialogP0Smart } from "@zstack/zsphere-design-biz";
 import { useAction, useSensitiveJudge } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -6,8 +7,15 @@ import React from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router";
 
-import { deleteBaremetalChassis } from "../../../gql/baremetal-chassis.gql";
 import useModalOpenState from "../../../utils/use-modal-show-state";
+
+const DELETE_BAREMETAL_CHASSIS = gql`
+  mutation deleteBaremetalChassis($input: DeleteBaremetalChassisInput!) {
+    deleteBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
 
 const Action: React.FC<IActionWrapperProps<IBaremetalChassis>> = ({
   view,
@@ -23,7 +31,7 @@ const Action: React.FC<IActionWrapperProps<IBaremetalChassis>> = ({
   const navigate = useNavigate();
   const onOk = async () => {
     doAction({
-      mutation: deleteBaremetalChassis,
+      mutation: DELETE_BAREMETAL_CHASSIS,
       payload: selectedList.map(({ uuid }) => ({ uuid })),
       name: intl.formatMessage({
         id: "delete.baremetalChassis",

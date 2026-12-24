@@ -1,6 +1,10 @@
-import { Spin, Action } from "@zstack/zsphere-components";
-import type { VolumeSnapshotGroup as IVolumeSnapshotGroup } from "@zstack/zsphere-types/graphql";
+import { Action, Empty, Spin } from "@zstack/zsphere-components";
+import type {
+  VolumeSnapshot as IVolumeSnapshot,
+  VolumeSnapshotGroup as IVolumeSnapshotGroup,
+} from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
+import { useIntl } from "react-intl";
 
 import { useActionConfig } from "../../config";
 import type { DisplayLocationType } from "../../types";
@@ -9,8 +13,9 @@ import List from "./list";
 
 interface IProps {
   displayLocation: DisplayLocationType;
-  detail: IVolumeSnapshotGroup;
+  detail?: IVolumeSnapshotGroup | IVolumeSnapshot;
   loading: boolean;
+  error?: Error;
   refetch?: () => void;
 }
 
@@ -18,13 +23,29 @@ const Overview: React.FC<IProps> = ({
   displayLocation,
   detail,
   loading,
+  error,
   refetch,
 }) => {
+  const intl = useIntl();
   const { list, viewMap } = useActionConfig();
 
   const renderContent = useMemo(() => {
     if (loading) {
       return <Spin size="large" />;
+    }
+    if (error) {
+      return <Empty type="Table" description={error.message} />;
+    }
+    if (!detail) {
+      return (
+        <Empty
+          type="Table"
+          description={intl.formatMessage({
+            id: "no.data",
+            defaultMessage: "No data",
+          })}
+        />
+      );
     }
     return (
       <>
@@ -43,9 +64,9 @@ const Overview: React.FC<IProps> = ({
         <List uuid={detail?.uuid} snapshotType={detail?.snapshotType} />
       </>
     );
-  }, [loading, detail, list, viewMap, refetch, displayLocation]);
+  }, [detail, displayLocation, error, intl, list, loading, refetch, viewMap]);
 
-  return <>{renderContent}</>;
+  return renderContent;
 };
 
 export default Overview;

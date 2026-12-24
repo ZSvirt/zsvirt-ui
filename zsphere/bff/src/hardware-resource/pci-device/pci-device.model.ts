@@ -96,7 +96,7 @@ class PciDeviceMetaData {
   metaData: string
 
   @Field(() => [PciDeviceMetaDataEntries])
-  metaDataEntries: [PciDeviceMetaDataEntries]
+  metaDataEntries: PciDeviceMetaDataEntries[]
 }
 
 @ObjectType()
@@ -363,7 +363,7 @@ export class PciDevice {
   metaData?: PciDeviceMetaData
 
   @Field(() => [MatchedPciDeviceOfferingRef], { nullable: true })
-  matchedPciDeviceOfferingRef?: [MatchedPciDeviceOfferingRef]
+  matchedPciDeviceOfferingRef?: MatchedPciDeviceOfferingRef[]
 
   @Field(() => [MdevSpecRefs], { nullable: true })
   mdevSpecRefs?: MdevSpecRefs[]

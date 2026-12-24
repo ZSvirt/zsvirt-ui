@@ -35,6 +35,7 @@ export interface DialogP0Props {
   relatedResources?: { name: string; count: number }[];
   cancelText?: string;
   confirmText?: string;
+  confirmDisabled?: boolean;
   guide?: DialogDeletionFormGuide;
   zIndex?: number;
   dialogPortalProps?: React.ComponentPropsWithoutRef<typeof DialogPortal>;
@@ -52,6 +53,7 @@ export const DialogP0 = (props: DialogP0Props) => {
     bannerMessage,
     relatedResources,
     confirmText,
+    confirmDisabled = false,
     cancelText,
     guide,
     zIndex,
@@ -60,6 +62,7 @@ export const DialogP0 = (props: DialogP0Props) => {
   const intl = useIntl();
   const { form, formSchema } = useDialogFormSchemaDeletion(guide);
   const _onConfirm = (values: z.infer<typeof formSchema>) => {
+    if (confirmDisabled) return;
     setVisible(false);
     onConfirm?.(values);
   };
@@ -118,6 +121,7 @@ export const DialogP0 = (props: DialogP0Props) => {
               <Button
                 variant="danger"
                 type="submit"
+                disabled={confirmDisabled}
                 data-testid="dialog-confirm-delete"
               >
                 {confirmText ||

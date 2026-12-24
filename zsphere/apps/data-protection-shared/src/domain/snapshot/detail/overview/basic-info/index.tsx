@@ -1,68 +1,89 @@
 import { Text } from "@zstack/design";
 import { useTime } from "@zstack/hooks";
+import { IconAlertTriangleFill } from "@zstack/icon";
 import type { ListItem } from "@zstack/zsphere-components";
 import { List, ResourceName } from "@zstack/zsphere-components";
 import { DraggableCard } from "@zstack/zsphere-components";
 import { LongText, CopyableText } from "@zstack/zsphere-design-biz";
-import { VmInstanceState } from "@zstack/zsphere-types";
-import { LeftNavType } from "@zstack/zsphere-types";
+import { LeftNavType, VmInstanceState } from "@zstack/zsphere-types";
+import type { VolumeSnapshot } from "@zstack/zsphere-types/graphql";
 import { formatStorage } from "@zstack/zsphere-utils";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
-import type { DisplayLocationType } from "../../../types";
+import type { DisplayLocationType, SnapshotGroupDetail } from "../../../types";
+
+import style from "./style.module.less";
+
+type SnapshotDetail = SnapshotGroupDetail | VolumeSnapshot;
+
+const isSnapshotGroupDetail = (
+  detail?: SnapshotDetail,
+): detail is SnapshotGroupDetail =>
+  detail !== undefined && "volumeSnapshotRefs" in detail;
 
 interface IProps {
-  detail: any;
+  detail?: SnapshotDetail;
   onCollapseChange?: (e: boolean) => void;
   collapsed?: boolean;
   displayLocation: DisplayLocationType;
 }
 
-const BasicInfo: React.FC<IProps> = ({ detail = {}, displayLocation }) => {
+const BasicInfo: React.FC<IProps> = ({ detail, displayLocation }) => {
   const intl = useIntl();
-  const {
-    vmInstance = {},
-    volumeSnapshotRefs,
-    description,
-    uuid,
-    createDate,
-    volume,
-    totalSize,
-    size,
-  } = detail;
   const { getServerTime } = useTime();
-  const vm = vmInstance || volume?.vmInstance?.[0] || {};
+  const groupDetail =
+    detail && isSnapshotGroupDetail(detail) ? detail : undefined;
+  const singleDetail =
+    detail && !isSnapshotGroupDetail(detail) ? detail : undefined;
+  const { description, uuid, createDate } = detail ?? {};
+  const volumeSnapshotRefs =
+    groupDetail?.volumeSnapshotRefs ??
+    singleDetail?.group?.volumeSnapshotRefs ??
+    [];
+  const totalSize = groupDetail?.totalSize;
+  const size = singleDetail?.size;
+  const vm = groupDetail?.vmInstance ?? singleDetail?.volume?.vmInstance?.[0];
   const { name: vmName, uuid: vmUuid, state: vmState } = vm || {};
-  const haveMemorySnapshot: boolean = !!volumeSnapshotRefs?.some(
-    (ref: { volumeType: string }) => ref.volumeType === "Memory",
+  const haveMemorySnapshot = volumeSnapshotRefs.some(
+    (ref) => ref.volumeType === "Memory",
   );
-  const resourceNameProps = {
-    isRouterManaged: true,
-    value: vmName,
-    link: {
-      uuid: vmUuid,
-      to: "/vm",
-      microAppName: "virtualization-resource",
-      leftnav: LeftNavType.ClusterHost,
-      keepState: false,
-    },
-  };
+  const integrityStatus =
+    groupDetail && typeof groupDetail.incomplete === "boolean"
+      ? groupDetail.incomplete
+      : undefined;
 
   const vmNameItem = useMemo(() => {
+    if (!detail) {
+      return null;
+    }
     if (vmState === VmInstanceState.Destroyed) {
       return <Text>{vmName}</Text>;
     }
 
     return displayLocation === "list" ? (
-      <ResourceName {...resourceNameProps} />
+      <ResourceName
+        isRouterManaged
+        value={vmName}
+        link={{
+          uuid: vmUuid,
+          to: "/vm",
+          microAppName: "virtualization-resource",
+          leftnav: LeftNavType.ClusterHost,
+          keepState: false,
+        }}
+      />
     ) : (
       <Text>{vmName}</Text>
     );
-  }, [vm, displayLocation, resourceNameProps]);
+  }, [detail, displayLocation, vmName, vmState, vmUuid]);
 
-  const list: ListItem[] = useMemo(
-    () => [
+  const list = useMemo<ListItem[]>(() => {
+    if (!detail) {
+      return [];
+    }
+
+    return [
       {
         label: intl.formatMessage({
           id: "virtualization.vm",
@@ -112,11 +133,57 @@ const BasicInfo: React.FC<IProps> = ({ detail = {}, displayLocation }) => {
           id: "createTime",
           defaultMessage: "Creation Time",
         }),
-        value: getServerTime(createDate!).format("YYYY-MM-DD HH:mm:ss"),
+        value: createDate
+          ? getServerTime(createDate).format("YYYY-MM-DD HH:mm:ss")
+          : "",
       },
-    ],
-    [detail, intl],
-  );
+      ...(integrityStatus === undefined
+        ? []
+        : [
+            {
+              label: intl.formatMessage({
+                id: "virtualization.snapshot.group.integrity.status",
+                defaultMessage: "快照状态",
+              }),
+              value: integrityStatus ? (
+                <span className={style.integrityStatus}>
+                  <IconAlertTriangleFill
+                    className={style.integrityWarningIcon}
+                  />
+                  <span>
+                    {intl.formatMessage({
+                      id: "virtualization.snapshot.group.integrity.incomplete",
+                      defaultMessage: "不完整",
+                    })}
+                  </span>
+                </span>
+              ) : (
+                intl.formatMessage({
+                  id: "virtualization.snapshot.group.integrity.complete",
+                  defaultMessage: "完整",
+                })
+              ),
+            },
+          ]),
+    ];
+  }, [
+    createDate,
+    description,
+    detail,
+    getServerTime,
+    haveMemorySnapshot,
+    integrityStatus,
+    intl,
+    totalSize,
+    size,
+    uuid,
+    vmNameItem,
+    volumeSnapshotRefs.length,
+  ]);
+
+  if (!detail) {
+    return null;
+  }
 
   return (
     <DraggableCard

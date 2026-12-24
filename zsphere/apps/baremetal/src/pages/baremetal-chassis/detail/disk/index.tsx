@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { TableList } from "@zstack/zsphere-components";
 import {
   useQueryConfig,
@@ -7,7 +8,32 @@ import type { IListProps } from "@zstack/zsphere-types";
 import type { BaremetalChassisDiskInfo } from "@zstack/zsphere-types/graphql";
 import React from "react";
 
-import { baremetalChassisDiskInfoList } from "../../../../gql/baremetal-chassis.gql";
+const BAREMETAL_CHASSIS_DISK_INFO_LIST = gql`
+  query baremetalChassisDiskInfoList(
+    $conditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $extraConditions: [Condition!]
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalChassisDiskInfoList(
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      conditions: $conditions
+      extraConditions: $extraConditions
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      total
+      list {
+        name
+        size
+      }
+    }
+  }
+`;
 
 const DiskList: React.FC<IListProps<BaremetalChassisDiskInfo>> = (props) => {
   const queryConfig = useQueryConfig();
@@ -25,7 +51,7 @@ const DiskList: React.FC<IListProps<BaremetalChassisDiskInfo>> = (props) => {
       toolbar={["refresh"]}
       columnConfig={columnConfig}
       queryConfig={queryConfig}
-      gql={baremetalChassisDiskInfoList}
+      gql={BAREMETAL_CHASSIS_DISK_INFO_LIST}
       type="BaremetalDisk"
       rowSelection={false}
       {...props}

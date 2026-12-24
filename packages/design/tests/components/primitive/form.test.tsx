@@ -15,6 +15,7 @@ import {
   FormHint,
 } from "../../../src/components/primitive/form";
 import { Input } from "../../../src/components/primitive/input";
+import { InputPassword } from "../../../src/components/primitive/input-password";
 
 // 创建一个测试用的表单组件
 const TestForm = ({ onSubmit = vi.fn() }) => {
@@ -75,6 +76,45 @@ const TestForm = ({ onSubmit = vi.fn() }) => {
 };
 
 describe("Form 组件", () => {
+  it("preserves scoped password input identity through FormControl and submits only field values", async () => {
+    const onSubmit = vi.fn();
+    function PasswordForm() {
+      const form = useForm({ defaultValues: { password: "" } });
+      return (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <InputPassword {...field} testId="account.password" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <button type="submit">Save password</button>
+          </form>
+        </Form>
+      );
+    }
+    render(<PasswordForm />);
+    const input = screen.getByTestId("account.password.input");
+    expect(input.tagName).toBe("INPUT");
+    expect(screen.getAllByTestId("account.password.input")).toHaveLength(1);
+    fireEvent.change(input, { target: { value: "local-smoke-value" } });
+    fireEvent.click(screen.getByTestId("account.password.toggle"));
+    expect(input.getAttribute("type")).toBe("text");
+    fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit.mock.calls[0][0]).toEqual({
+        password: "local-smoke-value",
+      });
+    });
+  });
+
   it("应正确渲染表单及其子组件", () => {
     render(<TestForm />);
 

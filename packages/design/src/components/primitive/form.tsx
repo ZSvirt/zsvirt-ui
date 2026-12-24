@@ -85,6 +85,7 @@ FormItem.displayName = "FormItem";
 export interface FormLabelProps extends React.ComponentPropsWithoutRef<
   typeof LabelPrimitive.Root
 > {
+  testId?: string;
   required?: boolean;
   children?: React.ReactNode;
   info?: React.ReactNode;
@@ -93,13 +94,13 @@ export interface FormLabelProps extends React.ComponentPropsWithoutRef<
 const FormLabel = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   FormLabelProps
->(({ className, required, info, ...props }, ref) => {
+>(({ className, required, info, testId, ...props }, ref) => {
   const { formItemId } = useFormField();
 
   return (
     <Label
       ref={ref}
-      data-testid={`form-label-${formItemId}`}
+      data-testid={testId ?? `form-label-${formItemId}`}
       className={cn(
         "box-border flex h-min w-40 min-w-40 items-center gap-1 text-sm text-neutral-600",
         className,
@@ -107,9 +108,17 @@ const FormLabel = React.forwardRef<
       htmlFor={formItemId}
       {...props}
     >
-      <Text>{props.children}</Text>
+      <Text data-testid={testId ? `${testId}.text` : undefined}>
+        {props.children}
+      </Text>
       {required && <FormRequiredIndicator />}
-      {info && <Info info={info} className="ml-0" />}
+      {info && (
+        <Info
+          testId={testId ? `${testId}.info` : undefined}
+          info={info}
+          className="ml-0"
+        />
+      )}
     </Label>
   );
 });
@@ -121,11 +130,16 @@ const FormControl = React.forwardRef<
 >(({ ...props }, ref) => {
   const { error, formItemId, formDescriptionId, formMessageId } =
     useFormField();
+  const hasScopedTestId =
+    React.isValidElement<{ testId?: string }>(props.children) &&
+    Boolean(props.children.props.testId);
 
   return (
     <Slot
       ref={ref}
-      data-testid={`form-control-${formItemId}`}
+      {...(hasScopedTestId
+        ? {}
+        : { "data-testid": `form-control-${formItemId}` })}
       id={formItemId}
       aria-describedby={
         !error

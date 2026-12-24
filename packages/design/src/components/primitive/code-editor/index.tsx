@@ -1,7 +1,6 @@
 import { Icon } from "@zstack/icon";
-import { langs } from "@uiw/codemirror-extensions-langs";
+import type { langs } from "@uiw/codemirror-extensions-langs";
 import type { ReactCodeMirrorProps } from "@uiw/react-codemirror";
-import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { cn } from "@zstack/utils";
 import { cva } from "class-variance-authority";
 import * as React from "react";
@@ -20,6 +19,8 @@ import {
   DialogScrollArea,
   DialogDivider,
 } from "../dialog";
+
+const EditorView = React.lazy(() => import("./editor-view"));
 
 const containerVariants = cva(
   "rounded-xs border border-solid border-neutral-300",
@@ -101,14 +102,15 @@ export const CodeEditor: React.FC<CodeEditorProps> & CodeEditorComposition = ({
   variant,
   size,
   className = "",
-  additionalExtensions = [],
+  additionalExtensions,
   isFullscreen: isFullscreenProp,
   onFullscreenChange,
   editable = true,
   lineWrapping = false,
   ...props
 }) => {
-  const [code, setCode] = React.useState(props.value || "");
+  const [internalCode, setCode] = React.useState(props.value || "");
+  const code = props.value ?? internalCode;
   const [internalIsFullscreen, setInternalIsFullscreen] = React.useState(false);
 
   // 判断是否为受控模式
@@ -162,21 +164,6 @@ export const CodeEditor: React.FC<CodeEditorProps> & CodeEditorComposition = ({
     ],
   );
 
-  const langExtension = React.useMemo(() => {
-    if (language in langs) {
-      return [langs[language]()];
-    }
-    return [];
-  }, [language]);
-
-  const extensions = React.useMemo(() => {
-    const baseExtensions = [...langExtension, ...additionalExtensions];
-    if (lineWrapping) {
-      baseExtensions.push(EditorView.lineWrapping);
-    }
-    return baseExtensions;
-  }, [langExtension, additionalExtensions, lineWrapping]);
-
   return (
     <CodeEditorContext.Provider value={contextValue}>
       <div
@@ -200,14 +187,18 @@ export const CodeEditor: React.FC<CodeEditorProps> & CodeEditorComposition = ({
           <div className="relative flex flex-1 overflow-auto">
             {/* 编辑器部分 */}
             <div className="flex-1">
-              <CodeMirror
-                value={code}
-                onChange={setCode}
-                extensions={extensions}
-                className="h-full [&>div]:!outline-none"
-                editable={editable}
-                {...props}
-              />
+              <React.Suspense fallback={null}>
+                <EditorView
+                  {...props}
+                  value={code}
+                  onChange={handleChange}
+                  language={language}
+                  additionalExtensions={additionalExtensions}
+                  lineWrapping={lineWrapping}
+                  className="h-full [&>div]:!outline-none"
+                  editable={editable}
+                />
+              </React.Suspense>
             </div>
 
             {/* todo Preview 部分 */}
@@ -374,19 +365,22 @@ const CodeEditorFullscreenPreview: React.FC<
         <DialogScrollArea>
           <DialogBody className="min-h-[75vh] p-0">
             <div className="flex-1">
-              <CodeMirror
-                value={previewCode}
-                onChange={setPreviewCode}
-                extensions={[langs[language](), EditorView.lineWrapping]}
-                className="h-full [&>div]:!outline-none"
-                basicSetup={{
-                  lineNumbers: true,
-                  highlightActiveLineGutter: true,
-                  highlightActiveLine: true,
-                  foldGutter: true,
-                }}
-                editable={editable}
-              />
+              <React.Suspense fallback={null}>
+                <EditorView
+                  value={previewCode}
+                  onChange={setPreviewCode}
+                  language={language}
+                  lineWrapping
+                  className="h-full [&>div]:!outline-none"
+                  basicSetup={{
+                    lineNumbers: true,
+                    highlightActiveLineGutter: true,
+                    highlightActiveLine: true,
+                    foldGutter: true,
+                  }}
+                  editable={editable}
+                />
+              </React.Suspense>
             </div>
           </DialogBody>
         </DialogScrollArea>

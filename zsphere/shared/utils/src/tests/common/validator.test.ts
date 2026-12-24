@@ -451,6 +451,8 @@ describe("Validator Utils", () => {
       expect(isIPV6IP("fe80::1")).toBe(true);
       expect(isIPV6IP("2001:db8::1")).toBe(true);
       expect(isIPV6IP("2001:db8:85a3::8a2e:370:7334")).toBe(true);
+      expect(isIPV6IP("2001:db8::")).toBe(true);
+      expect(isIPV6IP("::")).toBe(true);
     });
 
     it("should reject invalid IPv6 addresses", () => {
@@ -458,6 +460,8 @@ describe("Validator Utils", () => {
       expect(isIPV6IP("2001:0db8:85a3:0000:0000:8a2e:0370:7334:")).toBe(false);
       expect(isIPV6IP("2001:0db8:85a3::8a2e::7334")).toBe(false);
       expect(isIPV6IP("gggg::1")).toBe(false);
+      expect(isIPV6IP("2001:db8:")).toBe(false);
+      expect(isIPV6IP("::1:")).toBe(false);
     });
 
     it("should reject empty and invalid inputs", () => {
@@ -487,6 +491,39 @@ describe("Validator Utils", () => {
         false,
       );
     });
+
+    it.each([
+      ["2001:db8::1", "2001:db8::f", "2001:db8::5", true],
+      [
+        "2001:0db8:0000:0000:0000:0000:0000:0001",
+        "2001:0db8:0000:0000:0000:0000:0000:000f",
+        "2001:db8::5",
+        true,
+      ],
+      ["2001:db8::1", "2001:db8::2", "2001:db8::3", false],
+      [
+        "2001:db8::1",
+        "2001:db8::2",
+        "2001:0db8:0000:0000:0000:0000:0000:0003",
+        false,
+      ],
+      ["::9", "::10", "::a", true],
+      ["::9", "::10", "::8", false],
+      ["::9", "::10", "::11", false],
+      ["2001:db8::", "2001:db8::ffff", "2001:db8::1", true],
+      ["2001:db8::", "2001:db8::ffff", "2001:db8::", true],
+      ["::", "::ffff", "::", true],
+      ["::", "::ffff", "2001:db8::", false],
+      ["2001:db8::", "2001:db9::", "2001:db9::", true],
+      ["2001:db8:", "2001:db8::ffff", "2001:db8::1", false],
+      ["invalid", "2001:db8::f", "2001:db8::5", false],
+      ["2001:db8::1", "invalid", "2001:db8::5", false],
+    ] as const)(
+      "compares %s to %s with address %s",
+      (start, end, ip, expected) => {
+        expect(isIpv6InRange(start, end, ip)).toBe(expected);
+      },
+    );
   });
 
   describe("Additional Edge Cases and Branch Coverage", () => {

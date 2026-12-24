@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'add.host' | 'virtualization.create.instance' | 'create.l3Network' | 'add.dataStorage' | 'virtualization.create.cluster' | 'edit' | 'modify.config' | 'virtualization.advanced.config' | 'virtualization.modify.network.setting' | 'virtualization.modify.resource.config' | 'virtualization.modify.host.setting' | 'virtualization.modify.vm.setting' | 'enable' | 'disable' | 'attach.in.virtualization.primary.storage' | 'detach.in.virtualization.primary.storage' | 'virtualization.attach.to.l2.network' | 'virtualization.detach.from.l2.network' | 'virtualization.iscsi.server.attach.cluster' | 'virtualization.iscsi.server.detach.cluster' | 'virtualization.attach.l2.network' | 'virtualization.detach.l2.network' | 'virtualization.attach.primaryStorage' | 'virtualization.detach.primaryStorage' | 'delete' | 'virtualization.nvmeServer.attach.cluster' | 'virtualization.nvmeServer.detach.cluster'
+type IKey = 'add.host' | 'virtualization.create.instance' | 'create.l3Network' | 'add.dataStorage' | 'virtualization.create.cluster' | 'edit' | 'modify.config' | 'virtualization.advanced.config' | 'virtualization.modify.network.setting' | 'virtualization.modify.resource.config' | 'virtualization.modify.host.setting' | 'virtualization.modify.vm.setting' | 'attach.in.virtualization.primary.storage' | 'detach.in.virtualization.primary.storage' | 'virtualization.attach.to.l2.network' | 'virtualization.detach.from.l2.network' | 'virtualization.iscsi.server.attach.cluster' | 'virtualization.iscsi.server.detach.cluster' | 'virtualization.attach.l2.network' | 'virtualization.detach.l2.network' | 'virtualization.attach.primaryStorage' | 'virtualization.detach.primaryStorage' | 'delete' | 'virtualization.nvmeServer.attach.cluster' | 'virtualization.nvmeServer.detach.cluster'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.host',
@@ -133,30 +132,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
       {
         key: 'virtualization.advanced.config-divider',
-        divider: true,
-      },
-      {
-        key: 'enable',
-        name: intl.formatMessage({ id: 'enable', defaultMessage: 'Enable ' }),
-        auth: {
-          authKey: 'enable',
-          resource: 'cluster',
-          type: 'action'
-        },
-        icon: 'play-circle',
-      },
-      {
-        key: 'disable',
-        name: intl.formatMessage({ id: 'disable', defaultMessage: 'Disable' }),
-        auth: {
-          authKey: 'disable',
-          resource: 'cluster',
-          type: 'action'
-        },
-        icon: 'stop-circle',
-      },
-      {
-        key: 'disable-divider',
         divider: true,
       },
       {
@@ -280,18 +255,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: ['enable', 'disable'],
-        activeKeys: ['edit', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['edit', 'enable', 'disable', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['enable', 'disable', 'delete'],
-        activeKeys: [],
-      },
       'sub.virtualization.iscsi.server/row': {
         extraKeys: [],
         activeKeys: ['virtualization.iscsi.server.detach.cluster'],
@@ -348,10 +311,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['virtualization.create.cluster', 'delete'],
         activeKeys: [],
       },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'delete'],
-      },
       'virtualization.dir/directory': {
         extraKeys: [],
         activeKeys: ['add.host', 'virtualization.create.instance', 'create.l3Network', 'add.dataStorage', 'edit', 'virtualization.advanced.config', 'virtualization.modify.network.setting', 'virtualization.modify.resource.config', 'virtualization.modify.host.setting', 'virtualization.modify.vm.setting', 'delete'],
@@ -362,19 +321,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('cluster', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

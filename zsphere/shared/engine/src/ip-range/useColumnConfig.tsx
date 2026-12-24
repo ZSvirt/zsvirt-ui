@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'startIp' | 'endIp' | 'ipRangeType' | 'prefixLen' | 'netmask' | 'gateway' | 'ipv4Capacity' | 'addressMode' | 'ipv4Cidr' | 'ipv6Cidr' | 'shareType' | '__action__'
+type IKey = 'startIp' | 'endIp' | 'prefixLen' | 'netmask' | 'gateway' | 'ipv4Capacity' | 'addressMode' | 'ipv4Cidr' | 'ipv6Cidr' | 'shareType' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -60,33 +59,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('endIp', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'ipRangeType', defaultMessage: 'Network Range Type' }),
-        i18nKey: 'ipRangeType',
-        key: 'ipRangeType',
-        width: 140,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('ipRangeType', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('ipRangeType', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -321,22 +293,6 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'select.eip': ['startIp', 'endIp', 'netmask', 'gateway', 'ipv4Cidr', 'ipv6Cidr'],
-      'select.ipsec-connection': ['startIp', 'endIp', 'netmask', 'gateway', 'ipv4Cidr', 'ipv6Cidr'],
-      'select.ipv4': ['startIp', 'endIp', 'netmask', 'gateway', 'ipv4Capacity'],
-      'select.ipv6': ['startIp', 'endIp', 'netmask', 'gateway'],
-      'select.load.balancer': ['startIp', 'endIp', 'ipRangeType', 'netmask', 'gateway', 'ipv4Capacity', 'ipv4Cidr'],
-      'select.vip-network': ['startIp', 'endIp', 'ipRangeType', 'netmask', 'gateway', 'ipv4Cidr'],
-      'select.vip-network.ipv4': ['startIp', 'endIp', 'ipRangeType', 'netmask', 'gateway', 'ipv4Cidr'],
-      'select.vip-network.ipv6': ['startIp', 'endIp', 'prefixLen', 'gateway', 'addressMode', 'ipv6Cidr'],
-      'sub.ipv4': ['startIp', 'endIp', 'netmask', 'gateway', 'ipv4Capacity', 'ipv4Cidr'],
-      'sub.ipv6': ['startIp', 'endIp', 'prefixLen', 'gateway', 'addressMode', 'ipv6Cidr'],
-      'sub.public.ipv4': ['startIp', 'endIp', 'ipRangeType', 'netmask', 'gateway', 'ipv4Capacity', 'ipv4Cidr'],
-      'sub.public.ipv6': ['startIp', 'endIp', 'prefixLen', 'gateway', 'addressMode', 'ipv6Cidr'],
-      'sub.share.ipv4': ['startIp', 'endIp', 'netmask', 'gateway', 'ipv4Capacity', 'ipv4Cidr'],
-      'sub.share.ipv6': ['startIp', 'endIp', 'prefixLen', 'gateway', 'addressMode', 'ipv6Cidr'],
-      'sub.share.public.ipv4': ['startIp', 'endIp', 'ipRangeType', 'netmask', 'gateway', 'ipv4Capacity', 'ipv4Cidr'],
-      'sub.share.public.ipv6': ['startIp', 'endIp', 'ipRangeType', 'prefixLen', 'gateway', 'addressMode', 'ipv6Cidr'],
       'virtualization.sub.l3network': ['startIp', 'endIp', 'netmask', 'gateway', 'ipv4Capacity', 'ipv4Cidr'],
       'virtualization.sub.l3network.ipv6': ['startIp', 'endIp', 'prefixLen', 'gateway', 'addressMode', 'ipv6Cidr'],
     }

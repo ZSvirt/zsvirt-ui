@@ -6,6 +6,7 @@ jest.mock('@/api/zstack/GetVersionAction', () => ({
   GetVersionAction: class GetVersionAction {}
 }))
 
+
 import { LicenseService } from './license.service'
 
 describe('LicenseService about license queries', () => {
@@ -15,7 +16,7 @@ describe('LicenseService about license queries', () => {
     LicenseService.clearVersionByZStackCTLCache()
   })
 
-  it('loads only primary license data in getAboutLicenseInfo', async () => {
+  it('loads primary license data and local authorization state in getAboutLicenseInfo', async () => {
     const service = new LicenseService()
     const getLicenseInfoAction = { call: jest.fn() }
     const getZMigrateGatewayVmInstancesAction = { call: jest.fn() }
@@ -60,7 +61,7 @@ describe('LicenseService about license queries', () => {
       getLicenseInfoAction,
       getVersionAction: {
         call: jest.fn().mockResolvedValue({ version: '5.0.0' })
-      }
+      },
     })
     jest.spyOn(service, 'getVersionByZStackCTL').mockResolvedValue('5.0.0.1')
 
@@ -73,4 +74,9 @@ describe('LicenseService about license queries', () => {
     expect(getLicenseInfoAction.call).not.toHaveBeenCalled()
     expect(service.getVersionAction.call).toHaveBeenCalledTimes(1)
   })
+
+
+
+
+
 })

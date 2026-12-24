@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
-
-import { ActionAdvance } from "./base/action-advance";
 import { ActionInfo } from "./base/types";
 import { VmInstanceInventory } from "./types";
+
+import { ActionAdvance } from "./base/action-advance";
 
 @Injectable()
 export class CreateVmFromVolumeBackupAction extends ActionAdvance {
@@ -48,7 +48,9 @@ export interface CreateVmFromVolumeBackupActionParam {
   name: string;
   backupUuid: string;
   backupStorageUuid?: string;
-  instanceOfferingUuid: string;
+  cpuNum?: number;
+  memorySize?: number;
+  instanceOfferingUuid?: string;
   defaultL3NetworkUuid?: string;
   l3NetworkUuids: any[];
   type?: string;
@@ -59,6 +61,7 @@ export interface CreateVmFromVolumeBackupActionParam {
   description?: string;
   rootVolumeSystemTags?: any[];
   strategy?: string;
+  resetTpm?: boolean;
   resourceUuid?: string;
   tagUuids?: any[];
   systemTags?: any[];

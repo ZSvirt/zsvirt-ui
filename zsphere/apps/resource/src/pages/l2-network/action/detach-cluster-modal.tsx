@@ -6,7 +6,7 @@ import {
 } from "@zstack/virtualization-resource/src/gql/cluster.gql";
 import ClusterList from "@zstack/virtualization-resource/src/pages/cluster/list";
 import { ModalSelect } from "@zstack/zsphere-components";
-import { DialogP0 } from "@zstack/zsphere-design-biz";
+import { DialogP1 } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { ClusterQueryType, Op } from "@zstack/zsphere-types";
@@ -53,7 +53,7 @@ const DetachConfirmModal: React.FC<IActionWrapperProps<Cluster>> = ({
   };
 
   return (
-    <DialogP0
+    <DialogP1
       bannerMessage={
         !allBaremetal
           ? intl.formatMessage({
@@ -75,7 +75,6 @@ const DetachConfirmModal: React.FC<IActionWrapperProps<Cluster>> = ({
         defaultMessage: "Cluster",
       })}
       resourceNames={selectedList.map((r) => r.name ?? r.uuid)}
-      guide={intl.formatMessage({ id: "detach", defaultMessage: "Detach" })}
     />
   );
 };

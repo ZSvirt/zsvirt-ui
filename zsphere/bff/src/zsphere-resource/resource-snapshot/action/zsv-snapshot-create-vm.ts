@@ -1,9 +1,21 @@
 import { Inject } from '@nestjs/common'
 import { Args, Field, Float, InputType, Int, Mutation } from '@nestjs/graphql'
 
-import { CreateVmInstanceFromVolumeSnapshotGroupAction } from '@/api/zstack/CreateVmInstanceFromVolumeSnapshotGroupAction'
+import {
+  CreateVmInstanceFromVolumeSnapshotGroupAction,
+  CreateVmInstanceFromVolumeSnapshotGroupActionParam
+} from '@/api/zstack/CreateVmInstanceFromVolumeSnapshotGroupAction'
 import { ActionService } from '@/base/action-service'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
+
+@InputType()
+class VolumeSnapshotEncryptionInput {
+  @Field(() => String)
+  volumeSnapshotUuid: string
+
+  @Field(() => Boolean)
+  encrypted: boolean
+}
 
 //todo: add more fields to payload
 @InputType()
@@ -68,6 +80,12 @@ class CreateVMFromZSVSnapshotPayload {
 
   @Field(() => Boolean, { nullable: true })
   resetTpm?: boolean
+
+  @Field(() => Boolean, { nullable: true })
+  vmEncryption?: boolean
+
+  @Field(() => [VolumeSnapshotEncryptionInput], { nullable: true })
+  volumeSnapshotEncryptions?: VolumeSnapshotEncryptionInput[]
 }
 
 @InputType()
@@ -104,7 +122,9 @@ export class CreateVMFromZSVSnapshot extends ActionService {
         motherboardType,
         systemTags,
         rootVolumeSystemTags,
-        resetTpm
+        resetTpm,
+        vmEncryption,
+        volumeSnapshotEncryptions
       } = payload
 
       // 主板类型转换为 systemTag
@@ -113,7 +133,7 @@ export class CreateVMFromZSVSnapshot extends ActionService {
         finalSystemTags.push('vmMachineType::q35')
       }
 
-      await this.createVmInstanceFromVolumeSnapshotAction.call(
+      const createVmParams: CreateVmInstanceFromVolumeSnapshotGroupActionParam =
         {
           name,
           description,
@@ -129,13 +149,15 @@ export class CreateVMFromZSVSnapshot extends ActionService {
           hostUuid,
           systemTags: finalSystemTags,
           rootVolumeSystemTags,
-          resetTpm
-        },
-        {
-          actionId,
-          taskId
+          resetTpm,
+          vmEncryption,
+          volumeSnapshotEncryptions
         }
-      )
+
+      await this.createVmInstanceFromVolumeSnapshotAction.call(createVmParams, {
+        actionId,
+        taskId
+      })
 
       return {
         id: actionId

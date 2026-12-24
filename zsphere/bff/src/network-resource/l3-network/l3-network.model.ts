@@ -38,19 +38,13 @@ export enum L3NetworkQueryType {
   'CREATE_VIP_CANDIDATE' = 'CREATE_VIP_CANDIDATE',
   'CREATE_EIP_CANDIDATE' = 'CREATE_EIP_CANDIDATE',
   'QueryVpcNetwork' = 'QueryVpcNetwork',
-  'CreateIPsecCandidate' = 'CreateIPsecCandidate',
-  'CreateAutoScalingGroupCandidate' = 'CreateAutoScalingGroupCandidate',
   'CreateVirtualRouterOfferingManageNetwork' = 'CreateVirtualRouterOfferingManageNetwork',
   'CreateVirtualRouterOfferingL3Network' = 'CreateVirtualRouterOfferingL3Network',
-  'NetFlowAddVpcRouterCandidate' = 'NetFlowAddVpcRouterCandidate',
-  'OspfAddVpcRouterCandidate' = 'OspfAddVpcRouterCandidate',
-  'VpcFirewallBindL3Network' = 'VpcFirewallBindL3Network',
   'AttachVmNicCandiate' = 'AttachVmNicCandiate',
   'Shared_Resource_Flat_Network' = 'Shared_Resource_Flat_Network',
   'Shared_Resource_Public_Network' = 'Shared_Resource_Public_Network',
   'Shared_Resource_VPC_Network' = 'Shared_Resource_VPC_Network',
   'Mine_Resource_Network' = 'Mine_Resource_Network',
-  'IpsecConnectionLocalCidrAttachCandidate' = 'IpsecConnectionLocalCidrAttachCandidate',
   'RecoverRootVolumeBackupCandidate' = 'RecoverRootVolumeBackupCandidate',
   'Shared_Resource_Network' = 'Shared_Resource_Network',
   'SetIPAddress' = 'SetIPAddress',
@@ -162,6 +156,10 @@ export class VPortGroup {
 
   @Field(() => String)
   vlanId: string
+
+  // QueryPortGroup 统一通过 vlanId 返回 VLAN ID 或 Overlay Geneve ID。
+  @Field(() => Int, { nullable: true })
+  virtualNetworkId?: number
 }
 
 @ObjectType()

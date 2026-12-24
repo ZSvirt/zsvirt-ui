@@ -658,6 +658,21 @@ export class VmInstance extends ResourceWithAttributes {
   @Field(() => String, { nullable: true })
   lastOpDate?: string
 
+  @Field(() => Boolean, { nullable: true })
+  vmEncryption?: boolean
+
+  @Field(() => Boolean, { nullable: true })
+  encrypted?: boolean
+
+  @Field(() => Boolean, { nullable: true })
+  hasEncryptionResource?: boolean
+
+  @Field(() => [String], { defaultValue: [] })
+  keyProviderEncryptionTypes?: string[]
+
+  @Field(() => String, { nullable: true })
+  keyLastOpDate?: string
+
   @Field(() => String, { nullable: true })
   affinityGroupUuid?: string
 

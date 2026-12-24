@@ -10,6 +10,8 @@ import { keys } from "lodash-es";
 import { useEffect } from "react";
 import { useIntl } from "react-intl";
 
+const STYLE_WIDTH_200 = { width: 200 } as const;
+
 export interface IProps {
   index: number;
   form: FormInstance;

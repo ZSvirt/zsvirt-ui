@@ -5,7 +5,7 @@ import {
   TagAndAttribute,
 } from "@zstack/zsphere-components";
 import { ProfileType } from "@zstack/zsphere-types";
-import type { L2Network as IL2Network } from "@zstack/zsphere-types/graphql";
+import type { L2Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
 
 import BasicInfo from "./basic-info";
@@ -15,7 +15,7 @@ import RelativeObject from "./related-object";
 import style from "./style.module.less";
 
 interface IProps {
-  current: IL2Network;
+  current: L2Network;
   refetch?: any;
 }
 
@@ -66,7 +66,7 @@ const Overview: React.FC<IProps> = ({ current, refetch }) => {
       }),
     };
     return result;
-  }, [current]);
+  }, [current, hasAuth, refetch]);
 
   return (
     <div className={style.container}>

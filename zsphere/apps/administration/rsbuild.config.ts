@@ -10,13 +10,16 @@ import {
   getOutput,
   getServerPort,
   getCodeInspectorConfig,
+  getI18nBuildPlugin,
   getSourceConfig,
 } from "@zstack/zsphere-mf-hub";
 
 const APP_NAME = "zsv-administration";
 
 export default defineConfig({
+  html: { crossorigin: "anonymous" },
   plugins: [
+    getI18nBuildPlugin(),
     pluginReact(),
     pluginLess(),
     pluginSvgr(),
@@ -57,6 +60,7 @@ export default defineConfig({
           "./src/pages/email-server/list/index.tsx",
         "./src/pages/email-server/detail":
           "./src/pages/email-server/detail/index.tsx",
+        "./src/pages/language-pack": "./src/pages/language-pack/index.tsx",
         "./src/pages/license-management":
           "./src/pages/license-management/index.tsx",
         "./src/pages/log-server": "./src/pages/log-server/index.tsx",

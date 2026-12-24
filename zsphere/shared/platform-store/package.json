@@ -33,6 +33,13 @@
     "tags": [
       "scope:zsv",
       "product:zsv"
-    ]
+    ],
+    "targets": {
+      "build": {
+        "outputs": [
+          "{projectRoot}/lib"
+        ]
+      }
+    }
   }
 }

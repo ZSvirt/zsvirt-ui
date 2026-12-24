@@ -5,7 +5,7 @@ import ZSVL2NetworkList from "@zstack/virtualization-resource/src/pages/l2-netwo
 import type { IQuery } from "@zstack/zsphere-types";
 import { Op, L2NetworkQueryType } from "@zstack/zsphere-types";
 import { useUpdateEffect } from "ahooks";
-import { mergeWith, compact } from "lodash-es";
+import { mergeWith } from "lodash-es";
 import React, { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -14,13 +14,7 @@ import styles from "./style.module.less";
 const typeCondition = {
   key: "type",
   op: Op.notIn,
-  values: ["VxlanNetworkPool", "HardwareVxlanNetworkPool"],
-};
-
-const zstackCondition = {
-  key: "cluster.hypervisorType",
-  op: Op.ne,
-  value: "ESX",
+  values: ["VxlanNetworkPool", "HardwareVxlanNetworkPool", "portGroup"],
 };
 
 const tabMap = {
@@ -34,7 +28,7 @@ export const L2NetworkSelectTab = ({ reSelect = true, ...props }: any) => {
 
   const l2NetworkQuery: IQuery = useMemo(() => {
     return {
-      conditions: compact([zstackCondition, typeCondition]),
+      conditions: [typeCondition],
       type: tabMap[tab],
     };
   }, [tab]);

@@ -171,17 +171,21 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "focus:bg-accent focus:text-accent-foreground relative flex cursor-default items-center rounded-xs py-1.5 pr-2 pl-8 text-sm transition-colors outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:text-neutral-500",
+      "flex cursor-pointer items-center justify-between gap-2 rounded-xs px-3 py-1.5 text-sm outline-none select-none " +
+        "transition-colors data-[disabled]:pointer-events-none data-[disabled]:text-neutral-500 data-[highlighted]:bg-neutral-100",
       className,
     )}
     {...props}
   >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+    {children}
+    <span
+      aria-hidden="true"
+      className="text-theme-600 flex h-4 w-4 shrink-0 items-center justify-center"
+    >
       <DropdownMenuPrimitive.ItemIndicator>
-        <div className="h-2 w-2 rounded-full" />
+        <Icon type="checkmark" className="h-4 w-4" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
-    {children}
   </DropdownMenuPrimitive.RadioItem>
 ));
 DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName;
@@ -232,6 +236,7 @@ DropdownMenuShortcut.displayName = "DropdownMenuShortcut";
 // 基础属性接口
 interface DropdownItem {
   key: string | number;
+  testId?: string;
   label?: React.ReactNode;
   disabled?: boolean;
   tooltip?: React.ReactNode;
@@ -241,15 +246,18 @@ interface DropdownItem {
 }
 
 interface DropDownProps {
+  testId?: string;
   items: DropdownItem[];
   children: React.ReactNode;
   onSelect: (event: DropdownItem) => void;
+  onOpenChange?: (open: boolean) => void;
   align?: "start" | "center" | "end";
   className?: string;
 }
 
 const Dropdown = (props: DropDownProps) => {
-  const { items, children, onSelect, align, className } = props;
+  const { items, children, onSelect, onOpenChange, align, className, testId } =
+    props;
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [minWidth, setMinWidth] = useState<number>(0);
@@ -262,19 +270,21 @@ const Dropdown = (props: DropDownProps) => {
       setMinWidth(triggerRef.current.offsetWidth);
     }
   }, []);
-  const renderItem = (item: DropdownItem) => {
+  const renderItem = (item: DropdownItem, scope = testId) => {
+    const itemTestId =
+      item.testId ?? (scope ? `${scope}.item.${item.key}` : undefined);
     if (item.children && item.children.length > 0) {
       return (
         <DropdownMenuSub key={item.key}>
           <DropdownMenuSubTrigger
             disabled={item.disabled}
-            data-testid={item.key}
+            data-testid={itemTestId ?? item.key}
           >
             {item.label}
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>
             <DropdownMenuSubContent>
-              {renderContent(item.children)}
+              {renderContent(item.children, itemTestId)}
             </DropdownMenuSubContent>
           </DropdownMenuPortal>
         </DropdownMenuSub>
@@ -284,6 +294,7 @@ const Dropdown = (props: DropDownProps) => {
       return (
         <SmartTip
           key={item.key}
+          testId={itemTestId ? `${itemTestId}.tooltip` : undefined}
           content={item.tooltip}
           popoverTriggerMode="hover"
           infoIconMode="replace"
@@ -293,7 +304,7 @@ const Dropdown = (props: DropDownProps) => {
             key={`${item.key}-item`}
             onSelect={() => onSelect(item)}
             disabled={item.disabled}
-            data-testid={item.key}
+            data-testid={itemTestId ?? item.key}
           >
             {item.label}
           </DropdownMenuItem>
@@ -305,14 +316,14 @@ const Dropdown = (props: DropDownProps) => {
         key={item.key}
         onSelect={() => onSelect(item)}
         disabled={item.disabled}
-        data-testid={item.key}
+        data-testid={itemTestId ?? item.key}
       >
         {item.label}
       </DropdownMenuItem>
     );
   };
 
-  const renderContent = (items: DropdownItem[]) => {
+  const renderContent = (items: DropdownItem[], scope = testId) => {
     return items.map((item, index) => {
       const isLastItem = index === items.length - 1;
 
@@ -327,21 +338,37 @@ const Dropdown = (props: DropDownProps) => {
           return (
             <React.Fragment key={`group-${item.key}`}>
               <DropdownMenuGroup>
-                {item.children?.map(renderItem)}
+                {item.children?.map((child) =>
+                  renderItem(
+                    child,
+                    item.testId ??
+                      (scope ? `${scope}.group.${item.key}` : undefined),
+                  ),
+                )}
               </DropdownMenuGroup>
               {renderSeparator()}
             </React.Fragment>
           );
 
         default:
-          return renderItem(item);
+          return renderItem(item, scope);
       }
     });
   };
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild ref={triggerRef}>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
+    >
+      <DropdownMenuTrigger
+        asChild
+        ref={triggerRef}
+        data-testid={testId ? `${testId}.trigger` : undefined}
+      >
         {children}
       </DropdownMenuTrigger>
       <DropdownMenuContent

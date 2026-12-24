@@ -22,7 +22,11 @@
     "build": "rslib build",
     "dev": "rslib build --watch"
   },
+  "dependencies": {
+    "@zstack/i18n": "workspace:*"
+  },
   "devDependencies": {
+    "@rsbuild/core": "2.2.0",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "react": "catalog:",

@@ -62,6 +62,11 @@ const config: IConfig[] = [
     key: "ctrl+alt+4",
   },
   {
+    // 跳转平台服务
+    command: "navigate.virtualization.platform.service",
+    key: "ctrl+alt+7",
+  },
+  {
     // 跳转运维管理
     command: "navigate.virtualization.monitoring.om",
     key: "ctrl+alt+5",

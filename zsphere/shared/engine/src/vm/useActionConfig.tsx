@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'recover' | 'expunge' | 'virtualization.attach.scsi.lun' | 'virtualization.detach.scsi.lun' | 'attach.alarm' | 'detach.alarm' | 'volume.attach.vm' | 'volume.detach.vm' | 'vm.export.url' | 'vm.export.download' | 'vm.export.delete' | 'vm.group.add.vm' | 'vm.group.remove.vm' | 'virtualization.create.instance' | 'virtualization.powerSupply.management' | 'virtualization.start' | 'virtualization.stop' | 'virtualization.reboot' | 'virtualization.resume' | 'virtualization.pause' | 'virtualization.force.stop' | 'virtualization.shutdown' | 'virtualization.console' | 'virtualization.guest.tool' | 'virtualization.install.guest.tool' | 'virtualization.reinstall.guest.tool' | 'virtualization.batch.create.snapshot' | 'virtulization.clone.collect' | 'virtualization.clone' | 'virtualization.clone.to.template' | 'virtualization.snapshot.and.image' | 'virtualization.create.snapshot' | 'virtualization.create.image' | 'virtualization.migrate.management' | 'virtualization.migrate.change.host' | 'virtualization.change.data.storage' | 'virtualization.change.host.and.data.storage' | 'virtualization.batch.migrate.host' | 'virtualization.batch.change.data.storage' | 'virtualization.batch.change.host.and.data.storage' | 'virtualization.vm.flatten' | 'virtualization.backup' | 'virtualization.create.backup.vm' | 'virtualization.vm.bind.backup.job' | 'virtualization.template.management' | 'virtualization.transform.to.template' | 'virtualization.export.ova.template' | 'virtualization.assign.start.host' | 'virtualization.edit.name.and.description' | 'virtualization.edit.config' | 'virtualization.tag.and.attribute' | 'virtualization.tag.management' | 'virtualization.set.resource.attribute' | 'virtualization.system.config' | 'virtualization.reset.vm' | 'update.data.encryption.key' | 'virtualization.nic.sync.config' | 'set.share.type' | 'virtualization.change.group' | 'virtualization.change.owner' | 'virtualization.advanced.config' | 'virtualization.edit.vm.normal.config' | 'virtualization.edit.vm.remote.console' | 'virtualization.set.sshkey' | 'virtualization.change.vm.password' | 'virtualization.edit.vm.tools.config' | 'virtualization.edit.boot.config' | 'virtualization.edit.other.config' | 'share.resource' | 'cancel.share' | 'virtualization.move.to.trash' | 'virtualization.tag.attach.vm' | 'virtualization.tag.detach.vm' | 'virtualization.backup.job.state' | 'virtualization.backup.job.enable' | 'virtualization.backup.job.disable' | 'editBackupPriority' | 'backupPolicyAttachVm' | 'backupPolicyDetachVm' | 'virtualization.snapshotStrategy.attachVm' | 'virtualization.snapshotStrategy.detachVm' | 'virtualization.console.shortcut.paste' | 'virtualization.console.shortcut.command' | 'virtualization.console.shortcut.power' | 'virtualization.console.shortcut.settings'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'recover',
@@ -797,18 +796,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['virtualization.start', 'virtualization.stop'],
         activeKeys: ['virtualization.powerSupply.management', 'virtualization.reboot', 'virtualization.resume', 'virtualization.pause', 'virtualization.force.stop', 'virtualization.shutdown', 'virtualization.migrate.management', 'virtualization.tag.and.attribute', 'virtualization.tag.management', 'virtualization.set.resource.attribute', 'virtualization.system.config', 'virtualization.reset.vm', 'virtualization.nic.sync.config', 'set.share.type', 'virtualization.change.group', 'virtualization.change.owner', 'virtualization.move.to.trash'],
       },
-      'sub.virtualization.alarm/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.virtualization.backup-storage.detail.exported/row': {
-        extraKeys: [],
-        activeKeys: ['vm.export.url', 'vm.export.download', 'vm.export.delete'],
-      },
-      'sub.virtualization.backup-storage.detail.exported/toolbar': {
-        extraKeys: ['vm.export.delete'],
-        activeKeys: [],
-      },
       'sub.virtualization.backup.policy/row': {
         extraKeys: [],
         activeKeys: ['virtualization.powerSupply.management', 'virtualization.start', 'virtualization.stop', 'virtualization.force.stop', 'virtualization.shutdown', 'virtualization.create.backup.vm', 'virtualization.backup.job.state', 'virtualization.backup.job.enable', 'virtualization.backup.job.disable', 'editBackupPriority', 'backupPolicyDetachVm'],
@@ -816,14 +803,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       'sub.virtualization.backup.policy/toolbar': {
         extraKeys: ['backupPolicyAttachVm', 'backupPolicyDetachVm'],
         activeKeys: ['virtualization.powerSupply.management', 'virtualization.start', 'virtualization.stop', 'virtualization.force.stop', 'virtualization.shutdown', 'virtualization.backup.job.state', 'virtualization.backup.job.enable', 'virtualization.backup.job.disable', 'editBackupPriority'],
-      },
-      'sub.virtualization.directory/row': {
-        extraKeys: [],
-        activeKeys: ['virtualization.powerSupply.management', 'virtualization.start', 'virtualization.stop'],
-      },
-      'sub.virtualization.directory/toolbar': {
-        extraKeys: ['virtualization.create.instance', 'virtualization.start', 'virtualization.stop'],
-        activeKeys: ['virtualization.powerSupply.management'],
       },
       'sub.virtualization.fiber-channel-lun/row': {
         extraKeys: [],
@@ -925,10 +904,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['vm.group.add.vm', 'vm.group.remove.vm'],
         activeKeys: [],
       },
-      'sub.virtualization.vm.export/header': {
-        extraKeys: ['vm.export.delete'],
-        activeKeys: [],
-      },
       'sub.virtualization.vm.export/row': {
         extraKeys: [],
         activeKeys: ['vm.export.url', 'vm.export.download', 'vm.export.delete'],
@@ -987,19 +962,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('vm', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

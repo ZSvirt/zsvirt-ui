@@ -94,7 +94,10 @@ const GPUCard: React.FC<IProps> = ({
         memorySize:
           values.memorySize?.number &&
           parseNumber(values.memorySize?.number, values.memorySize.unit),
-        imageUuid: values?.[`l3NetworkUuids-0`]?.[0]?.uuid,
+        imageUuid:
+          values["diskCreateType-0"] === "image" && values["diskImage-0"]?.[0]
+            ? values["diskImage-0"][0].uuid
+            : values["cdRomList-0"]?.[0]?.uuid,
         l3NetworkUuids,
         hostUuid:
           values?.runPath?.[0]?.__typename === "HostVO"

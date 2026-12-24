@@ -34,6 +34,7 @@ query volume($uuid: String!, $vmInstanceUuid: String) {
       allVolumes {
         uuid
         name
+        encrypted
         relatedResource {
           backupData
         }
@@ -50,7 +51,9 @@ mutation createDataVolume($input: CreateDataVolumeInput!) {
   }
 }
 
-mutation createDataVolumeFromVolumeTemplate($input: CreateDataVolumeFromVolumeTemplateInput!) {
+mutation createDataVolumeFromVolumeTemplate(
+  $input: CreateDataVolumeFromVolumeTemplateInput!
+) {
   createDataVolumeFromVolumeTemplate(input: $input) {
     actionId
   }
@@ -58,6 +61,12 @@ mutation createDataVolumeFromVolumeTemplate($input: CreateDataVolumeFromVolumeTe
 
 mutation changeVolumeState($input: ChangeVolumeStateInput!) {
   changeVolumeState(input: $input) {
+    actionId
+  }
+}
+
+mutation changeVolumeEncryption($input: ChangeVolumeEncryptionInput!) {
+  changeVolumeEncryption(input: $input) {
     actionId
   }
 }
@@ -98,7 +107,9 @@ mutation resizeDataVolume($input: ResizeDataVolumeInput!) {
   }
 }
 
-mutation primaryStorageMigrateVolume($input: PrimaryStorageMigrateVolumeInput!) {
+mutation primaryStorageMigrateVolume(
+  $input: PrimaryStorageMigrateVolumeInput!
+) {
   primaryStorageMigrateVolume(input: $input) {
     actionId
   }
@@ -132,7 +143,9 @@ query getVmAndBareMetal2InstanceSummary(
   }
 }
 
-query getFlattenVolumeOccupyCapacity($input: GetFlattenVolumeOccupyCapacityInput!) {
+query getFlattenVolumeOccupyCapacity(
+  $input: GetFlattenVolumeOccupyCapacityInput!
+) {
   getFlattenVolumeOccupyCapacity(input: $input) {
     list {
       uuid

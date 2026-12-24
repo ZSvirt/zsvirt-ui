@@ -21,6 +21,7 @@ const RelativeObject: React.FC<IProps> = ({
   const intl = useIntl();
 
   const { hardwareInfo, managementIp, port } = detail;
+  const memory = hardwareInfo?.memory;
 
   const list = React.useMemo<Array<ListItem>>(
     () => [
@@ -43,7 +44,7 @@ const RelativeObject: React.FC<IProps> = ({
           id: "memory",
           defaultMessage: "Memory",
         }),
-        value: formatBytesToSize(hardwareInfo?.memory),
+        value: memory == null ? "-" : formatBytesToSize(memory),
       },
       {
         label: intl.formatMessage({
@@ -60,7 +61,7 @@ const RelativeObject: React.FC<IProps> = ({
         value: port,
       },
     ],
-    [hardwareInfo, intl, managementIp, port],
+    [hardwareInfo, intl, managementIp, memory, port],
   );
 
   return (

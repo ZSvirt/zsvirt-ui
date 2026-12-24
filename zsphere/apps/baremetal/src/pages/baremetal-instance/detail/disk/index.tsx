@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { Text } from "@zstack/design";
 import { TableList } from "@zstack/zsphere-components";
 import {
@@ -8,7 +9,22 @@ import type { IListProps } from "@zstack/zsphere-types";
 import type { BaremetalDisk } from "@zstack/zsphere-types/graphql";
 import React from "react";
 
-import { baremetalDiskList } from "../../../../gql/baremetal-instance.gql";
+const BAREMETAL_DISK_LIST = gql`
+  query baremetalDiskList($conditions: [Condition!], $start: Int, $limit: Int) {
+    baremetalDiskList(
+      conditions: $conditions
+      start: $start
+      limit: $limit
+      replyWithCount: true
+    ) {
+      list {
+        name
+        size
+      }
+      total
+    }
+  }
+`;
 
 const DiskList: React.FC<IListProps<BaremetalDisk>> = (props) => {
   const queryConfig = useQueryConfig();
@@ -26,7 +42,7 @@ const DiskList: React.FC<IListProps<BaremetalDisk>> = (props) => {
       toolbar={["refresh"]}
       columnConfig={columnConfig}
       queryConfig={queryConfig}
-      gql={baremetalDiskList}
+      gql={BAREMETAL_DISK_LIST}
       type="BaremetalDisk"
       rowSelection={false}
       {...props}

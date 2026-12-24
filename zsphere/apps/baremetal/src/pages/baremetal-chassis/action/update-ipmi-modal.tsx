@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@zstack/design";
 import {
@@ -14,11 +15,18 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import { updateBaremetalChassis } from "../../../gql/baremetal-chassis.gql";
 import {
   createBaremetalChassisUpdateIpmiSchema,
   type BaremetalChassisUpdateIpmiFormValues,
 } from "./schema";
+
+const UPDATE_BAREMETAL_CHASSIS = gql`
+  mutation updateBaremetalChassis($input: UpdateBaremetalChassisInput!) {
+    updateBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
 
 const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
   visible,
@@ -55,7 +63,7 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
 
   const onOk = async (values: BaremetalChassisUpdateIpmiFormValues) => {
     doAction({
-      mutation: updateBaremetalChassis,
+      mutation: UPDATE_BAREMETAL_CHASSIS,
       payload: {
         ...values,
         uuid: selectedList?.[0]?.uuid,

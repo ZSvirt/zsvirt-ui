@@ -1,5 +1,5 @@
 import { gql, useLazyQuery } from "@apollo/client";
-import { Text } from "@zstack/design";
+import { DocMarkdown, Text } from "@zstack/design";
 import { Button, DialogFooter } from "@zstack/design";
 import { Checkbox } from "@zstack/design";
 import { Icon } from "@zstack/icon";
@@ -34,6 +34,7 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import { formatConditions, isIn, parseNumber } from "@zstack/zsphere-utils";
 import type { FormInstance } from "antd/lib/form";
+import { isVhostStorage } from "@zstack/zsphere-utils";
 import cls from "classnames";
 import {
   some as _some,
@@ -45,8 +46,9 @@ import {
 import React, { useMemo, useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
-
+import { isVmEncryptionEnabled } from "../../create/encryption-ui";
 import ClearOriginDataField from "./components/ClearOriginDataField";
+import MigrationEncryptionField from "./components/MigrationEncryptionField";
 import {
   getMigrateAlertMessage,
   isRootAndDataVolumePsTypeDifferent,
@@ -208,6 +210,8 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
     };
   }, [selectedList]);
 
+  const isEncryptedVm = useMemo(() => isVmEncryptionEnabled(vm), [vm]);
+
   const [getDepends, { data }] = useLazyQuery(
     getStorageMigrateVmInstancedepends,
   );
@@ -354,10 +358,19 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
         migrateDisk:
           rootAndDataVolumePsTypeDifferent ||
           (isRunning && migrateDataVolumeFlag),
+        migrationEncrypt: isEncryptedVm,
         primaryStroage: [],
       });
     }
-  }, [visible, vm]);
+  }, [
+    visible,
+    vm,
+    form,
+    rootAndDataVolumePsTypeDifferent,
+    isRunning,
+    migrateDataVolumeFlag,
+    isEncryptedVm,
+  ]);
 
   const runningVmDetachRelateDeviceModal = (
     <DialogWeak
@@ -530,13 +543,13 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
       visible={preConfirmVisible}
       setVisible={setPreConfirmVisible}
       description={
-        <ReactMarkdown>
+        <DocMarkdown>
           {intl.formatMessage({
             id: "vm.modal.change.host.and.data.storage.preconfirm.message",
             defaultMessage:
               "To ensure a smooth migration and minimize impact on your applications, we recommend：\n\n- Avoid large-scale data operations during the migration.\n- Reduce non-critical workloads appropriately.\n- Perform migration during off-peak business hours.",
           })}
-        </ReactMarkdown>
+        </DocMarkdown>
       }
     />
   );
@@ -629,16 +642,20 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
         }
       }
 
-      const payload: StorageMigratePayload = {
-        vmInstanceUuid: vm.uuid,
-        dstPrimaryStorageUuid: primaryStroage?.[0]?.uuid,
-        dstHostUuid: dstHostList?.[0]?.uuid || undefined,
-        withDataVolumes: migrateDisk,
-        withSnapshots: !isRunning,
-        bandwidth: Number(bandWidth),
-        strategy: autoconvergencePolicy ? "auto-converge" : undefined,
-        systemTags,
-      };
+      const payload: StorageMigratePayload & { enableMigrationTls?: boolean } =
+        {
+          vmInstanceUuid: vm.uuid,
+          dstPrimaryStorageUuid: primaryStroage?.[0]?.uuid,
+          dstHostUuid: dstHostList?.[0]?.uuid || undefined,
+          withDataVolumes: migrateDisk,
+          withSnapshots: !isRunning,
+          bandwidth: Number(bandWidth),
+          strategy: autoconvergencePolicy ? "auto-converge" : undefined,
+          systemTags,
+          enableMigrationTls: Boolean(
+            isEncryptedVm || values?.migrationEncrypt,
+          ),
+        };
 
       doAction({
         mutation: storageMigrateVmInstance,
@@ -853,6 +870,11 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
                         <PrimaryStorageList
                           view="select"
                           defaultQuery={primaryStorageDefaultQuery}
+                          filterItem={
+                            isEncryptedVm
+                              ? (current) => Boolean(isVhostStorage(current))
+                              : undefined
+                          }
                         />
                       </ModalSelect>
                     </Form.Item>
@@ -1049,6 +1071,11 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
                   }}
                 </Form.Item>
               )}
+
+              <MigrationEncryptionField
+                disabled={isEncryptedVm}
+                alignWithCardTitle
+              />
 
               {isRunning && (
                 <Form.Item noStyle>

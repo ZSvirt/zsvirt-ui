@@ -85,17 +85,65 @@ function processMenuItems(items, parentKey = "", result = []) {
   }
 }
 
-// 生成list.json文件
-function generateListFile(menuData) {
+// 纯本地转换；导出给维护工具进行只读检查。
+function flattenMenu(menuData) {
+  const seen = new Set();
+  const validate = (items, location) => {
+    if (!Array.isArray(items)) {
+      throw new Error(`${location}: 菜单必须是数组`);
+    }
+    for (const [index, item] of items.entries()) {
+      const current = `${location}[${index}]`;
+      if (!item || typeof item !== "object") {
+        throw new Error(`${current}: 菜单项必须是对象`);
+      }
+      for (const field of ["key", "menuKey"]) {
+        if (typeof item[field] !== "string" || !item[field]) {
+          throw new Error(`${current}: 缺少 ${field}`);
+        }
+      }
+      if (seen.has(item.key))
+        throw new Error(`${current}: 重复菜单 key ${item.key}`);
+      seen.add(item.key);
+      if (
+        typeof item.name !== "string" &&
+        (!item.name ||
+          typeof item.name.id !== "string" ||
+          typeof item.name.name !== "string")
+      ) {
+        throw new Error(`${current}: name 必须是文案或包含 id/name 的对象`);
+      }
+      if (item.children !== undefined)
+        validate(item.children, `${current}.children`);
+      if (item.tabs !== undefined) validate(item.tabs, `${current}.tabs`);
+    }
+  };
+  validate(menuData, "menu.json");
   const result = [];
-
-  // 处理顶级菜单
   processMenuItems(menuData, "", result);
+  return result;
+}
+
+// 生成list.json文件；--check 只检查，不改写。
+function generateListFile(menuData, { check = false } = {}) {
+  const result = flattenMenu(menuData);
+  const content = `${JSON.stringify(result, null, 2)}\n`;
 
   // 写入list.json文件
   const listPath = path.join(__dirname, "menu/list.json");
+  if (check) {
+    if (
+      !fs.existsSync(listPath) ||
+      fs.readFileSync(listPath, "utf8") !== content
+    ) {
+      throw new Error(
+        "menu/list.json 与 menu/menu.json 不一致，请执行本地派生",
+      );
+    }
+    return;
+  }
   try {
-    fs.writeFileSync(listPath, JSON.stringify(result, null, 2), "utf8");
+    fs.writeFileSync(listPath, content, "utf8");
     console.log(`✅ 成功生成 list.json，共 ${result.length} 个菜单项`);
     console.log(`📁 文件路径: ${listPath}`);
   } catch (error) {
@@ -156,7 +204,7 @@ function main() {
   console.log(`📖 读取到 ${menuData.length} 个顶级菜单项`);
 
   // 生成list.json
-  generateListFile(menuData);
+  generateListFile(menuData, { check: process.argv.includes("--check") });
 
   // 验证结果
   validateListFile();
@@ -169,4 +217,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   main();
 }
 
-export { readMenuFile, processMenuItems, generateListFile, validateListFile };
+export {
+  readMenuFile,
+  processMenuItems,
+  flattenMenu,
+  generateListFile,
+  validateListFile,
+};

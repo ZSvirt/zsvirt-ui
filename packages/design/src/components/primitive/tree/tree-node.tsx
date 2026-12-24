@@ -22,12 +22,14 @@ export function DefaultTreeNode<T = unknown>({
   showToggle = true,
   icon,
   extra,
+  testId,
 }: DefaultTreeNodeProps<T>) {
   const isSelected = node.isSelected;
   const isDisabled = node.data.disabled;
 
   return (
     <div
+      data-testid={testId ? `${testId}.select` : undefined}
       style={style}
       ref={dragHandle}
       className={cn(
@@ -51,6 +53,7 @@ export function DefaultTreeNode<T = unknown>({
       {/* 展开/折叠按钮 */}
       {showToggle && (
         <button
+          data-testid={testId ? `${testId}.toggle` : undefined}
           type="button"
           className={cn(
             "flex h-6 w-6 shrink-0 items-center justify-center rounded-xs p-0 hover:bg-neutral-200",

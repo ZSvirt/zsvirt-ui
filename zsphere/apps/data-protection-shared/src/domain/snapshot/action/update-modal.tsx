@@ -27,11 +27,7 @@ const updateVolumeSnapshot = gql`
   }
 `;
 
-interface IProps extends IActionWrapperProps<any> {
-  view: "sub.vm" | "sub.volume";
-}
-
-const EditAction: React.FC<IProps> = ({
+const EditAction: React.FC<IActionWrapperProps<any>> = ({
   visible,
   setVisible,
   selectedList,

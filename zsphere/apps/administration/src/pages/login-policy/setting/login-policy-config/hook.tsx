@@ -282,6 +282,8 @@ export const useGlobalConfigList = () => {
       secondCategoryKey: "cloud.platform.login.policy",
       alertMessage: intl.formatMessage({
         id: "virtualization.globalConfig.passwordStrategy.lock.login.period.alert",
+        defaultMessage:
+          "After enabled, the maximum number of consecutive failed login attempts must be an integer in the range [1, 10]. The lockout duration for consecutive failed logins must be an integer in the range (0, 1440].",
       }),
       formItem: {
         translateValue: "translatePasswordStrategyLockLogin",
@@ -309,8 +311,11 @@ export const useGlobalConfigList = () => {
         id: "virtualization.cloud.platform.login.policy",
       }),
       secondCategoryKey: "cloud.platform.login.policy",
-      alertMessage:
-        "开启后：连续登录失败次数上限取值范围[6，10]的整数；连续登录失败锁定用户时长取值范围(0,1440]的整数。",
+      alertMessage: intl.formatMessage({
+        id: "virtualization.globalConfig.passwordStrategy.lock.login.period.alert",
+        defaultMessage:
+          "After enabled, the maximum number of consecutive failed login attempts must be an integer in the range [1, 10]. The lockout duration for consecutive failed logins must be an integer in the range (0, 1440].",
+      }),
       formItem: {
         validatorName: "validPasswordStrategyLockLoginTimes",
         translateValue: "translatePasswordStrategyLockLogin",
@@ -348,6 +353,8 @@ export const useGlobalConfigList = () => {
       secondCategoryKey: "cloud.platform.login.policy",
       alertMessage: intl.formatMessage({
         id: "virtualization.globalConfig.passwordStrategy.lock.login.period.alert",
+        defaultMessage:
+          "After enabled, the maximum number of consecutive failed login attempts must be an integer in the range [1, 10]. The lockout duration for consecutive failed logins must be an integer in the range (0, 1440].",
       }),
       formItem: {
         validatorName: "validPasswordStrategyLockLoginMinutes",

@@ -19,7 +19,7 @@ export const UploadFile = () => {
   const [status, setStatus] = useState(Status.wait);
   const [progress, setProgress] = useState(0);
   const [fileSize, setFileSize] = useState(0);
-  const requestList = useRef([]);
+  const requestList = useRef<XMLHttpRequest[]>([]);
   const paused = useRef(false);
   const chunkList = useRef<Chunk[]>([]);
   const handleFileChange = async (e: any) => {
@@ -39,7 +39,6 @@ export const UploadFile = () => {
   const handlePause = () => {
     paused.current = true;
     setStatus(Status.pause);
-    // @ts-expect-error
     requestList.current.forEach((xhr) => xhr?.abort());
     requestList.current = [];
   };

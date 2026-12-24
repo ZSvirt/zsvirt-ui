@@ -28,16 +28,6 @@ const verifySingle = async (selectedList: IPciDevice[]) => {
   return selectedList.length === 1;
 };
 
-// 启动
-const verifyEnabled = async (current: IPciDevice) => {
-  return current.state !== "Enabled";
-};
-
-// 停止
-const verifyDisabled = async (current: IPciDevice) => {
-  return current.state !== "Disabled";
-};
-
 // PCIe设备直通切换
 const verifyPassthrough = (current: IPciDevice) => {
   return (
@@ -52,8 +42,6 @@ const verifyPassthrough = (current: IPciDevice) => {
 export {
   verifyPassthrough,
   verifySingle,
-  verifyEnabled,
-  verifyDisabled,
   vmNotInCdpTask,
   verifySelected,
   verifyNotSelected,

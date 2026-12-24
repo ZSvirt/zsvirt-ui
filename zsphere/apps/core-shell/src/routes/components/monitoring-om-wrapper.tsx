@@ -31,7 +31,7 @@ export default function MonitoringOmWrapper() {
   const currentZMigrate = usePlatformStore((state) => state.currentZMigrate);
 
   const getMenuList = useCallback(
-    (menuList: IMenu[]): IMenu[] => {
+    async (menuList: IMenu[]): Promise<IMenu[]> => {
       if (currentZMigrate?.installed) {
         // 迁移服务已安装，显示所有菜单
         return menuList;

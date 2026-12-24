@@ -10,19 +10,6 @@ export default () => {
   const intl = useIntl();
   return useColumnConfig<IUsbDevice>([
     {
-      key: "attachType",
-      formatter: ({ attachType }) =>
-        attachType === "PassThrough"
-          ? intl.formatMessage({
-              id: "passThrough",
-              defaultMessage: "Passthrough",
-            })
-          : intl.formatMessage({
-              id: "transpond",
-              defaultMessage: "Forward",
-            }),
-    },
-    {
       key: "name",
       formatter: ({ name }) =>
         name?.indexOf("(error)") === -1

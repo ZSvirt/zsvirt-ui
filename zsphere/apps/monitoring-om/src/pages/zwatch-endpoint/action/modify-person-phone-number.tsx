@@ -1,16 +1,22 @@
 import { gql } from "@apollo/client";
-import { Form, ListCollect } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-import type { IActionResult, ITaskResult } from "@zstack/zsphere-hooks";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { DingTalkEndPoint as IDingTalkEndPoint } from "@zstack/zsphere-types/graphql";
 import { cloneDeep } from "lodash-es";
 import React, { useMemo, useEffect } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import AreaCodePhoneNumberInput from "../components/area-code-phone-number";
+import { AtPersonPhoneListField } from "../components/at-person-field-array";
 import type { AreaCodePhoneNumber } from "../create/basic-config";
+import {
+  createModifyDingTalkPhoneNumbersSchema,
+  type ModifyDingTalkPhoneNumbersFormValues,
+} from "../sns-at-person-schema";
 
 import style from "./style.module.less";
 
@@ -23,9 +29,8 @@ const ModifyAction: React.FC<IActionWrapperProps<IDingTalkEndPoint>> = ({
   const intl = useIntl();
   const doAction = useAction();
 
-  const [form] = Form.useForm();
-  const initialValues = useMemo(() => {
-    const value = {
+  const initialValues = useMemo<ModifyDingTalkPhoneNumbersFormValues>(() => {
+    const value: ModifyDingTalkPhoneNumbersFormValues = {
       addDingTalk: {
         atPersonPhoneNumbers: [] as AreaCodePhoneNumber[],
       },
@@ -41,12 +46,26 @@ const ModifyAction: React.FC<IActionWrapperProps<IDingTalkEndPoint>> = ({
     }
     return value;
   }, [selectedList]);
+  const formSchema = useMemo(
+    () => createModifyDingTalkPhoneNumbersSchema(intl),
+    [intl],
+  );
+  const form = useForm<ModifyDingTalkPhoneNumbersFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "addDingTalk.atPersonPhoneNumbers",
+  });
 
   useEffect(() => {
     if (visible) {
-      form.setFieldsValue(initialValues);
+      form.reset(initialValues);
     }
-  }, [visible]);
+  }, [form, initialValues, visible]);
 
   const addSNSDingTalkAtPerson = gql`
     mutation addSNSDingTalkAtPerson($input: AddSNSDingTalkAtPersonInput!) {
@@ -74,7 +93,7 @@ const ModifyAction: React.FC<IActionWrapperProps<IDingTalkEndPoint>> = ({
     }
   `;
 
-  const onOk = async (values: any) => {
+  const onOk = async (values: ModifyDingTalkPhoneNumbersFormValues) => {
     let fn;
     let payload;
     if (initialValues?.addDingTalk?.atPersonPhoneNumbers?.length === 0) {
@@ -120,11 +139,7 @@ const ModifyAction: React.FC<IActionWrapperProps<IDingTalkEndPoint>> = ({
       }),
       total: 1,
       type: "EndPoint",
-      onProgress: (result: ITaskResult) => {
-        console.log("onProgress:", result);
-      },
-      onFinish: (result: IActionResult) => {
-        console.log("onFinish:", result);
+      onFinish: () => {
         refetch?.();
       },
     });
@@ -137,45 +152,31 @@ const ModifyAction: React.FC<IActionWrapperProps<IDingTalkEndPoint>> = ({
         id: "change.specifyMemeber",
         defaultMessage: "Change Specified Contact",
       })}
-      form={form}
+      form={dialogForm}
       onOk={onOk}
       className={style.modifyDingTalkAtPersonModal}
     >
-      <Form form={form} initialValues={initialValues}>
-        <Form.Item
+      <Form {...form}>
+        <AtPersonPhoneListField
+          form={form}
+          name="addDingTalk.atPersonPhoneNumbers"
+          fields={fields}
+          onAdd={() => append({ areaCode: "86", phoneNumber: "" })}
+          onRemove={remove}
           label={intl.formatMessage({
             id: "phoneNumber",
             defaultMessage: "Phone Number",
           })}
+          addLabel={intl.formatMessage({
+            id: "add.phoneNumber",
+            defaultMessage: "Add Phone Number",
+          })}
+          phoneLabel={intl.formatMessage({
+            id: "phoneNumber",
+            defaultMessage: "Phone Number",
+          })}
           required
-        >
-          <Form.List name={["addDingTalk", "atPersonPhoneNumbers"]}>
-            {(fields, { add, remove }) => {
-              return (
-                <ListCollect
-                  label={intl.formatMessage({
-                    id: "add.phoneNumber",
-                    defaultMessage: "Add Phone Number",
-                  })}
-                  dataSource={fields}
-                  add={() => add()}
-                  remove={remove}
-                  layout="block"
-                >
-                  {(field: any) => (
-                    <Form.Item style={{ marginBottom: "5px" }} {...field}>
-                      <AreaCodePhoneNumberInput
-                        form={form}
-                        fieldName={field.name}
-                        parentName="atPersonPhoneNumbers"
-                      />
-                    </Form.Item>
-                  )}
-                </ListCollect>
-              );
-            }}
-          </Form.List>
-        </Form.Item>
+        />
       </Form>
     </DialogForm>
   );

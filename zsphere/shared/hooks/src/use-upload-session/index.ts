@@ -9,7 +9,8 @@ import {
 export type UploadSessionType =
   | "image"
   | "storagePackage"
-  | "migrationServicePackage";
+  | "migrationServicePackage"
+  | "platformServicePackage";
 
 export type UploadSessionStatus =
   | "UPLOADING"
@@ -24,6 +25,8 @@ export type UploadSessionStatus =
   | "CANCELED"
   | "RETRY_EXHAUSTED"
   | "EXPIRED";
+
+export type UploadSessionPauseReason = "USER";
 
 export interface UploadSessionPayload {
   uploadType: UploadSessionType;
@@ -73,9 +76,14 @@ export interface UploadSession extends UploadSessionPayload {
   sessionId?: string;
   userUuid?: string;
   accountUuid?: string;
+  actionId?: string;
   status: UploadSessionStatus;
+  pauseReason?: UploadSessionPauseReason | string | null;
   offset: number;
   resumable: boolean;
+  longJobState?: string;
+  shouldResumeLongJob?: boolean;
+  shouldRefreshOperationLog?: boolean;
   createDate?: string;
   lastOpDate?: string;
 }
@@ -131,10 +139,24 @@ const notifyUploadSessionChanged = () => {
   }
 };
 
+const normalizeUploadingPayload = <
+  T extends UploadSessionPayload | UploadSessionUpdatePayload,
+>(
+  payload: T,
+): T => {
+  if (payload.status === "UPLOADING" && payload.retryStatus === undefined) {
+    return {
+      ...payload,
+      retryStatus: "UPLOADING",
+    };
+  }
+  return payload;
+};
+
 export const registerUploadSession = (payload: UploadSessionPayload) =>
   requestUploadSession<UploadSession>("/api/upload-sessions", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeUploadingPayload(payload)),
   }).then((session) => {
     notifyUploadSessionChanged();
     return session;
@@ -152,7 +174,7 @@ export const updateUploadSession = (
     `/api/upload-sessions/${longJobUuid}`,
     {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(normalizeUploadingPayload(payload)),
     },
   ).then((session) => {
     notifyUploadSessionChanged();

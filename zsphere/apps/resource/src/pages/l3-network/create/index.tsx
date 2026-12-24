@@ -6,6 +6,7 @@ import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { PortGroupVlanMode } from "@zstack/zsphere-types";
 import { cloneDeep as _cloneDeep } from "lodash-es";
+import type { L2Network } from "@zstack/zsphere-types/graphql";
 import React, { useCallback, useEffect } from "react";
 import { useIntl } from "react-intl";
 
@@ -24,12 +25,17 @@ export const initialBasicValues = {
   vlanMode: PortGroupVlanMode.NONE,
 };
 
+interface CreateL3NetworkProps extends IActionWrapperProps<L2Network> {
+  lockL2Network?: boolean;
+}
+
 export default function Create({
   visible,
   setVisible,
   source,
   selectedList = [],
-}: IActionWrapperProps<any>) {
+  lockL2Network,
+}: CreateL3NetworkProps) {
   const intl = useIntl();
   const doAction = useAction();
   const [form] = Form.useForm();
@@ -37,7 +43,7 @@ export default function Create({
   const l2Network = React.useMemo(() => {
     const current = selectedList?.[0] ?? source ?? {};
 
-    if (current.__typename === "L2Network") {
+    if ("__typename" in current && current.__typename === "L2Network") {
       return {
         uuid: current.uuid,
         name: current.name,
@@ -145,7 +151,7 @@ export default function Create({
       onCancel={() => setVisible(false)}
     >
       <Form form={form}>
-        <BasicCard source={source} />
+        <BasicCard source={source} lockL2Network={lockL2Network} />
         <div className={style.card}>
           <IpConfig />
         </div>

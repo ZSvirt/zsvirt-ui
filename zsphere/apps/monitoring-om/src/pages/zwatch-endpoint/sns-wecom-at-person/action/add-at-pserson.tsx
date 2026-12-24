@@ -1,5 +1,7 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -7,18 +9,18 @@ import type {
   SNSWeComAtPerson,
   AddSNSWeComAtPersonPayload,
   WeComEndPoint,
-  AtPersonInput,
 } from "@zstack/zsphere-types/graphql";
-import React from "react";
+import React, { useEffect, useMemo } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import { AddPersonItem } from "../../components";
+import { AtPersonUserListField } from "../../components/at-person-field-array";
+import {
+  createAddWeComAtPersonSchema,
+  type AddWeComAtPersonFormValues,
+} from "../../sns-at-person-schema";
 
 import style from "./style.module.less";
-
-type FormValues = {
-  addWeCom: { atPersonList: AtPersonInput[] };
-};
 
 const initialValues = {
   addWeCom: {
@@ -45,10 +47,26 @@ const AddAtPersonAction: React.FC<
   const intl = useIntl();
   const doAction = useAction();
 
-  const [form] = Form.useForm();
+  const formSchema = useMemo(() => createAddWeComAtPersonSchema(intl), [intl]);
+  const form = useForm<AddWeComAtPersonFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "addWeCom.atPersonList",
+  });
+
+  useEffect(() => {
+    if (visible) {
+      form.reset(initialValues);
+    }
+  }, [form, visible]);
 
   const getPayloadList = React.useCallback(
-    (values: FormValues) => {
+    (values: AddWeComAtPersonFormValues) => {
       if (source?.uuid) {
         return values.addWeCom!.atPersonList.map((item) => {
           return { ...item, endpointUuid: source.uuid };
@@ -60,7 +78,7 @@ const AddAtPersonAction: React.FC<
     [source],
   );
 
-  const onOk = async (values: FormValues) => {
+  const onOk = async (values: AddWeComAtPersonFormValues) => {
     const payloadList = getPayloadList(values);
 
     doAction<AddSNSWeComAtPersonPayload[]>({
@@ -83,16 +101,27 @@ const AddAtPersonAction: React.FC<
         id: "add.atPerson",
         defaultMessage: "Add Specific Members",
       })}
-      form={form}
+      form={dialogForm}
       onOk={onOk}
       className={style.snsAtPersonModal}
       resourceName={source?.name}
     >
-      <Form form={form} initialValues={initialValues}>
-        <AddPersonItem
+      <Form {...form}>
+        <AtPersonUserListField
           form={form}
-          parentFieldName="addWeCom"
-          supportAtType="userId"
+          name="addWeCom.atPersonList"
+          fields={fields}
+          onAdd={() => append({ remark: "", userId: "" })}
+          onRemove={remove}
+          label={intl.formatMessage({
+            id: "specifyMember",
+            defaultMessage: "指定成员",
+          })}
+          addLabel={intl.formatMessage({
+            id: "user.modal.title.confirm.add.member",
+            defaultMessage: "添加成员",
+          })}
+          required
         />
       </Form>
     </DialogForm>

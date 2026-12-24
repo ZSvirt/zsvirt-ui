@@ -1,18 +1,31 @@
 import { gql } from "@apollo/client";
-import { Input } from "@zstack/design";
-import { TextArea, Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  TextareaField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-import { useAction, useValidator } from "@zstack/zsphere-hooks";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
+import { AccessControlRuleType } from "@zstack/zsphere-types";
 import type { AccessControlRule as IAccessControlRule } from "@zstack/zsphere-types/graphql";
 import { formatResourceName } from "@zstack/zsphere-utils";
 import _ from "lodash-es";
 import React, { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import { useAccessControlRuleType } from "../hook";
-import { filterRuleList } from "./add";
-import IpRuleEdit, { InputType } from "./components/ip-rule-edit";
+import IpRuleEdit from "./components/ip-rule-edit";
+import {
+  createModifyAccessControlRuleSchema,
+  filterRuleList,
+  InputType,
+  type AccessControlRuleFormValues,
+} from "./schema";
 
 import style from "./style.module.less";
 
@@ -33,7 +46,6 @@ const Action: React.FC<IActionWrapperProps<IAccessControlRule> & IProps> = ({
   selectedList,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
 
   const title = intl.formatMessage({
@@ -41,40 +53,43 @@ const Action: React.FC<IActionWrapperProps<IAccessControlRule> & IProps> = ({
     defaultMessage: "Modify Configuration",
   });
 
-  const { commonDescriptionRules, commonNameRules } = useValidator(intl);
-
   const { accessControlRuleTypeMap } = useAccessControlRuleType();
 
   const current = useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
 
-  const initialValues = useMemo<any>(
+  const initialValues = useMemo<AccessControlRuleFormValues>(
     () => ({
-      name: current?.name,
-      description: current?.description,
-      controlStrategy: current?.strategy,
-      rule: current?.rule?.split(","),
+      name: current?.name ?? "",
+      description: current?.description ?? "",
+      controlStrategy: current?.strategy ?? AccessControlRuleType.REJECT,
+      rule: current?.rule?.split(",") ?? [""],
       inputType: InputType.Individually,
     }),
     [current],
   );
+  const formSchema = useMemo(
+    () => createModifyAccessControlRuleSchema(intl),
+    [intl],
+  );
+  const form = useForm<AccessControlRuleFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
 
   useEffect(() => {
     if (visible) {
-      form.setFields(
-        _.keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
+      form.reset(initialValues);
     }
-  }, [initialValues, visible]);
+  }, [form, initialValues, visible]);
 
-  const onOk = async (value: any) => {
+  const onOk = (value: AccessControlRuleFormValues) => {
     doAction({
       mutation: updateAccessControlRule,
       payload: {
         ..._.pick(value, ["name", "description"]),
-        rule: value.rule.join(","),
+        rule: filterRuleList(value.rule).join(","),
         uuid: current?.uuid,
       },
       type: "AccessControlRule",
@@ -86,58 +101,50 @@ const Action: React.FC<IActionWrapperProps<IAccessControlRule> & IProps> = ({
     });
   };
 
-  const handleValuesChange = (changedValues: any, values: any) => {
-    if ("inputType" in changedValues) {
-      form.setFieldsValue({
-        rule: filterRuleList(values.rule),
-      });
-    }
-  };
-
   return (
     <DialogForm
       className={style.addModal}
       visible={visible}
       onOk={onOk}
-      form={form}
+      form={dialogForm}
       setVisible={setVisible}
       title={title}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form form={form} onValuesChange={handleValuesChange}>
-        <Form.Item
-          name="name"
-          label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-          rules={commonNameRules}
-        >
-          <Input className={style["width-320"]} />
-        </Form.Item>
-        <Form.Item
-          name="description"
-          rules={commonDescriptionRules}
-          label={intl.formatMessage({
-            id: "description",
-            defaultMessage: "Description",
-          })}
-        >
-          <TextArea
+      <Form {...form}>
+        <FieldStack>
+          <InputField
+            form={form}
+            name="name"
+            label={intl.formatMessage({ id: "name", defaultMessage: "名称" })}
+            required
+            className={style["width-320"]}
+          />
+          <TextareaField
+            form={form}
+            name="description"
+            label={intl.formatMessage({
+              id: "description",
+              defaultMessage: "简介",
+            })}
             className={style["width-320"]}
             rows={3}
-            isShowLimit
-            limit={256}
+            maxLength={256}
+            showCount
           />
-        </Form.Item>
-        <Form.Item
-          label={intl.formatMessage({
-            id: "virtualization.accessControlRule.field.controlStrategy",
-            defaultMessage: "Type",
-          })}
-        >
-          <Form.Item noStyle>
-            {accessControlRuleTypeMap.get(current.strategy)}
-          </Form.Item>
-        </Form.Item>
-        <IpRuleEdit />
+          <div className="flex min-h-8 flex-row items-center gap-2">
+            <div className="box-border flex h-min w-40 min-w-40 items-center gap-1 text-sm text-neutral-600">
+              {intl.formatMessage({
+                id: "virtualization.accessControlRule.field.controlStrategy",
+                defaultMessage: "类型",
+              })}
+            </div>
+            <div className="flex min-h-8 items-center">
+              {accessControlRuleTypeMap.get(current.strategy)}
+            </div>
+          </div>
+          <IpRuleEdit form={form} />
+        </FieldStack>
       </Form>
     </DialogForm>
   );

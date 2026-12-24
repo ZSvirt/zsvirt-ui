@@ -6,14 +6,14 @@ import { useIntl } from "react-intl";
 import vddkRequiredImage from "../images/vddk-required.webp";
 
 interface VddkRequiredProps {
-  state: "missing" | "error";
-  onUpload: () => void;
+  state: "missing" | "uploading" | "error";
+  onGoToMigrationService: () => void;
   onRetry: () => void;
 }
 
 const VddkRequired: React.FC<VddkRequiredProps> = ({
   state,
-  onUpload,
+  onGoToMigrationService,
   onRetry,
 }) => {
   const intl = useIntl();
@@ -21,20 +21,26 @@ const VddkRequired: React.FC<VddkRequiredProps> = ({
   const description =
     state === "missing"
       ? intl.formatMessage({
-          id: "zmigrate.vddk.required.description",
+          id: "zmigrate.access.required.description",
           defaultMessage:
-            "VDDK is missing or unavailable on the current platform. Upload VDDK before using the migration service.",
+            "Make sure the migration service is enabled and the VDDK components are uploaded before using this feature.",
         })
-      : intl.formatMessage({
-          id: "zmigrate.vddk.status.error",
-          defaultMessage: "Failed to query VDDK status. Try again.",
-        });
+      : state === "uploading"
+        ? intl.formatMessage({
+            id: "zmigrate.access.uploading.description",
+            defaultMessage:
+              "The VDDK components are being uploaded. Please wait. The migration service will open automatically when the upload is complete.",
+          })
+        : intl.formatMessage({
+            id: "zmigrate.access.status.error",
+            defaultMessage: "Failed to query migration service access status. Try again.",
+          });
 
   const actionText =
-    state === "missing"
+    state !== "error"
       ? intl.formatMessage({
-          id: "zmigrate.vddk.go.upload",
-          defaultMessage: "Go to Upload",
+          id: "zmigrate.access.go.migrationService",
+          defaultMessage: "Go to Migration Service",
         })
       : intl.formatMessage({
           id: "zmigrate.exception.retry",
@@ -46,7 +52,7 @@ const VddkRequired: React.FC<VddkRequiredProps> = ({
       className="bg-neutral-0 h-full w-full py-0"
       description={description}
       image={
-        state === "missing" ? (
+        state !== "error" ? (
           <img
             src={vddkRequiredImage}
             alt="VDDK"
@@ -58,7 +64,7 @@ const VddkRequired: React.FC<VddkRequiredProps> = ({
       <div className="mt-1">
         <Button
           variant="link"
-          onClick={state === "missing" ? onUpload : onRetry}
+          onClick={state !== "error" ? onGoToMigrationService : onRetry}
         >
           {actionText}
         </Button>

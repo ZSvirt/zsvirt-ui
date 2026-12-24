@@ -151,11 +151,13 @@
 .globalAlertError {
   height: 48px;
   padding: 0 28px !important;
-  background-color: @danger-500 !important;
+  background-color: @danger-600 !important;
   border: unset;
 
   // Alert inner wrapper: icon + children 水平居中 + 垂直居中
   > div:first-child {
+    // This is a filled danger banner; the base Alert assumes a pale surface.
+    color: @neutral-0;
     justify-content: center !important;
     align-items: center !important;
     flex: 1;
@@ -254,66 +256,6 @@
         width: 100%;
       }
     }
-  }
-}
-
-// 按钮在红色背景上: 半透明白底 + 白色文字
-.alertBtnOnError {
-  margin-left: 8px;
-  flex-shrink: 0;
-  background-color: rgba(255, 255, 255, 0.2) !important;
-  color: @neutral-0 !important;
-  border: 1px dashed rgba(255, 255, 255, 0.4) !important;
-  font-weight: 600;
-
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.35) !important;
-    color: @neutral-0 !important;
-    border-color: rgba(255, 255, 255, 0.6) !important;
-  }
-
-  &:active {
-    background-color: rgba(255, 255, 255, 0.45) !important;
-  }
-}
-
-// 按钮在黄色背景上: 深色文字 + 深色边框
-.alertBtnOnWarning {
-  margin-left: 8px;
-  flex-shrink: 0;
-  background-color: rgba(0, 0, 0, 0.08) !important;
-  color: @neutral-700 !important;
-  border: 1px dashed rgba(0, 0, 0, 0.2) !important;
-  font-weight: 600;
-
-  &:hover {
-    background-color: rgba(0, 0, 0, 0.15) !important;
-    color: @neutral-800 !important;
-    border-color: rgba(0, 0, 0, 0.3) !important;
-  }
-
-  &:active {
-    background-color: rgba(0, 0, 0, 0.2) !important;
-  }
-}
-
-// 按钮在蓝色背景上: 主题色文字 + 主题色边框
-.alertBtnOnInfo {
-  margin-left: 8px;
-  flex-shrink: 0;
-  background-color: transparent !important;
-  color: @color-600 !important;
-  border: 1px dashed @color-400 !important;
-  font-weight: 600;
-
-  &:hover {
-    background-color: @color-50 !important;
-    color: @color-700 !important;
-    border-color: @color-600 !important;
-  }
-
-  &:active {
-    background-color: @color-100 !important;
   }
 }
 

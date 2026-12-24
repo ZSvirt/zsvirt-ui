@@ -1,3 +1,7 @@
+import * as adminPrivileges from '@/auth/iam1/Admin.zsv.json'
+import { LANGUAGE_PACK_LIST_PRIVILEGE } from '@/common/ui-privilege/utils'
+import { Identity } from '@/identity/model/login.model'
+
 const STABLE_UUID = '00000000-0000-4000-8000-000000000000'
 
 export function getListLen(): number {
@@ -17,5 +21,21 @@ export const mockResolvers: Record<string, () => unknown> = {
   Date: () => new Date().toISOString(),
   DateTime: () => new Date().toISOString(),
   JSON: () => ({}),
-  JSONObject: () => ({})
+  JSONObject: () => ({}),
+  GetLoginCaptchaResp: () => ({ captcha: null, captchaUuid: null }),
+  LoginResp: () => ({
+    sessionId: 'mock-session',
+    accountUuid: STABLE_UUID,
+    userUuid: STABLE_UUID,
+    currentIdentity: Identity.Admin,
+    ccsCertificate: null
+  }),
+  PersonalizationConfig: () => ({ value: '{}' }),
+  CustomColumnsConfig: () => ({ customColumnConfig: '{}' }),
+  UIPrivilegeResult: () => ({
+    uiPrivileges: [
+      ...Object.entries(adminPrivileges).filter(([, value]) => typeof value === 'string'),
+      [LANGUAGE_PACK_LIST_PRIVILEGE, 'hidden']
+    ]
+  })
 }

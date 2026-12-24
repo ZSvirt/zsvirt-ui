@@ -15,7 +15,6 @@ const P1_TYPES = new Set<WidgetsType>([
   WidgetsType.userInfo,
   WidgetsType.alarmInfo,
   WidgetsType.recentVisit,
-  WidgetsType.inspection,
 ]);
 
 // P2: 延迟 300ms，需要二次计算的容量统计

@@ -1,39 +1,45 @@
-import { Injectable } from '@nestjs/common';
-import { ActionInfo } from './base/types';
+import { Injectable } from "@nestjs/common";
+import { ActionInfo } from "./base/types";
 
-
-import { ActionAdvance } from './base/action-advance'
+import { ActionAdvance } from "./base/action-advance";
 
 @Injectable()
 export class CloneVmInstanceAction extends ActionAdvance {
-
-  async call(params: CloneVmInstanceActionParam, _info: ActionInfo = {}, needRecord = true): Promise<CloneVmInstanceResult> {
-  const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
-    _info,
-    needRecord,
-    CloneVmInstanceAction.name,
-    params,
-  );
-    const httpRequestPromise =  this.zsHttpService.put(`/vm-instances/${params.vmInstanceUuid}/actions`, {
-      cloneVmInstance: params,
-      systemTags: params.systemTags
-    }, {
-      ..._info,
-      apiId,
-      actionId,
-      sessionId,
-    });
-  return this.postAction<CloneVmInstanceResult>(
-    {
-      ..._info,
-      apiId,
-      actionId,
-      sessionId,
-    },
-    httpRequestPromise,
-    needRecord,
-    apiRecord,
-  );
+  async call(
+    params: CloneVmInstanceActionParam,
+    _info: ActionInfo = {},
+    needRecord = true,
+  ): Promise<CloneVmInstanceResult> {
+    const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
+      _info,
+      needRecord,
+      CloneVmInstanceAction.name,
+      params,
+    );
+    const httpRequestPromise = this.zsHttpService.put(
+      `/vm-instances/${params.vmInstanceUuid}/actions`,
+      {
+        cloneVmInstance: params,
+        systemTags: params.systemTags,
+      },
+      {
+        ..._info,
+        apiId,
+        actionId,
+        sessionId,
+      },
+    );
+    return this.postAction<CloneVmInstanceResult>(
+      {
+        ..._info,
+        apiId,
+        actionId,
+        sessionId,
+      },
+      httpRequestPromise,
+      needRecord,
+      apiRecord,
+    );
   }
 }
 
@@ -53,6 +59,7 @@ export interface CloneVmInstanceActionParam {
   description?: string;
   vmCustomSpecification?: any;
   resetTpm?: boolean;
+  vmEncryption?: boolean;
   systemTags?: any[];
   userTags?: any[];
   sessionId?: string;
@@ -63,4 +70,5 @@ export interface CloneVmInstanceActionParam {
 }
 
 export interface CloneVmInstanceResult {
-  result?: any;}
+  result?: any;
+}

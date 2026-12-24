@@ -104,8 +104,8 @@ const Toolbar: React.FC<IProps> = ({
   const [timeRange, setTimeRange] = useState<DateRange | undefined>(() => {
     const cv = getTimeCondition();
     return {
-      from: dayjs(cv[0].value).toDate(),
-      to: dayjs(cv[1].value).toDate(),
+      from: dayjs(Number(cv[0].value)).toDate(),
+      to: dayjs(Number(cv[1].value)).toDate(),
     };
   });
 
@@ -210,8 +210,8 @@ const Toolbar: React.FC<IProps> = ({
                 if (value === 0) {
                   const cv = getTimeCondition();
                   setTimeRange({
-                    from: dayjs(cv[0].value).toDate(),
-                    to: dayjs(cv[1].value).toDate(),
+                    from: dayjs(Number(cv[0].value)).toDate(),
+                    to: dayjs(Number(cv[1].value)).toDate(),
                   });
                 }
               }}

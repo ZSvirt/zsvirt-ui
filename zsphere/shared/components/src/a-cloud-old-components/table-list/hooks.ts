@@ -582,7 +582,7 @@ export function useFetch<T extends Item>({
     () => beforeQuery?.(query) || query,
     [beforeQuery, query],
   );
-  const { data, ...rest } = useQuery<{
+  const { data, error, ...rest } = useQuery<{
     [prop: string]: IQueryListResult<T>;
   }>(_gql, {
     skip,
@@ -681,6 +681,7 @@ export function useFetch<T extends Item>({
     total,
     query,
     loading: disabledLoading ? false : loading,
+    error,
     refetch,
     setQuery,
     getInitQuery,
@@ -1062,7 +1063,11 @@ function useResourceAttributeColumnConfig<T extends Item>({
             key: item.uuid,
             title: item.name,
             ...resourceAttributeConfig,
-            exportToCSVRender: resourceAttributeConfig?.exportToCSVRender,
+            exportToCSVRender: resourceAttributeConfig.exportToCSVRender
+              ? (current: T) =>
+                  resourceAttributeConfig.exportToCSVRender?.(current, item) ??
+                  ""
+              : undefined,
             render: (current: T) =>
               resourceAttributeConfig.render(current, item),
           }))

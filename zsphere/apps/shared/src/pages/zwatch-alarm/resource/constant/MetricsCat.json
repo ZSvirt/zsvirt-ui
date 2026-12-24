@@ -6,7 +6,11 @@
       "CPUAverageUsedUtilization",
       "CPUAllUsedUtilization",
       "CPUAllIdleUtilization",
-      "OperatingSystemCPUUsedUtilization"
+      "OperatingSystemCPUUsedUtilization",
+      "CPUReadyTimeMilliseconds",
+      "VCPUReadyTimeMilliseconds",
+      "CPUReadinessPercent",
+      "VCPUReadinessPercent"
     ],
     "Disk": [
       "DiskReadOps",
@@ -24,7 +28,11 @@
       "DiskUsedCapacityInBytes",
       "DiskUsedCapacityInPercent",
       "DiskFreeCapacityInPercent",
-      "DiskFreeCapacityInBytes"
+      "DiskFreeCapacityInBytes",
+      "DiskAverageReadLatencyMilliseconds",
+      "DiskAverageWriteLatencyMilliseconds",
+      "DiskReadLatencyMilliseconds",
+      "DiskWriteLatencyMilliseconds"
     ],
     "Network": [
       "NetworkInBytes",
@@ -38,7 +46,9 @@
       "NetworkOutPackets",
       "NetworkAllOutPackets",
       "NetworkOutErrors",
-      "NetworkAllOutErrors"
+      "NetworkAllOutErrors",
+      "NetworkReceiveDroppedPackets",
+      "NetworkTransmitDroppedPackets"
     ],
     "Memory": [
       "MemoryFreeBytes",
@@ -184,7 +194,10 @@
       "CPUUsedCapacityPerHostInPercent",
       "CPUAvailableCapacityPerHostCount",
       "CPUAvailableCapacityPerHostInPercent",
-      "CpuTemperature"
+      "CpuTemperature",
+      "CPUReadyTimeMilliseconds",
+      "CPUReadyTimeMillisecondsByCPU",
+      "CPUReadinessPercent"
     ],
     "Memory": [
       "MemoryFreeBytes",
@@ -224,7 +237,9 @@
       "DiskRootUsedCapacityInBytes",
       "DiskXfsFragInPercent",
       "SSDLifeLeft",
-      "SSDTemperature"
+      "SSDTemperature",
+      "DiskReadLatencyMilliseconds",
+      "DiskWriteLatencyMilliseconds"
     ],
     "Network": [
       "NetworkInBytes",
@@ -243,7 +258,9 @@
       "NetworkConntrackInPercent",
       "NetworkInDropped",
       "NetworkOutDropped",
-      "PhysicalNetworkInterface"
+      "PhysicalNetworkInterface",
+      "NetworkReceiveDroppedPackets",
+      "NetworkTransmitDroppedPackets"
     ],
     "Raid": ["RaidState"],
     "GPU": ["GpuUtilization", "GpuMemoryUtilization", "GpuTemperature"],

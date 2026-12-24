@@ -187,7 +187,7 @@ const CloneVmInstance: React.FC<IActionWrapperProps<IVM>> = ({
               form={form as any}
               setCurrentCloneType={setCurrentCloneType}
             />
-            <BasicCard form={form as any} />
+            <BasicCard form={form as any} sourceVm={sourceVm} />
             <AdvanceCard
               form={form as any}
               visible={visible}

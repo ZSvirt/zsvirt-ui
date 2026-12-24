@@ -69,6 +69,7 @@ query twoFactorAuthenticationList(
   ) {
     list {
       secret
+      status
     }
   }
 }

@@ -4,6 +4,7 @@ import { Args, Field, InputType, Mutation, ObjectType } from '@nestjs/graphql'
 import { GetZMigrateGatewayVmInstancesAction } from '@/api/zstack/GetZMigrateGatewayVmInstancesAction'
 import { ActionService } from '@/base/action-service'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
+import { UploadPackageTargetNotReadyError } from '@/common/upload-package/upload-package-target-not-ready.error'
 
 import LongJobExtend from './long-job-extend'
 
@@ -65,20 +66,27 @@ export class AddVddkPackageService extends ActionService {
       action.actionId,
       payload.url,
       'MigrationService',
-      jobResult => {
-        const uploadTaskUuid = jobResult.uploadTaskUuid
-        const uploadUrl = jobResult.uploadUrl
-        if (
-          typeof uploadTaskUuid !== 'string' ||
-          !uploadTaskUuid ||
-          typeof uploadUrl !== 'string' ||
-          !uploadUrl
-        ) {
-          return undefined
-        }
-        return {
-          artifactUuid: uploadTaskUuid,
-          uploadUrl
+      {
+        normalizeTarget: jobResult => {
+          const uploadTaskUuid = jobResult.uploadTaskUuid
+          const uploadUrl = jobResult.uploadUrl
+          const realUuid = jobResult.realUuid
+          if (typeof realUuid !== 'string' || !realUuid) {
+            throw new Error('VDDK upload long job uuid is unavailable')
+          }
+          if (
+            typeof uploadTaskUuid !== 'string' ||
+            !uploadTaskUuid ||
+            typeof uploadUrl !== 'string' ||
+            !uploadUrl
+          ) {
+            throw new UploadPackageTargetNotReadyError('VDDK upload target is unavailable')
+          }
+          return {
+            artifactUuid: uploadTaskUuid,
+            realUuid,
+            uploadUrl
+          }
         }
       }
     )

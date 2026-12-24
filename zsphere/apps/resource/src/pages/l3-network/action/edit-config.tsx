@@ -15,12 +15,13 @@ import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction, useValidator } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { Op, ResourceQueryType } from "@zstack/zsphere-types";
-import type { L3Network as IL3Network } from "@zstack/zsphere-types/graphql";
 import { formatResourceName } from "@zstack/zsphere-utils";
 import type { Rule } from "antd/lib/form";
 import React, { useState, useMemo, useEffect } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
+
+import type { L3Network } from "@zstack/zsphere-types/graphql";
 
 import styles from "../create/style.module.less";
 
@@ -81,7 +82,7 @@ function isValidNumberString(str: string) {
 
   return true;
 }
-const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
+const Action: React.FC<IActionWrapperProps<Partial<L3Network>>> = ({
   visible,
   setVisible,
   selectedList,
@@ -95,13 +96,15 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
   const { isRequired, numberRange, validatorUniqName, longDescriptionRules } =
     useValidator(intl);
   const validateIp = useValidatorIp();
-  const IpAllocationItem = useIpAllocationItem();
 
   const current = selectedList?.[0];
   const enableIPAM = !!current?.enableIPAM;
   const l2NetworkUuid = current?.l2NetworkUuid || "";
   const l3NetworkUuid = current?.uuid || "";
   const vSwitchUuid = current?.vSwitch?.uuid || "";
+  const IpAllocationItem = useIpAllocationItem();
+  const currentIpAllocateStrategy =
+    current?.ipAllocateStrategy?.split("Strategy")?.[0] ?? "RandomIpAllocator";
 
   const hasIpv4Range = !!current?.ipRanges?.find(
     (item) => item.ipVersion === 4 && item.ipRangeType === "Normal",
@@ -127,11 +130,9 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
           ? current.portGroup.vlanId
           : undefined,
       description: current.description,
-      ipAllocateStrategy:
-        current.ipAllocateStrategy?.split("Strategy")?.[0] ??
-        "RandomIpAllocator",
+      ipAllocateStrategy: currentIpAllocateStrategy,
     };
-  }, [current]);
+  }, [current, currentIpAllocateStrategy]);
 
   const [query, { data }] = useLazyQuery(queryVlanId, {
     variables: {
@@ -189,7 +190,7 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
     if (
       enableIPAM &&
       input.ipAllocateStrategy &&
-      input.ipAllocateStrategy !== initialValues.ipAllocateStrategy
+      input.ipAllocateStrategy !== currentIpAllocateStrategy
     ) {
       payload.ipAllocateStrategy = `${input.ipAllocateStrategy}Strategy`;
     }
@@ -197,12 +198,16 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
     const vlanId = input.vlanId ? Number(input.vlanId) : 0;
     if (vlanId !== originVlanId) {
       payload.vlanIdParams = {
+        // UpdateL2NetworkVirtualNetworkId 操作的资源是端口组内部关联的 L2NetworkVO。
         uuid: l2NetworkUuid,
         virtualNetworkId: vlanId,
       };
     }
 
-    if (enableIPAM && input.dhcpService !== initialValues.dhcpService) {
+    if (
+      enableIPAM &&
+      input.dhcpService !== initialValues.dhcpService
+    ) {
       payload.dhcpService = input.dhcpService;
       if (input.dhcpService) {
         payload.dhcpIpv4 = input.dhcpIpv4;
@@ -283,7 +288,8 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
           console.error("Error occurred during name validation:", error);
           const errorMessage = intl.formatMessage({
             id: "vlanId.validate.used.error",
-            defaultMessage: "The VLAN ID Used Query Error",
+            defaultMessage:
+              "Couldn't check whether the VLAN ID is in use. Try again.",
           });
           return Promise.reject(errorMessage);
         }
@@ -371,7 +377,7 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
                 {intl.formatMessage({
                   id: "protGroup.vlan.validator.invalid.icon.tooltip",
                   defaultMessage:
-                    "VLAN ID\n\nThe valid range for VLAN ID is 1 to 4094. Leaving the input field blank indicates that the VLAN type is \"None\".\n\n- Before modifying the VLAN ID, check if any other port groups are using the same VLAN ID. This modification will impact all port groups that reuse this VLAN ID.\n- The modified VLAN ID cannot be duplicated wth the existing port groups.\n- If the current distributed port group and the default distributed port group have the same VLAN ID or both have VLAN type set to none, you cannot modify the VLAN ID.",
+                    '### VLAN ID\n\nEnter a VLAN ID from 1 to 4094. Leave the field blank to set the VLAN type to "None".\n\n- Before changing the VLAN ID, check whether other port groups use the same VLAN ID. The change affects all port groups that share this VLAN ID.\n- The new VLAN ID must not be in use by another port group.\n- The VLAN ID cannot be changed if it matches the default distributed port group\'s VLAN ID, or if both groups have the VLAN type set to "None".',
                 })}
               </ReactMarkdown>
             }
@@ -385,16 +391,13 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
 
                   const vlanId = Number(values);
 
-                  const isValidVlan =
+                  const isValidNetworkIdentifier =
                     Number.isInteger(vlanId) &&
                     vlanId >= 1 &&
                     vlanId <= 4094 &&
                     isValidNumberString(values);
 
-                  if ((!vlanId || (!vlanId && vlanId !== 0)) && isValidVlan) {
-                    return Promise.resolve();
-                  }
-                  return isValidVlan
+                  return isValidNetworkIdentifier
                     ? Promise.resolve()
                     : Promise.reject(
                         new Error(
@@ -421,7 +424,7 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
                   {intl.formatMessage({
                     id: "edit.prot.group.field.vlanId.description",
                     defaultMessage:
-                      "Modifying VLAN ID causes VM network interruption. Suggested to perform this operation during off-peak hours. Proceed with caution.",
+                      "Changing the VLAN ID will interrupt VM networking. Make this change during off-peak hours.",
                   })}
                 </span>
               </div>
@@ -478,7 +481,7 @@ const Action: React.FC<IActionWrapperProps<Partial<IL3Network>>> = ({
                 {intl.formatMessage({
                   id: "l3Network.field.dhcpService.tooltip",
                   defaultMessage:
-                    "### DHCP Service\n\nThe DHCP service is a built-in distributed service in the platform, which assigns IP addresses only to resources in the platform and does not conflict with your existing DHCP server.\n\n- By default, the DHCP service is disabled. When enabled, IP addresses are automatically assigned to resources in the platform. You can customize a DHCP IP or use the DHCP IP that the system assigned according to the IP allocation policy.",
+                    "### DHCP Service\n\nDHCP automatically assigns IP addresses to resources connected to this distributed port group.\n\n- When enabled, you can specify a DHCP IP address or let the system assign one based on the IP allocation policy.",
                 })}
               </ReactMarkdown>
             }

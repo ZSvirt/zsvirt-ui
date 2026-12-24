@@ -256,6 +256,7 @@ const DataStorage: React.FC<IProps> = ({ current }) => {
       "iscsi-server": (
         <IScsiServerResourceTreeDetail
           uuid={currentResource.uuid}
+          zoneUuid={current.uuid}
           setVisible={() => setVisible(false)}
         />
       ),

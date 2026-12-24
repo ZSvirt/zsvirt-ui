@@ -20,6 +20,7 @@ import { ActionService } from '@/base/action-service'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 import ZQL, { QueryConditionTranslator, ZOp, ZQLAction } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
+import { publicL3NetworkUuidCondition } from '@/network-resource/zns-network-projection/network-visibility'
 
 @Injectable()
 export class IpService extends ActionService {
@@ -45,13 +46,9 @@ export class IpService extends ActionService {
   }
 
   async query(param: IQueryAction) {
-    const finalConditions: ICondition[] = []
-    let _extrazqlConditions
-
-    const zqlCondition = this.buildZqlCondition(
-      param.conditions.concat(finalConditions),
-      _extrazqlConditions
-    )
+    const zqlCondition = this.buildZqlCondition([...(param.conditions ?? [])], {
+      l3NetworkUuid: publicL3NetworkUuidCondition
+    })
     const zqlObject = {
       tableName: 'IpRange',
       condition: zqlCondition,
@@ -80,8 +77,8 @@ export class IpService extends ActionService {
       action: ZQLAction.COUNT,
       tableName: 'IpRange',
       condition: {
-        l3NetworkUuid,
-        ipVersion
+        ipVersion,
+        [ZOp.and]: [{ l3NetworkUuid }, { l3NetworkUuid: publicL3NetworkUuidCondition }]
       }
     })
     const ipv4zql = ZQL.stringify(genZqlObject(4))
@@ -162,7 +159,8 @@ export class IpService extends ActionService {
       groupBy: 'l3NetworkUuid'
     })
     const res = await this.zqlService.call(zql)
-    const list = res?.results?.[0]?.inventoryCounts
+    // COUNT 在没有 UsedIp 记录时不会返回 inventoryCounts。
+    const list = res?.results?.[0]?.inventoryCounts ?? []
     const map = new Map(list.map(([item, cnt]) => [item.l3NetworkUuid, cnt]))
     return l3NetworkUuids.map(uuid => map.get(uuid) || 0)
   }
@@ -303,20 +301,30 @@ export class IpService extends ActionService {
       resPrarm[_key] = _value
     })
 
-    const _param = {
+    const input = {
       replyWithCount: true,
       ...resPrarm,
       sortBy: 'Ip'
-    }
+    } as GetL3NetworkIpStatisticActionParam
 
     if (ipParams.length) {
-      ;(_param as GetL3NetworkIpStatisticActionParam).ip = ipParams.join("' and ip like '")
+      input.ip = ipParams.join("' and ip like '")
     }
 
     try {
-      const { ipStatistics, total } = await this.getL3NetworkIpStatisticAction.call(
-        _param as GetL3NetworkIpStatisticActionParam
+      if (!input.l3NetworkUuid) return { list: [], total: 0 }
+      const { results } = await this.zqlService.call(
+        ZQL.stringify({
+          tableName: 'L3Network',
+          fields: ['uuid'],
+          condition: {
+            [ZOp.and]: [{ uuid: input.l3NetworkUuid }, { uuid: publicL3NetworkUuidCondition }]
+          }
+        })
       )
+      if (!results[0]?.inventories?.length) return { list: [], total: 0 }
+
+      const { ipStatistics, total } = await this.getL3NetworkIpStatisticAction.call(input)
       return {
         list: ipStatistics,
         total

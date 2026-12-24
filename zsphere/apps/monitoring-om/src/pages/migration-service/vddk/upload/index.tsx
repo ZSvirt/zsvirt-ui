@@ -2,16 +2,18 @@ import { gql } from "@apollo/client";
 import { Form, Upload } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useUploadPackage } from "@zstack/zsphere-hooks";
-import React, { useCallback, useRef, useState } from "react";
+import type { UploadError } from "@zstack/zsphere-utils";
+import { message } from "antd";
+import type { UploadChangeParam, UploadFile } from "antd/lib/upload/interface";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
-import { isTarGzFile } from "../../utils";
 import {
-  isValidVddkFileName,
-  isValidVddkPackageMd5,
-  VDDK_DOWNLOAD_URL,
-} from "../constants";
-import { calculateFileMd5 } from "./vddk-md5";
+  createVddkTarGz,
+  validateVddkFiles,
+  VddkFileValidationError,
+} from "./create-vddk-tar-gz";
+import { useVddkUploadLifecycle } from "./lifecycle-store";
 
 const ADD_VDDK_PACKAGE = gql`
   mutation addVddkPackage($input: AddVddkPackageInput!) {
@@ -23,24 +25,251 @@ const ADD_VDDK_PACKAGE = gql`
   }
 `;
 
-const VDDK_ACCEPT = [".gz", "application/gzip", "application/x-gzip"].join(",");
+const VDDK_ACCEPT = [".tar.gz", "application/gzip", "application/x-gzip"].join(
+  ",",
+);
 
 interface UploadVddkDialogProps {
   visible: boolean;
   setVisible: (visible: boolean) => void;
-  onUploadStart?: () => void;
 }
+
+interface ValidationRecord {
+  files: readonly File[];
+  promise: ReturnType<typeof validateVddkFiles>;
+}
+
+type UploadAttemptPhase = "idle" | "preparing" | "initializing" | "started";
 
 const UploadVddkDialog: React.FC<UploadVddkDialogProps> = ({
   visible,
   setVisible,
-  onUploadStart,
 }) => {
   const [form] = Form.useForm();
   const intl = useIntl();
-  const fileRef = useRef<File | null>(null);
-  const fileMd5CacheRef = useRef(new WeakMap<File, Promise<string>>());
-  const [isValidatingMd5, setIsValidatingMd5] = useState(false);
+  const filesRef = useRef<readonly File[]>([]);
+  const validationRef = useRef<ValidationRecord | null>(null);
+  const submissionInProgressRef = useRef(false);
+  const attemptIdRef = useRef(0);
+  const lifecycleAttemptIdRef = useRef(0);
+  const attemptPhaseRef = useRef<UploadAttemptPhase>("idle");
+  const mountedRef = useRef(true);
+  const [isValidating, setIsValidating] = useState(false);
+  const [isPreparingArchive, setIsPreparingArchive] = useState(false);
+  const [uploadFileList, setUploadFileList] = useState<UploadFile[]>([]);
+  const beginUploadAttempt = useVddkUploadLifecycle(
+    (state) => state.beginAttempt,
+  );
+  const markUploadInitializing = useVddkUploadLifecycle(
+    (state) => state.markInitializing,
+  );
+  const markUploadInitialized = useVddkUploadLifecycle(
+    (state) => state.markInitialized,
+  );
+  const markUploadActionFinished = useVddkUploadLifecycle(
+    (state) => state.markAttemptActionFinished,
+  );
+  const markUploadTransferFailed = useVddkUploadLifecycle(
+    (state) => state.markTransferFailed,
+  );
+  const clearUploadAttempt = useVddkUploadLifecycle(
+    (state) => state.clearAttempt,
+  );
+
+  const getValidationMessage = useCallback(
+    (error: unknown): string => {
+      if (!(error instanceof VddkFileValidationError)) {
+        return intl.formatMessage({
+          id: "migration.vddk.package.validation.failed",
+          defaultMessage: "无法校验所选 VDDK 文件。",
+        });
+      }
+
+      switch (error.code) {
+        case "COUNT":
+          return intl.formatMessage({
+            id: "migration.vddk.package.count.invalid",
+            defaultMessage: "请选择两个 VDDK 安装包文件。",
+          });
+        case "SUFFIX":
+          return intl.formatMessage({
+            id: "migration.vddk.package.suffix.invalid",
+            defaultMessage: "The VDDK package file must end with .tar.gz.",
+          });
+      }
+    },
+    [intl],
+  );
+
+  const validateSelection = useCallback((files: readonly File[]) => {
+    if (validationRef.current?.files === files) {
+      return validationRef.current.promise;
+    }
+    const promise = validateVddkFiles(files);
+    validationRef.current = { files, promise };
+    return promise;
+  }, []);
+
+  const resetSelection = useCallback(() => {
+    filesRef.current = [];
+    validationRef.current = null;
+    setIsValidating(false);
+    setUploadFileList([]);
+    form.resetFields?.();
+  }, [form]);
+
+  const cancelPendingPreparation = useCallback(() => {
+    if (attemptPhaseRef.current !== "preparing") {
+      return;
+    }
+    attemptIdRef.current += 1;
+    attemptPhaseRef.current = "idle";
+    submissionInProgressRef.current = false;
+    if (mountedRef.current) {
+      setIsPreparingArchive(false);
+    }
+    clearUploadAttempt(lifecycleAttemptIdRef.current);
+  }, [clearUploadAttempt]);
+
+  const handleVisibleChange = useCallback(
+    (nextVisible: boolean) => {
+      if (!mountedRef.current) {
+        return;
+      }
+      if (nextVisible) {
+        setVisible(true);
+        return;
+      }
+      if (attemptPhaseRef.current === "initializing") {
+        return;
+      }
+      cancelPendingPreparation();
+      resetSelection();
+      setVisible(false);
+    },
+    [cancelPendingPreparation, resetSelection, setVisible],
+  );
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelPendingPreparation();
+    };
+  }, [cancelPendingPreparation]);
+
+  const handleFilesChange = useCallback(
+    (files: File[]) => {
+      filesRef.current = files;
+      setIsValidating(files.length > 0);
+      const validation = validateSelection(files);
+      void validation.then(
+        () => {
+          if (filesRef.current === files) {
+            setIsValidating(false);
+          }
+        },
+        () => {
+          if (filesRef.current === files) {
+            setIsValidating(false);
+          }
+        },
+      );
+    },
+    [validateSelection],
+  );
+
+  const getOriginalFiles = useCallback((fileList: UploadFile[]): File[] => {
+    return fileList.map((file) => {
+      if (!file.originFileObj) {
+        throw new Error(`Missing original file for ${file.name}`);
+      }
+      return file.originFileObj;
+    });
+  }, []);
+
+  const getFilesFromUploadEvent = useCallback(
+    (info: UploadChangeParam<UploadFile>): File[] => {
+      try {
+        return getOriginalFiles(info.fileList);
+      } catch {
+        return [];
+      }
+    },
+    [getOriginalFiles],
+  );
+
+  const handleUploadChange = useCallback(
+    (info: UploadChangeParam<UploadFile>) => {
+      try {
+        const files = getOriginalFiles(info.fileList);
+        setUploadFileList(info.fileList);
+        handleFilesChange(files);
+      } catch (error) {
+        resetSelection();
+        message.error(getValidationMessage(error));
+      }
+    },
+    [getOriginalFiles, getValidationMessage, handleFilesChange, resetSelection],
+  );
+
+  const handleRemove = useCallback(
+    (removedFile: UploadFile) => {
+      const nextFileList = uploadFileList.filter(
+        (file) => file.uid !== removedFile.uid,
+      );
+      const nextFiles = getOriginalFiles(nextFileList);
+      setUploadFileList(nextFileList);
+      form.setFieldsValue({ vddkFiles: nextFiles });
+      handleFilesChange(nextFiles);
+      return false;
+    },
+    [form, getOriginalFiles, handleFilesChange, uploadFileList],
+  );
+
+  const handlePackageActionFinish = useCallback(
+    (result: { actionId?: string }) => {
+      markUploadActionFinished(lifecycleAttemptIdRef.current, result.actionId);
+    },
+    [markUploadActionFinished],
+  );
+
+  const handleUploadWorkerError = useCallback(
+    ({ error }: { error: UploadError }) => {
+      if (!markUploadTransferFailed(lifecycleAttemptIdRef.current)) {
+        return;
+      }
+      if (error.status === 0 && !error.localFileUnavailable) {
+        message.error(
+          intl.formatMessage({
+            id: "migration.vddk.upload.transfer.network.failed",
+            defaultMessage:
+              "VDDK upload failed because the network connection was interrupted.",
+          }),
+        );
+      } else if (error.status) {
+        message.error(
+          intl.formatMessage(
+            {
+              id: "migration.vddk.upload.transfer.http.failed",
+              defaultMessage:
+                "The server returned HTTP {status} while uploading VDDK.",
+            },
+            { status: error.status },
+          ),
+        );
+      } else {
+        message.error(
+          intl.formatMessage({
+            id: "migration.vddk.upload.transfer.failed",
+            defaultMessage: "VDDK file transfer failed. Try again.",
+          }),
+        );
+      }
+    },
+    [intl, markUploadTransferFailed],
+  );
+
   const { submitHandle: submitVddkPackage } = useUploadPackage({
     uploadType: "migrationServicePackage",
     mutation: ADD_VDDK_PACKAGE,
@@ -55,80 +284,92 @@ const UploadVddkDialog: React.FC<UploadVddkDialogProps> = ({
     buildPayload: (_formData, fileName) => ({
       url: `upload://${fileName}`,
     }),
+    onStart: ({ actionId }) =>
+      markUploadInitialized(lifecycleAttemptIdRef.current, actionId),
+    onUploadError: handleUploadWorkerError,
+    onActionFinish: handlePackageActionFinish,
   });
 
   const handleSubmit = useCallback(
     async (data: Record<string, unknown>) => {
-      await submitVddkPackage(data, fileRef.current ?? undefined);
-      onUploadStart?.();
-    },
-    [onUploadStart, submitVddkPackage],
-  );
-
-  const getFileMd5 = useCallback((file: File): Promise<string> => {
-    const cachedMd5 = fileMd5CacheRef.current.get(file);
-    if (cachedMd5) {
-      return cachedMd5;
-    }
-
-    const md5Promise = calculateFileMd5(file);
-    fileMd5CacheRef.current.set(file, md5Promise);
-    return md5Promise;
-  }, []);
-
-  const startMd5Validation = useCallback(
-    (file: File | null) => {
-      if (!file || !isValidVddkFileName(file.name) || !isTarGzFile(file.name)) {
-        setIsValidatingMd5(false);
+      if (submissionInProgressRef.current) {
         return;
       }
+      submissionInProgressRef.current = true;
+      const attemptId = ++attemptIdRef.current;
+      const lifecycleAttemptId = beginUploadAttempt();
+      lifecycleAttemptIdRef.current = lifecycleAttemptId;
+      attemptPhaseRef.current = "preparing";
+      setIsPreparingArchive(true);
 
-      setIsValidatingMd5(true);
-      const md5Promise = getFileMd5(file);
-      const finishCurrentFileValidation = () => {
-        if (fileRef.current === file) {
-          setIsValidatingMd5(false);
+      try {
+        const tarGzFile = await createVddkTarGz(filesRef.current);
+        if (
+          !mountedRef.current ||
+          attemptIdRef.current !== attemptId ||
+          attemptPhaseRef.current !== "preparing"
+        ) {
+          return;
         }
-      };
-      void md5Promise.then(
-        finishCurrentFileValidation,
-        finishCurrentFileValidation,
-      );
+        attemptPhaseRef.current = "initializing";
+        markUploadInitializing(lifecycleAttemptId);
+        const uploadData: Record<string, unknown> = {
+          ...data,
+          dragger: tarGzFile,
+        };
+        delete uploadData.vddkFiles;
+        await submitVddkPackage(uploadData, tarGzFile);
+        attemptPhaseRef.current = "started";
+      } catch (error) {
+        clearUploadAttempt(lifecycleAttemptId);
+        if (!mountedRef.current || attemptIdRef.current !== attemptId) {
+          return;
+        }
+        const failedToStart = attemptPhaseRef.current === "initializing";
+        attemptPhaseRef.current = "idle";
+        if (error instanceof VddkFileValidationError) {
+          message.error(getValidationMessage(error));
+        } else if (failedToStart) {
+          message.error(
+            intl.formatMessage({
+              id: "migration.vddk.upload.start.failed",
+              defaultMessage: "Unable to start the VDDK upload. Try again.",
+            }),
+          );
+        } else {
+          message.error(
+            intl.formatMessage({
+              id: "migration.vddk.upload.archive.failed",
+              defaultMessage: "Unable to prepare the VDDK archive for upload.",
+            }),
+          );
+        }
+        throw error;
+      } finally {
+        if (attemptIdRef.current === attemptId) {
+          submissionInProgressRef.current = false;
+          if (mountedRef.current) {
+            setIsPreparingArchive(false);
+          }
+        }
+      }
     },
-    [getFileMd5],
+    [
+      beginUploadAttempt,
+      clearUploadAttempt,
+      getValidationMessage,
+      intl,
+      markUploadInitializing,
+      submitVddkPackage,
+    ],
   );
-
-  const handleCancel = useCallback(() => {
-    fileRef.current = null;
-    fileMd5CacheRef.current = new WeakMap();
-    setIsValidatingMd5(false);
-    form.resetFields?.();
-  }, [form]);
-
-  const invalidVddkPackageMessage = intl.formatMessage({
-    id: "migration.vddk.package.md5.invalid",
-    defaultMessage:
-      "The selected file is incorrect. Select the VMware Virtual Disk Development Kit (VDDK) 8.0.3 for Linux package.",
-  });
 
   const alertMessage = (
     <span>
       {intl.formatMessage({
         id: "migration.vddk.upload.alert",
-        defaultMessage:
-          "VMware licensing requires users to obtain and upload the VDDK component. We recommend VMware Virtual Disk Development Kit (VDDK) 8.0.3 for Linux.",
+        defaultMessage: "VDDK 6.7.3 (Linux) and 8.0.3 (Linux) are required.",
       })}
-      <a
-        className="text-theme-600 ml-1"
-        href={VDDK_DOWNLOAD_URL}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {intl.formatMessage({
-          id: "migration.vddk.download",
-          defaultMessage: "Go to Download",
-        })}
-      </a>
     </span>
   );
 
@@ -139,88 +380,49 @@ const UploadVddkDialog: React.FC<UploadVddkDialogProps> = ({
         defaultMessage: "Upload VDDK",
       })}
       visible={visible}
-      setVisible={setVisible}
-      onCancel={handleCancel}
+      setVisible={handleVisibleChange}
       form={form}
       onOk={handleSubmit}
       alertType="info"
       alertMessage={alertMessage}
-      confirmLoading={isValidatingMd5}
+      confirmLoading={isValidating || isPreparingArchive}
+      needResetFields={false}
     >
       <Form form={form} initialValues={{ uploadMethod: "local" }}>
         <Form.Item name="uploadMethod" hidden />
         <Form.Item
-          name="dragger"
+          name="vddkFiles"
           label={intl.formatMessage({
             id: "migration.vddk.package",
             defaultMessage: "VDDK Package",
           })}
           validateTrigger="onChange"
+          valuePropName="fileList"
+          getValueProps={() => ({ fileList: uploadFileList })}
+          getValueFromEvent={getFilesFromUploadEvent}
           rules={[
             {
-              required: true,
-              message: intl.formatMessage({
-                id: "upload.file.cannot.be.empty",
-                defaultMessage: "Upload a file.",
-              }),
-            },
-            {
-              validator(_rule, value: File) {
-                if (!value?.name) {
-                  return Promise.resolve();
-                }
-                if (!isValidVddkFileName(value.name)) {
-                  return Promise.reject(
-                    intl.formatMessage({
-                      id: "migration.vddk.package.name.invalid",
-                      defaultMessage:
-                        "The file name can contain only letters, numbers, periods, underscores, and hyphens.",
-                    }),
-                  );
-                }
-                if (isTarGzFile(value.name)) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "migration.vddk.package.suffix.invalid",
-                    defaultMessage:
-                      "The VDDK package file must end with .tar.gz.",
-                  }),
-                );
-              },
-            },
-            {
-              async validator(_rule, value: File) {
-                if (
-                  !value?.name ||
-                  !isValidVddkFileName(value.name) ||
-                  !isTarGzFile(value.name)
-                ) {
-                  return;
-                }
-
+              async validator(_rule, value: File[] | undefined) {
                 try {
-                  const md5 = await getFileMd5(value);
-                  if (isValidVddkPackageMd5(md5)) {
-                    return;
-                  }
-                } catch {
-                  // Hash failures use the same field-level validation message.
+                  await validateSelection(value ?? []);
+                } catch (error) {
+                  throw new Error(getValidationMessage(error));
                 }
-                throw new Error(invalidVddkPackageMessage);
               },
             },
           ]}
           required
         >
-          <Upload.Select
+          <Upload
+            multiple
+            multipleSelect
             className="width-320"
             accept={VDDK_ACCEPT}
-            onChange={(file: File | null) => {
-              fileRef.current = file;
-              startMd5Validation(file);
-            }}
+            fileList={uploadFileList}
+            openFileDialogOnClick={uploadFileList.length < 2}
+            beforeUpload={() => false}
+            onChange={handleUploadChange}
+            onRemove={handleRemove}
           />
         </Form.Item>
       </Form>

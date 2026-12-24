@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'uuid' | 'web.terminal' | 'state' | 'status' | 'ipmiPowerStatus' | 'virtualCapacityUtilization' | 'physicalCapacityUtilization' | 'managementIp' | '__tagUuid__' | 'architecture' | 'cluster' | 'hypervisorType' | 'cpuNum' | 'memorySize' | 'average.cpu.usage' | 'memory.usage' | 'qemuState' | 'runtime' | 'ipmiAddress' | 'createDate' | 'host.for.bond' | 'bondingName' | 'bond.compose' | 'bond.mode' | 'virtualization.hashPolicy' | '__action__'
+type IKey = 'name' | 'web.terminal' | 'state' | 'status' | 'ipmiPowerStatus' | 'virtualCapacityUtilization' | 'physicalCapacityUtilization' | 'managementIp' | '__tagUuid__' | 'architecture' | 'cluster' | 'hypervisorType' | 'cpuNum' | 'memorySize' | 'average.cpu.usage' | 'memory.usage' | 'qemuState' | 'runtime' | 'ipmiAddress' | 'createDate' | 'host.for.bond' | 'bondingName' | 'bond.compose' | 'bond.mode' | 'virtualization.hashPolicy' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -41,33 +40,6 @@ function useColumnConfig<T extends Item>(
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap items-center gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'uuid', defaultMessage: 'UUID' }),
-        i18nKey: 'uuid',
-        key: 'uuid',
-        width: 100,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('uuid', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('uuid', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
                 <div className="min-w-0 flex-auto">
                   {renderText(value)}
                 </div>
@@ -731,10 +703,7 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'web.terminal', 'state', 'status', 'managementIp', 'cluster', 'average.cpu.usage', 'memory.usage', 'createDate'],
-      'main.custom': ['name', 'uuid', 'web.terminal', 'state', 'status', 'ipmiPowerStatus', 'managementIp', '__tagUuid__', 'architecture', 'cluster', 'hypervisorType', 'average.cpu.usage', 'memory.usage', 'createDate'],
       'select': ['name', 'state', 'status', 'managementIp', '__tagUuid__', 'cluster', 'createDate'],
-      'select.v2v.conversion.host': ['name', 'managementIp', 'cluster', 'hypervisorType'],
       'select.virtualization.hostKernelInterface': ['name', 'state', 'status', 'managementIp', 'cluster', 'createDate'],
       'select.vm.migration': ['name', 'state', 'status', 'managementIp', 'cluster', 'hypervisorType', 'average.cpu.usage', 'memory.usage'],
       'sub.alarm': ['name', 'state', 'status', 'hypervisorType', 'createDate'],

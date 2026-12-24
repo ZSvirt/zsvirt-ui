@@ -44,6 +44,7 @@ export interface RegisterVmInstanceFromMetadataActionParam {
   clusterUuid: string;
   hostUuid?: string;
   name?: string;
+  regenerateUuid?: boolean;
   systemTags?: any[];
   userTags?: any[];
   sessionId?: string;

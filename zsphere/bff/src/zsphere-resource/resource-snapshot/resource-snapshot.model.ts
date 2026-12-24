@@ -69,6 +69,9 @@ export class VolumeSnapshotGroup {
   @Field(() => String, { description: 'uuid' })
   uuid: string
 
+  @Field(() => Boolean, { description: '快照组是否不完整' })
+  incomplete: boolean
+
   @Field(() => String, { description: '名字', nullable: true })
   name: string
 
@@ -107,6 +110,9 @@ export class VolumeSnapshotGroup {
 export class VolumeSnapshot {
   @Field(() => String)
   uuid: string
+
+  @Field(() => Boolean, { nullable: true })
+  encrypted?: boolean
 
   @Field(() => String, { description: 'name', nullable: true })
   name?: string
@@ -162,6 +168,9 @@ export class VolumeSnapshot {
   @Field(() => String, { nullable: true })
   lastOpDate?: string
 
+  @Field(() => String, { nullable: true })
+  keyLastOpDate?: string
+
   @Field(() => Boolean, { nullable: true })
   latest?: boolean
 
@@ -179,6 +188,69 @@ export class VolumeSnapshot {
 
   @Field(() => Float, { nullable: true })
   actualSize?: number
+}
+
+@ObjectType()
+export class ZSVVolumeSnapshotGroupTreeSnapshot {
+  @Field(() => String)
+  uuid!: string
+}
+
+@ObjectType()
+export class ZSVVolumeSnapshotGroupTreeRef {
+  @Field(() => String, { nullable: true })
+  volumeUuid?: string
+
+  @Field(() => String, { nullable: true })
+  volumeName?: string
+
+  @Field(() => String, { nullable: true })
+  volumeType?: string
+
+  @Field(() => String, { nullable: true })
+  volumeSnapshotUuid?: string
+
+  @Field(() => Boolean)
+  snapshotDeleted!: boolean
+
+  @Field(() => ZSVVolumeSnapshotGroupTreeSnapshot, { nullable: true })
+  snapshot?: ZSVVolumeSnapshotGroupTreeSnapshot | null
+}
+
+@ObjectType()
+export class ZSVVolumeSnapshotGroupTreeNode {
+  @Field(() => String)
+  uuid!: string
+
+  @Field(() => String, { nullable: true })
+  name?: string
+
+  @Field(() => String, { nullable: true })
+  description?: string
+
+  @Field(() => String, { nullable: true })
+  vmInstanceUuid?: string
+
+  @Field(() => String, { nullable: true })
+  parentGroupUuid?: string
+
+  @Field(() => Boolean)
+  current!: boolean
+
+  @Field(() => Boolean)
+  incomplete!: boolean
+
+  @Field(() => [ZSVVolumeSnapshotGroupTreeRef])
+  refs!: ZSVVolumeSnapshotGroupTreeRef[]
+}
+
+@ObjectType()
+export class ZSVVolumeSnapshotGroupTree {
+  @Field(() => [String])
+  rootUuids!: string[]
+
+  @Field(() => [ZSVVolumeSnapshotGroupTreeNode])
+  nodes!: ZSVVolumeSnapshotGroupTreeNode[]
 }
 
 @ObjectType()
@@ -226,7 +298,7 @@ export class VolumeSnapshotTreeListResp {
 @ObjectType()
 export class SnapshotGroupByVolume {
   @Field(() => String, { nullable: true })
-  volumeUuid: string
+  volumeUuid?: string
 
   @Field(() => Int, { nullable: true })
   count: number

@@ -1,30 +1,28 @@
 import { Text } from "@zstack/design";
 import { IconState } from "@zstack/zsphere-components";
+import { ResourceEncryptionStatusIcon } from "@zstack/zsphere-design-biz";
 import { formatStorage, getNeutralColor } from "@zstack/zsphere-utils";
 import React from "react";
 import { useIntl } from "react-intl";
+
+import type { SnapshotTreeNodeAttr } from "../../types";
 
 import styles from "./style.module.less";
 
 interface IProps {
   title: string;
   itemKey: string;
-  level?: number;
-  latest: boolean;
-  isSelected?: boolean;
-  type?: any;
-  expandLoading?: boolean;
-  attr: any;
-  isCurrent: any;
-  count: number;
-  size: number;
+  type?: "vm" | "snapshot";
+  attr: SnapshotTreeNodeAttr;
+  isCurrent?: boolean;
+  count?: number;
+  size?: number;
 }
 
 const TreeNodeTitle: React.FC<IProps> = ({
   title,
   itemKey,
   attr = {}, //资源信息
-  _expandLoading = false,
   type = "snapshot",
   isCurrent,
   count,
@@ -38,7 +36,7 @@ const TreeNodeTitle: React.FC<IProps> = ({
       data-key={itemKey}
     >
       <div className={styles.titlePart} style={{ width: "100%" }}>
-        <div style={{ flex: "none" }} title="">
+        <div className={styles.stateIconWrapper} title="">
           {attr.state && (
             <IconState
               state={attr.state as any}
@@ -50,6 +48,13 @@ const TreeNodeTitle: React.FC<IProps> = ({
         </div>
         <div className={styles.title}>
           <Text>{title}</Text>
+          {["vm", "snapshot"].includes(type) && (
+            <ResourceEncryptionStatusIcon
+              className={styles.encryptionIcon}
+              resource={attr.encryptionResource ?? attr}
+              size={16}
+            />
+          )}
         </div>
         {isCurrent && (
           <span className={styles.badge}>

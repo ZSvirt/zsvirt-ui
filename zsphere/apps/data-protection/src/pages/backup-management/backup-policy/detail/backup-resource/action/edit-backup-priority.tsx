@@ -6,12 +6,12 @@ import {
   FormControl,
   FormItem,
   FormLabel,
+  Input,
   Select,
   Text,
 } from "@zstack/design";
 import { useDialogHookFormAdapter } from "@zstack/form";
 import { Icon } from "@zstack/icon";
-import { Input } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -91,12 +91,12 @@ export default function EditBackupPriority({
     (data: EditBackupPriorityFormValues) => {
       const payload = {
         uuid: source?.uuid ?? "",
-        priorities: Object.entries(data.priorities).map(
-          ([rootVolumeUuid, value]) => ({
+        priorities: Object.entries(data.priorities)
+          .filter(([rootVolumeUuid]) => rootVolumeUuid !== "batch")
+          .map(([rootVolumeUuid, value]) => ({
             rootVolumeUuid,
             priority: priorityValueMap[value],
-          }),
-        ),
+          })),
       };
 
       doAction({

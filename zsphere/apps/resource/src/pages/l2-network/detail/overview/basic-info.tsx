@@ -7,14 +7,14 @@ import {
   ShareType,
 } from "@zstack/zsphere-components";
 import { LongText } from "@zstack/zsphere-design-biz";
-import type { L2Network as IL2Network } from "@zstack/zsphere-types/graphql";
+import type { L2Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 interface IProps {
   onCollapseChange?: (e: boolean) => void;
   collapsed?: boolean;
-  current: IL2Network;
+  current: L2Network;
 }
 
 const BasicInfo: React.FC<IProps> = ({
@@ -24,7 +24,6 @@ const BasicInfo: React.FC<IProps> = ({
 }) => {
   const intl = useIntl();
   const { getServerTime } = useTime();
-
   const list: ListItem[] = useMemo(
     () => [
       {
@@ -66,7 +65,7 @@ const BasicInfo: React.FC<IProps> = ({
           id: "description",
           defaultMessage: "Description",
         }),
-        value: <LongText value={current?.description || undefined} />,
+        value: <LongText value={current.description || undefined} />,
         canModify: true,
       },
       {
@@ -79,7 +78,9 @@ const BasicInfo: React.FC<IProps> = ({
           id: "create.date",
           defaultMessage: "Creation Time",
         }),
-        value: getServerTime(current.createDate!).format("YYYY-MM-DD HH:mm:ss"),
+        value: current.createDate
+          ? getServerTime(current.createDate).format("YYYY-MM-DD HH:mm:ss")
+          : undefined,
       },
     ],
     [intl, getServerTime, current],

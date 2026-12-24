@@ -16,7 +16,7 @@ const ScriptList: React.FC<IListProps<IScript>> = ({
 }) => {
   const intl = useIntl();
 
-  const queryConfig = useQueryConfig({ view, defaultQuery });
+  const queryConfig = useQueryConfig(defaultQuery);
   const actionConfig = useActionConfig();
   const columnConfig = useColumnConfig();
 

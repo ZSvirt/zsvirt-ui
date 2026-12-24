@@ -10,6 +10,7 @@ import {
 import { ActionService } from '@/base/action-service'
 import { Op } from '@/common/enum'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
+import { callExternalPrimaryStorageActionWithEncryptedRecord } from '@/hardware-resource/primary-storage/action/external-primary-storage-request-record'
 
 import { PrimaryStorageQueryService } from '../../primary-storage/primary-storage-query/primary-storage-query.service'
 
@@ -90,7 +91,9 @@ export class DeleteCbdMdsService extends ActionService {
       mdsUrls: filteredMdsUrls
     }
 
-    const result = await this.updateExternalPrimaryStorageAction.call(
+    const result = await callExternalPrimaryStorageActionWithEncryptedRecord(
+      this.updateExternalPrimaryStorageAction,
+      UpdateExternalPrimaryStorageAction.name,
       Object.assign(params, { config: JSON.stringify(_config) }),
       actionInfo
     )

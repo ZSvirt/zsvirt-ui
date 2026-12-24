@@ -10,6 +10,7 @@ import { useIntl } from "react-intl";
 import ReactJSON from "react-json-view";
 
 import { useStateMap, useTextMap } from "../components/operation-status";
+import { getBaremetalImportFailureReason } from "./baremetal-import-failure";
 
 import style from "./style.module.less";
 
@@ -57,6 +58,10 @@ const ApiDetail: React.ForwardRefRenderFunction<any, IProps> = (
     if (!isFailed) {
       return "";
     }
+    const importReason = getBaremetalImportFailureReason(resp, api);
+    if (importReason) {
+      return importReason;
+    }
     try {
       const jobResult = JSON.parse(resp.jobResult ?? "{}");
       return (
@@ -69,7 +74,7 @@ const ApiDetail: React.ForwardRefRenderFunction<any, IProps> = (
     } catch {
       return "";
     }
-  }, [intl.locale, isFailed, resp]);
+  }, [api, intl.locale, isFailed, resp]);
 
   const [copySuccessVisible, setCopySuccessVisible] = useState<boolean>(false);
 
@@ -187,7 +192,16 @@ const ApiDetail: React.ForwardRefRenderFunction<any, IProps> = (
         copyable: true,
       },
     ];
-  }, [api, isFailed, intl]);
+  }, [
+    api,
+    failedReason,
+    getServerTime,
+    intl,
+    isFailed,
+    renderState,
+    status,
+    textMap,
+  ]);
 
   return (
     <div ref={ref}>

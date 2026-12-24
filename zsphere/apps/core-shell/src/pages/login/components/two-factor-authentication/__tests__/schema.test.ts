@@ -12,7 +12,7 @@ describe("two factor authentication schema", () => {
     const schema = createTwoFactorAuthenticationSchema(intl);
 
     expect(() => schema.parse({ username: "admin", authCode: "" })).toThrow(
-      "请输入安全码",
+      "Enter the authentication code.",
     );
   });
 
@@ -21,7 +21,7 @@ describe("two factor authentication schema", () => {
 
     expect(() =>
       schema.parse({ username: "admin", authCode: "abc123" }),
-    ).toThrow("安全码应为6位数字");
+    ).toThrow("Authentication code must be 6 digits.");
     expect(schema.parse({ username: "admin", authCode: "123456" })).toEqual({
       username: "admin",
       authCode: "123456",

@@ -12,9 +12,7 @@ const useSearchMenu = () => {
   const intl = useIntl();
 
   // 使用 useMemo 缓存菜单树，避免重复计算
-  const menu = useMemo(() => {
-    return getMenuTree("root", intl);
-  }, [intl]);
+  const menu = useMemo(() => getMenuTree("root", intl), [intl]);
 
   // 使用 useMemo 缓存映射关系，避免重复计算
   const { menuMap, namespaceMap } = useMemo(() => {
@@ -100,14 +98,12 @@ const useSearchMenu = () => {
         searchMenuByStr(node[i], str, res, buffer, level + 1);
       }
     } else if (node) {
-      if (node?.key === "unclassified") {
+      if (node.key === "unclassified") {
         return;
       }
 
       // 检查搜索条件
-      const nameMatch = reg.test(
-        formatSearchWord(intl.formatMessage({ id: node?.i18nKey })),
-      );
+      const nameMatch = reg.test(formatSearchWord(node.name));
       const hasValidPath =
         node?.path ||
         (node.source === "system" &&

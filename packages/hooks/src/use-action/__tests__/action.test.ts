@@ -49,11 +49,7 @@ vi.mock("@apollo/client", async () => {
   };
 });
 
-// 模拟 window.g_action_subscribe
-const mockNext = vi.fn();
 beforeEach(() => {
-  // @ts-expect-error
-  window.g_action_subscribe = { next: mockNext };
   localStorage.setItem("sessionId", "test-session");
   // 清除所有模拟函数的调用记录
   vi.clearAllMocks();
@@ -150,18 +146,21 @@ describe("useAction", () => {
       broadcast: false,
     });
 
-    // 验证进度通知
-    expect(mockNext).toHaveBeenCalledWith({
-      data: {
-        type: "TestType",
-        actionId: expect.any(String),
-        id: "test-uuid",
-        fields: "status",
-        state: "Running",
-        sessionId: "test-session",
-      },
-      type: "progress",
-    });
+    // 验证进度广播(源码已从 RxJS g_action_subscribe.next 迁移到 bus 事件)
+    expect(bus.emit).toHaveBeenCalledWith(
+      "action:event",
+      expect.objectContaining({
+        data: {
+          type: "TestType",
+          actionId: expect.any(String),
+          id: "test-uuid",
+          fields: "status",
+          state: "Running",
+          sessionId: "test-session",
+        },
+        type: "progress",
+      }),
+    );
   });
 
   it("应该能正确处理进度回调", async () => {

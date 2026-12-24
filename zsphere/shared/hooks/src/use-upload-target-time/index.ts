@@ -5,7 +5,8 @@ import { useLazyGlobalConfigQuery } from "../use-lazy-global-config-query";
 export type UploadTargetTimeType =
   | "image"
   | "storagePackage"
-  | "migrationServicePackage";
+  | "migrationServicePackage"
+  | "platformServicePackage";
 
 const UPLOAD_MAX_IDLE_DURATION_NAME = "upload.max.idle.duration.in.seconds";
 const DEFAULT_UPLOAD_MAX_IDLE_DURATION_SECONDS = 30;
@@ -18,6 +19,7 @@ const UPLOAD_TYPE_GLOBAL_CONFIG_CATEGORY: Record<
   image: "image",
   storagePackage: "softwarePackage",
   migrationServicePackage: "softwarePackage",
+  platformServicePackage: "image",
 };
 
 const UPLOAD_MAX_IDLE_DURATION_CONFIGS = [

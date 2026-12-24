@@ -1,6 +1,5 @@
 import { useLazyQuery, gql } from "@apollo/client";
 import { Drawer, DrawerHeader, DrawerBody, Spin } from "@zstack/design";
-import { useTime } from "@zstack/hooks";
 import {
   List,
   Empty as ZEmpty,
@@ -96,6 +95,8 @@ export const migrateVmApiType: string[] = [
   "APIPrimaryStorageMigrateVmMsg",
 ];
 
+const OPERATION_DETAIL_DRAWER_Z_INDEX = 1000;
+
 const OperationDetail: React.FC<IProps> = ({
   actionId,
   visible,
@@ -106,7 +107,6 @@ const OperationDetail: React.FC<IProps> = ({
   const [_taskProgressInfo, setTaskProgressInfo] = useState<ITaskProgressInfo>(
     {},
   );
-  const { getServerTime } = useTime();
   const [intervalTime, setIntervalTime] = useState<number | null>(null);
   const translateSpeed = useTranslateSpeed();
 
@@ -148,12 +148,30 @@ const OperationDetail: React.FC<IProps> = ({
         );
 
         setTaskProgressInfo((state: ITaskProgressInfo) => {
+          const total =
+            opaque?.total !== undefined && opaque?.total !== null
+              ? Number(opaque.total)
+              : undefined;
+          const remain =
+            opaque?.remain !== undefined && opaque?.remain !== null
+              ? Number(opaque.remain)
+              : undefined;
+          const remainingMigrationTime =
+            opaque?.remaining_migration_time !== undefined &&
+            opaque?.remaining_migration_time !== null
+              ? Number(opaque.remaining_migration_time)
+              : undefined;
+
           return {
-            speed: opaque?.speed
-              ? translateSpeed(formatStorage(opaque?.speed || 0, 2))
-              : state.speed,
-            total: Number(opaque?.total) || state.total,
-            remain: Number(opaque?.remain) || state.remain,
+            speed:
+              opaque?.speed !== undefined && opaque?.speed !== null
+                ? translateSpeed(formatStorage(opaque?.speed, 2))
+                : state.speed,
+            total: Number.isFinite(total) ? total : state.total,
+            remain: Number.isFinite(remain) ? remain : state.remain,
+            remainingMigrationTime: Number.isFinite(remainingMigrationTime)
+              ? remainingMigrationTime
+              : state.remainingMigrationTime,
           };
         });
       } catch {
@@ -295,6 +313,7 @@ const OperationDetail: React.FC<IProps> = ({
                   complete={complete}
                   operationLog={operationLog}
                   longJobState={longJobState}
+                  refreshOperationLog={refetch}
                   setLongJobState={setLongJobState}
                 />
               )}
@@ -390,18 +409,25 @@ const OperationDetail: React.FC<IProps> = ({
   }, [
     actionId,
     apiVisible,
+    basicInfoList,
+    complete,
     currentApi,
+    currentApiList,
     currentTask,
+    currentTaskList,
     data,
     filterCondition,
     filterTask,
-    getServerTime,
     intl,
     isMultipleOperation,
+    isLogCollect,
     loading,
+    longJobState,
     operationLog,
     options,
-    resourceName,
+    refetch,
+    setFilterCondition,
+    setVisible,
   ]);
 
   return (
@@ -415,7 +441,7 @@ const OperationDetail: React.FC<IProps> = ({
         }
       }}
       className={style.drawer}
-      zIndex={zIndex}
+      zIndex={zIndex ?? OPERATION_DETAIL_DRAWER_Z_INDEX}
       style={{ width: 600 }}
     >
       <DrawerHeader

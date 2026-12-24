@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'eventName' | 'uuid' | 'namespace' | 'emergencyLevel' | 'state' | 'topicNum' | 'owner' | 'createDate' | '__action__'
 
@@ -245,12 +244,9 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['eventName', 'namespace', 'emergencyLevel', 'state', 'topicNum', 'owner', 'createDate'],
       'main.virtualization': ['eventName', 'namespace', 'emergencyLevel', 'state', 'topicNum', 'owner', 'createDate'],
       'select': ['eventName', 'namespace', 'emergencyLevel', 'state', 'topicNum', 'owner', 'createDate'],
-      'sub': ['eventName', 'namespace', 'emergencyLevel', 'state', 'topicNum', 'owner', 'createDate'],
       'sub.virtualization': ['eventName', 'namespace', 'emergencyLevel', 'state', 'topicNum', 'owner', 'createDate'],
-      'virtualization.main': ['eventName', 'namespace', 'emergencyLevel', 'state', 'topicNum', 'owner', 'createDate'],
     }
   }), [intl, getServerTime])
 

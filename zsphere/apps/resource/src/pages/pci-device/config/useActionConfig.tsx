@@ -8,11 +8,7 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import { useIntl } from "react-intl";
 
-import {
-  verifyPassthrough,
-  verifyEnabled,
-  verifyDisabled,
-} from "../action/validator";
+import { verifyPassthrough } from "../action/validator";
 
 const updatePciDevice = gql`
   mutation updatePciDevice($input: UpdatePciDeviceInput!) {
@@ -30,28 +26,6 @@ export default ({ setAlert }: IProps) => {
   const intl = useIntl();
   const doAction = useAction();
   const actionConfig = useActionConfig<IPciDevice>([
-    // 集群
-    {
-      key: "cluster.pcidevice.enable",
-      validators: [verifyEnabled],
-      ActionWrapper: require("../action/start-modal").default,
-    },
-    {
-      key: "cluster.pcidevice.disable",
-      validators: [verifyDisabled],
-      ActionWrapper: require("../action/stop-modal").default,
-    },
-    // 物理机
-    {
-      key: "host.pcidevice.enable",
-      validators: [verifyEnabled],
-      ActionWrapper: require("../action/start-modal").default,
-    },
-    {
-      key: "host.pcidevice.disable",
-      validators: [verifyDisabled],
-      ActionWrapper: require("../action/stop-modal").default,
-    },
     {
       key: "virtualization.toggle.passthrough",
       validators: [verifyPassthrough],

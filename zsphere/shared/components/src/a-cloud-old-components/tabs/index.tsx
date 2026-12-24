@@ -60,10 +60,6 @@ export const Tabs: React.FC<TabsProps> = ({
     props.onChange?.(activeKey);
   }, [activeKey, props]);
 
-  if (!listComputed.length) {
-    return null;
-  }
-
   // 使用新的 items API 替代 children
   const items = useMemo(() => {
     return listComputed.map(({ node, auth }) => {
@@ -82,6 +78,10 @@ export const Tabs: React.FC<TabsProps> = ({
       };
     });
   }, [listComputed]);
+
+  if (!listComputed.length) {
+    return null;
+  }
 
   return (
     <TabContext.Provider value={context}>

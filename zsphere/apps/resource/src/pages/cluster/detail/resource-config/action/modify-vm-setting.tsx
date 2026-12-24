@@ -1,18 +1,23 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
-import type {
-  Cluster as ICluster,
-  ClusterResourceConfig,
-} from "@zstack/zsphere-types/graphql";
-import { getModifedValues, formatResourceName } from "@zstack/zsphere-utils";
-import { usePersistFn } from "ahooks";
-import _ from "lodash-es";
-import React from "react";
+import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
+import { formatResourceName } from "@zstack/zsphere-utils";
+import React, { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import {
+  buildClusterResourceConfigList,
+  createClusterConfigSchema,
+  createClusterConfigValuesFromResource,
+  getChangedClusterResourceFields,
+  type ClusterConfigFormValues,
+} from "../../../action/schema";
 import VmSetting from "../../../create/advanced-config/vm-setting";
 
 import style from "./style.module.less";
@@ -25,12 +30,6 @@ const modifyClusterConfig = gql`
   }
 `;
 
-export const useInitialValues = () => {
-  const _intl = useIntl();
-
-  return {};
-};
-
 export interface IProps {
   title?: string;
   width?: number;
@@ -38,18 +37,13 @@ export interface IProps {
 
 const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
   title: _title,
-  width,
   visible,
   setVisible,
   selectedList,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
-
-  const current = React.useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
-
-  const _initialValues = useInitialValues();
+  const current = useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
 
   const title =
     _title ||
@@ -60,110 +54,68 @@ const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
       defaultMessage: "VM Settings",
     })}`;
 
-  const resourceConfiginitialValues = React.useMemo(() => {
-    const {
-      haVmHaLevel,
-      vmVmHaAcrossClusters,
-      vmEmulateHyperV,
-      vmVideoType,
-      kvmAutoSetVmNicMultiqueue,
-    } = current?.resourceConfigValue ?? {};
-
-    return {
-      "ha-vm.ha.level": haVmHaLevel === "NeverStop",
-      "vm-vm.ha.across.clusters": vmVmHaAcrossClusters === "true",
-      cpuMode: current?.clusterKVMCpuModel ?? "none",
-      "vm-emulateHyperV": vmEmulateHyperV === "true",
-      "vm-videoType": vmVideoType,
-      "kvm-auto.set.vm.nic.multiqueue": kvmAutoSetVmNicMultiqueue === "true",
-    };
-  }, [current.resourceConfigValue, current.clusterKVMCpuModel]);
-
-  const initialValues: any = React.useMemo(
-    () => ({
-      ..._initialValues,
-      ...resourceConfiginitialValues,
-      architecture: current.architecture,
-      cpuMode: current.clusterKVMCpuModel,
-    }),
-    [_initialValues, resourceConfiginitialValues, current],
+  const defaultValues = useMemo(
+    () => createClusterConfigValuesFromResource(current),
+    [current],
   );
-
-  React.useEffect(() => {
-    if (visible) {
-      form.setFields(
-        _.keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
-    }
-  }, [initialValues, visible]);
-
-  const buildParams = usePersistFn((data: any) => {
-    if (data["ha-vm.ha.level"]) {
-      data["ha-vm.ha.level"] = "NeverStop";
-    } else {
-      data["ha-vm.ha.level"] = "None";
-    }
-
-    const modifiedData = getModifedValues(initialValues, {
-      ...data,
-      "ha-vm.ha.level": data["ha-vm.ha.level"] === "NeverStop",
-    });
-
-    // collect resource config
-    const keys = Object.keys(modifiedData).filter((key) => key.includes("-"));
-
-    const resourceConfigs: ClusterResourceConfig[] = [];
-
-    keys.forEach((key) => {
-      const [category, name] = key.split("-");
-
-      const value = data[key]?.number ?? data[key];
-
-      if (!_.isNil(value)) {
-        resourceConfigs.push({
-          category,
-          name,
-          value: String(value),
-        });
-      }
-    });
-
-    // remove resource config from modifiedData
-    const _data: any = _.omit(modifiedData, keys);
-
-    return {
-      ..._data,
-      clusterUuid: current.uuid,
-      checkCpuModel: !_.isUndefined(_data.checkCpuModel)
-        ? String(_data.checkCpuModel)
-        : undefined,
-      resourceConfigList: resourceConfigs,
-    };
+  const formSchema = useMemo(
+    () =>
+      createClusterConfigSchema(intl, {
+        originName: current.name,
+        validateNetwork: false,
+        validateOverProvision: false,
+        validateReservedMemory: false,
+      }),
+    [current.name, intl],
+  );
+  const form = useForm<ClusterConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
   });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
-  const submitHandle = React.useCallback(
-    async (data: any) => {
-      const params = buildParams(data);
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
 
-      try {
-        doAction({
-          mutation: modifyClusterConfig,
-          payload: params,
-          name: title,
-          total: 1,
-          type: "Cluster",
-        });
-      } catch {}
-    },
-    [doAction],
-  );
+  const submitHandle = async (values: ClusterConfigFormValues) => {
+    const changedFields = getChangedClusterResourceFields(
+      values,
+      defaultValues,
+    ).filter((field) =>
+      [
+        "haVmHaLevel",
+        "vmVmHaAcrossClusters",
+        "vmEmulateHyperV",
+        "vmVideoType",
+        "kvmAutoSetVmNicMultiqueue",
+      ].includes(field),
+    );
+
+    doAction({
+      mutation: modifyClusterConfig,
+      payload: {
+        ...(values.cpuMode !== defaultValues.cpuMode
+          ? { cpuMode: values.cpuMode }
+          : {}),
+        clusterUuid: current.uuid,
+        resourceConfigList: buildClusterResourceConfigList(
+          values,
+          changedFields,
+        ),
+      },
+      name: title,
+      total: 1,
+      type: "Cluster",
+    });
+  };
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       title={title}
@@ -173,8 +125,10 @@ const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
       className={style["create-modal"]}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form form={form} className={style.form}>
-        <VmSetting form={form} />
+      <Form {...form}>
+        <div className={style.form}>
+          <VmSetting form={form} />
+        </div>
       </Form>
     </DialogForm>
   );

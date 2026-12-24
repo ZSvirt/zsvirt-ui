@@ -51,7 +51,7 @@ const Action: React.FC<IActionWrapperProps<IPrimaryStorage>> = ({
   const modalProps = React.useMemo(() => {
     return {
       bannerMessage: (
-        <ReactMarkdown>
+        <ReactMarkdown className="[&_ol]:list-decimal [&_ol]:pl-5">
           {intl.formatMessage({
             id: "virtualization.primaryStorage.modal.enter.maintenanceMode.alert.danger",
             defaultMessage: `1. Entering maintenance mode also stops associated resources such as virtual machines on the data storage.

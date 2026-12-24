@@ -351,13 +351,6 @@ query getTrashOnPrimaryStorage($uuid: String!) {
   }
 }
 
-query sdsInfo($monitorNodeIp: String!) {
-  sdsInfo(monitorNodeIp: $monitorNodeIp) {
-    sdsVersion
-    isExpandPoolSupported
-  }
-}
-
 fragment primaryStoragePredictionCapacityFields on PrimaryStoragePredictionCapacityItem {
   time
   value

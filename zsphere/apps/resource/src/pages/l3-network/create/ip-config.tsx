@@ -37,7 +37,7 @@ export default function IpConfig() {
             {intl.formatMessage({
               id: "l3Network.field.dhcpService.tooltip",
               defaultMessage:
-                "### DHCP Service\n\nThe DHCP service is a built-in distributed service in the platform, which assigns IP addresses only to resources in the platform and does not conflict with your existing DHCP server.\n\n- By default, the DHCP service is disabled. When enabled, IP addresses are automatically assigned to resources in the platform. You can customize a DHCP IP or use the DHCP IP that the system assigned according to the IP allocation policy.",
+                "### DHCP Service\n\nDHCP automatically assigns IP addresses to resources connected to this distributed port group.\n\n- When enabled, you can specify a DHCP IP address or let the system assign one based on the IP allocation policy.",
             })}
           </ReactMarkdown>
         }
@@ -46,7 +46,7 @@ export default function IpConfig() {
         <Switch
           onChange={(value) => {
             if (value) {
-              form?.setFieldsValue({ enableIPAM: true });
+              form?.setFieldsValue({ enableIPAM: value });
             }
           }}
         />

@@ -20,8 +20,8 @@ const AttachL2NetworkModal: React.FC<any> = (props) => (
 import SetShareType from "zsv_administration_shared/account-information/action/set-share-type";
 
 import { SetResourceAttribute } from "../../../components/resource-attribute";
+import CreatePortGroupModal from "../../l3-network/config/create-port-group-modal";
 import AttachClusterModal from "../action/attach-cluster-modal";
-import CreateL3Network from "../action/create-l3-network";
 import DeleteModal from "../action/delete-modal";
 import DetachClusterModal from "../action/detach-cluster-modal";
 import DetachInBaremetalCluster from "../action/detach-in-baremetal-cluster";
@@ -52,7 +52,7 @@ function useActionConfig() {
     },
     {
       key: "virtualization.create.l3network",
-      ActionWrapper: CreateL3Network,
+      ActionWrapper: CreatePortGroupModal,
     },
     // 在二层网络 加载集群
     {

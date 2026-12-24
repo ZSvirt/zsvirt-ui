@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'add.data.storage' | 'register.vm' | 'start' | 'stop' | 'reconnection' | 'maintenance' | 'set.ceph.token' | 'edit.name.description' | 'virtualization.modify.advanced.config' | 'virtualization.set.resource.attribute' | 'consistency.check' | 'virtualization.primarystorage.attach.to.cluster' | 'virtualization.detach.from.cluster' | 'delete' | 'attach.in.cluster' | 'detach.in.cluster' | 'attach.alarm' | 'detach.alarm'
+type IKey = 'add.data.storage' | 'register.vm' | 'start' | 'stop' | 'reconnection' | 'maintenance' | 'set.ceph.token' | 'edit.name.description' | 'update.password' | 'virtualization.modify.advanced.config' | 'virtualization.set.resource.attribute' | 'consistency.check' | 'virtualization.primarystorage.attach.to.cluster' | 'virtualization.detach.from.cluster' | 'delete' | 'attach.alarm' | 'detach.alarm'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.data.storage',
@@ -105,6 +104,15 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         icon: 'edit',
       },
       {
+        key: 'update.password',
+        name: intl.formatMessage({ id: 'update.password', defaultMessage: '更新密码' }),
+        auth: {
+          authKey: 'update.password',
+          resource: 'primary.storage',
+          type: 'action'
+        },
+      },
+      {
         key: 'virtualization.modify.advanced.config',
         name: intl.formatMessage({ id: 'virtualization.modify.advanced.config', defaultMessage: 'Modify Advanced Settings' }),
         auth: {
@@ -168,24 +176,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         icon: 'trash',
       },
       {
-        key: 'attach.in.cluster',
-        name: intl.formatMessage({ id: 'attach', defaultMessage: 'Attach' }),
-        auth: {
-          authKey: 'attach.in.cluster',
-          resource: 'primary.storage',
-          type: 'action'
-        },
-      },
-      {
-        key: 'detach.in.cluster',
-        name: intl.formatMessage({ id: 'detach', defaultMessage: 'Detach' }),
-        auth: {
-          authKey: 'detach.in.cluster',
-          resource: 'primary.storage',
-          type: 'action'
-        },
-      },
-      {
         key: 'attach.alarm',
         name: intl.formatMessage({ id: 'add', defaultMessage: 'Add' }),
         auth: {
@@ -206,32 +196,12 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: ['start', 'stop'],
-        activeKeys: ['reconnection', 'maintenance', 'edit.name.description', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['start', 'stop', 'reconnection', 'maintenance', 'edit.name.description', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['start', 'stop'],
-        activeKeys: ['reconnection', 'maintenance', 'virtualization.set.resource.attribute', 'delete'],
-      },
       'sub.alarm/row': {
         extraKeys: [],
         activeKeys: ['detach.alarm'],
       },
       'sub.alarm/toolbar': {
         extraKeys: ['attach.alarm', 'detach.alarm'],
-        activeKeys: [],
-      },
-      'sub.cluster/row': {
-        extraKeys: [],
-        activeKeys: ['detach.in.cluster'],
-      },
-      'sub.cluster/toolbar': {
-        extraKeys: ['attach.in.cluster', 'detach.in.cluster'],
         activeKeys: [],
       },
       'sub.virtualization.cluster/row': {
@@ -278,17 +248,9 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['add.data.storage', 'start', 'stop'],
         activeKeys: ['reconnection', 'maintenance', 'virtualization.set.resource.attribute', 'delete'],
       },
-      'sub.zone/row': {
-        extraKeys: [],
-        activeKeys: ['start', 'stop', 'reconnection', 'maintenance', 'delete'],
-      },
-      'sub.zone/toolbar': {
-        extraKeys: [],
-        activeKeys: ['start', 'stop', 'reconnection', 'maintenance', 'delete'],
-      },
       'virtualization.dir/directory': {
         extraKeys: [],
-        activeKeys: ['register.vm', 'start', 'stop', 'reconnection', 'maintenance', 'edit.name.description', 'virtualization.modify.advanced.config', 'virtualization.set.resource.attribute', 'consistency.check', 'virtualization.primarystorage.attach.to.cluster', 'virtualization.detach.from.cluster', 'delete'],
+        activeKeys: ['register.vm', 'start', 'stop', 'reconnection', 'maintenance', 'edit.name.description', 'update.password', 'virtualization.modify.advanced.config', 'virtualization.set.resource.attribute', 'consistency.check', 'virtualization.primarystorage.attach.to.cluster', 'virtualization.detach.from.cluster', 'delete'],
       },
       'virtualization.dir/header': {
         extraKeys: [],
@@ -296,23 +258,10 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
       'virtualization.main/header': {
         extraKeys: [],
-        activeKeys: ['register.vm', 'start', 'stop', 'reconnection', 'maintenance', 'edit.name.description', 'virtualization.modify.advanced.config', 'virtualization.set.resource.attribute', 'consistency.check', 'virtualization.primarystorage.attach.to.cluster', 'virtualization.detach.from.cluster', 'delete'],
+        activeKeys: ['register.vm', 'start', 'stop', 'reconnection', 'maintenance', 'edit.name.description', 'update.password', 'virtualization.modify.advanced.config', 'virtualization.set.resource.attribute', 'consistency.check', 'virtualization.primarystorage.attach.to.cluster', 'virtualization.detach.from.cluster', 'delete'],
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('primary-storage', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

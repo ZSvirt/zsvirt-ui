@@ -37,31 +37,36 @@ query getZSVSnapshotGroupVMList($conditions: [Condition!], $sortBy: String) {
   }
 }
 
-query getZSVSnapshotTree($conditions: [Condition!]) {
-  zsvVolumeSnapshotTree(conditions: $conditions) {
-    list {
+query getZSVVolumeSnapshotGroupTree($vmInstanceUuid: String!) {
+  zsvVolumeSnapshotGroupTree(vmInstanceUuid: $vmInstanceUuid) {
+    rootUuids
+    nodes {
       uuid
-      volumeUuid
-      tree
+      name
+      description
+      vmInstanceUuid
+      parentGroupUuid
       current
-      volume {
-        uuid
-        name
-        state
-        vmInstance {
+      incomplete
+      refs {
+        volumeUuid
+        volumeName
+        volumeType
+        volumeSnapshotUuid
+        snapshotDeleted
+        snapshot {
           uuid
-          name
-          state
-          type
         }
       }
-      primaryStorageUuid
     }
   }
 }
 
 query getSnapshotDeleteNeedSize($volumeUuid: String, $snapShotUuid: String) {
-  getSnapshotDeleteNeedSize(volumeUuid: $volumeUuid, snapShotUuid: $snapShotUuid) {
+  getSnapshotDeleteNeedSize(
+    volumeUuid: $volumeUuid
+    snapShotUuid: $snapShotUuid
+  ) {
     deleteNeedSize
   }
 }

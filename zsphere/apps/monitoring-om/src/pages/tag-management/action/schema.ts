@@ -47,3 +47,12 @@ export type UpdateTagFormValues = z.infer<
 export type CreateTagFormValues = z.infer<
   ReturnType<typeof createCreateTagSchema>
 >;
+
+export const createBindResourceSchema = () =>
+  z.object({
+    resourceType: z.enum(["Vm", "Host"]),
+  });
+
+export type BindResourceFormValues = z.infer<
+  ReturnType<typeof createBindResourceSchema>
+>;

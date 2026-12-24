@@ -78,6 +78,9 @@ const vmInstanceList = gql`
         memorySize
         createDate
         lastOpDate
+        encrypted
+        hasEncryptionResource
+        keyLastOpDate
         description
         state
         clusterUuid
@@ -198,6 +201,7 @@ const vmInstanceList = gql`
           size
           actualSize
           isShareable
+          encrypted
           type
           installPath
           primaryStorage {

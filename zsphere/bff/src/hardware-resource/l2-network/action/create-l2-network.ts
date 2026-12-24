@@ -1,5 +1,6 @@
 import { Inject } from '@nestjs/common'
 import { Args, Field, InputType, Mutation } from '@nestjs/graphql'
+import { GraphQLError } from 'graphql'
 import { isEmpty as _isEmpty, reduce as _reduce } from 'lodash'
 
 import { AttachL2NetworkToClusterAction } from '@/api/zstack/AttachL2NetworkToClusterAction'
@@ -85,6 +86,15 @@ export class CreateL2NetworkService extends ActionService {
   }
 
   _createL2Network = async (params: CreateL2NetworkInput, actionInfo: ActionInfo) => {
+    if (
+      params.vSwitchType?.trim().toUpperCase() === 'ZNS' ||
+      params.l3netowrkParam?.showNetworkServiceType === 'ZNS'
+    ) {
+      throw new GraphQLError('Unsupported network type', {
+        extensions: { code: 'UNSUPPORTED_NETWORK_SERVICE_TYPE' }
+      })
+    }
+
     const {
       type,
       clusterUuid,

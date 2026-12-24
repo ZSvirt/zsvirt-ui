@@ -60,7 +60,9 @@ export const useFooterLogic = ({
   const onResizeStop = useCallback(
     (e: any, direction: any, resizeWrapper: HTMLElement) => {
       setVisible(resizeWrapper.clientHeight > COLLAPSED_HEIGHT);
-      setLastCurrentTab(currentTab);
+      if (currentTab !== TAB_KEYS.UNEXISTED_TAB) {
+        setLastCurrentTab(currentTab);
+      }
 
       if (resizeWrapper.clientHeight <= COLLAPSED_HEIGHT) {
         setCurrentTabAndFilter(TAB_KEYS.UNEXISTED_TAB);
@@ -79,7 +81,7 @@ export const useFooterLogic = ({
   );
 
   const updateResizable = useCallback(
-    (type: "up" | "down") => {
+    (type: "up" | "down", targetTab?: string) => {
       setVisible(type === "up");
       setSize({
         width: undefined,
@@ -89,7 +91,9 @@ export const useFooterLogic = ({
         setLastCurrentTab(currentTab);
       }
       setCurrentTabAndFilter(
-        type === "down" ? TAB_KEYS.UNEXISTED_TAB : lastCurrentTab,
+        type === "down"
+          ? TAB_KEYS.UNEXISTED_TAB
+          : (targetTab ?? lastCurrentTab),
       );
     },
     [

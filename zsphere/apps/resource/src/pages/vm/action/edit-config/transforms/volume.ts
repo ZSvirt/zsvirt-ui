@@ -4,6 +4,7 @@ import type { VmInstance as IVM } from "@zstack/zsphere-types/graphql";
 import { parseNumber } from "@zstack/zsphere-utils";
 import * as _ from "lodash-es";
 
+import { getDiskEncryptionField } from "../../../create/encryption-ui";
 import type { TransformContext } from "./types";
 
 export const volumeTransform = (
@@ -48,12 +49,13 @@ export const volumeTransform = (
     const value = _.pick(volumeValues, volumneList[key]);
     const createtype = value[`diskCreateType-${key}`];
     if (createtype === "created") {
+      const volume = value[`createDisk-${key}`]?.[0];
       payload.attachDataVolumeToVmPayload = (
         payload.attachDataVolumeToVmPayload ?? []
       ).concat([
         {
           vmInstanceUuid: resourceUuid,
-          volumeUuid: value[`createDisk-${key}`]?.[0]?.uuid,
+          volumeUuid: volume?.uuid,
           index,
         },
       ]);
@@ -178,6 +180,7 @@ export const volumeTransform = (
               ? primaryStorageForVolumeImage?.uuid
               : primaryStorage?.uuid,
           systemTags,
+          encrypted: Boolean(value[getDiskEncryptionField(key)]),
           index,
         },
       ]);
@@ -461,6 +464,13 @@ export const volumeTransform = (
               imageUuid: value[_key]?.[0]?.uuid,
             };
           }
+          break;
+        case "diskEncryption":
+          generateArrayPayload("changeVolumeEncryptionPayload", {
+            uuid: volumeUuid,
+            encrypted: Boolean(value[_key]),
+          });
+          break;
       }
     });
   });

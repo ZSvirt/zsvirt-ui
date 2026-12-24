@@ -215,6 +215,7 @@ export type IBaseTableListProps<
   fixHeaderOnTop?: boolean;
   renderRowTooltip?: (param: IRenderRowTooltipParam<T>) => React.ReactNode;
   preserveSelectedOnQueryChange?: boolean;
+  filterItem?: (current?: T) => boolean;
 };
 
 export interface ResourceAttributeKey {

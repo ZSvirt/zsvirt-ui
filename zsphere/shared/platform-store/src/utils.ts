@@ -1,6 +1,7 @@
 import { isFunction } from "lodash-es";
 import type { StoreApi } from "zustand";
 
+import { isTabLoginRequired } from "./tab-session";
 import type { IPlatformStoreState } from "./type";
 
 type SetterValue<T extends keyof IPlatformStoreState> =
@@ -31,7 +32,6 @@ export function createSetter<T extends keyof IPlatformStoreState>(
 }
 
 const persistedKeyMap: Record<string, keyof IPlatformStoreState> = {
-  locale: "locale",
   currentZone: "currentZone",
   currentUser: "currentUser",
   recentVisitHistoryMap: "recentVisitHistoryMap",
@@ -51,10 +51,27 @@ const persistedKeyMap: Record<string, keyof IPlatformStoreState> = {
   openPlatformStatus: "openPlatformStatus",
 };
 
+const persistedEntries = Object.entries(persistedKeyMap);
+const sessionFields: Partial<Record<keyof IPlatformStoreState, true>> = {
+  currentZone: true,
+  currentUser: true,
+  loginType: true,
+  systemView: true,
+  userType: true,
+  agentVoucher: true,
+};
+// Hydrate the current tab's locale, but never write it with unrelated state.
+const hydrationEntries: typeof persistedEntries = [
+  ["locale", "locale"],
+  ...persistedEntries,
+];
+
 export const flatStorage = {
   getItem: () => {
     const state: Partial<IPlatformStoreState> = {};
-    Object.entries(persistedKeyMap).forEach(([persistedKey, storeKey]) => {
+    const loginRequired = isTabLoginRequired();
+    hydrationEntries.forEach(([persistedKey, storeKey]) => {
+      if (loginRequired && sessionFields[storeKey]) return;
       const item = localStorage.getItem(persistedKey);
       if (item) {
         try {
@@ -64,10 +81,31 @@ export const flatStorage = {
         }
       }
     });
+
+    const sessionId = localStorage.getItem("sessionId");
+    if (
+      !loginRequired &&
+      (state.currentUser?.sessionId ?? null) !== sessionId
+    ) {
+      // An older tab can write its snapshot after a newer session signs in.
+      for (const [, key] of persistedEntries) {
+        if (sessionFields[key]) delete state[key];
+      }
+      if (sessionId) state.currentUser = { sessionId };
+    }
+
     return { state };
   },
   setItem: (_: string, { state }: { state: Partial<IPlatformStoreState> }) => {
-    Object.entries(persistedKeyMap).forEach(([persistedKey, storeKey]) => {
+    // A store update persists the whole snapshot. Only its session owner may
+    // publish login state shared with other tabs and standalone pages.
+    const sessionId = localStorage.getItem("sessionId");
+    const ownsSharedSession =
+      !isTabLoginRequired() &&
+      (state.currentUser?.sessionId ?? null) === sessionId &&
+      (!sessionId || !!state.currentUser?.accountUuid);
+    persistedEntries.forEach(([persistedKey, storeKey]) => {
+      if (!ownsSharedSession && sessionFields[storeKey]) return;
       try {
         const item = state[storeKey];
         if (item !== undefined) {
@@ -79,7 +117,7 @@ export const flatStorage = {
     });
   },
   removeItem: () => {
-    Object.keys(persistedKeyMap).forEach((key) => {
+    persistedEntries.forEach(([key]) => {
       localStorage.removeItem(key);
     });
   },

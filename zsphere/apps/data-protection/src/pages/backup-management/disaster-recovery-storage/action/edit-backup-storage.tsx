@@ -8,7 +8,6 @@ import {
   Tag,
 } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-// import ZoneList from "@zstack/virtualization-resource/src/pages/zone/list";  //待修改
 import type { IActionResult } from "@zstack/zsphere-hooks";
 import { useAction, useValidator } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -29,6 +28,7 @@ import React, { useEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 import { getBackupStorageType } from "zsv_data_protection_shared/backup-management/disaster-recovery-storage/mf-index";
+import { ZonePlainList } from "zsv_resource_shared/zone/mf-index";
 
 import {
   updateZSVBackupStorageConfig,
@@ -221,7 +221,7 @@ const Action: React.FC<IActionWrapperProps<IZSVBackupStorage>> = ({
     setVisible(false);
   };
 
-  const _defaultQuery: any = useMemo(() => {
+  const defaultQuery = useMemo(() => {
     return {
       conditions: [
         {
@@ -378,7 +378,7 @@ const Action: React.FC<IActionWrapperProps<IZSVBackupStorage>> = ({
                   tableLayout="fixed"
                   columnConfig={zoneColumnConfig}
                 >
-                  {/* <ZoneList view="select" defaultQuery={defaultQuery} /> */}
+                  <ZonePlainList view="select" defaultQuery={defaultQuery} />
                 </ModalSelect>
               </Form.Item>
             ) : (

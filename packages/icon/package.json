@@ -90,5 +90,10 @@
       "path": "dist/icon.umd.cjs",
       "limit": "399 KB"
     }
-  ]
+  ],
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
+  }
 }

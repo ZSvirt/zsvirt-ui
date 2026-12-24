@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'uuid' | 'applicationPlatformType' | 'type' | 'createDate' | '__action__'
 
@@ -166,9 +165,6 @@ function useColumnConfig<T extends Item>(
     viewMap: {
       'main': ['name', 'applicationPlatformType', 'type', 'createDate'],
       'main.virtualization': ['name', 'applicationPlatformType', 'type', 'createDate'],
-      'select': ['name', 'applicationPlatformType', 'type', 'createDate'],
-      'sub': ['name', 'applicationPlatformType', 'type', 'createDate'],
-      'virtualization.main': ['name', 'applicationPlatformType', 'type', 'createDate'],
     }
   }), [intl, getServerTime])
 

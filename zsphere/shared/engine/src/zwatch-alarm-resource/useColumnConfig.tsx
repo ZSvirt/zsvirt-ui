@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'uuid' | 'namespace' | 'metricName' | 'emergencyLevel' | 'state' | 'status' | 'topicNum' | 'owner' | 'createDate' | '__action__'
 
@@ -299,17 +298,13 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'owner', 'createDate'],
       'main.virtualization': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'owner', 'createDate'],
       'select': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'topicNum', 'createDate'],
-      'sub': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'createDate'],
       'sub.backup.storage': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'createDate'],
-      'sub.cdp.task': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'createDate'],
       'sub.host': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'createDate'],
       'sub.primary.storage': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'createDate'],
       'sub.virtualization': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'owner', 'createDate'],
       'sub.vm.instance': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'createDate'],
-      'virtualization.main': ['name', 'namespace', 'metricName', 'emergencyLevel', 'state', 'status', 'topicNum', 'owner', 'createDate'],
     }
   }), [intl, getServerTime])
 

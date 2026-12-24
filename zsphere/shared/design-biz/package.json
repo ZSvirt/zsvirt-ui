@@ -12,6 +12,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./upload-confirm-dialog": {
+      "types": "./dist/components/dialog/upload-confirm-dialog.d.ts",
+      "import": "./dist/components/dialog/upload-confirm-dialog.js"
+    },
     "./dist/style.css": {
       "import": "./dist/style.css",
       "require": "./dist/style.css"
@@ -33,6 +37,7 @@
     "@zstack/hooks": "workspace:*",
     "@zstack/icon": "workspace:*",
     "@zstack/utils": "workspace:*",
+    "@zstack/zsphere-appearance": "workspace:*",
     "@zstack/zsphere-constant": "workspace:*",
     "@zstack/zsphere-illustration": "workspace:*",
     "@zstack/zsphere-platform-store": "workspace:*",

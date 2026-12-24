@@ -26,13 +26,20 @@ interface IProps {
   zoneUuid?: string;
   source?: any;
   width?: number;
+  getPopupContainer?: (triggerNode: HTMLElement) => HTMLElement;
 }
 
 const { Item } = Form;
 
 const genKey = () => Math.random().toString(16).substring(2);
 
-const Group: React.FC<IProps> = ({ form, zoneUuid, source, width = 400 }) => {
+const Group: React.FC<IProps> = ({
+  form,
+  zoneUuid,
+  source,
+  width = 400,
+  getPopupContainer,
+}) => {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState(["-2"]);
@@ -281,6 +288,7 @@ const Group: React.FC<IProps> = ({ form, zoneUuid, source, width = 400 }) => {
           treeData={treeData}
           loading={loading}
           open={open}
+          getPopupContainer={getPopupContainer}
         />
       )}
     </Item>

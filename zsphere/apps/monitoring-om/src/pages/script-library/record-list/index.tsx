@@ -12,7 +12,7 @@ const ScriptExecuteRecordList: React.FC<IListProps<IScriptExecuteRecord>> = ({
   defaultQuery,
   ...props
 }) => {
-  const queryConfig = useQueryConfig({ view, defaultQuery });
+  const queryConfig = useQueryConfig(defaultQuery);
   const columnConfig = useColumnConfig();
 
   return (

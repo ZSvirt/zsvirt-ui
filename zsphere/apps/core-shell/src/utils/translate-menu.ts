@@ -26,6 +26,10 @@ export function translateMenuKeys(intl: IntlShape) {
       id: "hostGroup",
       defaultMessage: "Host Scheduling Group",
     }),
+    "kms.provider": intl.formatMessage({
+      id: "kms.provider",
+      defaultMessage: "密钥提供程序",
+    }),
     "log.collect": intl.formatMessage({
       id: "log.collect",
       defaultMessage: "Log Collection",
@@ -156,7 +160,7 @@ export function translateMenuKeys(intl: IntlShape) {
     }),
     "virtualization.disaster.recovery.service.deployment": intl.formatMessage({
       id: "virtualization.disaster.recovery.service.deployment",
-      defaultMessage: "Service Deployment",
+      defaultMessage: "容灾服务",
     }),
     "virtualization.dynamic.resource.dispatch.strategy": intl.formatMessage({
       id: "virtualization.dynamic.resource.dispatch.strategy",
@@ -341,6 +345,10 @@ export function translateMenuKeys(intl: IntlShape) {
     "virtualization.task.and.event": intl.formatMessage({
       id: "virtualization.task.and.event",
       defaultMessage: "Task and Event",
+    }),
+    "virtualization.telemetry": intl.formatMessage({
+      id: "virtualization.telemetry",
+      defaultMessage: "Experience Improvement Program",
     }),
     "virtualization.time.server": intl.formatMessage({
       id: "virtualization.time.server",

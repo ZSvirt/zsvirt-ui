@@ -18,7 +18,7 @@ import {
   PrimaryStorageStatus,
   ResourceQueryType,
 } from "@zstack/zsphere-types";
-import { formatConditions } from "@zstack/zsphere-utils";
+import { formatConditions, isVhostStorage } from "@zstack/zsphere-utils";
 import React, { useContext, useEffect } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
@@ -27,6 +27,11 @@ import Group from "../basic-config/group";
 import HaAlertItem from "../basic-config/ha-alert";
 import RunInPosition from "../basic-config/run-position";
 import { CreateInstanceContext } from "../context";
+import {
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_FIELD,
+} from "../encryption-ui";
 
 import styles from "./style.module.less";
 
@@ -78,6 +83,7 @@ const { Card } = ZSVForm;
 const { Item } = Form;
 
 const STYLE_WIDTH_400 = { width: 400 } as const;
+const DISK_ENCRYPTION_FIELD = ["disk", "encrypted"];
 
 export const fieldsNeedsValidateInBasic = ["name", "count"];
 
@@ -87,10 +93,23 @@ const BasicPart: React.FC<IProps> = ({ form }) => {
   const { commonNameRules, validatorUniqName } = useValidator(intl);
 
   const { currentUser } = usePlatformStore();
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
 
   const { zoneUuid, realSource: source } = useContext(CreateInstanceContext);
 
   const sourceType = source?.__typename;
+  const storePath = Form.useWatch("storePath", form);
+  const diskEncrypted = Form.useWatch(DISK_ENCRYPTION_FIELD, form);
+  const selectedPrimaryStorage =
+    sourceType === "PrimaryStorageVO" ? source : storePath?.[0];
+  const isZhpsStorageSelected = isVhostStorage(selectedPrimaryStorage);
+  const encryptionDisabledReason = !hasDefaultKeyProvider
+    ? encryptionText.defaultKeyProviderUnavailable
+    : undefined;
+  const diskEncryptionDisabledReason = isZhpsStorageSelected
+    ? encryptionText.zhpsStorageNotSupported
+    : encryptionDisabledReason;
 
   useEffect(() => {
     if (["HostVO", "Cluster"].indexOf(source?.__typename) !== -1) {
@@ -116,6 +135,12 @@ const BasicPart: React.FC<IProps> = ({ form }) => {
       form.setFieldsValue({ ha });
     }
   }, [form]);
+
+  useEffect(() => {
+    if (isZhpsStorageSelected && diskEncrypted) {
+      form.setFieldsValue({ disk: { encrypted: false } });
+    }
+  }, [diskEncrypted, form, isZhpsStorageSelected]);
 
   return (
     <Card
@@ -169,7 +194,8 @@ const BasicPart: React.FC<IProps> = ({ form }) => {
 
           return (
             preClusterUuid !== curClusterUuid ||
-            pre.runPath?.[0]?.__typename !== cur.runPath?.[0]?.__typename
+            pre.runPath?.[0]?.__typename !== cur.runPath?.[0]?.__typename ||
+            pre.disk?.encrypted !== cur.disk?.encrypted
           );
         }}
       >
@@ -272,6 +298,9 @@ const BasicPart: React.FC<IProps> = ({ form }) => {
               >
                 <PrimaryStorageList
                   view="select"
+                  filterItem={(current) =>
+                    Boolean(diskEncrypted && isVhostStorage(current))
+                  }
                   defaultQuery={{
                     type: queryType,
                     conditions,
@@ -359,6 +388,41 @@ Specifies whether to automatically power on the virtual machine upon shutdown.
         description={<HaAlertItem />}
       >
         <Switch />
+      </Item>
+
+      <Item
+        label={intl.formatMessage({
+          id: "vm.encryption",
+          defaultMessage: "虚拟机加密",
+        })}
+        name={VM_ENCRYPTION_FIELD}
+        valuePropName="checked"
+        icon="info"
+        iconTooltip={encryptionText.vmTooltip}
+        tooltip={encryptionDisabledReason}
+      >
+        <Switch
+          disabled={!hasDefaultKeyProvider}
+          onChange={(checked: boolean) => {
+            if (checked && !isZhpsStorageSelected) {
+              form.setFieldsValue({ disk: { encrypted: true } });
+            }
+          }}
+        />
+      </Item>
+
+      <Item
+        label={intl.formatMessage({
+          id: "disk.encryption",
+          defaultMessage: "硬盘加密",
+        })}
+        name={DISK_ENCRYPTION_FIELD}
+        valuePropName="checked"
+        icon="info"
+        iconTooltip={encryptionText.diskTooltip}
+        tooltip={diskEncryptionDisabledReason}
+      >
+        <Switch disabled={!hasDefaultKeyProvider || isZhpsStorageSelected} />
       </Item>
 
       <Item

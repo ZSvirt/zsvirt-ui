@@ -91,7 +91,6 @@ const Action: React.FC<IProps> = ({
     } = sharedResourceData;
 
     return {
-      name: current.name,
       description: current.description,
       type: current.type,
       ...restOfData,
@@ -111,7 +110,6 @@ const Action: React.FC<IProps> = ({
 
   const onOk = async (values: any) => {
     const {
-      name,
       description,
       userGroupList = [],
       vmList = [],
@@ -204,10 +202,6 @@ const Action: React.FC<IProps> = ({
       ),
     };
 
-    if (selectedList?.[0]?.name !== name) {
-      payload.name = name;
-    }
-
     doAction({
       mutation: updateAccountConfig,
       payload,
@@ -240,7 +234,7 @@ const Action: React.FC<IProps> = ({
     >
       <Spin spinning={loading}>
         <Form form={form}>
-          <BasicConfig form={form} />
+          <BasicConfig form={form} accountName={selectedList?.[0]?.name} />
           <Form.Item
             noStyle
             shouldUpdate={(prev, curr) => prev.type !== curr.type}

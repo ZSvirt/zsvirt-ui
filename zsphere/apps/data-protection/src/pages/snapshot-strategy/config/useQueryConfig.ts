@@ -1,4 +1,4 @@
-import { useQueryConfig } from "../../../../../../shared/engine/src/snapshot-strategy";
+import { useQueryConfig } from "@zstack/zsphere-engine/src/snapshot-strategy";
 
 export default (defaultQuery?: any) => {
   return useQueryConfig([], {

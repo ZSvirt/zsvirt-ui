@@ -1,6 +1,7 @@
 import { Button } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { Steps, Form } from "@zstack/zsphere-components";
+import { usePersistFn } from "ahooks";
 import type { FormInstance } from "antd";
 import React, { useState } from "react";
 import { useIntl } from "react-intl";
@@ -32,61 +33,53 @@ export default function StepForm({
 }: IStepFormProps) {
   const intl = useIntl();
   const [currentStep, setCurrentStep] = useState(0);
+  const handleCancel = usePersistFn(onCancel);
+  const handleNext = usePersistFn(() => {
+    form
+      .validateFields()
+      .then(() => setCurrentStep(currentStep + 1))
+      .catch((err) => onError?.(err));
+  });
+  const handleOk = usePersistFn(() => {
+    form
+      .validateFields()
+      .then(() => onOk())
+      .catch((err) => onError?.(err));
+  });
 
-  const footerContent = (
-    <>
-      <Button variant="subtle" onClick={onCancel}>
-        {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
-      </Button>
-      {currentStep > 0 && (
-        <Button
-          variant="secondary"
-          icon={<Icon type="arrow-ios-left" />}
-          onClick={() => setCurrentStep(currentStep - 1)}
-        >
-          {intl.formatMessage({ id: "previous", defaultMessage: "Back" })}
+  const footerContent = React.useMemo(
+    () => (
+      <>
+        <Button variant="subtle" onClick={handleCancel}>
+          {intl.formatMessage({ id: "cancel", defaultMessage: "取消" })}
         </Button>
-      )}
-      {currentStep < steps.length - 1 ? (
-        <Button
-          key="next"
-          variant="primary"
-          onClick={() => {
-            form
-              .validateFields()
-              .then(() => setCurrentStep(currentStep + 1))
-              .catch((err) => {
-                onError?.(err);
-              });
-          }}
-        >
-          {intl.formatMessage({ id: "next", defaultMessage: "Next" })}
-          <Icon type="arrow-ios-right" style={{ marginLeft: 4 }} />
-        </Button>
-      ) : (
-        <Button
-          key="ok"
-          variant="primary"
-          onClick={() => {
-            form
-              .validateFields()
-              .then(() => {
-                onOk();
-              })
-              .catch((err) => {
-                onError?.(err);
-              });
-          }}
-        >
-          {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
-        </Button>
-      )}
-    </>
+        {currentStep > 0 && (
+          <Button
+            variant="secondary"
+            icon={<Icon type="arrow-ios-left" />}
+            onClick={() => setCurrentStep(currentStep - 1)}
+          >
+            {intl.formatMessage({ id: "previous", defaultMessage: "上一步" })}
+          </Button>
+        )}
+        {currentStep < steps.length - 1 ? (
+          <Button key="next" variant="primary" onClick={handleNext}>
+            {intl.formatMessage({ id: "next", defaultMessage: "下一步" })}
+            <Icon type="arrow-ios-right" style={{ marginLeft: 4 }} />
+          </Button>
+        ) : (
+          <Button key="ok" variant="primary" onClick={handleOk}>
+            {intl.formatMessage({ id: "ok", defaultMessage: "确定" })}
+          </Button>
+        )}
+      </>
+    ),
+    [currentStep, steps.length, intl, handleCancel, handleNext, handleOk],
   );
 
   React.useEffect(() => {
     onFooterChange?.(footerContent);
-  });
+  }, [onFooterChange, footerContent]);
 
   return (
     <div>

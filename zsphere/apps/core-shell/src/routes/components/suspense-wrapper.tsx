@@ -1,4 +1,5 @@
 import {
+  reportErrorBoundaryDiagnostics,
   SuspenseBoundary,
   type ErrorBoundaryDiagnosticsPayload,
 } from "@zstack/error-boundary";
@@ -24,6 +25,8 @@ export const SuspenseWrapper = ({
   children: React.ReactNode;
 }) => {
   const location = useLocation();
+  const routeKey = `${location.pathname}\0${location.search}`;
+  const lastReportedErrorRef = React.useRef<string>();
 
   return (
     <SuspenseBoundary
@@ -35,6 +38,20 @@ export const SuspenseWrapper = ({
       resetKeys={[location.pathname, location.search]}
       diagnosticsSource="SuspenseWrapper"
       diagnosticsGlobalKey="__ZSV_LAST_SUSPENSE_WRAPPER_ERROR__"
+      onDiagnostics={(diagnostics) => {
+        const errorFingerprint = JSON.stringify([
+          routeKey,
+          diagnostics.error.name,
+          diagnostics.error.message,
+          diagnostics.error.stack,
+          diagnostics.componentStack,
+        ]);
+        if (lastReportedErrorRef.current === errorFingerprint) {
+          return;
+        }
+        lastReportedErrorRef.current = errorFingerprint;
+        void reportErrorBoundaryDiagnostics(diagnostics, { product: "zsv" });
+      }}
       onError={(error, info, diagnostics) => {
         (
           globalThis as {

@@ -13,6 +13,8 @@ import { ActionInfo } from '@/api/zstack/base/types'
 import { ActionService } from '@/base/action-service'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
 
+import { callExternalPrimaryStorageActionWithEncryptedRecord } from '../../external-primary-storage-request-record'
+
 @InputType()
 export class CreateExternalPrimaryStoragePayload {
   @Field(() => String)
@@ -114,7 +116,9 @@ export class CreateExternalPrimaryStorageService extends ActionService {
   async _create(payload: CreateExternalPrimaryStoragePayload, actionInfo: ActionInfo) {
     const { clusterUuid, ...params } = payload
 
-    const resp = await this.addExternalPrimaryStorageAction.call(
+    const resp = await callExternalPrimaryStorageActionWithEncryptedRecord(
+      this.addExternalPrimaryStorageAction,
+      AddExternalPrimaryStorageAction.name,
       params as AddExternalPrimaryStorageActionParam,
       actionInfo
     )

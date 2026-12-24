@@ -4,6 +4,7 @@ import { orderBy } from 'lodash'
 
 import { ZQLService } from '@/api/zstack/base/zql-query'
 import { CheckVolumeSnapshotGroupAvailabilityAction } from '@/api/zstack/CheckVolumeSnapshotGroupAvailabilityAction'
+import { QueryVolumeSnapshotAction } from '@/api/zstack/QueryVolumeSnapshotAction'
 import { QueryVolumeSnapshotGroupAction } from '@/api/zstack/QueryVolumeSnapshotGroupAction'
 import { QueryVolumeSnapshotTreeAction } from '@/api/zstack/QueryVolumeSnapshotTreeAction'
 import { ActionService } from '@/base/action-service'
@@ -16,6 +17,7 @@ import { RevertState, SnapshotType } from './resource-snapshot.model'
 export class ResourcesnapshotService extends ActionService {
   @Inject() zqlService: ZQLService
   @Inject() queryTreeAction: QueryVolumeSnapshotTreeAction
+  @Inject() querySnapshotAction: QueryVolumeSnapshotAction
   @Inject() queryGroupAction: QueryVolumeSnapshotGroupAction
   @Inject()
   checkGroupAvailabilityAction: CheckVolumeSnapshotGroupAvailabilityAction
@@ -36,10 +38,19 @@ export class ResourcesnapshotService extends ActionService {
       }
     }
 
-    const mergeGroupInfo = (item: any, groupList: any[], avaiList: any[] = []) => {
+    const mergeGroupInfo = (
+      item: any,
+      groupList: any[],
+      groupEncryptionMap: Record<
+        string,
+        { hasEncryptionResource: boolean; keyLastOpDate?: string }
+      > = {},
+      avaiList: any[] = []
+    ) => {
       const currentGroupUuid = item.inventory.groupUuid
       if (currentGroupUuid) {
         const group = groupList.find(g => g.uuid === currentGroupUuid)
+        const encryptionInfo = groupEncryptionMap[currentGroupUuid]
         const availability = avaiList.find(a => a.uuid === currentGroupUuid)
 
         if (group) {
@@ -50,6 +61,7 @@ export class ResourcesnapshotService extends ActionService {
             lastOpDate: group.lastOpDate,
             snapshotCount: group.snapshotCount,
             vmInstanceUuid: group.vmInstanceUuid,
+            ...(encryptionInfo && encryptionInfo),
             ...(availability && {
               revertState: availability.available ? RevertState.Available : RevertState.Unable,
               reason: availability.reason
@@ -58,7 +70,9 @@ export class ResourcesnapshotService extends ActionService {
         }
       }
 
-      item.children?.forEach((child: any) => mergeGroupInfo(child, groupList, avaiList))
+      item.children?.forEach((child: any) =>
+        mergeGroupInfo(child, groupList, groupEncryptionMap, avaiList)
+      )
     }
 
     // 通用分块查询函数
@@ -74,6 +88,77 @@ export class ResourcesnapshotService extends ActionService {
       const chunks = _.chunk(values, chunkSize)
       const results = await Promise.all(chunks.map(chunk => queryFn(chunk)))
       return results.flat()
+    }
+
+    const queryGroupEncryptionMap = async (groupUuids: string[]) => {
+      const uniqueGroupUuids = _.uniq(groupUuids)
+      const groupRefs = await chunkedQuery<{
+        volumeSnapshotUuid?: string
+        volumeSnapshotGroupUuid?: string
+      }>({
+        values: uniqueGroupUuids,
+        queryFn: async uuidChunk => {
+          const zql = ZQL.stringify({
+            tableName: 'volumeSnapshotGroupRef',
+            fields: ['volumeSnapshotUuid', 'volumeSnapshotGroupUuid'],
+            condition: {
+              volumeSnapshotGroupUuid: { [ZOp.in]: uuidChunk }
+            }
+          })
+          const { results } = await this.zqlService.call(zql)
+          return results?.[0]?.inventories || []
+        }
+      })
+      const snapshotUuids = _.uniq(
+        groupRefs.map(ref => ref.volumeSnapshotUuid).filter((uuid): uuid is string => Boolean(uuid))
+      )
+
+      const snapshots = await chunkedQuery<{
+        uuid?: string
+        encrypted?: boolean
+        keyLastOpDate?: string
+      }>({
+        values: snapshotUuids,
+        queryFn: async uuidChunk => {
+          const { inventories } = await this.querySnapshotAction.call({
+            conditions: [{ key: 'uuid', op: ZOp.in, values: uuidChunk }]
+          })
+          return inventories || []
+        }
+      })
+      const snapshotMap = _.keyBy(snapshots, 'uuid')
+
+      return groupRefs.reduce(
+        (
+          result: Record<string, { hasEncryptionResource: boolean; keyLastOpDate?: string }>,
+          ref
+        ) => {
+          const groupUuid = ref.volumeSnapshotGroupUuid
+          const snapshotUuid = ref.volumeSnapshotUuid
+          if (!groupUuid || !snapshotUuid) {
+            return result
+          }
+
+          const snapshot = snapshotMap[snapshotUuid]
+          if (!snapshot) {
+            return result
+          }
+
+          const current = result[groupUuid] || {
+            hasEncryptionResource: false
+          }
+          const isEncrypted = snapshot.encrypted === true
+
+          result[groupUuid] = {
+            hasEncryptionResource: current.hasEncryptionResource || isEncrypted,
+            keyLastOpDate:
+              current.keyLastOpDate || (isEncrypted ? snapshot.keyLastOpDate : undefined)
+          }
+
+          return result
+        },
+        {}
+      )
     }
 
     if (_.isEmpty(param?.conditions)) {
@@ -168,38 +253,7 @@ export class ResourcesnapshotService extends ActionService {
       resultList.forEach(item => collectGroupUuids(item.tree, groupUuids))
 
       if (groupUuids.length > 0) {
-        const groupList = await chunkedQuery({
-          values: groupUuids,
-          queryFn: async uuidChunk => {
-            const results = await chunkedQuery({
-              values: uuidChunk,
-              queryFn: async uuidChunk => {
-                const { inventories } = await this.queryGroupAction.call({
-                  conditions: [{ key: 'uuid', op: ZOp.in, values: uuidChunk }]
-                })
-                return inventories || []
-              }
-            })
-            return results.flat()
-          }
-        })
-
-        resultList.forEach(item => mergeGroupInfo(item.tree, groupList))
-      }
-
-      return { list: resultList, total: resultList.length }
-    } else {
-      // 带条件查询分支
-      const { inventories: treeList = [], total } = await this.queryTreeAction.call({
-        replyWithCount: true,
-        ...param
-      })
-
-      const groupUuids: string[] = []
-      treeList.forEach(item => collectGroupUuids(item.tree, groupUuids))
-
-      if (groupUuids.length > 0) {
-        const [groupList, avaiList] = await Promise.all([
+        const [groupList, groupEncryptionMap] = await Promise.all([
           chunkedQuery({
             values: groupUuids,
             queryFn: async uuidChunk => {
@@ -215,12 +269,47 @@ export class ResourcesnapshotService extends ActionService {
               return results.flat()
             }
           }),
+          queryGroupEncryptionMap(groupUuids)
+        ])
+
+        resultList.forEach(item => mergeGroupInfo(item.tree, groupList, groupEncryptionMap))
+      }
+
+      return { list: resultList, total: resultList.length }
+    } else {
+      // 带条件查询分支
+      const { inventories: treeList = [], total } = await this.queryTreeAction.call({
+        replyWithCount: true,
+        ...param
+      })
+
+      const groupUuids: string[] = []
+      treeList.forEach(item => collectGroupUuids(item.tree, groupUuids))
+
+      if (groupUuids.length > 0) {
+        const [groupList, groupEncryptionMap, avaiList] = await Promise.all([
+          chunkedQuery({
+            values: groupUuids,
+            queryFn: async uuidChunk => {
+              const results = await chunkedQuery({
+                values: uuidChunk,
+                queryFn: async uuidChunk => {
+                  const { inventories } = await this.queryGroupAction.call({
+                    conditions: [{ key: 'uuid', op: ZOp.in, values: uuidChunk }]
+                  })
+                  return inventories || []
+                }
+              })
+              return results.flat()
+            }
+          }),
+          queryGroupEncryptionMap(groupUuids),
           this.checkGroupAvailabilityAction
             .call({ uuids: groupUuids })
             .then(res => res.results || [])
         ])
 
-        treeList.forEach(item => mergeGroupInfo(item.tree, groupList, avaiList))
+        treeList.forEach(item => mergeGroupInfo(item.tree, groupList, groupEncryptionMap, avaiList))
       }
 
       return { list: treeList, total }

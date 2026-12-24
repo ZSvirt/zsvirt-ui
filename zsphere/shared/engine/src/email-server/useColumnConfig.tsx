@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +6,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'state' | 'smtpServer' | 'smtpPort' | 'username' | 'ownerName' | 'shareType' | 'createDate' | 'uuid' | '__action__'
 
@@ -272,19 +270,12 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'shareType', 'createDate'],
-      'main.selfhave': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'shareType', 'createDate'],
-      'main.share': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'shareType', 'createDate'],
       'main.virtualization': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'ownerName', 'shareType', 'createDate'],
       'main.virtualization.selfhave': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'createDate'],
       'main.virtualization.share': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'createDate'],
       'select': ['name', 'state', 'smtpServer', 'smtpPort', 'shareType', 'createDate'],
-      'select.endpoint.create': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'createDate'],
       'select.virtualization.endpoint.create': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'ownerName', 'shareType', 'createDate'],
       'select.virtualization.endpoint.create.normal': ['name', 'state', 'smtpServer', 'smtpPort', 'username', 'createDate'],
-      'sub': [],
-      'sub.shared.resource': ['name', 'shareType'],
-      'sub.vm': [],
     }
   }), [intl, getServerTime])
 

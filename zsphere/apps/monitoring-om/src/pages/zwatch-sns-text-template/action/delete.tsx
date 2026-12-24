@@ -34,7 +34,7 @@ const Action: React.FC<IActionWrapperProps<ISNSTextTemplate>> = ({
       total: selectedList.length,
       type: "SNSTextTemplate",
       onFinish: () => {
-        navigate("/zwatch-sns-text-template");
+        navigate("/virtualization-monitoring-om/zwatch-sns-text-template");
         refetch?.();
         setSelectedList?.([]);
       },

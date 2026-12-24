@@ -8,12 +8,21 @@ import { useAsyncQuery } from "../index";
 // Mock Apollo Client hooks
 const mockUseApolloQuery = vi.fn();
 const mockUseSubscription = vi.fn();
+const mockWriteFragment = vi.fn();
+const mockIdentify = vi.fn();
+const mockApolloClient = {
+  writeFragment: mockWriteFragment,
+  cache: { identify: mockIdentify },
+};
 
 vi.mock("@apollo/client", () => ({
   gql: (query: any) => query,
   useQuery: (...args: any[]) => mockUseApolloQuery(...args),
   useSubscription: (...args: any[]) => mockUseSubscription(...args),
   useApolloQuery: (...args: any[]) => mockUseApolloQuery(...args),
+  // 源码用 useApolloClient 做订阅回写缓存(writeFragment),缺失会触发
+  // vitest "No export is defined on the mock" 报错
+  useApolloClient: () => mockApolloClient,
 }));
 
 // Mock localStorage

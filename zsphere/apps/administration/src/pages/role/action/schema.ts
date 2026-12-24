@@ -14,3 +14,14 @@ export const createCloneRoleSchema = (intl: IntlLike) =>
 export type CloneRoleFormValues = z.infer<
   ReturnType<typeof createCloneRoleSchema>
 >;
+
+export const createRoleConfigSchema = (intl: IntlLike) =>
+  z.object({
+    name: commonNameString(intl),
+    description: commonDescriptionString(intl),
+    uiPrivilege: z.any(),
+  });
+
+export type RoleConfigFormValues = z.infer<
+  ReturnType<typeof createRoleConfigSchema>
+>;

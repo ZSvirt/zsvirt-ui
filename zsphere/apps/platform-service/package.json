@@ -1,0 +1,53 @@
+{
+  "name": "zsv-platform-service",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rsbuild build",
+    "build:rsdoctor": "RSDOCTOR=true rsbuild build",
+    "dev": "rsbuild dev",
+    "dev:rsdoctor": "RSDOCTOR=true rsbuild dev",
+    "preview": "rsbuild preview",
+    "format": "oxfmt --write src/",
+    "lint": "pnpm run lint:ox",
+    "lint:ox": "oxlint -c ../../../.oxlintrc.json src",
+    "lint:ox:fix": "oxlint -c ../../../.oxlintrc.json src --fix",
+    "lint:json": "pnpm run lint:json:ox",
+    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
+  },
+  "dependencies": {
+    "@apollo/client": "catalog:",
+    "@hookform/resolvers": "catalog:",
+    "@zstack/design": "workspace:*",
+    "@zstack/form": "workspace:*",
+    "@zstack/hooks": "workspace:*",
+    "@zstack/icon": "workspace:*",
+    "@zstack/zsphere-appearance": "workspace:*",
+    "@zstack/zsphere-components": "workspace:*",
+    "@zstack/zsphere-design-biz": "workspace:*",
+    "@zstack/zsphere-hooks": "workspace:*",
+    "@zstack/zsphere-mf-hub": "workspace:*",
+    "@zstack/zsphere-mf-runtime-plugin": "workspace:*",
+    "@zstack/zsphere-types": "workspace:*",
+    "@zstack/zsphere-utils": "workspace:*",
+    "graphql": "catalog:",
+    "graphql-tag": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "react-intl": "catalog:",
+    "react-router": "catalog:",
+    "single-spa": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.2.0"
+  },
+  "nx": {
+    "tags": [
+      "scope:zsv",
+      "product:zsv"
+    ]
+  }
+}

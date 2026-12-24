@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { TableList } from "@zstack/zsphere-components";
 import {
   useQueryConfig,
@@ -7,7 +8,35 @@ import type { IListProps } from "@zstack/zsphere-types";
 import type { BaremetalChassisNicInfo as IBaremetalChassisNicInfo } from "@zstack/zsphere-types/graphql";
 import React from "react";
 
-import { baremetalChassisNicInfoList } from "../../../../gql/baremetal-chassis.gql";
+const BAREMETAL_CHASSIS_NIC_INFO_LIST = gql`
+  query baremetalChassisNicInfoList(
+    $conditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $extraConditions: [Condition!]
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalChassisNicInfoList(
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      conditions: $conditions
+      extraConditions: $extraConditions
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      total
+      list {
+        devname
+        mac
+        speed
+        pxe
+        ip
+      }
+    }
+  }
+`;
 
 const NicList: React.FC<IListProps<IBaremetalChassisNicInfo>> = (props) => {
   const queryConfig = useQueryConfig();
@@ -37,7 +66,7 @@ const NicList: React.FC<IListProps<IBaremetalChassisNicInfo>> = (props) => {
       toolbar={["refresh"]}
       columnConfig={columnConfig}
       queryConfig={queryConfig}
-      gql={baremetalChassisNicInfoList}
+      gql={BAREMETAL_CHASSIS_NIC_INFO_LIST}
       rowSelection={false}
       type="BaremetalNic"
       {...props}

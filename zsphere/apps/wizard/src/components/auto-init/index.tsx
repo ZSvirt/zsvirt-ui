@@ -3,6 +3,7 @@ import { Button } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { List, ListItem } from "@zstack/zsphere-components";
 import { DialogBase, DialogWeak } from "@zstack/zsphere-design-biz";
+import { useInitializationBlocker } from "@zstack/zsphere-platform-store";
 import { ActionTaskResult } from "@zstack/zsphere-types/graphql";
 import { cidrPrefix2Netmask } from "@zstack/zsphere-utils";
 import { useLocalStorageState, usePersistFn, useUpdateEffect } from "ahooks";
@@ -102,6 +103,16 @@ const AutoInitModal: React.FC<{
     [],
   );
   const [showProcessModal, setShowProcessModal] = useState<boolean>(false);
+  const autoInitActive =
+    visible ||
+    showProcessModal ||
+    cancelModalVisible ||
+    successModalVisible ||
+    createVmInstanceVisible ||
+    createL3NetworkVisible;
+
+  useInitializationBlocker(autoInitActive);
+
   const deployStepsRef = useRef<IDeploySteps>(deploySteps || []);
   const showProcessModalRef = useRef<boolean>(showProcessModal);
 

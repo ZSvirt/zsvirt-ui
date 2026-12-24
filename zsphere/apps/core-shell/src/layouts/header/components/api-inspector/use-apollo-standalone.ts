@@ -7,7 +7,11 @@ import type { ApiInspectorDetail } from "@zstack/zsphere-types/graphql";
 import { createClient, type Client } from "graphql-ws";
 import { useEffect, useState, useRef, useCallback } from "react";
 
-import type { ApiInspectorDetailExtend, StatusType } from "./utils";
+import {
+  applyInspectorReply,
+  type ApiInspectorDetailExtend,
+  type StatusType,
+} from "./utils";
 
 interface ApiInspectorResult {
   sessionId: string;
@@ -181,36 +185,11 @@ export function useStandaloneSubscription(
                   .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
                   .slice(0, LIMIT),
               };
-            } else if (payload.type === ApiInspectorType.WaitingWebHook) {
-              newCacheList = {
-                ...prevCacheList,
-                [payload.method]: prevCacheList[payload.method].map((e) =>
-                  e.apiId === payload.apiId
-                    ? {
-                        ...e,
-                        status: "WaitingWebHook" as StatusType,
-                        webHookResponse: payload.response,
-                      }
-                    : e,
-                ),
-              };
-            } else if (payload.type === ApiInspectorType.Response) {
-              newCacheList = {
-                ...prevCacheList,
-                [payload.method]: prevCacheList[payload.method].map((e) =>
-                  e.apiId === payload.apiId
-                    ? {
-                        ...e,
-                        status: "Done" as StatusType,
-                        response: payload.response,
-                        responseTime:
-                          (payload.timestamp ?? 0) - (e.timestamp ?? 0),
-                      }
-                    : e,
-                ),
-              };
             } else {
-              newCacheList = prevCacheList;
+              const entries = prevCacheList[payload.method];
+              const updated = applyInspectorReply(entries, payload);
+              if (updated === entries) return;
+              newCacheList = { ...prevCacheList, [payload.method]: updated };
             }
 
             cacheListRef.current = newCacheList;

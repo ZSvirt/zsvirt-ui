@@ -3,6 +3,25 @@ import { Inject, Injectable } from '@nestjs/common'
 import { ZQLService } from '@/api/zstack/base/zql-query'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 import ZQL, { QueryConditionTranslator, ZQLAction } from '@/common/zql/index'
+import type { ZqlObject } from '@/common/zql/zqlBuilder'
+import {
+  publicL2NetworkCondition,
+  publicL3NetworkUuidCondition
+} from '@/network-resource/zns-network-projection/network-visibility'
+
+const networkConditions: Record<string, ZqlObject['condition']> = {
+  L2Network: publicL2NetworkCondition,
+  L2PortGroupNetwork: publicL2NetworkCondition,
+  L2VirtualSwitchNetwork: publicL2NetworkCondition,
+  L2VlanNetwork: publicL2NetworkCondition,
+  L3Network: { uuid: publicL3NetworkUuidCondition },
+  L3NetworkDns: { l3NetworkUuid: publicL3NetworkUuidCondition },
+  L3NetworkHostRoute: { l3NetworkUuid: publicL3NetworkUuidCondition }
+}
+
+function resourceQueryCondition(params: IQueryAction): ZqlObject['condition'] {
+  return QueryConditionTranslator.translate(params.conditions, networkConditions[params.type])
+}
 
 @Injectable()
 export class ResourceQueryService {
@@ -14,7 +33,7 @@ export class ResourceQueryService {
     const zqlObject = {
       tableName: params.type,
       fields: ['uuid', nameKey],
-      condition: QueryConditionTranslator.translate(params?.conditions),
+      condition: resourceQueryCondition(params),
       orderBy: params.sortBy,
       orderDirection: params.sortDirection,
       limit: params.limit,
@@ -45,7 +64,7 @@ export class ResourceQueryService {
     const zqlObject = {
       action: ZQLAction.COUNT,
       tableName: params.type,
-      condition: QueryConditionTranslator.translate(params?.conditions),
+      condition: resourceQueryCondition(params),
       returnWith: {
         total: true
       }

@@ -15,7 +15,7 @@ const VolumeList: React.FC<
     primaryStorage?: PrimaryStorage;
   } & Partial<Pick<ITableListProps<IVolume>, "rowSelection" | "customView">>
 > = ({ ...props }) => {
-  const actionConfig = useActionConfig(props?.source);
+  const actionConfig = useActionConfig();
 
   return <VolumePlainList actionConfig={actionConfig} {...props} />;
 };

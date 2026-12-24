@@ -7,11 +7,94 @@ import type { FC } from "react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import {
+  buildMonitoringMetricQuery,
+  type MonitoringResource,
+} from "./metric-config";
+
 const { MonitorChart, MonitorTitle } = BusinessMonitor;
 
 interface IProps extends IBusinessMonitorProps {
   monitorKey: string;
 }
+
+interface IDiskLatencyChartProps extends IProps {
+  contractResource: MonitoringResource;
+}
+
+export const DiskLatencyChart: FC<IDiskLatencyChartProps> = ({
+  contractResource,
+  monitorKey,
+  labels,
+  isEmpty,
+  ...props
+}) => {
+  const intl = useIntl();
+  const query = buildMonitoringMetricQuery(
+    contractResource,
+    monitorKey,
+    labels,
+  );
+  const metricNameMap = new Map([
+    [
+      "DiskReadLatencyMilliseconds",
+      intl.formatMessage({
+        id: "DiskReadLatencyMilliseconds",
+        defaultMessage: "磁盘读延迟",
+      }),
+    ],
+    [
+      "DiskWriteLatencyMilliseconds",
+      intl.formatMessage({
+        id: "DiskWriteLatencyMilliseconds",
+        defaultMessage: "磁盘写延迟",
+      }),
+    ],
+    [
+      "DiskAverageReadLatencyMilliseconds",
+      intl.formatMessage({
+        id: "DiskAverageReadLatencyMilliseconds",
+        defaultMessage: "磁盘平均读延迟",
+      }),
+    ],
+    [
+      "DiskAverageWriteLatencyMilliseconds",
+      intl.formatMessage({
+        id: "DiskAverageWriteLatencyMilliseconds",
+        defaultMessage: "磁盘平均写延迟",
+      }),
+    ],
+  ]);
+
+  return (
+    <MonitorChart
+      title={
+        <MonitorTitle
+          title={intl.formatMessage({
+            id: "disk.latency",
+            defaultMessage: "IO 延迟",
+          })}
+        />
+      }
+      valueType={query.valueType}
+      labelName={query.labelName}
+      labels={query.labels}
+      metricNameMap={metricNameMap}
+      metricNames={query.metricNames}
+      metricNamesWithoutLabel={query.metricNamesWithoutLabel}
+      isEmpty={isEmpty || query.isEmpty}
+      tooltipExtra={() =>
+        contractResource === "vm"
+          ? intl.formatMessage({
+              id: "tooltip.basic.monitor",
+              defaultMessage: "（基础监控）",
+            })
+          : ""
+      }
+      {...props}
+    />
+  );
+};
 
 const DiskChart: FC<IProps> = ({ monitorKey, isEmpty, ...props }) => {
   const intl = useIntl();

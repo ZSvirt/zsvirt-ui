@@ -32,6 +32,16 @@ export type { IconTextProps } from "./icon-text";
 export { IconState } from "./icon-state";
 export type { IconStateProps } from "./icon-state";
 
+// ResourceEncryptionStatusIcon 组件
+export {
+  ResourceEncryptionStatusIcon,
+  isEncryptionProtected,
+} from "./resource-encryption-status-icon";
+export type {
+  EncryptionResourceLike,
+  ResourceEncryptionStatusIconProps,
+} from "./resource-encryption-status-icon";
+
 // ResizableLayout 组件
 export { ResizableLayout } from "./resizable-layout";
 export type { ResizableLayoutProps } from "./resizable-layout";

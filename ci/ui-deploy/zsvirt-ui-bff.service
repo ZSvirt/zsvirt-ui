@@ -7,6 +7,8 @@ Type=simple
 User=zstack
 Group=zstack
 WorkingDirectory=/opt/zsvirt-ui/current/bff
+LogsDirectory=zsvirt-ui
+Environment=LOGGING_PATH=/var/log/zsvirt-ui
 EnvironmentFile=/etc/zsvirt-ui/bff.env
 ExecStart=/usr/bin/node dist/main.js
 Restart=on-failure

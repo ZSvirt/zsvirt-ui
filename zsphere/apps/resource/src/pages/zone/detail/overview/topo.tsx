@@ -1,7 +1,6 @@
-import type { TreeGraph } from "@ant-design/charts";
 import { G6 } from "@ant-design/charts";
 import { useQuery } from "@apollo/client";
-import { Tooltip } from "@zstack/design";
+import { Alert, Tooltip } from "@zstack/design";
 import { getVirtualizationZoneRelatedSummary } from "@zstack/virtualization-resource/src/gql/zone.gql";
 import { DraggableCard, useSetTab } from "@zstack/zsphere-components";
 import { useSubscribeOrgTreeChange } from "@zstack/zsphere-hooks";
@@ -32,6 +31,8 @@ interface ITooltip {
   open: boolean;
 }
 
+const CLOSED_TOOLTIP: ITooltip = { title: "", x: 0, y: 0, open: false };
+
 const resourceTypeList = [
   "VmInstance",
   "Cluster",
@@ -51,27 +52,17 @@ const Topo: React.FC<IProps> = ({
   const intl = useIntl();
   const { themeConfig } = usePlatformStore();
   const containerRef = useRef<HTMLDivElement>(null);
-  const graphRef = useRef<TreeGraph | null>(null);
-  const [tooltip, setTooltip] = useState<ITooltip>({
-    title: "",
-    x: 0,
-    y: 0,
-    open: false,
-  });
+  const [tooltip, setTooltip] = useState(CLOSED_TOOLTIP);
 
   const { setTab, setTabMultiple } = useSetTab();
-  const {
-    data,
-    refetch,
-    loading: _loading,
-  } = useQuery<{
+  const { data, error, refetch } = useQuery<{
     getVirtualizationZoneRelatedSummary: IVirtualizationZoneRelatedSummary;
   }>(getVirtualizationZoneRelatedSummary, {
     variables: { uuid: detail?.uuid },
     fetchPolicy: "network-only",
   });
 
-  const summary = data?.getVirtualizationZoneRelatedSummary ?? {};
+  const summary = data?.getVirtualizationZoneRelatedSummary;
 
   useSubscribeOrgTreeChange({
     resourceTypeList,
@@ -108,15 +99,17 @@ const Topo: React.FC<IProps> = ({
   };
 
   useEffect(() => {
-    const themeColor600 = getThemeColor(
-      themeConfig?.themeColor ?? "blue",
-      themeConfig?.themeMode ?? "light",
-      600,
-    );
-    if (typeof summary.virPrimaryStorageCount === "number") {
-      if (containerRef.current) {
-        graphRef.current?.destroy();
-      }
+    const container = containerRef.current;
+    if (
+      !error &&
+      container &&
+      typeof summary?.virPrimaryStorageCount === "number"
+    ) {
+      const themeColor600 = getThemeColor(
+        themeConfig?.themeColor ?? "blue",
+        themeConfig?.themeMode ?? "light",
+        600,
+      );
       const topoData = {
         id: "zone",
         img: Illustrations["3d-building"],
@@ -489,11 +482,8 @@ const Topo: React.FC<IProps> = ({
       const width = card.scrollWidth;
       const height = 280;
       const grid = new G6.Grid();
-      if (!containerRef.current) {
-        return;
-      }
       const graph = new G6.TreeGraph({
-        container: containerRef.current,
+        container,
         width,
         height,
         linkCenter: true,
@@ -519,7 +509,7 @@ const Topo: React.FC<IProps> = ({
       });
 
       const handleResize = () => {
-        graph.changeSize(containerRef?.current?.clientWidth as number, height);
+        graph.changeSize(container.clientWidth, height);
       };
 
       window.addEventListener("resize", handleResize);
@@ -540,7 +530,7 @@ const Topo: React.FC<IProps> = ({
 
       graph.on("node:mouseleave", ({ item }) => {
         graph.setItemState(item!, "hover", false);
-        setTooltip((prev) => ({ ...prev, open: false }));
+        setTooltip(CLOSED_TOOLTIP);
       });
 
       graph.on("node:click", ({ item }) => {
@@ -589,13 +579,14 @@ const Topo: React.FC<IProps> = ({
       graph.data(topoData);
       graph.render();
       graph.fitView();
-      graphRef.current = graph;
 
       return () => {
         window.removeEventListener("resize", handleResize);
+        graph.destroy();
+        setTooltip(CLOSED_TOOLTIP);
       };
     }
-  }, [summary, containerRef, detail, themeConfig]);
+  }, [summary, error, detail, themeConfig, intl]);
 
   return (
     <DraggableCard
@@ -608,14 +599,29 @@ const Topo: React.FC<IProps> = ({
       id="data-center-topo-card"
       className={styles["data-center-topo-card"]}
     >
-      <div style={POSITION_RELATIVE_STYLE}>
-        <Tooltip placement="top" title={tooltip.title} open={tooltip.open}>
-          <div
-            style={{ position: "absolute", top: tooltip.y, left: tooltip.x }}
-          />
-        </Tooltip>
-      </div>
-      <div ref={containerRef} className={styles.graph} />
+      {error ? (
+        <Alert variant="danger" display="weak" role="alert">
+          {intl.formatMessage({
+            id: "common.fetch.error",
+            defaultMessage: "Data Query Failed",
+          })}
+        </Alert>
+      ) : (
+        <>
+          <div style={POSITION_RELATIVE_STYLE}>
+            <Tooltip placement="top" title={tooltip.title} open={tooltip.open}>
+              <div
+                style={{
+                  position: "absolute",
+                  top: tooltip.y,
+                  left: tooltip.x,
+                }}
+              />
+            </Tooltip>
+          </div>
+          <div ref={containerRef} className={styles.graph} />
+        </>
+      )}
     </DraggableCard>
   );
 };

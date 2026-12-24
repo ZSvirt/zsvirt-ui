@@ -35,6 +35,8 @@ fragment candidateSharedBlockFields on CandidateSharedBlock {
   uuid
   name
   wwid
+  managementStatus
+  managedLunUuid
   wwn
   vendor
   hctl

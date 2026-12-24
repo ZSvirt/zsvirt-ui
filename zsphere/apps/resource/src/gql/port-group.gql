@@ -34,9 +34,24 @@ fragment IpRangeFields on IpRange {
 
 fragment protGroupFields on L3Network {
   name
+  l2Network {
+    name
+    uuid
+    attachedClusterUuids
+    virtualNetworkId
+    vSwitchType
+  }
+  vSwitch {
+    name
+    uuid
+    attachedClusterUuids
+    virtualNetworkId
+    vSwitchType
+  }
   portGroup {
     uuid
     vlanId
+    virtualNetworkId
   }
 
   # category
@@ -48,7 +63,7 @@ fragment protGroupFields on L3Network {
   #   ipv6
   # }
   dns
-  # enableSRIOV
+  enableSRIOV
   # ipVersion
   # hypervisorType
   ipCapacity {
@@ -94,7 +109,6 @@ fragment l3NetworkFieldsForPortGroup on L3Network {
     virtualNetworkId
     vSwitchType
     enableSRIOV
-
     attachedClusterUuids
   }
   vSwitchUuid
@@ -106,7 +120,6 @@ fragment l3NetworkFieldsForPortGroup on L3Network {
     virtualNetworkId
     vSwitchType
     enableSRIOV
-
     attachedClusterUuids
   }
   networkTypeName
@@ -138,6 +151,7 @@ fragment l3NetworkFieldsForPortGroup on L3Network {
   portGroup {
     uuid
     vlanId
+    virtualNetworkId
   }
 }
 

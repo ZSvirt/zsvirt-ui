@@ -420,10 +420,12 @@ const UIPrivilegeInfo: FC<IProps> = ({
             showLine={{ showLeafIcon: true }}
             blockNode={true}
             switcherIcon={
-              <Icon
-                type="arrow-ios-down"
-                style={STYLE_ICON_COLOR_NEUTRAL_600}
-              />
+              <span>
+                <Icon
+                  type="arrow-ios-down"
+                  style={STYLE_ICON_COLOR_NEUTRAL_600}
+                />
+              </span>
             }
             treeData={treeData}
           />

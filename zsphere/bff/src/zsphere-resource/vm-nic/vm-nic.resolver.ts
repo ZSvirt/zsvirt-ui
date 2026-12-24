@@ -2,7 +2,6 @@ import { Inject } from '@nestjs/common'
 import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql'
 import { cloneDeep, max } from 'lodash'
 
-import { GetVpcVRouterNetworkServiceStateAction } from '@/api/zstack/GetVpcVRouterNetworkServiceStateAction'
 import { MetricData } from '@/common/metric-data/metric-data.model'
 import { MetricDataService } from '@/common/metric-data/metric-data.service'
 import { QueryAction } from '@/common/model/action-query.model'
@@ -34,8 +33,6 @@ import { VmNicService } from './vm-nic.service'
 
 @Resolver(() => VmNic)
 export class VmNicResolver {
-  @Inject()
-  getVpcVRouterNetworkServiceStateAction: GetVpcVRouterNetworkServiceStateAction
   @Inject() vmNicService: VmNicService
   @Inject() queryVmNicService: QueryVmNicService
   @Inject() MetricDataService: MetricDataService
@@ -184,21 +181,6 @@ export class VmNicResolver {
   }
 
   @ResolveField()
-  async snat(@Parent() { l3NetworkUuid, vmInstanceUuid: vpcUuid }: VmNic) {
-    try {
-      // 不是路由器的网卡不需要返回这个字段。
-      const res = await this.getVpcVRouterNetworkServiceStateAction.call({
-        l3NetworkUuid,
-        uuid: vpcUuid,
-        networkService: 'SNAT'
-      })
-      return res?.state === 'enable'
-    } catch (e) {
-      return null
-    }
-  }
-
-  @ResolveField()
   async vmInstance(@Parent() { uuid, vmInstanceUuid }: VmNic) {
     if (!vmInstanceUuid) {
       return null
@@ -217,11 +199,6 @@ export class VmNicResolver {
   @ResolveField()
   async eip(@Parent() vmNic: VmNic) {
     return this.queryVmNicService.getEip(vmNic.uuid)
-  }
-
-  @ResolveField(() => Boolean)
-  async isBindPortMirrorSession(@Parent() { uuid }: VmNic) {
-    return this.queryVmNicService.queryIsBindPortMirrorSession(uuid)
   }
 
   @ResolveField(() => [SecurityGroup])

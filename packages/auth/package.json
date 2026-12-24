@@ -79,5 +79,10 @@
       "path": "dist/auth.es.js",
       "limit": "399 KB"
     }
-  ]
+  ],
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
+  }
 }

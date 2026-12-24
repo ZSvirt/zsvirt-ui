@@ -6,6 +6,7 @@ import { AuthTabs, type AuthTabsListItem } from "@zstack/zsphere-design-biz";
 import { useActionSubscribe } from "@zstack/zsphere-hooks";
 import { useVirtualizationResourceStore } from "@zstack/zsphere-platform-store";
 import { Op, ShareType } from "@zstack/zsphere-types";
+import type { L2Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo, useEffect } from "react";
 import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router";
@@ -52,7 +53,7 @@ const L2NetworkDetail: React.FC = () => {
   const intl = useIntl();
 
   const { data, refetch, error, loading } = useSuspenseQuery(queryL2Network, {
-    fetchPolicy: "cache-and-network",
+    fetchPolicy: "network-only",
     variables: {
       conditions: [
         {
@@ -83,7 +84,7 @@ const L2NetworkDetail: React.FC = () => {
   }, [data?.l2NetworkList?.list, uuid, setCachedL2Networks]);
 
   // Only compute value in useMemo, no side effects
-  const current = useMemo(() => {
+  const current = useMemo<L2Network>(() => {
     const newData = data?.l2NetworkList?.list?.[0];
     if (!newData && !loading && !error) {
       const unauthorizedError = new Error();
@@ -92,7 +93,10 @@ const L2NetworkDetail: React.FC = () => {
     }
     if (newData) {
       // 当有查询数据时，优先使用查询返回的 name
-      return { ...currentPlaceholder, ...newData };
+      return {
+        ...currentPlaceholder,
+        ...newData,
+      } as L2Network;
     }
     // Get cached L2 network without updating state
     const cachedInstanceIndex = cachedL2Networks.findIndex(
@@ -107,7 +111,7 @@ const L2NetworkDetail: React.FC = () => {
       ...currentPlaceholder,
       ...cachedL2Network,
       name: cachedL2Network?.name || currentResource?.name,
-    };
+    } as L2Network;
   }, [data, loading, error, uuid, cachedL2Networks, currentResource?.name]);
 
   useActionSubscribe({

@@ -5,11 +5,6 @@ import { QueryAction } from '@/common/model/action-query.model'
 import { ActionError } from '@/common/model/action-resp.model'
 import { AccountInfo } from '@/zsphere-administration/scheduler-job/scheduler-job.model'
 
-export enum AffinityGroupStateEvent {
-  enable = 'enable',
-  disable = 'disable'
-}
-
 export enum AffinityGroupPolicyType {
   ANTISOFT = 'ANTISOFT',
   ANTIHARD = 'ANTIHARD'
@@ -19,10 +14,6 @@ export enum AffinityGroupQueryType {
   Normal = 'Normal',
   GetCandidateAffinityGroupForVmAttaching = 'GetCandidateAffinityGroupForVmAttaching'
 }
-
-registerEnumType(AffinityGroupStateEvent, {
-  name: 'AffinityGroupStateEvent'
-})
 
 registerEnumType(AffinityGroupPolicyType, {
   name: 'AffinityGroupPolicyType'

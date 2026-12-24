@@ -1,25 +1,62 @@
 import { gql, useLazyQuery } from "@apollo/client";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Checkbox,
   DialogFooter,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
   RadioGroup,
   Text,
   toast,
 } from "@zstack/design";
-import { Form, Table } from "@zstack/zsphere-components";
-import { ZSVForm } from "@zstack/zsphere-components";
-import { AlertType } from "@zstack/zsphere-components/lib/modal/action";
-import { DialogForm } from "@zstack/zsphere-design-biz";
-import { DialogBase, DialogSelectedResource } from "@zstack/zsphere-design-biz";
+import { FieldStack, useDialogHookFormAdapter } from "@zstack/form";
+import { Spin, Table, ZSVForm } from "@zstack/zsphere-components";
+import {
+  DialogBase,
+  DialogForm,
+  DialogSelectedResource,
+} from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { SnapshotType } from "@zstack/zsphere-types";
-import React, { useEffect, useMemo, useState } from "react";
+import type {
+  CheckMemorySnapshotGroupConflictResult,
+  RevertVolumeFromSnapshotPayload,
+  VmInstance,
+  VmNicConflict,
+  VolumeSnapshot as IVolumeSnapshot,
+  VolumeSnapshotGroupRef,
+  ZSVVolumeSnapshotGroupTreeNode,
+  ZSVRevertVolumeFromSnapshotPayload,
+} from "@zstack/zsphere-types/graphql";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
 import SelectTable from "../components/select-table/index";
+import {
+  SnapshotContext,
+  ZSV_VOLUME_SNAPSHOT_GROUP_TREE_QUERY,
+} from "../hooks";
+import type {
+  SnapshotGroupTreeQueryData,
+  SnapshotGroupTreeQueryVariables,
+} from "../hooks";
+import type { SnapshotGroupDetail } from "../types";
+import {
+  buildCustomRecoverySnapshotRefs,
+  getSelectedCustomRecoverySnapshotUuids,
+} from "../utils";
+import {
+  createSnapshotRevertSchema,
+  type SnapshotRevertFormValues,
+} from "./schema";
 
 import style from "./style.module.less";
 
@@ -92,29 +129,58 @@ const CHECK_MEMORY_SNAPSHOT_GROUP_CONFLICT = gql`
     }
   }
 `;
-const initialValues = {
+type RecoveryFormValues = SnapshotRevertFormValues;
+
+interface MemorySnapshotGroupConflictQueryData {
+  checkMemorySnapshotGroupConflict: CheckMemorySnapshotGroupConflictResult;
+}
+
+interface MemorySnapshotGroupConflictQueryVariables {
+  uuid: string;
+}
+
+interface RecoveryVolumeSnapshot extends IVolumeSnapshot {
+  vmInstance?: VmInstance;
+}
+
+type SnapshotRecoveryResource = RecoveryVolumeSnapshot | SnapshotGroupDetail;
+type RevertPayload =
+  | RevertVolumeFromSnapshotPayload
+  | ZSVRevertVolumeFromSnapshotPayload;
+
+const initialValues: RecoveryFormValues = {
   recoverMethod: RecoveryMethod.CompleteMachineRecovery,
   recoveryStart: false,
-};
+} satisfies SnapshotRevertFormValues;
 
-interface IProps extends IActionWrapperProps<any> {
-  view: "main" | "sub.vm" | "sub.volume" | "sub.single" | "sub.group";
-}
+interface IProps extends IActionWrapperProps<SnapshotRecoveryResource> {}
 
 interface IColumns {
   title: string;
   dataIndex: string;
   key: string;
   width?: number;
-  render?: Function;
+  render?: (value: string | number, record: IData) => React.ReactNode;
 }
 
 interface IData {
   key: string;
   driveOrder: number;
-  volumeName: string;
+  volumeName?: string;
   location: string | number;
 }
+
+const isSnapshotGroup = (
+  resource: SnapshotRecoveryResource | undefined,
+): resource is SnapshotGroupDetail =>
+  resource?.snapshotType === SnapshotType.Group &&
+  "volumeSnapshotRefs" in resource;
+
+const toTimestamp = (value?: string): number =>
+  value ? new Date(value).valueOf() : Number.MAX_SAFE_INTEGER;
+
+const toError = (error: unknown): Error =>
+  error instanceof Error ? error : new Error(String(error));
 
 const RevertAction: React.FC<IProps> = ({
   visible,
@@ -122,95 +188,203 @@ const RevertAction: React.FC<IProps> = ({
   selectedList = [],
   setSelectedList,
   refetch,
-  source,
-  view: _view,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
+  const { store } = useContext(SnapshotContext);
   const doAction = useAction();
-  const [radioValue, setRadioValue] = useState<RecoveryMethod>(
-    RecoveryMethod.CompleteMachineRecovery,
-  );
+  const recoverySubmittingRef = useRef(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
   const [ipMacCheckVisible, setIpMacCheckVisible] = useState(false);
-  const [pendingRecoveryValues, setPendingRecoveryValues] = useState<any>(null);
+  const [pendingRecoveryValues, setPendingRecoveryValues] =
+    useState<RecoveryFormValues>();
+  const [pendingRecoverySnapshotUuids, setPendingRecoverySnapshotUuids] =
+    useState<string[]>();
 
   const [reassignChecked, setReassignChecked] = useState(false);
   const [startVmChecked, setStartVmChecked] = useState(false);
-  const current = selectedList?.[0];
-  const volumeSnapshotRefs = Array.from(
-    current?.group?.volumeSnapshotRefs || current?.volumeSnapshotRefs || [],
-  );
+  const formSchema = useMemo(() => createSnapshotRevertSchema(), []);
+  const form = useForm<SnapshotRevertFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const recoverMethod = useWatch({
+    control: form.control,
+    name: "recoverMethod",
+  });
+  const current = selectedList[0];
+  const recoveryGroup = isSnapshotGroup(current)
+    ? current
+    : current?.snapshotType === SnapshotType.Group
+      ? current.group
+      : undefined;
+  const recoveryGroupUuid = recoveryGroup?.uuid;
+  const contextSnapshotGroupTreeNode =
+    store.snapshotGroupTreeNode?.uuid === recoveryGroupUuid
+      ? store.snapshotGroupTreeNode
+      : undefined;
+  const recoveryGroupVmInstanceUuid =
+    recoveryGroup?.vmInstance?.uuid ??
+    recoveryGroup?.vmInstanceUuid ??
+    current?.vmInstance?.uuid;
+  const [getSnapshotGroupTree] = useLazyQuery<
+    SnapshotGroupTreeQueryData,
+    SnapshotGroupTreeQueryVariables
+  >(ZSV_VOLUME_SNAPSHOT_GROUP_TREE_QUERY, {
+    fetchPolicy: "no-cache",
+  });
+  const [groupTreeRequestError, setGroupTreeRequestError] = useState<Error>();
+  const [querySnapshotGroupTreeNode, setQuerySnapshotGroupTreeNode] =
+    useState<ZSVVolumeSnapshotGroupTreeNode>();
+  const shouldQueryGroupTree =
+    visible && Boolean(recoveryGroup) && !contextSnapshotGroupTreeNode;
 
-  const withMemory: boolean = volumeSnapshotRefs.some(
-    (it: any) => it?.volumeType === "Memory",
-  );
+  useEffect(() => {
+    let active = true;
+    setGroupTreeRequestError(undefined);
+    setQuerySnapshotGroupTreeNode(undefined);
 
-  const [getConflictData, { data: conflictData }] = useLazyQuery(
-    CHECK_MEMORY_SNAPSHOT_GROUP_CONFLICT,
-    {
-      fetchPolicy: "no-cache",
-    },
+    if (
+      !shouldQueryGroupTree ||
+      !recoveryGroupVmInstanceUuid ||
+      !recoveryGroupUuid
+    ) {
+      return () => {
+        active = false;
+      };
+    }
+
+    void getSnapshotGroupTree({
+      variables: { vmInstanceUuid: recoveryGroupVmInstanceUuid },
+    })
+      .then((result) => {
+        if (!active) {
+          return;
+        }
+        if (result.error) {
+          setGroupTreeRequestError(result.error);
+          return;
+        }
+        const treeNode = result.data?.zsvVolumeSnapshotGroupTree.nodes.find(
+          (node) => node.uuid === recoveryGroupUuid,
+        );
+        if (!treeNode) {
+          setGroupTreeRequestError(
+            new Error(`Snapshot group ${recoveryGroupUuid} was not returned`),
+          );
+          return;
+        }
+        setQuerySnapshotGroupTreeNode(treeNode);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setGroupTreeRequestError(toError(error));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    getSnapshotGroupTree,
+    recoveryGroupUuid,
+    recoveryGroupVmInstanceUuid,
+    shouldQueryGroupTree,
+  ]);
+
+  const groupTreeResolutionError =
+    groupTreeRequestError ??
+    (shouldQueryGroupTree && !recoveryGroupVmInstanceUuid
+      ? new Error("The snapshot group has no VM UUID")
+      : undefined);
+  const isGroupTreeResolutionPending =
+    shouldQueryGroupTree &&
+    !querySnapshotGroupTreeNode &&
+    !groupTreeResolutionError;
+  const isIncomplete =
+    contextSnapshotGroupTreeNode?.incomplete ??
+    querySnapshotGroupTreeNode?.incomplete ??
+    (isSnapshotGroup(recoveryGroup) && recoveryGroup.incomplete === true);
+  const volumeSnapshotRefs = useMemo<VolumeSnapshotGroupRef[]>(
+    () => recoveryGroup?.volumeSnapshotRefs ?? [],
+    [recoveryGroup],
   );
+  const snapshotGroupTreeRefs =
+    contextSnapshotGroupTreeNode?.snapshotGroupTreeRefs ??
+    querySnapshotGroupTreeNode?.refs ??
+    (isSnapshotGroup(recoveryGroup)
+      ? recoveryGroup.snapshotGroupTreeRefs
+      : undefined);
+  const customRecoverySnapshotRefs = useMemo(
+    () =>
+      snapshotGroupTreeRefs
+        ? buildCustomRecoverySnapshotRefs(
+            snapshotGroupTreeRefs,
+            volumeSnapshotRefs,
+          )
+        : [],
+    [snapshotGroupTreeRefs, volumeSnapshotRefs],
+  );
+  const withMemory = volumeSnapshotRefs.some(
+    (ref) => ref.volumeType === "Memory",
+  );
+  const isIncompleteMemoryGroup = Boolean(isIncomplete && withMemory);
+
+  const [getConflictData, { data: conflictData }] = useLazyQuery<
+    MemorySnapshotGroupConflictQueryData,
+    MemorySnapshotGroupConflictQueryVariables
+  >(CHECK_MEMORY_SNAPSHOT_GROUP_CONFLICT, {
+    fetchPolicy: "no-cache",
+  });
   const checkIpMacConflict = useMemo(() => {
-    return conflictData?.checkMemorySnapshotGroupConflict?.vmNicConflict || [];
+    return conflictData?.checkMemorySnapshotGroupConflict.vmNicConflict ?? [];
   }, [conflictData]);
 
   useEffect(() => {
-    if (visible && current?.uuid && withMemory) {
+    if (visible && recoveryGroup?.uuid && withMemory) {
       getConflictData({
-        variables: { uuid: current.uuid },
+        variables: { uuid: recoveryGroup.uuid },
       });
     }
-  }, [visible, current?.uuid, withMemory, getConflictData]);
+  }, [visible, recoveryGroup?.uuid, withMemory, getConflictData]);
 
-  const vmInstance = useMemo(
-    () => current?.vmInstance || current?.group?.vmInstance || {},
-    [current],
+  const vmInstance = useMemo<VmInstance | undefined>(
+    () => recoveryGroup?.vmInstance ?? current?.vmInstance,
+    [current, recoveryGroup],
   );
 
-  const allVolumes = vmInstance?.allVolumes?.map((it: any) => {
-    return {
-      uuid: it.uuid,
-      lastAttachDate: it.lastAttachDate,
-    };
-  });
-
-  //排序后
-  const _volumeSnapshotRefs = volumeSnapshotRefs?.sort((pre: any, cur: any) => {
-    return (
-      new Date(pre.volumeLastAttachDate as any).valueOf() -
-      new Date(cur.volumeLastAttachDate as any).valueOf()
-    );
-  }) as any;
-  //排序后
-  const _allVolumes = allVolumes?.sort((pre: any, cur: any) => {
-    return (
-      new Date(pre.lastAttachDate as any).valueOf() -
-      new Date(cur.lastAttachDate as any).valueOf()
-    );
-  }) as any;
-
-  //最新虚拟机的盘uuids
-  const volumeUuids = _allVolumes?.map((it: any) => it.uuid);
+  const volumeUuids = useMemo(
+    () =>
+      [...(vmInstance?.allVolumes ?? [])]
+        .sort(
+          (left, right) =>
+            toTimestamp(left.lastAttachDate) -
+            toTimestamp(right.lastAttachDate),
+        )
+        .map((volume) => volume.uuid),
+    [vmInstance],
+  );
 
   const _dataSource: IData[] = useMemo(() => {
-    let _location = "";
-    return _volumeSnapshotRefs?.map((item: any, index: number) => {
-      if (volumeUuids.includes(item.volumeUuid)) {
-        _location =
-          volumeUuids.findIndex((uuid: string) => uuid === item.volumeUuid) + 1;
-      } else {
-        _location = "uninstalled";
-      }
-      return {
-        key: item.volumeSnapshotUuid, //单盘快照 uuids
-        driveOrder: index + 1,
-        volumeName: item?.volumeName,
-        location: _location,
-      };
-    });
-  }, [_volumeSnapshotRefs, volumeUuids]);
+    return [...customRecoverySnapshotRefs]
+      .sort(
+        (left, right) =>
+          toTimestamp(left.volumeLastAttachDate) -
+          toTimestamp(right.volumeLastAttachDate),
+      )
+      .map((item, index) => {
+        const volumeIndex = item.volumeUuid
+          ? volumeUuids.indexOf(item.volumeUuid)
+          : -1;
+        return {
+          key: item.snapshotUuid,
+          driveOrder: index + 1,
+          volumeName: item.volumeName,
+          location: volumeIndex === -1 ? "uninstalled" : volumeIndex + 1,
+        };
+      });
+  }, [customRecoverySnapshotRefs, volumeUuids]);
 
   const vmSnapShotModalTitle = intl.formatMessage({
     id: "snapshot.revert.vm.confirm.title",
@@ -229,79 +403,192 @@ const RevertAction: React.FC<IProps> = ({
     });
   }, [intl]);
 
-  const handleOk = (values: any) => {
+  useEffect(() => {
+    recoverySubmittingRef.current = false;
+    setSelectedRowKeys([]);
+    setPendingRecoveryValues(undefined);
+    setPendingRecoverySnapshotUuids(undefined);
+    setReassignChecked(false);
+    setStartVmChecked(false);
+    form.reset({
+      ...initialValues,
+      recoverMethod:
+        visible && isIncomplete
+          ? RecoveryMethod.CustomRecovery
+          : RecoveryMethod.CompleteMachineRecovery,
+    });
+  }, [current?.uuid, form, isIncomplete, visible]);
+
+  const handleRecoveryMethodChange = (value: string) => {
+    if (
+      value !== RecoveryMethod.CompleteMachineRecovery &&
+      value !== RecoveryMethod.CustomRecovery
+    ) {
+      return;
+    }
+    if (isIncomplete && value === RecoveryMethod.CompleteMachineRecovery) {
+      return;
+    }
+
+    form.setValue("recoverMethod", value, { shouldDirty: true });
+    if (value !== RecoveryMethod.CustomRecovery) {
+      form.clearErrors("customRecovery");
+    }
+  };
+
+  const validateCustomRecoverySelection = (): string[] | undefined => {
+    try {
+      const selectedSnapshotUuids = getSelectedCustomRecoverySnapshotUuids(
+        selectedRowKeys,
+        customRecoverySnapshotRefs,
+      );
+      form.clearErrors("customRecovery");
+      return selectedSnapshotUuids;
+    } catch {
+      const recoverableSnapshotUuids = new Set(
+        customRecoverySnapshotRefs.map((ref) => ref.snapshotUuid),
+      );
+      const containsStaleSelection = selectedRowKeys.some(
+        (uuid) => !recoverableSnapshotUuids.has(uuid),
+      );
+      const message = containsStaleSelection
+        ? intl.formatMessage({
+            id: "virtualization.snapshot.recovery.selection.invalid",
+            defaultMessage: "所选硬盘对应的快照已不可用于恢复，请重新选择。",
+          })
+        : intl.formatMessage({
+            id: "virtualization.snapshot.recovery.selection.required",
+            defaultMessage: "请至少选择一个用于恢复的硬盘快照。",
+          });
+      form.setError("customRecovery", { type: "validate", message });
+      return undefined;
+    }
+  };
+
+  const handleSelectedRowKeysChange = (keys: string[]) => {
+    setSelectedRowKeys(keys);
+    form.setValue("customRecovery", keys, { shouldDirty: true });
+    form.clearErrors("customRecovery");
+  };
+
+  const handleOk = (values: RecoveryFormValues) => {
+    if (isIncompleteMemoryGroup) {
+      return;
+    }
+
+    const safeValues = isIncomplete
+      ? { ...values, recoverMethod: RecoveryMethod.CustomRecovery }
+      : values;
+    const recoveryMethod = isIncomplete
+      ? RecoveryMethod.CustomRecovery
+      : values.recoverMethod;
+    const selectedLiveSnapshotUuids =
+      recoveryGroup && recoveryMethod === RecoveryMethod.CustomRecovery
+        ? validateCustomRecoverySelection()
+        : undefined;
+    if (
+      recoveryGroup &&
+      recoveryMethod === RecoveryMethod.CustomRecovery &&
+      !selectedLiveSnapshotUuids
+    ) {
+      return;
+    }
     if (!withMemory) {
-      onOk(values);
+      onOk(safeValues, selectedLiveSnapshotUuids);
       return;
     }
 
     if (checkIpMacConflict.length > 0) {
-      setPendingRecoveryValues(values);
+      setPendingRecoveryValues(safeValues);
+      setPendingRecoverySnapshotUuids(selectedLiveSnapshotUuids);
       setIpMacCheckVisible(true);
     } else {
-      onOk(values);
+      onOk(safeValues, selectedLiveSnapshotUuids);
     }
   };
-  const onOk = (values: any) => {
-    const isSingleSnapshot = current?.snapshotType === SnapshotType.Single;
-    let payload;
+  const onOk = async (
+    values: RecoveryFormValues,
+    validatedSnapshotUuids?: string[],
+  ) => {
+    if (isIncompleteMemoryGroup || recoverySubmittingRef.current) {
+      return;
+    }
+
+    if (!current) {
+      throw new Error("A snapshot must be selected before recovery");
+    }
+
+    const recoveryMethod = isIncomplete
+      ? RecoveryMethod.CustomRecovery
+      : values.recoverMethod;
+    let payload: RevertPayload;
     //快照组情况
-    if (current?.snapshotType === SnapshotType.Group) {
+    if (recoveryGroup) {
       //自定义恢复
-      if (radioValue === RecoveryMethod.CustomRecovery) {
+      if (recoveryMethod === RecoveryMethod.CustomRecovery) {
+        const selectedLiveSnapshotUuids =
+          validatedSnapshotUuids ?? validateCustomRecoverySelection();
+        if (!selectedLiveSnapshotUuids) {
+          return;
+        }
+        const recoveryVmInstanceUuid =
+          vmInstance?.uuid ?? recoveryGroupVmInstanceUuid;
+        if (!recoveryVmInstanceUuid) {
+          throw new Error("The snapshot group has no VM UUID");
+        }
         payload = {
-          uuids: selectedRowKeys,
+          uuids: selectedLiveSnapshotUuids,
           type: SnapshotType.Single,
-          vmUuid: vmInstance.uuid,
-          isStartVm: values.recoveryStart ?? true,
+          vmUuid: recoveryVmInstanceUuid,
+          isStartVm: withMemory || (values.recoveryStart ?? true),
+          isStopVm: true,
           withMemory,
         };
       } else {
-        payload = selectedList.map((item) => {
-          return {
-            uuid: item?.groupUuid || item?.uuid,
-            vmUuid: vmInstance.uuid,
-            isStartVm: values.recoveryStart ?? true,
-            type: item?.snapshotType,
-            withMemory,
-          };
-        })[0];
+        payload = {
+          uuid: recoveryGroup.uuid,
+          vmUuid: vmInstance?.uuid,
+          isStartVm: withMemory || (values.recoveryStart ?? true),
+          type: SnapshotType.Group,
+          withMemory,
+        };
       }
     } else {
       // 被动生成单品的情况
-      payload = selectedList.map((item) => {
-        return {
-          uuid: item.uuid,
-          type: SnapshotType.Single,
-          vmUuid: item?.vmInstance?.uuid || item?.volume?.vmInstanceUuid,
-          isStartVm: startVmChecked,
-          withMemory,
-        };
-      })[0];
+      const currentSnapshot = "volume" in current ? current : undefined;
+      payload = {
+        uuid: current.uuid,
+        type: SnapshotType.Single,
+        vmUuid:
+          current.vmInstance?.uuid ?? currentSnapshot?.volume?.vmInstanceUuid,
+        isStartVm: startVmChecked,
+        withMemory,
+      };
     }
-    if (isSingleSnapshot) {
-      setVisible(false);
+    recoverySubmittingRef.current = true;
+    setVisible(false);
+    if (!recoveryGroup) {
       setSelectedList?.([]);
     }
 
-    doAction({
-      mutation:
-        radioValue === RecoveryMethod.CustomRecovery
-          ? zsvRevertVolumeFromSnapshot
-          : revertVolumeFromSnapshot,
-      payload,
-      name: actionName,
-      total: 1,
-      type: "snapshotList",
-      onFinish: () => {
-        if (!isSingleSnapshot) {
-          setVisible(false);
-          form.resetFields();
-          setSelectedList?.([]);
-        }
-        refetch?.();
-      },
-    }).catch((error: unknown) => {
+    try {
+      await doAction<RevertPayload>({
+        mutation:
+          recoveryMethod === RecoveryMethod.CustomRecovery
+            ? zsvRevertVolumeFromSnapshot
+            : revertVolumeFromSnapshot,
+        payload,
+        name: actionName,
+        total: 1,
+        type: "snapshotList",
+        onFinish: () => {
+          refetch?.();
+          if (recoveryGroup) {
+            setSelectedList?.([]);
+          }
+        },
+      });
+    } catch (error) {
       toast({
         title: intl.formatMessage({
           id: "common.operation.failed",
@@ -310,7 +597,7 @@ const RevertAction: React.FC<IProps> = ({
         description: error instanceof Error ? error.message : undefined,
         indicator: "error",
       });
-    });
+    }
   };
 
   const revertSnapMassage = (
@@ -324,17 +611,18 @@ const RevertAction: React.FC<IProps> = ({
           })
         : intl.formatMessage({
             id: "snapshot.modal.revert.warn.nomemoryshot",
-            defaultMessage:
-              "Reverting a VM to the selected snapshot automatically powers off the VM and overwrites the existing data.",
+            defaultMessage: "Reverting a VM to the selected snapshot automatically powers off the VM and overwrites the existing data.",
           })}
     </ReactMarkdown>
   );
 
   const onCancel = () => {
     setSelectedRowKeys([]);
-    setRadioValue(RecoveryMethod.CompleteMachineRecovery);
-    form.resetFields();
+    form.reset(initialValues);
+    setPendingRecoveryValues(undefined);
+    setPendingRecoverySnapshotUuids(undefined);
     setReassignChecked(false);
+    setStartVmChecked(false);
   };
 
   const columns: IColumns[] = [
@@ -352,8 +640,8 @@ const RevertAction: React.FC<IProps> = ({
       dataIndex: "volumeName",
       key: "volumeName",
       width: 140,
-      render: (value: string, _record: IData) => {
-        return <Text>{value}</Text>;
+      render: (value, _record) => {
+        return <Text>{value === undefined ? "" : String(value)}</Text>;
       },
     },
     {
@@ -364,7 +652,7 @@ const RevertAction: React.FC<IProps> = ({
       key: "location",
       dataIndex: "location",
       width: 120,
-      render: (value: any, _record: IData) => {
+      render: (value, _record) => {
         return (
           <span>
             {value === "uninstalled"
@@ -379,7 +667,43 @@ const RevertAction: React.FC<IProps> = ({
     },
   ];
 
-  if (current?.snapshotType === SnapshotType.Single) {
+  if (recoveryGroup && groupTreeResolutionError) {
+    return (
+      <DialogBase
+        visible={visible}
+        setVisible={setVisible}
+        title={vmSnapShotModalTitle}
+        footer={
+          <Button variant="subtle" onClick={() => setVisible(false)}>
+            {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
+          </Button>
+        }
+      >
+        <div>{groupTreeResolutionError.message}</div>
+      </DialogBase>
+    );
+  }
+
+  if (recoveryGroup && isGroupTreeResolutionPending) {
+    return (
+      <DialogBase
+        visible={visible}
+        setVisible={setVisible}
+        title={vmSnapShotModalTitle}
+        footer={
+          <Button variant="subtle" onClick={() => setVisible(false)}>
+            {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
+          </Button>
+        }
+      >
+        <div className="flex items-center justify-center py-8">
+          <Spin spinning />
+        </div>
+      </DialogBase>
+    );
+  }
+
+  if (!recoveryGroup) {
     return (
       <DialogBase
         visible={visible}
@@ -396,7 +720,10 @@ const RevertAction: React.FC<IProps> = ({
             <Button
               variant="primary"
               onClick={() => {
-                onOk({ startVM: startVmChecked });
+                onOk({
+                  recoverMethod: RecoveryMethod.CompleteMachineRecovery,
+                  recoveryStart: startVmChecked,
+                });
               }}
             >
               {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
@@ -423,7 +750,13 @@ const RevertAction: React.FC<IProps> = ({
       </DialogBase>
     );
   }
-  const ipColumns = [
+  const ipColumns: Array<{
+    title: string;
+    key: keyof VmNicConflict;
+    width?: number;
+    flex?: number;
+    render: (row: VmNicConflict) => React.ReactNode;
+  }> = [
     {
       title: intl.formatMessage({
         id: "ip.address",
@@ -431,8 +764,8 @@ const RevertAction: React.FC<IProps> = ({
       }),
       key: "ip",
       width: 130,
-      render: (row: any) => {
-        return <Text>{row?.ip || "-"}</Text>;
+      render: (row) => {
+        return <Text>{row.ip || "-"}</Text>;
       },
     },
     {
@@ -442,8 +775,8 @@ const RevertAction: React.FC<IProps> = ({
       }),
       key: "mac",
       width: 140,
-      render: (row: any) => {
-        return <Text>{row?.mac || "-"}</Text>;
+      render: (row) => {
+        return <Text>{row.mac || "-"}</Text>;
       },
     },
     {
@@ -453,8 +786,8 @@ const RevertAction: React.FC<IProps> = ({
       }),
       key: "vmInstanceName",
       width: 140,
-      render: (row: any) => {
-        return <Text>{row?.vmInstanceName || "-"}</Text>;
+      render: (row) => {
+        return <Text>{row.vmInstanceName || "-"}</Text>;
       },
     },
     {
@@ -464,8 +797,8 @@ const RevertAction: React.FC<IProps> = ({
       }),
       key: "vmNicName",
       flex: 1,
-      render: (row: any) => {
-        return <Text>{row?.vmNicName || "-"}</Text>;
+      render: (row) => {
+        return <Text>{row.vmNicName || "-"}</Text>;
       },
     },
   ];
@@ -475,7 +808,8 @@ const RevertAction: React.FC<IProps> = ({
         variant="link"
         onClick={() => {
           setIpMacCheckVisible(false);
-          setPendingRecoveryValues(null);
+          setPendingRecoveryValues(undefined);
+          setPendingRecoverySnapshotUuids(undefined);
           setReassignChecked(false);
         }}
       >
@@ -488,8 +822,9 @@ const RevertAction: React.FC<IProps> = ({
           // 直接恢复
           setIpMacCheckVisible(false);
           if (pendingRecoveryValues) {
-            onOk(pendingRecoveryValues);
+            onOk(pendingRecoveryValues, pendingRecoverySnapshotUuids);
           }
+          setPendingRecoverySnapshotUuids(undefined);
           setReassignChecked(false);
         }}
       >
@@ -505,7 +840,7 @@ const RevertAction: React.FC<IProps> = ({
       <DialogForm
         visible={ipMacCheckVisible}
         setVisible={setIpMacCheckVisible}
-        form={form}
+        form={dialogForm}
         title={intl.formatMessage({
           id: "snapshot.revert.ipmac.check.title",
           defaultMessage: "Revert Snapshot: IP/MAC Address Conflicted",
@@ -526,6 +861,7 @@ Resolve conflicts before reverting the snapshot. If you force revert, the platfo
           </ReactMarkdown>
         }
         footer={footer}
+        onOk={() => {}}
         className={style.conflictShow}
       >
         <Card
@@ -575,89 +911,124 @@ Resolve conflicts before reverting the snapshot. If you force revert, the platfo
         className={style.revertModal}
         alertMessage={revertSnapMassage}
         title={vmSnapShotModalTitle}
-        form={form}
+        form={dialogForm}
         onOk={handleOk}
         onCancel={onCancel}
+        needResetFields={false}
+        footer={
+          <>
+            <Button
+              variant="subtle"
+              onClick={() => {
+                onCancel();
+                setVisible(false);
+              }}
+            >
+              {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={isIncompleteMemoryGroup || form.formState.isSubmitting}
+              onClick={form.handleSubmit(handleOk)}
+            >
+              {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
+            </Button>
+          </>
+        }
       >
-        <Form form={form} initialValues={initialValues}>
-          <Form.Item
-            label={intl.formatMessage({
-              id: "recover.method",
-              defaultMessage: "Recovery Method",
-            })}
-            name="recoverMethod"
-            required
-            description={
-              radioValue === RecoveryMethod.CompleteMachineRecovery && (
-                <span>{revertDescription}</span>
-              )
-            }
-          >
-            <RadioGroup
-              onValueChange={(value) => setRadioValue(value as RecoveryMethod)}
-              options={[
-                {
-                  value: RecoveryMethod.CompleteMachineRecovery,
-                  label: intl.formatMessage({
-                    id: "complete.machine.recovery",
-                    defaultMessage: "Full Recovery",
-                  }),
-                },
-                {
-                  value: RecoveryMethod.CustomRecovery,
-                  label: intl.formatMessage({
-                    id: "custom.recovery",
-                    defaultMessage: "Custom Recovery",
-                  }),
-                  disabled: withMemory,
-                },
-              ]}
+        <Form {...form}>
+          <FieldStack>
+            <FormField
+              control={form.control}
+              name="recoverMethod"
+              render={({ field }) => (
+                <FormItem className="flex flex-row gap-2">
+                  <FormLabel required className="mt-[5px] flex">
+                    {intl.formatMessage({
+                      id: "recover.method",
+                      defaultMessage: "Recovery Method",
+                    })}
+                  </FormLabel>
+                  <div className="flex flex-col">
+                    <FormControl>
+                      <RadioGroup
+                        value={field.value}
+                        onValueChange={handleRecoveryMethodChange}
+                        options={[
+                          {
+                            value: RecoveryMethod.CompleteMachineRecovery,
+                            label: intl.formatMessage({
+                              id: "complete.machine.recovery",
+                              defaultMessage: "Full Recovery",
+                            }),
+                            disabled: isIncomplete,
+                          },
+                          {
+                            value: RecoveryMethod.CustomRecovery,
+                            label: intl.formatMessage({
+                              id: "custom.recovery",
+                              defaultMessage: "Custom Recovery",
+                            }),
+                            disabled: withMemory,
+                          },
+                        ]}
+                      />
+                    </FormControl>
+                    {!isIncomplete &&
+                      recoverMethod ===
+                        RecoveryMethod.CompleteMachineRecovery && (
+                        <span className={style.recoverDescription}>
+                          {revertDescription}
+                        </span>
+                      )}
+                  </div>
+                </FormItem>
+              )}
             />
-          </Form.Item>
-          <Form.Item
-            noStyle
-            shouldUpdate={(prevValues, currentValues) =>
-              prevValues.recoverMethod !== currentValues.recoverMethod
-            }
-          >
-            {({ getFieldValue }) => {
-              return (
-                getFieldValue("recoverMethod") ===
-                  RecoveryMethod.CustomRecovery && (
-                  <Form.Item
-                    name="customRecovery"
-                    style={{ marginTop: "-8px", marginLeft: "168px" }}
-                  >
+            {recoverMethod === RecoveryMethod.CustomRecovery && (
+              <FormField
+                control={form.control}
+                name="customRecovery"
+                render={() => (
+                  <FormItem className="mt-[-8px] ml-[168px]">
                     <SelectTable
                       dataSource={_dataSource}
                       columns={columns}
-                      setSelectedRowKeys={setSelectedRowKeys}
+                      setSelectedRowKeys={handleSelectedRowKeysChange}
                       selectedRowKeys={selectedRowKeys}
                     />
-                  </Form.Item>
-                )
-              );
-            }}
-          </Form.Item>
-          {!withMemory ? (
-            <Form.Item
-              label={intl.formatMessage({
-                id: "snapshot.revert.powerState.",
-                defaultMessage: "Power Status",
-              })}
-              name="recoveryStart"
-              valuePropName="checked"
-            >
-              <FormCheckbox
-                label={intl.formatMessage({
-                  id: "automatically.start.virtualmachine.after.recovery",
-                  defaultMessage: "Power on after recovery",
-                })}
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </Form.Item>
-          ) : (
-            ""
-          )}
+            )}
+            {!withMemory ? (
+              <FormField
+                control={form.control}
+                name="recoveryStart"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row gap-2">
+                    <FormLabel className="mt-[5px] flex">
+                      {intl.formatMessage({
+                        id: "snapshot.revert.powerState.",
+                        defaultMessage: "Power Status",
+                      })}
+                    </FormLabel>
+                    <FormControl>
+                      <FormCheckbox
+                        checked={field.value}
+                        onChange={field.onChange}
+                        label={intl.formatMessage({
+                          id: "automatically.start.virtualmachine.after.recovery",
+                          defaultMessage: "Power on after recovery",
+                        })}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            ) : null}
+          </FieldStack>
         </Form>
       </DialogForm>
     </>

@@ -24,15 +24,14 @@
   "scripts": {
     "build": "rslib build",
     "dev": "rslib build --watch",
-    "test": "vitest run"
+    "test": "vitest run",
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@apollo/client": "catalog:",
     "@zstack/design": "workspace:*",
     "@zstack/icon": "workspace:*",
     "@zstack/utils": "workspace:*",
-    "@zstack/zsphere-types": "workspace:*",
-    "@zstack/zsphere-utils": "workspace:*",
     "lodash-es": "catalog:",
     "react-hook-form": "catalog:",
     "react-intl": "6.7.0",
@@ -59,5 +58,10 @@
   "peerDependencies": {
     "react": ">=16.9.0",
     "react-dom": ">=16.9.0"
+  },
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
   }
 }

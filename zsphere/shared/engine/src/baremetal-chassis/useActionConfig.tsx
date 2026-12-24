@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'add.baremetal.chassis' | 'add.baremetal.instance' | 'enable' | 'disable' | 'powerSupply.management' | 'power.on.chassis' | 'power.off.chassis' | 'reboot.chassis' | 'open.console' | 'edit' | 'get.hardware.info' | 'update.bareMetalChassis.ipmiInfo' | 'delete.baremetal.chassis'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.baremetal.chassis',
@@ -172,33 +171,12 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['add.baremetal.chassis', 'enable', 'disable'],
         activeKeys: ['power.on.chassis', 'power.off.chassis', 'reboot.chassis', 'delete.baremetal.chassis'],
       },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'power.on.chassis', 'power.off.chassis', 'reboot.chassis', 'open.console', 'update.bareMetalChassis.ipmiInfo', 'delete.baremetal.chassis'],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'power.on.chassis', 'power.off.chassis', 'reboot.chassis', 'delete.baremetal.chassis'],
-      },
       'virtualization.dir/directory': {
         extraKeys: [],
         activeKeys: ['add.baremetal.instance', 'enable', 'disable', 'power.on.chassis', 'power.off.chassis', 'reboot.chassis', 'open.console', 'edit', 'get.hardware.info', 'update.bareMetalChassis.ipmiInfo', 'delete.baremetal.chassis'],
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('baremetal-chassis', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

@@ -38,7 +38,7 @@ export class CertManageService extends ActionService {
   private workDir: string
   private defaultCertName: string
   private defaultCertPath: string
-  private certPath: string
+  private certPath?: string
   private uploadTimePath: string
 
   constructor(private config: Config) {
@@ -47,13 +47,17 @@ export class CertManageService extends ActionService {
     this.workDir = WORKING_DIR
     this.defaultCertPath = path.join(this.workDir, this.defaultCertName)
     this.uploadTimePath = path.join(this.workDir, 'uploadTime')
-    this.certPath = this.config.getCertPathSync(this.defaultCertPath)
+  }
+
+  private async getCurrentCertPath() {
+    this.certPath ??= await this.config.getCertPath()
+    return this.certPath
   }
 
   reset(input: CertResetInput) {
     const actionId = input.action.actionId
     this.actionHelper(input, 'https.certificate', async () => {
-      const port = this.setProtocol({ protocol: 'http' })
+      const port = await this.setProtocol({ protocol: 'http' })
       this.backupAndRemoveCert()
       return {
         id: actionId,
@@ -63,11 +67,12 @@ export class CertManageService extends ActionService {
     return { actionId }
   }
 
-  private setProtocol({ protocol, redirect }: ProtocolOption) {
+  private async setProtocol({ protocol, redirect }: ProtocolOption) {
+    const certPath = await this.getCurrentCertPath()
     const port = this.nginx.updateConfig({
       protocol,
       redirect,
-      certPath: this.certPath
+      certPath
     })
     this.config.updateConfig({ protocol, port, redirect })
     this.config.updateUiState({ protocol, port })
@@ -84,8 +89,8 @@ export class CertManageService extends ActionService {
       const { redirect, ...certInput } = input.payload
       const content = utils.ensureCertFormat(certInput)
       const tempCertPath = await openssl.verifyCert(content)
-      this.installCert(tempCertPath)
-      const port = this.setProtocol({ protocol: 'https', redirect })
+      await this.installCert(tempCertPath)
+      const port = await this.setProtocol({ protocol: 'https', redirect })
       return {
         id: actionId,
         inventory: { port }
@@ -98,7 +103,7 @@ export class CertManageService extends ActionService {
     if (!this.config.isHttps()) {
       return { https: false }
     }
-    const info = await openssl.parseCert(this.certPath)
+    const info = await openssl.parseCert(await this.getCurrentCertPath())
     return { ...info, https: true, uploadTime: this.getUploadTime() }
   }
 
@@ -106,10 +111,11 @@ export class CertManageService extends ActionService {
     return fs.readFileSync(this.defaultCertPath, 'utf-8')
   }
 
-  getCertPath() {
+  async getCertPath() {
+    const certPath = await this.getCurrentCertPath()
     return {
-      isDefault: this.certPath === this.defaultCertPath,
-      path: this.certPath
+      isDefault: certPath === this.defaultCertPath,
+      path: certPath
     }
   }
 
@@ -128,13 +134,14 @@ export class CertManageService extends ActionService {
     )
   }
 
-  private installCert(tempCertPath: string) {
+  private async installCert(tempCertPath: string) {
+    const certPath = await this.getCurrentCertPath()
     this.backupAndRemoveCert()
     fs.copyFileSync(tempCertPath, this.defaultCertPath)
     fs.chmodSync(this.defaultCertPath, 0o600)
     fs.writeFileSync(this.uploadTimePath, `${utils.formatDate()}\n`)
     this.config.updateWebSshCert()
-    if (this.certPath !== this.defaultCertPath) {
+    if (certPath !== this.defaultCertPath) {
       this.certPath = this.defaultCertPath
       this.config.setCertPath(this.defaultCertPath)
     }
@@ -182,8 +189,8 @@ export class CertManageService extends ActionService {
         days: parseInt(duration),
         subject
       })
-      this.installCert(tempCertPath)
-      const port = this.setProtocol({ protocol: 'https', redirect })
+      await this.installCert(tempCertPath)
+      const port = await this.setProtocol({ protocol: 'https', redirect })
       return {
         id: actionId,
         inventory: { port }

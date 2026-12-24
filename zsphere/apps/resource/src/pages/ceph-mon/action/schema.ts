@@ -11,32 +11,37 @@ export const createModifyCephMonSshUsernameSchema = (intl: IntlLike) =>
     sshUsername: requiredString(intl),
   });
 
-const requiredNumberValue = (intl: IntlLike) =>
-  z
-    .any()
-    .refine((value) => value !== undefined && value !== null && value !== "", {
-      message: intl.formatMessage({
-        id: "global.field.validator.input.required",
-        defaultMessage: "This field is required.",
-      }),
-    });
-
 export const createAddCephMonSchema = (intl: IntlLike) =>
   z.object({
     monIp: ipString(intl),
-    sshPort: requiredNumberValue(intl),
+    sshPort: numberRangeValue(intl, 1, 65535).refine(Number.isInteger, {
+      message: intl.formatMessage({
+        id: "global.field.validator.numberRange.isInteger",
+        defaultMessage: "请输入整数",
+      }),
+    }),
     userName: requiredString(intl),
     passWord: requiredString(intl),
   });
 
 export const createModifyCephMonSshPortSchema = (intl: IntlLike) =>
   z.object({
-    sshPort: numberRangeValue(intl, 0, 65535),
+    sshPort: numberRangeValue(intl, 1, 65535).refine(Number.isInteger, {
+      message: intl.formatMessage({
+        id: "global.field.validator.numberRange.isInteger",
+        defaultMessage: "请输入整数",
+      }),
+    }),
   });
 
 export const createModifyCephMonPortSchema = (intl: IntlLike) =>
   z.object({
-    monPort: numberRangeValue(intl, 0, 65535),
+    monPort: numberRangeValue(intl, 0, 65535).refine(Number.isInteger, {
+      message: intl.formatMessage({
+        id: "global.field.validator.numberRange.isInteger",
+        defaultMessage: "请输入整数",
+      }),
+    }),
   });
 
 export const createModifyCephMonSshPasswordSchema = (intl: IntlLike) =>
@@ -57,11 +62,11 @@ export type ModifyCephMonSshUsernameFormValues = z.infer<
   ReturnType<typeof createModifyCephMonSshUsernameSchema>
 >;
 
-export type AddCephMonFormValues = z.infer<
+export type AddCephMonFormValues = z.input<
   ReturnType<typeof createAddCephMonSchema>
 >;
 
-export type ModifyCephMonSshPortFormValues = z.infer<
+export type ModifyCephMonSshPortFormValues = z.input<
   ReturnType<typeof createModifyCephMonSshPortSchema>
 >;
 

@@ -1,4 +1,5 @@
 import { gql, useLazyQuery } from "@apollo/client";
+import { DocMarkdown } from "@zstack/design";
 import { ModalSelect } from "@zstack/zsphere-components";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -10,7 +11,6 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import { useCallback, useMemo } from "react";
 import { useIntl } from "react-intl";
-import ReactMarkdown from "react-markdown";
 import { VmPlainList } from "zsv_resource_shared/vm/mf-index";
 
 import style from "../components/style.module.less";
@@ -135,13 +135,13 @@ export default function AttachVm({
       selectType="checkbox"
       alertType="info"
       alertMessage={
-        <ReactMarkdown>
+        <DocMarkdown>
           {intl.formatMessage({
             id: "snapshot.strategy.add.vm.alert",
             defaultMessage:
               "1. A virtual machine can have only one snapshot policy associated. A virtual machine that already has an associated snapshot policy cannot be associated again.\n2. If a virtual machine has shared disks or RDM disks attached, it cannot be associated with a snapshot policy.\n3. Make sure the virtual machine uses ZCE distributed storage, otherwise it cannot be associated with a snapshot policy.",
           })}
-        </ReactMarkdown>
+        </DocMarkdown>
       }
       label={intl.formatMessage({
         id: "add.vm",

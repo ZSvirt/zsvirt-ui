@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { DialogP1 } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -7,7 +8,13 @@ import { usePersistFn } from "ahooks";
 import React from "react";
 import { useIntl } from "react-intl";
 
-import { updateBaremetalChassis } from "../../../gql/baremetal-chassis.gql";
+const UPDATE_BAREMETAL_CHASSIS = gql`
+  mutation updateBaremetalChassis($input: UpdateBaremetalChassisInput!) {
+    updateBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
 
 export const useChangePowerStatus = () => {
   const intl = useIntl();
@@ -44,7 +51,7 @@ export const useChangePowerStatus = () => {
       }
 
       doAction({
-        mutation: updateBaremetalChassis,
+        mutation: UPDATE_BAREMETAL_CHASSIS,
         payload: selectedList.map(({ uuid }) => ({
           uuid,
           powerStatus,

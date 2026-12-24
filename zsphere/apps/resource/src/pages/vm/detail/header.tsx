@@ -8,6 +8,7 @@ import {
   useAuth,
   useShare,
 } from "@zstack/zsphere-components";
+import { ResourceEncryptionStatusIcon } from "@zstack/zsphere-design-biz";
 import { VmInstanceState } from "@zstack/zsphere-types";
 import type { VmInstance as IVM } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
@@ -55,6 +56,7 @@ const DetailHeader: React.FC<IProps> = ({ current, refetch }) => {
         title={
           <div className="flex items-center gap-2">
             <Text>{name}</Text>
+            <ResourceEncryptionStatusIcon resource={current} size={16} />
             {isShareResource([current]) ? (
               <Tag
                 round

@@ -1,5 +1,7 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -7,19 +9,30 @@ import type {
   EndPointSmsAddress as IEndPointSmsAddress,
   AddSmsReceiverPayload,
 } from "@zstack/zsphere-types/graphql";
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import { AddSmsAtPersonFormItems } from "@/pages/zwatch-endpoint/components";
+import { AtPersonPhoneListField } from "@/pages/zwatch-endpoint/components/at-person-field-array";
+
+import {
+  createAddSmsReceiverSchema,
+  type AddSmsReceiverFormValues,
+} from "./schema";
 
 export interface IProps {
   currentEndpointUuid: string;
 }
 
 const initialValues = {
-  areaCodePhoneNumber: {
-    areaCode: "86",
-    phoneNumber: "",
+  addAliyunSms: {
+    atPersonList: [
+      {
+        remark: "",
+        areaCode: "86",
+        phoneNumber: "",
+      },
+    ],
   },
 };
 
@@ -29,7 +42,17 @@ const AddSmsAddressAction: React.FC<
   const intl = useIntl();
   const doAction = useAction();
 
-  const [form] = Form.useForm();
+  const formSchema = useMemo(() => createAddSmsReceiverSchema(intl), [intl]);
+  const form = useForm<AddSmsReceiverFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "addAliyunSms.atPersonList",
+  });
 
   const addSmsReceiver = gql`
     mutation addSmsReceiver($input: AddSmsReceiverInput!) {
@@ -39,20 +62,11 @@ const AddSmsAddressAction: React.FC<
     }
   `;
   useEffect(() => {
-    form.setFields([
-      {
-        name: [`addAliyunSms`, "atPersonList"],
-        value: [
-          {
-            remark: "",
-            areaCode: "86",
-            phoneNumber: "",
-          },
-        ],
-      },
-    ]);
-  }, [intl]);
-  const onOk = async (values: any) => {
+    if (visible) {
+      form.reset(initialValues);
+    }
+  }, [form, visible]);
+  const onOk = async (values: AddSmsReceiverFormValues) => {
     const payload: AddSmsReceiverPayload[] = [];
     values?.addAliyunSms?.atPersonList?.forEach(
       (item: { areaCode: string; phoneNumber: string }) => {
@@ -83,11 +97,34 @@ const AddSmsAddressAction: React.FC<
         id: "add.sms.address",
         defaultMessage: "Add SMS Address",
       })}
-      form={form}
+      form={dialogForm}
       onOk={onOk}
     >
-      <Form form={form} initialValues={initialValues}>
-        <AddSmsAtPersonFormItems form={form} />
+      <Form {...form}>
+        <AtPersonPhoneListField
+          form={form}
+          name="addAliyunSms.atPersonList"
+          fields={fields}
+          onAdd={() => append({ remark: "", areaCode: "86", phoneNumber: "" })}
+          onRemove={remove}
+          label={intl.formatMessage({
+            id: "smsAddress",
+            defaultMessage: "短信地址",
+          })}
+          addLabel={intl.formatMessage(
+            {
+              id: "add.sms.{count}/200)",
+              defaultMessage: "添加短信地址 ({count}/100)",
+            },
+            { count: fields.length },
+          )}
+          phoneLabel={intl.formatMessage({
+            id: "sms.address",
+            defaultMessage: "短信地址",
+          })}
+          addable={fields.length < 200}
+          required
+        />
       </Form>
     </DialogForm>
   );

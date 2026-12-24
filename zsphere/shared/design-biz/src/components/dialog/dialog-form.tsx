@@ -53,6 +53,8 @@ export interface DialogFormProps<TValues = Record<string, unknown>> {
     resetFields?: () => void;
   };
   onOk: (values: TValues) => void | Promise<void>;
+  /** 是否在 onOk 成功后自动重置并关闭；二次确认流程可设为 false */
+  closeOnOk?: boolean;
   widthClassName?: string;
   cancelText?: string;
   confirmText?: string;
@@ -61,6 +63,9 @@ export interface DialogFormProps<TValues = Record<string, unknown>> {
   alertMessage?: React.ReactNode;
   zIndex?: number;
   dialogPortalProps?: React.ComponentPropsWithoutRef<typeof DialogPortal>;
+  onOpenAutoFocus?: React.ComponentPropsWithoutRef<
+    typeof DialogContent
+  >["onOpenAutoFocus"];
   /** 自定义 footer，替换默认取消/确定按钮。传 null 隐藏 footer */
   footer?: React.ReactNode;
   /** 附加到 DialogContent 上的额外样式类 */
@@ -92,6 +97,7 @@ export const DialogForm = <TValues,>(props: DialogFormProps<TValues>) => {
     children,
     form,
     onOk,
+    closeOnOk = true,
     widthClassName = "w-150",
     cancelText,
     confirmText,
@@ -100,6 +106,7 @@ export const DialogForm = <TValues,>(props: DialogFormProps<TValues>) => {
     alertMessage,
     zIndex,
     dialogPortalProps,
+    onOpenAutoFocus,
     footer,
     className,
     confirmLoading,
@@ -142,10 +149,12 @@ export const DialogForm = <TValues,>(props: DialogFormProps<TValues>) => {
         return;
       }
       await onOk(values);
-      if (needResetFields) {
-        form.resetFields?.();
+      if (closeOnOk) {
+        if (needResetFields) {
+          form.resetFields?.();
+        }
+        setVisible(false);
       }
-      setVisible(false);
     } catch (error) {
       /* onOk business error — keep dialog open, log error for debugging */
       if (process.env.NODE_ENV !== "production") {
@@ -154,7 +163,7 @@ export const DialogForm = <TValues,>(props: DialogFormProps<TValues>) => {
     } finally {
       setSubmitting(false);
     }
-  }, [form, onOk, setVisible, needResetFields, onValidationError]);
+  }, [form, onOk, closeOnOk, setVisible, needResetFields, onValidationError]);
 
   const displayTitle = resourceName ? `${title} - ${resourceName}` : title;
 
@@ -203,6 +212,7 @@ export const DialogForm = <TValues,>(props: DialogFormProps<TValues>) => {
           className={cn(widthClassName, className)}
           zIndex={zIndex}
           dialogPortalProps={dialogPortalProps}
+          onOpenAutoFocus={onOpenAutoFocus}
         >
           {renderHeader()}
           <DialogDivider />

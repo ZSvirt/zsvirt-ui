@@ -6,11 +6,7 @@ const { spawnSync } = require("node:child_process");
 const test = require("node:test");
 
 const scriptPath = path.join(__dirname, "replace-defaultmessage.cjs");
-const {
-  extractAndReplace,
-  getDefaultAppsDir,
-  getDefaultScanDirs,
-} = require(scriptPath);
+const { extractAndReplace } = require(scriptPath);
 
 function runScript(args, env) {
   return spawnSync(process.execPath, [scriptPath, ...args], {
@@ -31,7 +27,7 @@ test("replaces Chinese defaultMessage values in ZSV apps and shared directories"
   fs.mkdirSync(sharedDir, { recursive: true });
 
   const source =
-    'const label = intl.formatMessage({ id: "about.introduction.service", defaultMessage: "提供5x8小时，7x24小时售后专业技术支持。" });\n';
+    'const label = intl.formatMessage({ id: "name", defaultMessage: "名称" });\n';
   const templateSource =
     "const label = intl.formatMessage({ defaultMessage: `切换语言`, id: \"toggle.language\" });\n";
 
@@ -48,32 +44,11 @@ test("replaces Chinese defaultMessage values in ZSV apps and shared directories"
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(
     fs.readFileSync(appFile, "utf-8"),
-    /defaultMessage: "Provides 5x8 and 7x24 hour after-sales technical support\."/,
+    /defaultMessage: "Name"/,
   );
   assert.match(
     fs.readFileSync(sharedFile, "utf-8"),
     /defaultMessage: `Switch Language`/,
-  );
-});
-
-test("resolves current ZSphere monorepo default scan directories", () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "zsv-i18n-root-"));
-  const productDir = path.join(tempDir, "packages", "products", "zsv");
-  const appsDir = path.join(tempDir, "zsphere", "apps");
-  const sharedDir = path.join(tempDir, "zsphere", "shared");
-  const uiConfigDir = path.join(tempDir, "zsphere", "bff", "src", "ui-config");
-
-  fs.mkdirSync(appsDir, { recursive: true });
-  fs.mkdirSync(sharedDir, { recursive: true });
-  fs.mkdirSync(uiConfigDir, { recursive: true });
-
-  assert.equal(getDefaultAppsDir(tempDir), appsDir);
-  assert.deepEqual(
-    getDefaultScanDirs({
-      projectRoot: tempDir,
-      productDir,
-    }),
-    [appsDir, sharedDir, uiConfigDir],
   );
 });
 
@@ -105,7 +80,7 @@ test("replaces JSON i18n defaultMessage values with English locale values", () =
   assert.equal(config.meta.i18n.defaultMessage, "Name");
 });
 
-test("warns when a Chinese defaultMessage has no English mapping", () => {
+test("fails when a Chinese defaultMessage has no English mapping", () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "zsv-i18n-missing-"));
   const sourceFile = path.join(tempDir, "missing.tsx");
   fs.writeFileSync(
@@ -117,10 +92,10 @@ test("warns when a Chinese defaultMessage has no English mapping", () => {
     ZSV_SCAN_DIRS: tempDir,
   });
 
-  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.status, 1, result.stderr || result.stdout);
   assert.match(
-    result.stdout,
-    /missing\.tsx: id="missing\.test\.key" has no English mapping/,
+    result.stderr,
+    /missing\.tsx: id="missing\.test\.key" has no en-US mapping/,
   );
   assert.match(fs.readFileSync(sourceFile, "utf-8"), /缺失映射/);
 });
@@ -139,4 +114,31 @@ test("extractAndReplace handles descriptor property order without touching missi
   assert.equal(result.unmapped.length, 1);
   assert.match(result.content, /defaultMessage: 'Switch Language'/);
   assert.match(result.content, /defaultMessage: '缺失映射'/);
+});
+
+test("fails on invalid TypeScript without rewriting the broken source", () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "zsv-i18n-invalid-"));
+  const sourceFile = path.join(tempDir, "invalid.tsx");
+  const source = 'const label = { id: "name", defaultMessage: "名称";';
+  fs.writeFileSync(sourceFile, source);
+
+  const result = runScript(["zsv"], { ZSV_SCAN_DIRS: tempDir });
+
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, /Error processing/);
+  assert.equal(fs.readFileSync(sourceFile, "utf-8"), source);
+});
+
+test("preserves template interpolation markers as literal translation text", () => {
+  const source = 'const label = { id: "example", defaultMessage: `名称` };';
+  const result = extractAndReplace(
+    source,
+    { example: "Value ${name} with `quotes`" },
+    "example.ts",
+  );
+
+  assert.equal(
+    result.content,
+    'const label = { id: "example", defaultMessage: `Value \\${name} with \\`quotes\\`` };',
+  );
 });

@@ -1,14 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
 import { ActionAdvance } from "./base/action-advance";
-import { ActionInfo } from "./base/types";
+import { PostActionInfo } from "./base/types";
 import { IpRangeInventory } from "./types";
+import { awaitZnsPortGroupWrite } from "./zns-port-group-write";
 
 @Injectable()
 export class AddIpv6RangeAction extends ActionAdvance {
   async call(
     params: AddIpv6RangeActionParam,
-    _info: ActionInfo = {},
+    _info: PostActionInfo = {},
     needRecord = true,
   ): Promise<AddIpRangeResult> {
     const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
@@ -17,26 +18,26 @@ export class AddIpv6RangeAction extends ActionAdvance {
       AddIpv6RangeAction.name,
       params,
     );
+    const info = { ..._info, apiId, actionId, sessionId };
     const httpRequestPromise = this.zsHttpService.post(
       `/l3-networks/${params.l3NetworkUuid}/ipv6-ranges`,
       {
         params: params,
         systemTags: params.systemTags,
       },
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
+      info,
     );
+    if (_info.trackWriteOutcome) {
+      return awaitZnsPortGroupWrite<AddIpRangeResult>(
+        this,
+        info,
+        httpRequestPromise,
+        needRecord,
+        apiRecord,
+      );
+    }
     return this.postAction<AddIpRangeResult>(
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
+      info,
       httpRequestPromise,
       needRecord,
       apiRecord,

@@ -1,17 +1,18 @@
 import { useLazyQuery } from "@apollo/client";
-import { Icon } from "@zstack/icon";
+import { Button } from "@zstack/design";
+import { Icon, IconSelect } from "@zstack/icon";
 import { queryClusterForZSVCreateInstance } from "@zstack/virtualization-resource/src/gql/cluster.gql";
 import { queryHostForZSVCreateInstance } from "@zstack/virtualization-resource/src/gql/host.gql";
 import RunPathTree from "@zstack/virtualization-resource/src/pages/vm/create/basic-config/run-position/modal-tree-select/tree";
 import { Spin, Text } from "@zstack/zsphere-components";
 import { DialogWeak } from "@zstack/zsphere-design-biz";
 import { HostState, Op, HostStatus } from "@zstack/zsphere-types";
-import { Button, Modal } from "antd";
+import { Modal } from "antd";
 import classNames from "classnames";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-
-import "./style.module.less";
 import { useIntl } from "react-intl";
+
+import styles from "./style.module.less";
 
 interface ITreeNode {
   uuid: string;
@@ -98,7 +99,6 @@ const RunLocationSelect: React.FC<IProps> = ({
         [
           { key: "zoneUuid", op: Op.eq, value: _zoneUuid },
           { key: "primaryStorage.uuid", op: Op.eq, value: sourceUuid },
-          { key: "hasL3Network", op: Op.eq, value: true },
         ],
         [
           { key: "zoneUuid", op: Op.eq, value: _zoneUuid },
@@ -122,10 +122,7 @@ const RunLocationSelect: React.FC<IProps> = ({
       );
     } else {
       fetchClusterAndHosts(
-        [
-          { key: "zoneUuid", op: Op.eq, value: _zoneUuid },
-          { key: "hasL3Network", op: Op.eq, value: true },
-        ],
+        [{ key: "zoneUuid", op: Op.eq, value: _zoneUuid }],
         [{ key: "zoneUuid", op: Op.eq, value: _zoneUuid }],
       );
     }
@@ -260,16 +257,17 @@ const RunLocationSelect: React.FC<IProps> = ({
     (type: "cluster" | "host") => {
       setWarningType(type);
       setWarningContent(
-        intl.formatMessage({
-          id:
-            type === "cluster"
-              ? "primaryStorage.registerVm.runLocation.restrict.cluster.content"
-              : "primaryStorage.registerVm.runLocation.restrict.host.content",
-          defaultMessage:
-            type === "cluster"
-              ? "所选集群下无主机可访问配置文件所在数据存储，请重新选择后重试。"
-              : "所选主机不可访问配置文件所在数据存储，请重新选择后重试。",
-        }),
+        type === "cluster"
+          ? intl.formatMessage({
+              id: "primaryStorage.registerVm.runLocation.restrict.cluster.content",
+              defaultMessage:
+                "No hosts in the selected cluster can access the data storage where the configuration file is located. Select another cluster and try again.",
+            })
+          : intl.formatMessage({
+              id: "primaryStorage.registerVm.runLocation.restrict.host.content",
+              defaultMessage:
+                "The selected host cannot access the data storage where the configuration file is located. Select another host and try again.",
+            }),
       );
       setWarningVisible(true);
     },
@@ -328,37 +326,59 @@ const RunLocationSelect: React.FC<IProps> = ({
     validateSelection,
   ]);
 
+  const warningTitle =
+    warningType === "cluster"
+      ? intl.formatMessage({
+          id: "primaryStorage.registerVm.runLocation.restrict.cluster.title",
+          defaultMessage: "Cannot Select This Cluster",
+        })
+      : intl.formatMessage({
+          id: "primaryStorage.registerVm.runLocation.restrict.host.title",
+          defaultMessage: "Cannot Select This Host",
+        });
+
   return (
     <>
       <div
         onClick={openModal}
-        className={classNames(`${baseCls}-select-input`, {
-          [`${baseCls}-select-disabled-input`]: loading || !!lockedHostUuid,
-        })}
+        className={classNames(
+          styles[`${baseCls}-select-input`],
+          "overflow-hidden",
+          {
+            [styles[`${baseCls}-select-disabled-input`]]:
+              loading || !!lockedHostUuid,
+          },
+        )}
         style={{ width: 320 }}
       >
         {loading ? (
-          <Spin className={classNames(`${baseCls}-select-input-spin`)} />
+          <Spin
+            className={classNames(styles[`${baseCls}-select-input-spin`])}
+          />
         ) : (
           <>
-            <div className={classNames(`${baseCls}-select-input-value`)}>
+            <div
+              className={classNames(styles[`${baseCls}-select-input-value`])}
+            >
               <div
-                className={classNames(`${baseCls}-select-input-value-title`)}
+                className={classNames(
+                  styles[`${baseCls}-select-input-value-title`],
+                )}
               >
                 <Text value={currentDisplayName} ellipsis />
               </div>
             </div>
             <Button
-              style={{
-                width: 40,
-                height: 30,
-                padding: "4px 12px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              type="button"
+              variant="secondary"
+              size="icon"
+              className={classNames(
+                "h-full w-10 shrink-0 rounded-l-none rounded-r-xs p-0 shadow-none hover:text-neutral-800 active:scale-100",
+                lockedHostUuid &&
+                  "cursor-not-allowed hover:bg-neutral-200 hover:text-neutral-700 active:bg-neutral-200",
+              )}
             >
-              <Icon type="select" color="neutral" colorNumber={700} />
+              <IconSelect />
             </Button>
           </>
         )}
@@ -403,14 +423,7 @@ const RunLocationSelect: React.FC<IProps> = ({
       <DialogWeak
         visible={warningVisible}
         setVisible={setWarningVisible}
-        title={intl.formatMessage({
-          id:
-            warningType === "cluster"
-              ? "primaryStorage.registerVm.runLocation.restrict.cluster.title"
-              : "primaryStorage.registerVm.runLocation.restrict.host.title",
-          defaultMessage:
-            warningType === "cluster" ? "无法选择当前集群" : "无法选择当前主机",
-        })}
+        title={warningTitle}
         description={warningContent}
         onConfirm={() => setWarningVisible(false)}
         onCancel={() => setWarningVisible(false)}

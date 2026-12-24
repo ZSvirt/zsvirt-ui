@@ -120,6 +120,9 @@ const QUERY_TEMPLATED_VM_INSTANCE_LIST = gql`
           name
           uuid
           l2NetworkUuid
+          portGroup {
+            uuid
+          }
           l2Network {
             uuid
             vSwitchType

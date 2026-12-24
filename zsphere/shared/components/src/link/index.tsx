@@ -229,7 +229,15 @@ const Detail: React.FC<
     zoneUuid?: string;
     from?: string;
   }
-> = ({ uuid, to, leftnav, navView = "notGroup", zoneUuid, from, ...props }) => {
+> = ({
+  uuid,
+  to,
+  leftnav,
+  navView = "notGroup",
+  zoneUuid,
+  from,
+  ...props
+}) => {
   if (!uuid) return null;
   const buildUrl = (base: string, params: Record<string, string>) => {
     const queryString = qs.stringify(params, { addQueryPrefix: true });

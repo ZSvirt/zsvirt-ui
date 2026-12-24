@@ -7,11 +7,75 @@ import type { FC } from "react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import {
+  buildMonitoringMetricQuery,
+  type MonitoringResource,
+} from "./metric-config";
+
 const { MonitorChart, MonitorTitle } = BusinessMonitor;
 
 interface IProps extends IBusinessMonitorProps {
   monitorKey: string;
 }
+
+interface INetworkDroppedPacketsChartProps extends IProps {
+  contractResource: MonitoringResource;
+}
+
+export const NetworkDroppedPacketsChart: FC<
+  INetworkDroppedPacketsChartProps
+> = ({ contractResource, monitorKey, labels, isEmpty, ...props }) => {
+  const intl = useIntl();
+  const query = buildMonitoringMetricQuery(
+    contractResource,
+    monitorKey,
+    labels,
+  );
+  const metricNameMap = new Map([
+    [
+      "NetworkReceiveDroppedPackets",
+      intl.formatMessage({
+        id: "NetworkReceiveDroppedPackets",
+        defaultMessage: "网卡接收丢包数",
+      }),
+    ],
+    [
+      "NetworkTransmitDroppedPackets",
+      intl.formatMessage({
+        id: "NetworkTransmitDroppedPackets",
+        defaultMessage: "网卡发送丢包数",
+      }),
+    ],
+  ]);
+
+  return (
+    <MonitorChart
+      title={
+        <MonitorTitle
+          title={intl.formatMessage({
+            id: "network.dropped.packets",
+            defaultMessage: "网卡丢包数",
+          })}
+        />
+      }
+      labelName={query.labelName}
+      labels={query.labels}
+      metricNameMap={metricNameMap}
+      metricNames={query.metricNames}
+      metricNamesWithoutLabel={query.metricNamesWithoutLabel}
+      isEmpty={isEmpty || query.isEmpty}
+      tooltipExtra={() =>
+        contractResource === "vm"
+          ? intl.formatMessage({
+              id: "tooltip.basic.monitor",
+              defaultMessage: "（基础监控）",
+            })
+          : ""
+      }
+      {...props}
+    />
+  );
+};
 
 const NetworkChart: FC<IProps> = ({ monitorKey, isEmpty, ...props }) => {
   const intl = useIntl();

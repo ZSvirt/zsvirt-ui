@@ -1,6 +1,5 @@
 import { gql, useQuery } from "@apollo/client";
 import { Button } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -69,37 +68,41 @@ export default function ChainLength({ mode, ...props }: IChainLengthProps) {
 
   const incrementalBackupMaxNum = data?.globalConfig?.value ?? 64;
 
+  const label = intl.formatMessage({
+    id: "backup.chain.max.length",
+    defaultMessage: "Backup Chain Length (Max.)",
+  });
+
   return (
-    <Form.Item
-      label={intl.formatMessage({
-        id: "backup.chain.max.length",
-        defaultMessage: "Backup Chain Length (Max.)",
-      })}
-    >
-      <div className={style.chainLength}>
-        {mode === "default"
-          ? incrementalBackupMaxNum
-          : Math.min(getChainLength(props), incrementalBackupMaxNum)}
+    <div className="mb-3 flex flex-row gap-2">
+      <div className="box-border flex h-8 w-40 min-w-40 items-center text-sm text-neutral-600">
+        {label}
       </div>
-      <div className={style.chainLengthDescription}>
-        {intl.formatMessage({
-          id: "backup.chain.max.length.description",
-          defaultMessage:
-            "The maximum backup chain length is 64. For data security, it is recommend to shorten the backup chain.",
-        })}
-        <Button
-          variant="link"
-          onClick={() => setVisible(true)}
-          className={style.chainLengthBtn}
-        >
+      <div className="min-w-0 flex-1">
+        <div className={style.chainLength}>
+          {mode === "default"
+            ? incrementalBackupMaxNum
+            : Math.min(getChainLength(props), incrementalBackupMaxNum)}
+        </div>
+        <div className={style.chainLengthDescription}>
           {intl.formatMessage({
-            id: "backup.chain.learn.more",
-            defaultMessage: "Learn more",
+            id: "backup.chain.max.length.description",
+            defaultMessage: "The maximum backup chain length is 64. For data security, it is recommend to shorten the backup chain.",
           })}
-        </Button>
+          <Button
+            variant="link"
+            onClick={() => setVisible(true)}
+            className={style.chainLengthBtn}
+          >
+            {intl.formatMessage({
+              id: "backup.chain.learn.more",
+              defaultMessage: "Learn more",
+            })}
+          </Button>
+        </div>
+        <ChainIllustrationModal visible={visible} setVisible={setVisible} />
       </div>
-      <ChainIllustrationModal visible={visible} setVisible={setVisible} />
-    </Form.Item>
+    </div>
   );
 }
 

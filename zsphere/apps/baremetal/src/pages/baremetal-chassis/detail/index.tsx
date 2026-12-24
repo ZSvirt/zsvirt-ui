@@ -1,4 +1,4 @@
-import { useQuery } from "@apollo/client";
+import { gql, useQuery } from "@apollo/client";
 import {
   AuthTabs,
   type AuthTabsListItem,
@@ -11,11 +11,75 @@ import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router";
 import AuditList from "zsv_auditing/auditing-sub-list";
 
-import { baremetalChassisList } from "../../../gql/baremetal-chassis.gql";
 import DiskList from "./disk";
 import Header from "./header";
 import NicList from "./nic";
 import Overview from "./overview";
+
+const BAREMETAL_CHASSIS_LIST = gql`
+  fragment BaremetalChassisFields on BaremetalChassis {
+    uuid
+    name
+    description
+    ipmiAddress
+    ipmiPort
+    ipmiUsername
+    ipmiPassword
+    zoneUuid
+    clusterUuid
+    cluster {
+      uuid
+      name
+    }
+    pxeServerUuid
+    state
+    status
+    powerStatus
+    hardwareInfos {
+      uuid
+      type
+      content
+      chassisUuid
+      createDate
+      lastOpDate
+    }
+    baremetalInstance {
+      uuid
+      name
+      state
+    }
+    zone {
+      uuid
+      name
+    }
+    createDate
+    lastOpDate
+  }
+
+  query baremetalChassisList(
+    $conditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $extraConditions: [Condition!]
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalChassisList(
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      conditions: $conditions
+      extraConditions: $extraConditions
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      total
+      list {
+        ...BaremetalChassisFields
+      }
+    }
+  }
+`;
 
 const BaremetalChassis: React.FC = () => {
   const intl = useIntl();
@@ -24,7 +88,7 @@ const BaremetalChassis: React.FC = () => {
 
   const { loading, data, refetch } = useQuery<{
     baremetalChassisList: IBaremetalChassisQueryResp;
-  }>(baremetalChassisList, {
+  }>(BAREMETAL_CHASSIS_LIST, {
     variables: { conditions: [{ key: "uuid", value: uuid }] },
   });
 

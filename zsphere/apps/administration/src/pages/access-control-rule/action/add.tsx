@@ -1,17 +1,31 @@
 import { gql } from "@apollo/client";
-import { RadioGroup } from "@zstack/design";
-import { TextArea, Input, Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  RadioGroupField,
+  TextareaField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-import { useAction, useValidator } from "@zstack/zsphere-hooks";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { AccessControlRuleType } from "@zstack/zsphere-types";
 import type { AccessControlRule as IAccessControlRule } from "@zstack/zsphere-types/graphql";
 import { pick } from "lodash-es";
-import React from "react";
+import React, { useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import { useAccessControlRuleType } from "../hook";
-import IpRuleEdit, { InputType } from "./components/ip-rule-edit";
+import IpRuleEdit from "./components/ip-rule-edit";
+import {
+  createAccessControlRuleSchema,
+  filterRuleList,
+  InputType,
+  type AccessControlRuleFormValues,
+} from "./schema";
 
 import style from "./style.module.less";
 
@@ -31,8 +45,6 @@ const Action: React.FC<IActionWrapperProps<IAccessControlRule> & IProps> = ({
   refetch,
 }) => {
   const intl = useIntl();
-  const { commonDescriptionRules, commonNameRules } = useValidator(intl);
-  const [form] = Form.useForm();
   const doAction = useAction();
   const { accessControlRuleTypeList } = useAccessControlRuleType();
 
@@ -41,12 +53,30 @@ const Action: React.FC<IActionWrapperProps<IAccessControlRule> & IProps> = ({
     defaultMessage: "Add IP Allowlist/Blocklist",
   });
 
-  const onOk = async (value: any) => {
+  const defaultValues = useMemo<AccessControlRuleFormValues>(
+    () => ({
+      name: "",
+      description: undefined,
+      rule: [""],
+      inputType: InputType.Individually,
+      controlStrategy: AccessControlRuleType.REJECT,
+    }),
+    [],
+  );
+  const formSchema = useMemo(() => createAccessControlRuleSchema(intl), [intl]);
+  const form = useForm<AccessControlRuleFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+
+  const onOk = (value: AccessControlRuleFormValues) => {
     doAction({
       mutation: addAccessControlRule,
       payload: {
         ...pick(value, ["name", "description", "controlStrategy"]),
-        rule: value.rule.join(","),
+        rule: filterRuleList(value.rule).join(","),
       },
       name: title,
       total: 1,
@@ -56,77 +86,53 @@ const Action: React.FC<IActionWrapperProps<IAccessControlRule> & IProps> = ({
     });
   };
 
-  const handleValuesChange = (changedValues: any, values: any) => {
-    if ("inputType" in changedValues) {
-      form.setFieldsValue({
-        rule: filterRuleList(values.rule),
-      });
-    }
-  };
-
   return (
     <DialogForm
       className={style.addModal}
       visible={visible}
       onOk={onOk}
-      form={form}
+      form={dialogForm}
       setVisible={setVisible}
       title={title}
     >
-      <Form
-        form={form}
-        onValuesChange={handleValuesChange}
-        initialValues={{
-          rule: [""],
-          inputType: InputType.Individually,
-          controlStrategy: AccessControlRuleType.REJECT,
-        }}
-      >
-        <Form.Item
-          name="name"
-          label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-          rules={commonNameRules}
-        >
-          <Input className={style["width-320"]} />
-        </Form.Item>
-        <Form.Item
-          name="description"
-          rules={commonDescriptionRules}
-          label={intl.formatMessage({
-            id: "description",
-            defaultMessage: "Description",
-          })}
-        >
-          <TextArea
+      <Form {...form}>
+        <FieldStack>
+          <InputField
+            form={form}
+            name="name"
+            label={intl.formatMessage({ id: "name", defaultMessage: "名称" })}
+            required
+            className={style["width-320"]}
+          />
+          <TextareaField
+            form={form}
+            name="description"
+            label={intl.formatMessage({
+              id: "description",
+              defaultMessage: "简介",
+            })}
             className={style["width-320"]}
             rows={3}
-            isShowLimit
-            limit={256}
+            maxLength={256}
+            showCount
           />
-        </Form.Item>
-        <Form.Item
-          name="controlStrategy"
-          label={intl.formatMessage({
-            id: "virtualization.accessControlRule.field.controlStrategy",
-            defaultMessage: "Type",
-          })}
-        >
-          <RadioGroup
+          <RadioGroupField
+            form={form}
+            name="controlStrategy"
+            label={intl.formatMessage({
+              id: "virtualization.accessControlRule.field.controlStrategy",
+              defaultMessage: "类型",
+            })}
             options={accessControlRuleTypeList.map((it) => ({
               value: it.value,
               label: it.label,
             }))}
           />
-        </Form.Item>
-        <IpRuleEdit />
+          <IpRuleEdit form={form} />
+        </FieldStack>
       </Form>
     </DialogForm>
   );
 };
 
 export default Action;
-
-export function filterRuleList(rule: Array<string | undefined>) {
-  const newRule = rule.filter((item): item is string => !!item?.trim());
-  return newRule.length ? newRule : [""];
-}

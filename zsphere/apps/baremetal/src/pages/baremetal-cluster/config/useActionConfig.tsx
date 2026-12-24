@@ -4,7 +4,6 @@ import { useAction } from "@zstack/zsphere-hooks";
 import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
 import { verifyDelete } from "@zstack/zsphere-utils";
 import { useIntl } from "react-intl";
-import DetachClusterInSub from "zsv_resource/l2-network/action/detach-cluster-in-sub";
 import CreateL2Network from "zsv_resource/l2-network/create";
 
 import AddBaremetalChassis from "../../baremetal-chassis/create";
@@ -19,7 +18,6 @@ import UpdateBaremetalClusterModal from "../action/base/update-modal";
 import DetachL2NetworkModal from "../action/detach-l2-network-modal";
 import DetachPxeServerModal from "../action/pxe-server/detach";
 import {
-  canDetachFromL2Network,
   configPxeServer,
   isAttachL2network,
   isAttachPxeServer,
@@ -192,11 +190,6 @@ export default () => {
         key: "detach.l2network",
         validators: [isAttachL2network],
         ActionWrapper: DetachL2NetworkModal,
-      },
-      {
-        preValidators: [canDetachFromL2Network],
-        key: "detach.in.l2network",
-        ActionWrapper: DetachClusterInSub,
       },
 
       // about baremetal.pxe.server part

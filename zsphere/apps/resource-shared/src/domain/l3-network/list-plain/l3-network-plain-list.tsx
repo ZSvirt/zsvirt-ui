@@ -108,6 +108,7 @@ const QUERY_L3_NETWORK_LIST = gql`
     portGroup {
       uuid
       vlanId
+      virtualNetworkId
     }
   }
 
@@ -139,8 +140,9 @@ const QUERY_L3_NETWORK_LIST = gql`
 
 export interface IL3NetworkPlainListProps extends Omit<
   ITableListProps<IL3Network>,
-  "gql"
+  "gql" | "columnConfig"
 > {
+  columnConfig?: ITableListProps<IL3Network>["columnConfig"];
   toolbar?: ITableListProps<IL3Network>["toolbar"];
   gql?: DocumentNode;
 }

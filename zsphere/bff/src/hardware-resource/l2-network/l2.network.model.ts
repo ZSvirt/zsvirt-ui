@@ -57,12 +57,6 @@ export class QueryL2NetworkArgs extends QueryAction {
   isCount?: boolean
 }
 
-@ArgsType()
-export class QueryPhysicalInterfaceArgs {
-  @Field(() => [String])
-  clusterUuids?: string[]
-}
-
 @InputType()
 export class ShareL2NetworkToPublicPrarm {
   @Field(() => String)

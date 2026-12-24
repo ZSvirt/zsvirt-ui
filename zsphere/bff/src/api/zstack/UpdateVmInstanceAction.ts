@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
-
-import { ActionAdvance } from "./base/action-advance";
 import { ActionInfo } from "./base/types";
 import { VmInstanceInventory } from "./types";
+
+import { ActionAdvance } from "./base/action-advance";
 
 @Injectable()
 export class UpdateVmInstanceAction extends ActionAdvance {
@@ -56,6 +56,7 @@ export interface UpdateVmInstanceActionParam {
   reservedMemorySize?: number;
   guestOsType?: string;
   allocatorStrategy?: string;
+  vmEncryption?: boolean;
   systemTags?: any[];
   userTags?: any[];
   sessionId?: string;

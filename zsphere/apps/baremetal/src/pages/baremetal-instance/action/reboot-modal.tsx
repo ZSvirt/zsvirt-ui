@@ -10,8 +10,85 @@ import type { BaremetalInstance as IBaremetalInstance } from "@zstack/zsphere-ty
 import React from "react";
 import { useIntl } from "react-intl";
 
-import { baremetalInstanceList } from "../../../gql/baremetal-instance.gql";
 import { useRefresh } from "../hooks/useRefresh";
+
+const BAREMETAL_INSTANCE_LIST = gql`
+  fragment baremetalInstanceFields on BaremetalInstance {
+    name
+    description
+    uuid
+    state
+    status
+    platform
+    chassisUuid
+    cluster {
+      uuid
+      name
+    }
+    managementIp
+    port
+    hardwareInfo {
+      cpuNum
+      cpuModel
+      memory
+    }
+    tag {
+      ownerUuid
+      name
+      uuid
+      color
+    }
+    resourceAttributeValues {
+      keyUuid
+      value
+    }
+    owner {
+      uuid
+      name
+    }
+    image {
+      uuid
+      name
+    }
+    baremetalPxeServer {
+      uuid
+      attachedClusterUuids
+    }
+    baremetalChassis {
+      name
+      uuid
+    }
+    zone {
+      uuid
+      name
+    }
+    createDate
+  }
+
+  query baremetalInstanceList(
+    $conditions: [Condition!]
+    $extraConditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalInstanceList(
+      conditions: $conditions
+      extraConditions: $extraConditions
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      list {
+        ...baremetalInstanceFields
+      }
+      total
+    }
+  }
+`;
 
 const rebootBaremetalInstance = gql`
   mutation rebootBaremetalInstance($input: RebootBaremetalInstanceInput!) {
@@ -30,7 +107,7 @@ const Action: React.FC<IActionWrapperProps<IBaremetalInstance>> = ({
   const intl = useIntl();
   const doAction = useAction();
   const { callBack } = useRefresh(
-    baremetalInstanceList,
+    BAREMETAL_INSTANCE_LIST,
     [{ key: "state", value: BaremetalInstanceState.Running }],
     "baremetalInstanceList",
   );

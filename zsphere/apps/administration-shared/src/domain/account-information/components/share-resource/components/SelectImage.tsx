@@ -38,6 +38,7 @@ const SelectImage: React.FC<ISelectImageProps> = ({ form }) => {
             return (
               <Form.Item className={styles.emptyForm} name="image">
                 <Button
+                  type="button"
                   style={STYLE_LINK_BUTTON}
                   variant="link"
                   icon={<Icon type="plus" />}
@@ -94,6 +95,7 @@ const SelectImage: React.FC<ISelectImageProps> = ({ form }) => {
                 </>
               </Form.Item>
               <Button
+                type="button"
                 className={styles.addBtnOutside}
                 variant="link"
                 icon={<Icon type="plus" />}

@@ -58,6 +58,13 @@ export class ZStackApiBase {
 
     for (const key in clone) {
       if (clone.hasOwnProperty(key)) {
+        // MDS 密码嵌在 URL 中；只脱敏日志副本，保留业务调用使用的原始凭据。
+        if (key === "mdsUrls") {
+          clone[key] = clone[key].map((url: string) =>
+            url.replace(/^([^:]+:)[\s\S]*(@[^@]+)$/, "$1*****$2"),
+          );
+          continue;
+        }
         //ceph 密码的特殊处理
         if (key === "monUrls") {
           clone[key] = clone[key].map((item) => {

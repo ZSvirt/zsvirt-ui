@@ -1,8 +1,17 @@
+import { appearance } from "@zstack/zsphere-appearance";
 import { useUpdateEffect } from "ahooks";
-import React, { useState, useEffect, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 
 import ToggleLanguage from "../../../layouts/header/user/components/toggle-language";
-import { getCacheBustedAssetUrl } from "../../../utils/zsvirt-brand";
+import {
+  getCacheBustedAssetUrl,
+  getZSvirtLoginLogo,
+} from "../../../utils/zsvirt-brand";
 
 import style from "../style.module.less";
 
@@ -11,6 +20,11 @@ interface LoginHeaderProps {
 }
 
 const LoginHeader: React.FC<LoginHeaderProps> = ({ loginLogo }) => {
+  const snapshot = useSyncExternalStore(
+    appearance.subscribe,
+    appearance.getSnapshot,
+  );
+  const effectiveLogo = getZSvirtLoginLogo(loginLogo, snapshot.effective.mode);
   const [timeStamp, setTimeStamp] = useState<number>(Date.now());
   const [logoSrc, setLogoSrc] = useState<string>("");
   const [hasTriedWebp, setHasTriedWebp] = useState<boolean>(false);
@@ -18,13 +32,13 @@ const LoginHeader: React.FC<LoginHeaderProps> = ({ loginLogo }) => {
   useUpdateEffect(() => {
     setTimeStamp(Date.now());
     setHasTriedWebp(false);
-  }, [loginLogo]);
+  }, [effectiveLogo]);
 
   const logoUrl = useMemo(() => {
-    if (!loginLogo) {
+    if (!effectiveLogo) {
       return "";
     }
-    const baseUrl = loginLogo;
+    const baseUrl = effectiveLogo;
     // 如果已经尝试过 webp，使用 webp 版本
     if (
       hasTriedWebp &&
@@ -35,7 +49,7 @@ const LoginHeader: React.FC<LoginHeaderProps> = ({ loginLogo }) => {
       return getCacheBustedAssetUrl(webpUrl, timeStamp);
     }
     return getCacheBustedAssetUrl(baseUrl, timeStamp);
-  }, [loginLogo, timeStamp, hasTriedWebp]);
+  }, [effectiveLogo, timeStamp, hasTriedWebp]);
 
   useEffect(() => {
     setLogoSrc(logoUrl);

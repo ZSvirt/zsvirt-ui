@@ -13,6 +13,7 @@ import { Button } from "../../primitive/button";
 // ============================================================================
 
 export interface InfoPopoverProps {
+  testId?: string;
   /** 内容，支持 ReactNode */
   content: React.ReactNode;
   /** 标题（可选，显示标题栏） */
@@ -81,6 +82,7 @@ export const InfoPopover: React.FC<InfoPopoverProps> = ({
   hoverCloseDelay = 300,
   hoverOpenDelay = 150,
   showArrow = true,
+  testId,
 }) => {
   // 内部状态
   const [internalOpen, setInternalOpen] = React.useState(false);
@@ -204,6 +206,7 @@ export const InfoPopover: React.FC<InfoPopoverProps> = ({
           "drop-shadow(0 1px 2px rgba(0,0,0,0.1)) drop-shadow(0 4px 12px rgba(0,0,0,0.15))",
       }}
       role="dialog"
+      data-testid={testId ? `${testId}.content` : undefined}
       aria-modal="false"
       aria-labelledby={title ? "info-popover-title" : undefined}
       onPointerDownOutside={(e) => {
@@ -239,6 +242,7 @@ export const InfoPopover: React.FC<InfoPopoverProps> = ({
           </span>
           {showCloseButton && !isHoverMode && (
             <Button
+              data-testid={testId ? `${testId}.close` : undefined}
               variant="ghost"
               onClick={() => setOpen(false)}
               aria-label="关闭"
@@ -300,6 +304,7 @@ export const InfoPopover: React.FC<InfoPopoverProps> = ({
         {/* 用 Anchor 定位，不用 Trigger（避免 click 冲突） */}
         <PopoverPrimitive.Anchor asChild>
           <span
+            data-testid={testId}
             className="flex"
             onMouseEnter={scheduleOpen}
             onMouseLeave={scheduleClose}
@@ -319,7 +324,11 @@ export const InfoPopover: React.FC<InfoPopoverProps> = ({
   // ============================================================================
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
-      <PopoverPrimitive.Trigger asChild disabled={disabled}>
+      <PopoverPrimitive.Trigger
+        asChild
+        disabled={disabled}
+        data-testid={testId}
+      >
         {triggerElement}
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>{popoverContent}</PopoverPrimitive.Portal>

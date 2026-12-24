@@ -1,11 +1,24 @@
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
-import React, { useMemo, useEffect } from "react";
-import type { MessageFormatElement } from "react-intl";
-import { IntlProvider } from "react-intl";
+import { getLanguagePackFormattingLocale } from "@zstack/zsphere-utils";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  createIntl,
+  createIntlCache,
+  RawIntlProvider,
+  type IntlShape,
+} from "react-intl";
+
+import type { LocaleMessages } from "../../utils/locale-messages";
+import {
+  getZsvCompanionLocale,
+  ZSV_DEFAULT_LOCALE,
+  ZSV_ENGLISH_LOCALE,
+} from "../../utils/locale-mode";
 
 interface I18nDebugProviderProps {
   locale: string;
-  messages: Record<string, string> | Record<string, MessageFormatElement[]>;
+  messages: LocaleMessages;
+  englishMessages?: LocaleMessages;
   children: React.ReactNode;
 }
 
@@ -37,24 +50,85 @@ declare global {
 const I18nDebugProvider: React.FC<I18nDebugProviderProps> = ({
   locale,
   messages,
+  englishMessages,
   children,
 }) => {
   const i18nDebugMode = usePlatformStore((state) => state.i18nDebugMode);
   const setI18nDebugMode = usePlatformStore((state) => state.setI18nDebugMode);
+  const [intlCache] = useState(createIntlCache);
+  const effectiveMessages = useMemo(
+    () => (englishMessages ? { ...englishMessages, ...messages } : messages),
+    [englishMessages, messages],
+  );
 
   // 在调试模式下，将所有 message 值替换为 key
   const debugMessages = useMemo(() => {
     if (!i18nDebugMode) {
-      return messages;
+      return effectiveMessages;
     }
 
     const result: Record<string, string> = {};
-    for (const key of Object.keys(messages)) {
+    for (const key of Object.keys(effectiveMessages)) {
       // 在调试模式下，显示 [key] 格式，方便识别
       result[key] = `[${key}]`;
     }
     return result;
-  }, [messages, i18nDebugMode]);
+  }, [effectiveMessages, i18nDebugMode]);
+
+  const intl = useMemo(() => {
+    if (!englishMessages) {
+      // createIntl and IntlProvider use the same React Intl defaults.
+      return createIntl({ locale, messages: debugMessages }, intlCache);
+    }
+    const customer = createIntl(
+      {
+        locale: getLanguagePackFormattingLocale(locale),
+        messages: i18nDebugMode ? debugMessages : messages,
+        defaultLocale: ZSV_DEFAULT_LOCALE,
+        fallbackOnEmptyString: false,
+      },
+      intlCache,
+    );
+    // Legacy consumers still use locale to select built-in resources. The bound
+    // formatting methods continue to use the customer's actual Intl locale.
+    const companionLocale = getZsvCompanionLocale(locale);
+    if (i18nDebugMode) return { ...customer, locale: companionLocale };
+
+    const english = createIntl(
+      {
+        locale: ZSV_ENGLISH_LOCALE,
+        messages: englishMessages,
+        defaultLocale: ZSV_DEFAULT_LOCALE,
+      },
+      intlCache,
+    );
+    // The selected formatter receives the same arguments for both message overloads.
+    const formatMessage = ((
+      ...args: Parameters<IntlShape["formatMessage"]>
+    ) => {
+      const [{ id }] = args;
+      const formatter =
+        id !== undefined && Object.prototype.hasOwnProperty.call(messages, id)
+          ? customer
+          : english;
+      return formatter.formatMessage(...args);
+    }) as IntlShape["formatMessage"];
+    return {
+      ...customer,
+      locale: companionLocale,
+      messages: effectiveMessages,
+      formatMessage,
+      $t: formatMessage,
+    };
+  }, [
+    debugMessages,
+    effectiveMessages,
+    englishMessages,
+    i18nDebugMode,
+    intlCache,
+    locale,
+    messages,
+  ]);
 
   // 注册全局调试方法
   useEffect(() => {
@@ -111,10 +185,9 @@ const I18nDebugProvider: React.FC<I18nDebugProviderProps> = ({
 
     // 搜索 key（可选功能）
     window.__searchI18nKey = (keyword: string) => {
-      const allMessages = messages as Record<string, string>;
       const results: Array<{ key: string; value: string }> = [];
 
-      for (const [key, value] of Object.entries(allMessages)) {
+      for (const [key, value] of Object.entries(effectiveMessages)) {
         if (
           key.toLowerCase().includes(keyword.toLowerCase()) ||
           (typeof value === "string" &&
@@ -158,13 +231,9 @@ const I18nDebugProvider: React.FC<I18nDebugProviderProps> = ({
       delete window.__i18nDebugStatus;
       delete window.__searchI18nKey;
     };
-  }, [setI18nDebugMode, messages]);
+  }, [setI18nDebugMode, effectiveMessages]);
 
-  return (
-    <IntlProvider locale={locale} messages={debugMessages}>
-      {children}
-    </IntlProvider>
-  );
+  return <RawIntlProvider value={intl}>{children}</RawIntlProvider>;
 };
 
 export default I18nDebugProvider;

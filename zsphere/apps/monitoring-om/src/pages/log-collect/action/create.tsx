@@ -1,78 +1,78 @@
-import { Checkbox, RadioGroup, RangePicker } from "@zstack/design";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Checkbox,
+  Form,
+  FormControl,
+  FormField,
+  FormHint,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  MultiSelect,
+  RadioGroup,
+  RangePicker,
+  Select,
+  type MultiSelectOption,
+} from "@zstack/design";
+import { FieldStack, useDialogHookFormAdapter } from "@zstack/form";
 import { useTime } from "@zstack/hooks";
-import { Form, Select } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import type { IActionResult } from "@zstack/zsphere-hooks";
-import {
-  IIsRequiredType,
-  useAction,
-  useValidator,
-} from "@zstack/zsphere-hooks";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { LogCollectState } from "@zstack/zsphere-types";
 import type { CreateLogCollectPayload } from "@zstack/zsphere-types/graphql";
-import { useIntl } from "react-intl";
-import ReactMarkdown from "react-markdown";
-
-type DateRange = { from?: Date; to?: Date } | undefined;
 import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
 import type { FC } from "react";
-import React, { useState, useEffect } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { DateRange } from "react-day-picker";
+import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
+import ReactMarkdown from "react-markdown";
 
 import { createLogCollect } from "../../../gql/collect-log.gql";
 import { getTimeOptions, getTypeOptins, timeMap } from "../constant";
 import { useDownloadLogFile } from "../utils";
+import { logCollectSchema, type LogCollectFormValues } from "./schema";
 
 const DEFAULT_TIME_RANGE = "1d";
+const allLogTypes = ["operation", "audit", "mn", "host", "bs", "ps", "mn_db"];
 
-const FormCheckbox = React.forwardRef<
-  HTMLButtonElement,
-  {
-    checked?: boolean;
-    onChange?: (checked: boolean) => void;
-    label?: React.ReactNode;
-    disabled?: boolean;
-    className?: string;
-  }
->(({ checked, onChange, label, ...rest }, ref) => {
-  const id = React.useId();
-  return (
-    <div className="flex items-center">
-      <Checkbox
-        ref={ref}
-        id={id}
-        checked={checked}
-        onCheckedChange={(val) => onChange?.(val === true)}
-        {...rest}
-      />
-      {label && (
-        <label
-          htmlFor={id}
-          className="cursor-pointer pl-2 text-sm !text-neutral-700"
-        >
-          {label}
-        </label>
-      )}
-    </div>
-  );
-});
+const buildDateRange = (currentTime: number, timeRange: string) => {
+  const now = dayjs(currentTime);
+  const { amount, unit } = timeMap.get(timeRange) || { amount: 0, unit: "d" };
+  const startTime = dayjs(now).subtract(amount, unit as dayjs.ManipulateType);
 
-interface IValues {
-  type?: "all" | "specified";
-  specifiedTypes?: (
-    | "operation"
-    | "audit"
-    | "mn"
-    | "host"
-    | "bs"
-    | "ps"
-    | "mn_db"
-  )[];
-  timeRange?: "1d" | "2d" | "3d" | "4d" | "5d" | "custom";
-  customTimeRange?: Dayjs[];
-  directDownload?: boolean;
-}
+  return {
+    moments: [startTime, now] as Dayjs[],
+    dateRange: {
+      from: startTime.toDate(),
+      to: now.toDate(),
+    } satisfies DateRange,
+  };
+};
+
+const buildDefaultFormState = (currentTime: number) => {
+  const range = buildDateRange(currentTime, DEFAULT_TIME_RANGE);
+
+  return {
+    values: {
+      type: "all",
+      specifiedTypes: [],
+      timeRange: DEFAULT_TIME_RANGE,
+      customTimeRange: range.moments,
+      directDownload: false,
+    } satisfies LogCollectFormValues,
+    dateRange: range.dateRange,
+  };
+};
 
 const CreateModal: FC<IActionWrapperProps<any>> = ({
   visible,
@@ -80,127 +80,151 @@ const CreateModal: FC<IActionWrapperProps<any>> = ({
   source,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const { getCurrentServerTimeMillionSeconds } = useTime();
-  const currentTime = getCurrentServerTimeMillionSeconds() ?? Date.now();
-  const { isRequired } = useValidator(intl);
+  const [fallbackCurrentTime] = useState(() => Date.now());
+  const currentTime =
+    getCurrentServerTimeMillionSeconds() ?? fallbackCurrentTime;
   const doAction = useAction();
-
-  const [dates, setDates] = useState<DateRange | undefined>();
 
   const typeOptions = getTypeOptins(intl);
   const timeOptions = getTimeOptions(intl);
   const { handleDownloadFunc } = useDownloadLogFile();
-
-  // 禁用逻辑：不能选未来日期；范围跨度不超过5天
-  const disabledDates = (current: Date): boolean => {
-    if (!dates?.from && !dates?.to) {
-      // 还未选开始日期：禁止选未来日期
-      return current > new Date(currentTime);
-    }
-    // 禁止选未来日期
-    if (current > new Date(currentTime)) {
-      return true;
-    }
-    // 5天限制只在两端都已选定时生效
-    if (dates?.from && dates?.to) {
-      const msPerDay = 5 * 24 * 60 * 60 * 1000;
-      const tooLate = current.getTime() - dates.from.getTime() >= msPerDay;
-      const tooEarly = dates.to.getTime() - current.getTime() >= msPerDay;
-      return !!tooLate || !!tooEarly;
-    }
-    return false;
-  };
-
-  const onOk = async (values: IValues) => {
-    const {
-      type,
-      specifiedTypes = [],
-      customTimeRange = [],
-      directDownload = false,
-    } = values;
-    const [startMoment, endMoment] = customTimeRange;
-
-    const payload: CreateLogCollectPayload = {
-      type:
-        type === "all"
-          ? ["operation", "audit", "mn", "host", "bs", "ps", "mn_db"]
-          : specifiedTypes,
-      directDownload,
-    };
-
-    if (startMoment && endMoment) {
-      payload.startTime = startMoment.valueOf();
-      payload.endTime = endMoment.valueOf();
-    }
-
-    doAction({
-      mutation: createLogCollect,
-      payload,
-      name: intl.formatMessage({
-        id: "collect.log",
-        defaultMessage: "Collect Log",
-      }),
-      total: 1,
-      forceRunCallback: true,
-      type: "LogCollect",
-      onFinish: (res: IActionResult) => {
-        const { state = LogCollectState.FAILED, url = "" } =
-          res?.inventory || {};
-
-        if (url && state === LogCollectState.SUCCESS) {
-          handleDownloadFunc(url);
-        }
-      },
-    });
-    source?.setInterval?.(1000);
-  };
-
-  const handleRangeSelect = (range: DateRange | undefined) => {
-    setDates(range);
-    if (form.getFieldValue("timeRange") !== "custom") {
-      form.setFieldsValue({ timeRange: "custom" });
-    }
-    if (range?.from && range?.to) {
-      form.setFieldsValue({
-        customTimeRange: [dayjs(range.from), dayjs(range.to)],
-      });
-    }
-  };
-
-  const syncTimeRange = (timeRange: IValues["timeRange"]) => {
-    if (timeRange === "custom") {
-      setDates(undefined);
-      form.setFieldsValue({ customTimeRange: [] });
-      return;
-    }
-
-    const now = dayjs(currentTime);
-    const { amount, unit } =
-      timeMap.get(timeRange || DEFAULT_TIME_RANGE) ||
-      timeMap.get(DEFAULT_TIME_RANGE)!;
-    const startTime = dayjs(now).subtract(amount, unit as dayjs.ManipulateType);
-    const dateRange: DateRange = {
-      from: startTime.toDate(),
-      to: now.toDate(),
-    };
-
-    setDates(dateRange);
-    form.setFieldsValue({ customTimeRange: [startTime, now] });
-  };
-
-  const handleTimeRangeChange = (timeRange: IValues["timeRange"]) => {
-    syncTimeRange(timeRange);
-  };
+  const directDownloadId = React.useId();
+  const [initialFormState] = useState(() => buildDefaultFormState(currentTime));
+  const [resetDefaultValues, setResetDefaultValues] =
+    useState<LogCollectFormValues>(initialFormState.values);
+  const formSchema = useMemo(() => logCollectSchema(intl), [intl]);
+  const form = useForm<LogCollectFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialFormState.values,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, resetDefaultValues);
+  const [dates, setDates] = useState<DateRange | undefined>(
+    initialFormState.dateRange,
+  );
+  const logType = form.watch("type");
+  const wasVisibleRef = useRef(false);
 
   useEffect(() => {
-    if (!visible) {
-      return;
+    if (visible && !wasVisibleRef.current) {
+      const nextFormState = buildDefaultFormState(currentTime);
+      setResetDefaultValues(nextFormState.values);
+      form.reset(nextFormState.values);
+      setDates(nextFormState.dateRange);
     }
 
-    form.setFieldsValue({ timeRange: DEFAULT_TIME_RANGE });
-    syncTimeRange(DEFAULT_TIME_RANGE);
-  }, [visible]);
+    wasVisibleRef.current = visible;
+  }, [currentTime, form, visible]);
+
+  const disabledDates = useCallback(
+    (current: Date): boolean => {
+      if (!dates?.from && !dates?.to) {
+        return current > new Date(currentTime);
+      }
+
+      if (current > new Date(currentTime)) {
+        return true;
+      }
+
+      if (dates?.from && dates?.to) {
+        const msPerDay = 5 * 24 * 60 * 60 * 1000;
+        const tooLate = current.getTime() - dates.from.getTime() >= msPerDay;
+        const tooEarly = dates.to.getTime() - current.getTime() >= msPerDay;
+        return !!tooLate || !!tooEarly;
+      }
+
+      return false;
+    },
+    [currentTime, dates],
+  );
+
+  const handleRangeSelect = useCallback(
+    (range: DateRange | undefined) => {
+      setDates(range);
+
+      if (form.getValues("timeRange") !== "custom") {
+        form.setValue("timeRange", "custom", {
+          shouldDirty: true,
+          shouldTouch: true,
+          shouldValidate: true,
+        });
+      }
+
+      form.setValue(
+        "customTimeRange",
+        range?.from && range?.to ? [dayjs(range.from), dayjs(range.to)] : [],
+        {
+          shouldDirty: true,
+          shouldTouch: true,
+          shouldValidate: true,
+        },
+      );
+    },
+    [form],
+  );
+
+  const handleTimeRangeChange = useCallback(
+    (timeRange: LogCollectFormValues["timeRange"]) => {
+      if (timeRange === "custom") {
+        setDates(undefined);
+        form.setValue("customTimeRange", [], {
+          shouldDirty: true,
+          shouldTouch: true,
+          shouldValidate: true,
+        });
+        return;
+      }
+
+      const range = buildDateRange(currentTime, timeRange);
+      setDates(range.dateRange);
+      form.setValue("customTimeRange", range.moments, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      });
+    },
+    [currentTime, form],
+  );
+
+  const onOk = useCallback(
+    async (values: LogCollectFormValues) => {
+      const [startMoment, endMoment] = values.customTimeRange;
+
+      const payload: CreateLogCollectPayload = {
+        type:
+          values.type === "all" ? allLogTypes : (values.specifiedTypes ?? []),
+        directDownload: values.directDownload ?? false,
+      };
+
+      if (startMoment && endMoment) {
+        payload.startTime = startMoment.valueOf();
+        payload.endTime = endMoment.valueOf();
+      }
+
+      doAction({
+        mutation: createLogCollect,
+        payload,
+        name: intl.formatMessage({
+          id: "collect.log",
+          defaultMessage: "Collect Log",
+        }),
+        total: 1,
+        forceRunCallback: true,
+        type: "LogCollect",
+        onFinish: (res: IActionResult) => {
+          const { state = LogCollectState.FAILED, url = "" } =
+            res?.inventory || {};
+
+          if (url && state === LogCollectState.SUCCESS) {
+            handleDownloadFunc(url);
+          }
+        },
+      });
+      source?.setInterval?.(1000);
+    },
+    [doAction, handleDownloadFunc, intl, source],
+  );
 
   return (
     <DialogForm
@@ -210,7 +234,7 @@ const CreateModal: FC<IActionWrapperProps<any>> = ({
         id: "collect.log",
         defaultMessage: "Collect Log",
       })}
-      form={form}
+      form={dialogForm}
       onOk={onOk}
       widthClassName="w-200"
       alertType="info"
@@ -219,151 +243,185 @@ const CreateModal: FC<IActionWrapperProps<any>> = ({
         defaultMessage: "Ensure sufficient storage space. Insufficient storage space will cause collection failures.",
       })}
     >
-      <Form form={form}>
-        <Form.Item
-          label={intl.formatMessage({
-            id: "log.type",
-            defaultMessage: "Log Type",
-          })}
-          required
-          icon="info"
-          iconTooltip={
-            <ReactMarkdown>
-              {intl.formatMessage({
-                id: "log.collect.field.type.tooltip",
-                defaultMessage: `### Log Type
+      <Form {...form}>
+        <FieldStack>
+          <FormField
+            control={form.control}
+            name="type"
+            render={({ field }) => (
+              <FormItem className="flex flex-row gap-2">
+                <FormLabel
+                  required
+                  info={
+                    <ReactMarkdown>
+                      {intl.formatMessage({
+                        id: "log.collect.field.type.tooltip",
+                        defaultMessage: `### Log Type
 
 Select the type of logs to collect.
 
 - All Logs: Collect all platform logs types with one click, including operation logs, event logs, management node logs, compute node logs, data storage logs, image storage logs, and database logs.
 
 - Specific Logs: Collect only selected log types. For example, selecting compute node logs will collect logs from all compute nodes within the specified time range.`,
-              })}
-            </ReactMarkdown>
-          }
-        >
-          <Form.Item name="type" initialValue="all">
-            <RadioGroup
-              options={[
-                {
-                  value: "all",
-                  label: intl.formatMessage({
-                    id: "all.log",
-                    defaultMessage: "All Logs",
-                  }),
-                },
-                {
-                  value: "specified",
-                  label: intl.formatMessage({
-                    id: "specified.log",
-                    defaultMessage: "Specific Log",
-                  }),
-                },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            noStyle
-            shouldUpdate={(prevValues, currentValues) =>
-              prevValues.type !== currentValues.type
-            }
-          >
-            {({ getFieldValue }) => {
-              return (
-                getFieldValue("type") === "specified" && (
-                  <Form.Item
-                    name="specifiedTypes"
-                    rules={[isRequired(IIsRequiredType.select)]}
-                    style={{ marginTop: "-8px" }}
-                  >
-                    <Select
-                      options={typeOptions}
-                      mode="multiple"
-                      checkable
-                      showToggleAll
-                      width="l"
+                      })}
+                    </ReactMarkdown>
+                  }
+                  className="mt-[5px] flex"
+                >
+                  {intl.formatMessage({
+                    id: "log.type",
+                    defaultMessage: "Log Type",
+                  })}
+                </FormLabel>
+                <div className="flex flex-col">
+                  <FormControl>
+                    <RadioGroup
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      options={[
+                        {
+                          value: "all",
+                          label: intl.formatMessage({
+                            id: "all.log",
+                            defaultMessage: "All Logs",
+                          }),
+                        },
+                        {
+                          value: "specified",
+                          label: intl.formatMessage({
+                            id: "specified.log",
+                            defaultMessage: "Specific Log",
+                          }),
+                        },
+                      ]}
                     />
-                  </Form.Item>
-                )
+                  </FormControl>
+                  {logType === "specified" && (
+                    <FormField
+                      control={form.control}
+                      name="specifiedTypes"
+                      render={({ field: specifiedField }) => {
+                        const selectedValues = typeOptions.filter((option) =>
+                          (specifiedField.value ?? []).includes(option.value),
+                        ) as MultiSelectOption[];
+
+                        return (
+                          <FormItem className="mt-1">
+                            <FormControl>
+                              <MultiSelect
+                                className="w-80 pr-3 [&>[aria-label='toggle_dropdown']]:hidden"
+                                options={typeOptions as MultiSelectOption[]}
+                                selectedValues={selectedValues}
+                                onSelectedValuesChange={(values) => {
+                                  specifiedField.onChange(
+                                    values.map((item) => item.value),
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
+                    />
+                  )}
+                  <FormMessage />
+                </div>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="timeRange"
+            render={({ field }) => (
+              <FormItem className="flex flex-row gap-2">
+                <FormLabel required className="mt-[5px] flex">
+                  {intl.formatMessage({
+                    id: "timeRange",
+                    defaultMessage: "Time Range",
+                  })}
+                </FormLabel>
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-2">
+                    <FormControl>
+                      <Select
+                        className="w-25"
+                        value={field.value}
+                        options={timeOptions}
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          handleTimeRangeChange(
+                            value as LogCollectFormValues["timeRange"],
+                          );
+                        }}
+                      />
+                    </FormControl>
+                    <span className="text-neutral-600">-</span>
+                    <FormField
+                      control={form.control}
+                      name="customTimeRange"
+                      render={() => (
+                        <FormItem>
+                          <FormControl>
+                            <RangePicker
+                              selected={dates}
+                              onSelect={handleRangeSelect}
+                              disabledDates={disabledDates}
+                              onConfirm={() => undefined}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <FormHint className="mt-1">
+                    {intl.formatMessage({
+                      id: "log.collect.field.timeRange.help",
+                      defaultMessage: "Maximum duration: 5 days.",
+                    })}
+                  </FormHint>
+                </div>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="directDownload"
+            render={({ field }) => {
+              return (
+                <FormItem className="flex flex-row gap-2">
+                  <FormLabel className="mt-[5px] flex">
+                    {intl.formatMessage({
+                      id: "direct.download",
+                      defaultMessage: "Auto-Download",
+                    })}
+                  </FormLabel>
+                  <FormControl>
+                    <div className="flex h-8 items-center">
+                      <Checkbox
+                        id={directDownloadId}
+                        checked={field.value}
+                        onCheckedChange={(checked) =>
+                          field.onChange(checked === true)
+                        }
+                      />
+                      <label
+                        htmlFor={directDownloadId}
+                        className="cursor-pointer pl-2 text-sm !text-neutral-700"
+                      >
+                        {intl.formatMessage({
+                          id: "colect.log.field.download",
+                          defaultMessage: "Auto-download after collection",
+                        })}
+                      </label>
+                    </div>
+                  </FormControl>
+                </FormItem>
               );
             }}
-          </Form.Item>
-        </Form.Item>
-        <Form.Item
-          label={intl.formatMessage({
-            id: "timeRange",
-            defaultMessage: "Time Range",
-          })}
-          required
-        >
-          <div className="flex items-center gap-2">
-            <Form.Item
-              name="timeRange"
-              rules={[isRequired(IIsRequiredType.select)]}
-              noStyle
-              initialValue={DEFAULT_TIME_RANGE}
-            >
-              <Select
-                onChange={handleTimeRangeChange}
-                options={timeOptions}
-                width="s"
-              />
-            </Form.Item>
-            <span className="text-neutral-600">-</span>
-            <Form.Item
-              noStyle
-              shouldUpdate={(prevValues, currentValues) =>
-                prevValues.timeRange !== currentValues.timeRange
-              }
-            >
-              {() => {
-                return (
-                  <Form.Item
-                    name="customTimeRange"
-                    rules={[
-                      {
-                        required: true,
-                        message: intl.formatMessage({
-                          id: "global.field.validator.time.required",
-                          defaultMessage: "Select a time range.",
-                        }),
-                      },
-                    ]}
-                    noStyle
-                  >
-                    <RangePicker
-                      selected={dates as any}
-                      onSelect={handleRangeSelect as any}
-                      disabledDates={disabledDates}
-                      onConfirm={() => {}}
-                    />
-                  </Form.Item>
-                );
-              }}
-            </Form.Item>
-          </div>
-          <div className="ant-form-item-explain">
-            {intl.formatMessage({
-              id: "log.collect.field.timeRange.help",
-              defaultMessage: "Maximum duration: 5 days.",
-            })}
-          </div>
-        </Form.Item>
-        <Form.Item
-          name="directDownload"
-          valuePropName="checked"
-          label={intl.formatMessage({
-            id: "direct.download",
-            defaultMessage: "Auto-Download",
-          })}
-        >
-          <FormCheckbox
-            label={intl.formatMessage({
-              id: "colect.log.field.download",
-              defaultMessage: "Auto-download after collection",
-            })}
           />
-        </Form.Item>
+        </FieldStack>
       </Form>
     </DialogForm>
   );

@@ -4,121 +4,117 @@ import { describe, it, expect, vi } from "vitest";
 
 import { Checkbox } from "../../../src/components/primitive/checkbox";
 
+const getCheckbox = () => screen.getByRole("checkbox", { name: "选择资源" });
+
 describe("Checkbox 组件", () => {
-  it("应正确渲染默认复选框", () => {
-    render(<Checkbox data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-    expect(checkbox).toBeDefined();
-    expect(checkbox.className).toContain("rounded-sm");
-  });
-
-  it("应正确应用传入的className", () => {
-    render(<Checkbox className="custom-class" data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-    expect(checkbox.className).toContain("custom-class");
-  });
-
-  it("应正确处理选中状态", () => {
-    render(<Checkbox defaultChecked data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-    expect(checkbox.getAttribute("data-state")).toBe("checked");
-  });
-
-  it("应正确处理未选中状态", () => {
-    render(<Checkbox defaultChecked={false} data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-    expect(checkbox.getAttribute("data-state")).toBe("unchecked");
-  });
-
-  it("应正确处理禁用状态", () => {
-    render(<Checkbox disabled data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-    expect(checkbox.hasAttribute("disabled")).toBe(true);
-  });
-
-  it("应处理不确定状态", () => {
-    render(<Checkbox checked="indeterminate" data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-    const indeterminateElement = checkbox.querySelector("div");
-    expect(indeterminateElement).toBeDefined();
-    expect(indeterminateElement?.className).toContain("bg-theme-600");
-  });
-
-  it("应正确处理onChange事件", () => {
-    const handleChange = vi.fn();
-    render(<Checkbox onCheckedChange={handleChange} data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
+  it("默认未选中，点击可选中并取消", () => {
+    const onCheckedChange = vi.fn();
+    render(
+      <Checkbox aria-label="选择资源" onCheckedChange={onCheckedChange} />,
+    );
+    const checkbox = getCheckbox();
+    expect(checkbox).not.toBeChecked();
 
     fireEvent.click(checkbox);
-    expect(handleChange).toHaveBeenCalledTimes(1);
-    expect(handleChange).toHaveBeenCalledWith(true);
+    expect(checkbox).toBeChecked();
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(onCheckedChange).toHaveBeenLastCalledWith(false);
+    expect(onCheckedChange).toHaveBeenCalledTimes(2);
   });
 
-  it("应在禁用时不触发onChange事件", () => {
-    const handleChange = vi.fn();
+  it("支持初始选中状态", () => {
+    render(<Checkbox aria-label="选择资源" defaultChecked />);
+    expect(getCheckbox()).toBeChecked();
+  });
+
+  it.each([false, true, "indeterminate"] as const)(
+    "禁用时保留 %s 状态且不触发变更",
+    (checked) => {
+      const onCheckedChange = vi.fn();
+      render(
+        <Checkbox
+          aria-label="选择资源"
+          checked={checked}
+          disabled
+          onCheckedChange={onCheckedChange}
+        />,
+      );
+      const checkbox = getCheckbox();
+      expect(checkbox).toBeDisabled();
+      expect(checkbox).toHaveAttribute(
+        "aria-checked",
+        checked === "indeterminate" ? "mixed" : String(checked),
+      );
+      fireEvent.click(checkbox);
+      expect(onCheckedChange).not.toHaveBeenCalled();
+    },
+  );
+
+  it("不确定态对辅助技术呈现 mixed，点击后变为选中，再次点击取消", () => {
+    const onCheckedChange = vi.fn();
     render(
       <Checkbox
-        onCheckedChange={handleChange}
-        disabled
-        data-testid="checkbox"
+        aria-label="选择资源"
+        defaultChecked="indeterminate"
+        onCheckedChange={onCheckedChange}
       />,
     );
-    const checkbox = screen.getByTestId("checkbox");
-
+    const checkbox = getCheckbox();
+    expect(checkbox).toBePartiallyChecked();
     fireEvent.click(checkbox);
-    expect(handleChange).not.toHaveBeenCalled();
+    expect(checkbox).toBeChecked();
+    expect(checkbox).not.toBePartiallyChecked();
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(onCheckedChange).toHaveBeenLastCalledWith(false);
   });
 
-  it("应正确切换选中状态", () => {
-    render(<Checkbox defaultChecked={false} data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-
-    // 初始未选中
-    expect(checkbox.getAttribute("data-state")).toBe("unchecked");
-
-    // 点击选中
-    fireEvent.click(checkbox);
-    expect(checkbox.getAttribute("data-state")).toBe("checked");
-
-    // 再次点击取消选中
-    fireEvent.click(checkbox);
-    expect(checkbox.getAttribute("data-state")).toBe("unchecked");
-  });
-
-  it("应在受控模式下正确工作", () => {
-    const handleChange = vi.fn();
+  it("受控模式发出变更请求但由父组件决定 checked 和 mixed 状态", () => {
+    const onCheckedChange = vi.fn();
     const { rerender } = render(
       <Checkbox
-        checked={false}
-        onCheckedChange={handleChange}
-        data-testid="checkbox"
+        aria-label="选择资源"
+        checked="indeterminate"
+        onCheckedChange={onCheckedChange}
       />,
     );
-
-    const checkbox = screen.getByTestId("checkbox");
-    expect(checkbox.getAttribute("data-state")).toBe("unchecked");
-
+    const checkbox = getCheckbox();
     fireEvent.click(checkbox);
-    expect(handleChange).toHaveBeenCalledWith(true);
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(checkbox).toBePartiallyChecked();
 
-    // 模拟父组件更新checked状态
     rerender(
       <Checkbox
-        checked={true}
-        onCheckedChange={handleChange}
-        data-testid="checkbox"
+        aria-label="选择资源"
+        checked
+        onCheckedChange={onCheckedChange}
       />,
     );
+    expect(checkbox).toBeChecked();
+    expect(checkbox).not.toBePartiallyChecked();
 
-    expect(checkbox.getAttribute("data-state")).toBe("checked");
-  });
+    rerender(
+      <Checkbox
+        aria-label="选择资源"
+        checked={false}
+        onCheckedChange={onCheckedChange}
+      />,
+    );
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).not.toBePartiallyChecked();
 
-  it("应渲染正确的图标", () => {
-    render(<Checkbox defaultChecked data-testid="checkbox" />);
-    const checkbox = screen.getByTestId("checkbox");
-
-    // 检查是否渲染了checkmark图标
-    const icon = checkbox.querySelector("svg");
-    expect(icon).toBeDefined();
+    rerender(
+      <Checkbox
+        aria-label="选择资源"
+        checked="indeterminate"
+        onCheckedChange={onCheckedChange}
+      />,
+    );
+    expect(checkbox).toBePartiallyChecked();
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
   });
 });

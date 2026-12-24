@@ -20,6 +20,21 @@
     "title": "cpuNum",
     "inputType": "dropDown"
   },
+  "VCPUId": {
+    "weight": "2",
+    "title": "zwatchAlarm.label.vCPUId",
+    "inputType": "dropDown"
+  },
+  "DiskName": {
+    "weight": "3",
+    "title": "disk.name",
+    "inputType": "dropDown"
+  },
+  "NicName": {
+    "weight": "3",
+    "title": "nicName",
+    "inputType": "dropDown"
+  },
   "DiskDeviceLetter": {
     "weight": "3",
     "title": "diskDevice",

@@ -5,7 +5,7 @@ import style from "./style.module.less";
 
 export default () => {
   return (
-    <div className={style.container}>
+    <div className="main-list-header-tabs-container">
       <Header />
       <div className={style.main}>
         <Main />

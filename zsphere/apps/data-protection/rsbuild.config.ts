@@ -10,13 +10,16 @@ import {
   getOutput,
   getServerPort,
   getCodeInspectorConfig,
+  getI18nBuildPlugin,
   getSourceConfig,
 } from "@zstack/zsphere-mf-hub";
 
 const APP_NAME = "zsv-data-protection";
 
 export default defineConfig({
+  html: { crossorigin: "anonymous" },
   plugins: [
+    getI18nBuildPlugin(),
     pluginReact(),
     pluginLess(),
     pluginSvgr(),
@@ -54,8 +57,6 @@ export default defineConfig({
           "./src/pages/backup-management/disaster-recovery-storage/list/index.tsx",
         "./src/pages/backup-management/disaster-recovery-storage/detail/index":
           "./src/pages/backup-management/disaster-recovery-storage/detail/index.tsx",
-        "./src/pages/disaster-recovery-service/index":
-          "./src/pages/disaster-recovery-service/index.tsx",
         "./backup-management/protected-resource/action/platform-database/overwrite-revert-database":
           "./src/pages/backup-management/protected-resource/action/platform-database/overwrite-revert-database",
         "./backup-management/protected-resource/platformDatabase/components/db-backup-data/list":

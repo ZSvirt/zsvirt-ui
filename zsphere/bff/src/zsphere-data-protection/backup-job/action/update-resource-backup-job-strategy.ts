@@ -133,11 +133,7 @@ export class UpdateResourceBackupJobStrategyService extends ActionService {
           console.log(e)
         }
 
-        const {
-          backupStorageUuids,
-          remoteBackupStorageUuid,
-          fullBackupTriggerUuid: oldFullId
-        } = _jobData
+        const { backupStorageUuids, remoteBackupStorageUuid } = _jobData
 
         const parameters: any = {
           ...payload.parameters,
@@ -145,7 +141,8 @@ export class UpdateResourceBackupJobStrategyService extends ActionService {
           remoteBackupStorageUuid
         }
 
-        const oldTriggers = _.compact(_.uniq(triggersUuid.concat(oldFullId))) as string[]
+        // 只处理当前组的关联；jobData 中可能残留已删除或已解绑的全量触发器引用。
+        const oldTriggers = _.compact(_.uniq(triggersUuid)) as string[]
 
         let newFullId = ''
         if (payload.fullTrigger) {

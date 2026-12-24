@@ -1,10 +1,21 @@
 import { gql, useLazyQuery } from "@apollo/client";
 import type { IconTypes } from "@zstack/icon";
 import type { VirtualizationDirDataNode } from "@zstack/zsphere-types";
-import { createContext } from "react";
+import type {
+  SnapshotGroupByVolume,
+  SnapshotGroupByVolumeList,
+  VmInstance,
+  ZSVVolumeSnapshotGroupTree,
+} from "@zstack/zsphere-types/graphql";
+import type { Key } from "react";
+import { createContext, useCallback } from "react";
 
-import type { DisplayLocationType, ISnapShotContext } from "./types";
-import { transformData } from "./utils";
+import type {
+  ISnapShotContext,
+  SnapshotGroupTreeViewNode,
+  SnapshotVmTreeViewNode,
+} from "./types";
+import { buildSnapshotGroupTree } from "./utils";
 
 export const SnapshotContext = createContext<ISnapShotContext>({
   store: {},
@@ -23,6 +34,8 @@ const getZSVSnapshotGroupVMList = gql`
           uuid
           name
           state
+          hasEncryptionResource
+          keyLastOpDate
           rootVolumeUuid
           type
           attachedShareableVolumeUuidList
@@ -35,6 +48,7 @@ const getZSVSnapshotGroupVMList = gql`
             size
             actualSize
             isShareable
+            encrypted
             type
             installPath
             primaryStorage {
@@ -48,34 +62,49 @@ const getZSVSnapshotGroupVMList = gql`
   }
 `;
 
-const getZSVSnapshotTree = gql`
-  query getZSVSnapshotTree($conditions: [Condition!]) {
-    zsvVolumeSnapshotTree(conditions: $conditions) {
-      list {
+export const ZSV_VOLUME_SNAPSHOT_GROUP_TREE_QUERY = gql`
+  query getZSVVolumeSnapshotGroupTree($vmInstanceUuid: String!) {
+    zsvVolumeSnapshotGroupTree(vmInstanceUuid: $vmInstanceUuid) {
+      rootUuids
+      nodes {
         uuid
-        volumeUuid
-        tree
+        name
+        description
+        vmInstanceUuid
+        parentGroupUuid
         current
-        volume {
-          uuid
-          name
-          state
-          vmInstance {
+        incomplete
+        refs {
+          volumeUuid
+          volumeName
+          volumeType
+          volumeSnapshotUuid
+          snapshotDeleted
+          snapshot {
             uuid
-            name
-            state
-            type
           }
         }
-        primaryStorageUuid
       }
     }
   }
 `;
 
+interface SnapshotGroupVmListQueryData {
+  zsvSnapshotGroupList: SnapshotGroupByVolumeList;
+}
+
+export interface SnapshotGroupTreeQueryData {
+  zsvVolumeSnapshotGroupTree: ZSVVolumeSnapshotGroupTree;
+}
+
+export interface SnapshotGroupTreeQueryVariables {
+  vmInstanceUuid: string;
+}
+
+/** @deprecated Kept for existing snapshot MF consumers. */
 export const updateTreeData = (
   list: VirtualizationDirDataNode[],
-  key: React.Key,
+  key: Key,
   children: VirtualizationDirDataNode[],
   loadStatus: boolean,
 ): VirtualizationDirDataNode[] =>
@@ -96,82 +125,94 @@ export const updateTreeData = (
     return node;
   });
 
-export const useGetData = (
-  setVmData: Function,
-  setSnapshotData: Function,
-  setLoading: Function,
-  displayLocation?: DisplayLocationType,
-) => {
-  const transformList = (list: any[], resourceType: any, icon: IconTypes) => {
-    const newList = list.map((t: any) => {
-      const parentUuid = "-1";
-      const { vm } = t || {};
-      return {
-        title: vm?.name,
-        key: vm?.uuid,
-        snapshotCount: t?.count,
-        snapshotSize: t?.size,
-        volumeUuid: vm?.rootVolumeUuid,
-        allVolumes: vm?.allVolumes,
-        attachedShareableVolumeUuidList: vm?.attachedShareableVolumeUuidList,
-        state: vm?.state,
-        haveScsiLun: vm?.haveScsiLun,
+export const transformSnapshotGroupVmList = (
+  list: readonly SnapshotGroupByVolume[],
+  icon: IconTypes,
+): SnapshotVmTreeViewNode[] =>
+  list.flatMap((snapshotGroupByVolume) => {
+    const vm = snapshotGroupByVolume.vm;
+    if (!vm) {
+      return [];
+    }
+
+    return [
+      {
+        key: vm.uuid,
+        uuid: vm.uuid,
+        title: vm.name,
+        name: vm.name,
+        snapshotCount: snapshotGroupByVolume.count,
+        snapshotSize: snapshotGroupByVolume.size,
+        volumeUuid: vm.rootVolumeUuid,
+        allVolumes: vm.allVolumes,
+        hasEncryptionResource: vm.hasEncryptionResource,
+        keyLastOpDate: vm.keyLastOpDate,
+        attachedShareableVolumeUuidList: vm.attachedShareableVolumeUuidList,
+        state: vm.state,
+        haveScsiLun: vm.haveScsiLun,
+        rootVolumeUuid: vm.rootVolumeUuid,
+        zoneUuid: vm.zoneUuid,
+        type: vm.type,
+        vmInstance: vm,
         attr: {
-          state: vm?.state,
-          rootVolumeUuid: vm?.rootVolumeUuid,
+          state: vm.state,
+          rootVolumeUuid: vm.rootVolumeUuid,
           iconType: icon,
+          encryptionResource: vm,
         },
         children: [],
-        parentUuid,
-        resourceType,
-      };
-    });
-    return newList as any[];
-  };
-
-  const [
-    getSnapshotTree,
-    { data: snapShotTreeData, loading: snapShotTreeLoading },
-  ] = useLazyQuery(getZSVSnapshotTree, {
-    fetchPolicy: "no-cache",
-    onCompleted(data) {
-      const treeList: any = [];
-      const snapshotTreeList = data?.zsvVolumeSnapshotTree?.list ?? [];
-      if (snapshotTreeList.length) {
-        snapshotTreeList.forEach((item: any) => {
-          treeList.push({
-            current: item.current,
-            tree: JSON.parse(item?.tree),
-          });
-        });
-      }
-
-      const transformTree = transformData(treeList);
-      setSnapshotData(transformTree);
-    },
+        parentUuid: "-1",
+        resourceType: "vm",
+        isLeaf: false,
+      },
+    ];
   });
 
-  const [getVmList, { data: vmListData, loading: vmListLoading }] =
-    useLazyQuery(getZSVSnapshotGroupVMList, {
+export const useGetData = () => {
+  const [getVmList, { loading: vmListLoading }] =
+    useLazyQuery<SnapshotGroupVmListQueryData>(getZSVSnapshotGroupVMList, {
       fetchPolicy: "no-cache",
-      onCompleted(data) {
-        const vmList = data?.zsvSnapshotGroupList?.list?.filter(
-          (t: any) => t.vm,
-        );
-        const list = transformList(vmList, "vm", "monitor");
-        setVmData(updateTreeData(list, "-1", list, false));
-        setLoading(false);
-      },
     });
-  const loading =
-    displayLocation === "detail" ? snapShotTreeLoading : vmListLoading;
+  const [querySnapshotGroupTree, { loading: snapShotTreeLoading }] =
+    useLazyQuery<SnapshotGroupTreeQueryData, SnapshotGroupTreeQueryVariables>(
+      ZSV_VOLUME_SNAPSHOT_GROUP_TREE_QUERY,
+      {
+        fetchPolicy: "no-cache",
+      },
+    );
+
+  const getSnapshotTree = useCallback(
+    async (
+      vmInstanceUuid: string,
+      vmInstance?: VmInstance,
+    ): Promise<SnapshotGroupTreeViewNode[]> => {
+      const normalizedVmInstanceUuid = vmInstanceUuid.trim();
+      if (!normalizedVmInstanceUuid) {
+        throw new Error("vmInstanceUuid must be a non-empty string");
+      }
+
+      const result = await querySnapshotGroupTree({
+        variables: { vmInstanceUuid: normalizedVmInstanceUuid },
+      });
+      if (result.error) {
+        throw result.error;
+      }
+      if (!result.data?.zsvVolumeSnapshotGroupTree) {
+        throw new Error("zsvVolumeSnapshotGroupTree returned no data");
+      }
+
+      return buildSnapshotGroupTree(
+        result.data.zsvVolumeSnapshotGroupTree,
+        vmInstance,
+      );
+    },
+    [querySnapshotGroupTree],
+  );
 
   return {
     getVmList,
-    vmListData,
     getSnapshotTree,
-    snapShotTreeData,
-    loading,
+    vmListLoading,
     snapShotTreeLoading,
   };
 };

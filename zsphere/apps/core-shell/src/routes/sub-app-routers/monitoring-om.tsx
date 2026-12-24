@@ -18,7 +18,7 @@ const ZwatchAlarmIndex = React.lazy(
   () => import("zsv_monitoring_om/src/pages/zwatch-alarm"),
 );
 const ZwatchAlarmResourceList = React.lazy(
-  () => import("zsv_monitoring_om/src/pages/zwatch-alarm/resource/list"),
+  () => import("zsv_monitoring_om/src/pages/zwatch-alarm/resource"),
 );
 const ZwatchAlarmResourceDetail = React.lazy(
   () => import("zsv_monitoring_om/src/pages/zwatch-alarm/resource/detail"),

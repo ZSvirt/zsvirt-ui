@@ -1,4 +1,9 @@
-import type { ApolloClientOptions } from "@apollo/client";
+import type {
+  ApolloClientOptions,
+  FieldFunctionOptions,
+  Reference,
+  StoreObject,
+} from "@apollo/client";
 import {
   ApolloClient,
   ApolloLink,
@@ -11,11 +16,13 @@ import { loadDevMessages, loadErrorMessages } from "@apollo/client/dev";
 import { onError } from "@apollo/client/link/error";
 import { GraphQLWsLink } from "@apollo/client/link/subscriptions";
 import { getMainDefinition } from "@apollo/client/utilities";
+import { getTabSessionId } from "@zstack/zsphere-platform-store";
 import { bus } from "@zstack/zsphere-utils";
 import { createClient } from "graphql-ws";
 import { isEqual } from "lodash-es";
 
 import { useLoginRedirectStore } from "../store/use-login-redirect-store";
+import { clearVersionedBrowserStorage } from "./clear-versioned-browser-storage";
 import { isPublicPath } from "./isPublicPath";
 
 const possibleTypes = {
@@ -45,7 +52,7 @@ const possibleTypes = {
     "WeComEndPoint",
   ],
   HybirdVirtualRouter: ["AliyunVirtualRouter", "HybridBorderRouter"],
-  L3NetworkInNic: ["L3Network", "ProvisionNetwork"],
+  L3NetworkInNic: ["L3Network"],
   OwnerQueryResp: ["AccountOwnerQueryResp", "ProjectOwnerQueryResp"],
 };
 
@@ -96,20 +103,10 @@ const wsLink = new GraphQLWsLink(
   }),
 );
 
-// zstac-50782，处理同一浏览器不同tab登录不同账号串session的问题
-// 在用户登录之后，apollo拿到的肯定是当前用户的session，但是研究了一下发现没法直接读apollo对象里面的数据
-// 所以这边搞了个额外的对象来存apollo的session
-// 其实还有一种方案是登录后直接存到全局状态管理里面，
-// 但是搜了一下代码发现设置localstorage里面sessionId的地方还蛮多，怕漏改，所以选了这种方法
-export const apolloSession = {
-  sessionId: localStorage.getItem("sessionId"),
-};
-
 const authMiddleware = new ApolloLink((operation, forward) => {
-  apolloSession.sessionId = localStorage.getItem("sessionId");
   operation.setContext(({ headers = {} }) => ({
     headers: {
-      "x-session-id": localStorage.getItem("sessionId") || null,
+      "x-session-id": getTabSessionId(),
       ...headers,
     },
   }));
@@ -130,37 +127,39 @@ const clearCacheMiddleware = new ApolloLink((operation, forward) => {
       localStorage.getItem("zsVersion") !== zsVersion &&
       !isE2ETest
     ) {
-      localStorage.clear();
+      clearVersionedBrowserStorage();
       localStorage.setItem("zsVersion", zsVersion);
-      sessionStorage.clear();
       window.location.reload();
     }
     return response;
   });
 });
 
-export const redirect = (forceLogout: boolean = false) => {
-  if (!isPublicPath()) {
-    const sessionTimeout = useLoginRedirectStore.getState().visible;
-    if (window.location.pathname !== "login" && !sessionTimeout) {
-      useLoginRedirectStore.setState({ visible: true, forceLogout });
-    }
-  }
+export const redirect = (
+  forceLogout = false,
+  sessionId = getTabSessionId(),
+) => {
+  if (isPublicPath() || useLoginRedirectStore.getState().visible) return;
+  if (!forceLogout && sessionId !== getTabSessionId()) return;
+
+  useLoginRedirectStore.setState({ visible: true, forceLogout, sessionId });
 };
 
 const errorMiddleware = onError(
   ({ graphQLErrors, networkError, operation }) => {
     if (graphQLErrors) {
+      const header = operation.getContext().headers?.["x-session-id"];
+      const sessionId = typeof header === "string" ? header : null;
       graphQLErrors.forEach(({ message, locations, path }) => {
         try {
           if (/Invalid sessionId/.test(message)) {
-            redirect();
+            redirect(false, sessionId);
             return;
           }
           const { code } = JSON.parse(message);
           switch (code) {
             case "ID.1001": {
-              redirect();
+              redirect(false, sessionId);
               break;
             }
             case "LOGIN_CONTROL.1000": {
@@ -213,10 +212,29 @@ const splitLink = split(
 
 const mergePolicy =
   (mergeBy: "self" | string = "self") =>
-  (existing: any[], incoming: any[]) => {
-    const mapCallback = (it: any) => (mergeBy === "self" ? it : it?.[mergeBy]);
-    const oldValue = existing?.map(mapCallback).sort();
-    const newValue = incoming?.map(mapCallback).sort();
+  (
+    existing:
+      | readonly (Reference | StoreObject | string | null)[]
+      | null
+      | undefined,
+    incoming: readonly (Reference | StoreObject | string | null)[] | null,
+    { readField }: FieldFunctionOptions,
+  ) => {
+    if (incoming === null) return null;
+    const oldValue = existing
+      ?.map((item) =>
+        mergeBy === "self" || typeof item === "string" || item === null
+          ? item
+          : readField(mergeBy, item),
+      )
+      .sort();
+    const newValue = incoming
+      .map((item) =>
+        mergeBy === "self" || typeof item === "string" || item === null
+          ? item
+          : readField(mergeBy, item),
+      )
+      .sort();
     if (isEqual(oldValue, newValue)) {
       return existing;
     }
@@ -310,9 +328,6 @@ const apollo = new ApolloClient({
       SlbOffering: {
         keyFields: ["uuid"],
       },
-      AutoScalingGroup: {
-        keyFields: ["uuid"],
-      },
       BareMetal2Instance: {
         keyFields: ["uuid"],
       },
@@ -366,9 +381,6 @@ const apollo = new ApolloClient({
       VirtualRouterOffering: {
         keyFields: ["uuid"],
       },
-      Netflow: {
-        keyFields: ["uuid"],
-      },
       L3Network: {
         keyFields: ["uuid"],
         fields: {
@@ -376,9 +388,6 @@ const apollo = new ApolloClient({
             merge: mergePolicy("uuid"),
           },
         },
-      },
-      NetflowCollector: {
-        keyFields: ["uuid"],
       },
       CephPrimaryStoragePool: {
         keyFields: ["uuid"],
@@ -405,9 +414,6 @@ const apollo = new ApolloClient({
         keyFields: ["uuid"],
       },
       IAM2ProjectTemplate: {
-        keyFields: ["uuid"],
-      },
-      DiskOffering: {
         keyFields: ["uuid"],
       },
       Cluster: {
@@ -440,9 +446,6 @@ const apollo = new ApolloClient({
         keyFields: ["uuid"],
       },
       VolumeSnapshot: {
-        keyFields: ["uuid"],
-      },
-      RecoveryTask: {
         keyFields: ["uuid"],
       },
       VolumeSnapshotGroup: {
@@ -483,9 +486,6 @@ const apollo = new ApolloClient({
       VRouterRouteEntry: {
         keyFields: ["uuid"],
       },
-      IPsecConnection: {
-        keyFields: ["uuid"],
-      },
       HybridKeySecret: {
         keyFields: ["uuid"],
       },
@@ -498,22 +498,13 @@ const apollo = new ApolloClient({
       FireWallRuleTemplate: {
         keyFields: ["uuid"],
       },
-      FireWallIpSetTemplate: {
-        keyFields: ["uuid"],
-      },
       FirewallRuleSet: {
         keyFields: ["uuid"],
       },
       FirewallRule: {
         keyFields: ["uuid"],
       },
-      FirewallRelateNetwork: {
-        keyFields: ["id"],
-      },
       FireWall: {
-        keyFields: ["uuid"],
-      },
-      OSPF: {
         keyFields: ["uuid"],
       },
       ZWatchAlarmVO: {
@@ -591,22 +582,13 @@ const apollo = new ApolloClient({
       ApplicationCenter: {
         keyFields: ["uuid"],
       },
-      BareMetal2Gateway: {
-        keyFields: ["uuid"],
-      },
       BareMetalNode: {
         keyFields: ["uuid"],
       },
       BaremetalChassisDisk: {
         keyFields: ["uuid"],
       },
-      ServerGroup: {
-        keyFields: ["uuid"],
-      },
       SlbGroup: {
-        keyFields: ["uuid"],
-      },
-      V2VMigration: {
         keyFields: ["uuid"],
       },
       V2VConversionHost: {

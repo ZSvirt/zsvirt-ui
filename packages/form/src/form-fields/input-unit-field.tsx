@@ -1,11 +1,16 @@
 import {
   FormControl,
   FormField,
+  FormHint,
   FormItem,
   FormLabel,
   FormMessage,
   Input,
-  Select,
+  SelectContent,
+  SelectItem,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
   SmartTip,
 } from "@zstack/design";
 import { Icon } from "@zstack/icon";
@@ -22,6 +27,7 @@ import type {
 interface UnitOption {
   value: string;
   displayName: React.ReactNode;
+  disabled?: boolean;
 }
 
 export interface InputUnitValue {
@@ -41,6 +47,7 @@ interface InputUnitFieldProps<
   label?: React.ReactNode;
   labelTooltip?: React.ReactNode;
   inputTooltip?: React.ReactNode;
+  hint?: React.ReactNode;
   required?: boolean;
   unitList?: UnitOption[];
   suffix?: React.ReactNode;
@@ -124,6 +131,7 @@ interface InputUnitControlProps<
   | "label"
   | "labelTooltip"
   | "inputTooltip"
+  | "hint"
   | "required"
   | "rowClassName"
   | "labelClassName"
@@ -226,11 +234,7 @@ const InputUnitControl = <
     }
   };
 
-  const unitOptions =
-    unitList?.map((unit) => ({
-      label: unit.displayName,
-      value: unit.value,
-    })) ?? [];
+  const selectedUnit = unitList?.find((unit) => unit.value === defaultUnit);
 
   return (
     <FormControl>
@@ -279,14 +283,29 @@ const InputUnitControl = <
           />
         </div>
         {unitList && unitList.length > 1 ? (
-          <Select
-            className={cn("ml-2 w-20", unitClassName)}
-            options={unitOptions}
-            value={getValueObject(field.value).unit ?? defaultUnit}
+          <SelectRoot
+            value={defaultUnit}
             onValueChange={(unit) => {
               setUnitValue(inputValue, unit);
             }}
-          />
+          >
+            <SelectTrigger
+              className={cn("group/select ml-2 w-20", unitClassName)}
+            >
+              <SelectValue asChild>
+                <div className="truncate">
+                  {selectedUnit ? selectedUnit.displayName : defaultUnit}
+                </div>
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {unitList.map(({ value, displayName, disabled }) => (
+                <SelectItem key={value} value={value} disabled={disabled}>
+                  {displayName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </SelectRoot>
         ) : (
           suffix
         )}
@@ -304,6 +323,7 @@ export const InputUnitField = <
   label,
   labelTooltip,
   inputTooltip,
+  hint,
   required = false,
   rowClassName,
   labelClassName,
@@ -338,6 +358,7 @@ export const InputUnitField = <
             ) : (
               input
             )}
+            {hint && <FormHint className="mt-1">{hint}</FormHint>}
             <FormMessage />
           </div>
         </FormItem>

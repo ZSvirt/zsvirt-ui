@@ -1,5 +1,5 @@
 import { Inject } from '@nestjs/common'
-import { Args, Field, InputType, Mutation } from '@nestjs/graphql'
+import { Field, InputType } from '@nestjs/graphql'
 import { isEmpty, omit, pick } from 'lodash'
 
 import { CreateBondingAction } from '@/api/zstack/CreateBondingAction'
@@ -7,7 +7,6 @@ import { GetHostNetworkFactsAction } from '@/api/zstack/GetHostNetworkFactsActio
 import { QueryHostNetworkInterfaceAction } from '@/api/zstack/QueryHostNetworkInterfaceAction'
 import { SetIpOnHostNetworkBondingAction } from '@/api/zstack/SetIpOnHostNetworkBondingAction'
 import { ActionService } from '@/base/action-service'
-import { ActionInput, ActionResult } from '@/common/model/action.model'
 
 import { IpConfigPayload } from './set-ip'
 
@@ -35,32 +34,11 @@ export class CreateBondPayload extends IpConfigPayload {
   xmitHashPolicy?: string
 }
 
-@InputType()
-export class CreateBondInput {
-  @Field(() => [CreateBondPayload])
-  payload: CreateBondPayload[]
-
-  @Field(() => ActionInput)
-  action: ActionInput
-}
-
 export class CreateBondService extends ActionService {
   @Inject() createAction: CreateBondingAction
   @Inject() setIpAction: SetIpOnHostNetworkBondingAction
   @Inject() queryHostNetworkInterfaceAction: QueryHostNetworkInterfaceAction
   @Inject() getHostNetworkFactsAction: GetHostNetworkFactsAction
-
-  @Mutation(() => ActionResult)
-  createBond(@Args('input') input: CreateBondInput) {
-    const actionId = input.action.actionId
-    this.actionHelper(
-      input,
-      'Bond',
-      async (payload: CreateBondPayload, taskId: string) =>
-        await this.actionFn(payload, taskId, actionId)
-    )
-    return { actionId }
-  }
 
   async actionFn(payload: CreateBondPayload, taskId: string, actionId: string) {
     const ipKeyList = ['ipAddress', 'netmask', 'gateway', 'description'] as const

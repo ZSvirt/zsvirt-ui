@@ -5,16 +5,37 @@ import { pluginLess } from "@rsbuild/plugin-less";
 import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginSvgr } from "@rsbuild/plugin-svgr";
 import { pluginTypeCheck } from "@rsbuild/plugin-type-check";
+import enMessages from "@zstack/i18n/zstack/zsv/locale/en-US.json";
+import zhMessages from "@zstack/i18n/zstack/zsv/locale/zh-CN.json";
 import {
   getCodeInspectorConfig,
+  getI18nBuildPlugin,
   getDevServerIP,
   getI18nCopyConfig,
   getMfConfig,
+  getRemoteResourceOrigins,
   getServerPort,
   getSourceConfig,
 } from "@zstack/zsphere-mf-hub";
 
 import { getLocalZsvBffServer } from "./config/bff-server";
+
+// Only the dictionary-load failure UI is embedded, never the full dictionaries.
+const bootstrapMessages = Object.fromEntries(
+  Object.entries({
+    "zh-CN": zhMessages,
+    "en-US": enMessages,
+  }).map(([locale, messages]) => [
+    locale,
+    Object.fromEntries(
+      [
+        "error.boundary.title",
+        "error.module.loading.description",
+        "error.boundary.reload",
+      ].map((key) => [key, messages[key as keyof typeof messages]]),
+    ),
+  ]),
+);
 
 const APP_NAME = "zsv-core-shell";
 
@@ -38,6 +59,7 @@ console.log("core-shell");
 export default defineConfig(async () => {
   return {
     plugins: [
+      getI18nBuildPlugin(),
       pluginReact(),
       pluginLess(),
       pluginSvgr(),
@@ -108,6 +130,18 @@ export default defineConfig(async () => {
           secure: false,
           pathRewrite: { "^/zmigrate-ui": "" },
         },
+        "/zmigrate-resource": {
+          target: "http://127.0.0.1:15301",
+          logLevel: "debug",
+          secure: false,
+          pathRewrite: { "^/zmigrate-resource": "" },
+        },
+        "/zmigrate-task": {
+          target: "http://127.0.0.1:15302",
+          logLevel: "debug",
+          secure: false,
+          pathRewrite: { "^/zmigrate-task": "" },
+        },
       },
     },
     resolve: {
@@ -175,8 +209,18 @@ export default defineConfig(async () => {
       lazyCompilation: false,
     },
     html: {
+      crossorigin: "anonymous",
       title: "",
     },
-    source: getSourceConfig(),
+    source: {
+      ...getSourceConfig(),
+      define: {
+        ...getSourceConfig().define,
+        __ZSV_LOCALE_BOOTSTRAP_MESSAGES__: JSON.stringify(bootstrapMessages),
+        __ZSV_APPEARANCE_RESOURCE_ORIGINS__: JSON.stringify(
+          getRemoteResourceOrigins(APP_NAME, process.env.NODE_ENV),
+        ),
+      },
+    },
   } as RsbuildConfig;
 });

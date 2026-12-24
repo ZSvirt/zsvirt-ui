@@ -1,26 +1,38 @@
 import { gql } from "@apollo/client";
-import { Button, Input } from "@zstack/design";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  Button,
   Form,
-  Modal,
-  Select,
-  TextArea,
-  Upload,
-} from "@zstack/zsphere-components";
-import { CodeMirrorEditor } from "@zstack/zsphere-components";
-import { DialogBase } from "@zstack/zsphere-design-biz";
-import { DialogForm } from "@zstack/zsphere-design-biz";
-import { useAction, useValidator } from "@zstack/zsphere-hooks";
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  SelectField,
+  TextareaField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
+import { CodeMirrorEditor, Upload } from "@zstack/zsphere-components";
+import { DialogBase, DialogForm } from "@zstack/zsphere-design-biz";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { PreconfigurationTemplate as IPreconfigurationTemplate } from "@zstack/zsphere-types/graphql";
 import { isEmpty } from "lodash-es";
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import styles from "./style.module.less";
+import {
+  createPreConfigTemplateCreateSchema,
+  type PreConfigTemplateCreateFormValues,
+} from "./schema";
 
-const { Item } = Form;
+import styles from "./style.module.less";
 
 export interface CreatePreConfigTemplateModalRef {
   form?: any;
@@ -43,11 +55,30 @@ const CreatePreConfigTemplateModal: React.FC<
 > = ({ visible, setVisible, refetch }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
   const [fileList, setFileList] = useState<any>([]);
   const [templateContent, setTemplateContent] = useState("");
   const [previewVisible, setPreviewVisible] = useState(false);
-  const { commonDescriptionRules, commonNameRules } = useValidator(intl);
+
+  const defaultValues = useMemo<PreConfigTemplateCreateFormValues>(
+    () => ({
+      name: "",
+      description: undefined,
+      distribution: "centos-x86_64",
+      type: "kickstart",
+      dragger: undefined,
+    }),
+    [],
+  );
+  const formSchema = useMemo(
+    () => createPreConfigTemplateCreateSchema(intl),
+    [intl],
+  );
+  const form = useForm<PreConfigTemplateCreateFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
   const typeList = [
     { label: "kickstart", value: "kickstart" },
@@ -64,8 +95,7 @@ const CreatePreConfigTemplateModal: React.FC<
     "others",
   ].map((t) => ({ label: t.replace("zstack", "cloud"), value: t }));
 
-  // 提交逻辑
-  const onOk = async (values: any) => {
+  const onOk = (values: PreConfigTemplateCreateFormValues) => {
     const { name, description, distribution, type } = values;
 
     const payload = {
@@ -94,15 +124,15 @@ const CreatePreConfigTemplateModal: React.FC<
 
   useEffect(() => {
     if (!visible) {
-      form.resetFields();
+      form.reset(defaultValues);
       setFileList([]);
     }
-  }, [visible]);
+  }, [defaultValues, form, visible]);
 
   return (
     <>
       <DialogForm
-        form={form}
+        form={dialogForm}
         visible={visible}
         setVisible={setVisible}
         onOk={onOk}
@@ -112,91 +142,64 @@ const CreatePreConfigTemplateModal: React.FC<
         })}
         widthClassName="w-150"
       >
-        <Form
-          form={form}
-          initialValues={{ distribution: "centos-x86_64", type: "kickstart" }}
-        >
-          <Item
-            label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-            name="name"
-            rules={commonNameRules}
-          >
-            <Input className={styles["width-320"]} />
-          </Item>
-          <Item
-            name="description"
-            rules={commonDescriptionRules}
-            label={intl.formatMessage({
-              id: "introduction",
-              defaultMessage: "Description",
-            })}
-          >
-            <TextArea
-              limit={256}
-              rows={4}
-              isShowLimit
-              className={styles["width-320"]}
+        <Form {...form}>
+          <FieldStack>
+            <InputField
+              form={form}
+              label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+              name="name"
+              required
+              size="m"
             />
-          </Item>
-          <Item
-            label={intl.formatMessage({
-              id: "operating.system",
-              defaultMessage: "Operating System",
-            })}
-            name="distribution"
-            rules={[
-              {
-                required: true,
-                message: intl.formatMessage({
-                  id: "preConfigurationTemplate.field.operating.system.validator.required",
-                  defaultMessage: "Select an operating system.",
-                }),
-              },
-            ]}
-            icon="info"
-            iconTooltip={
-              <ReactMarkdown>
-                {intl.formatMessage({
-                  id: "preConfigurationTemplate.field.operating.system.tooltip",
-                  defaultMessage: `### Operating System
+            <TextareaField
+              form={form}
+              name="description"
+              label={intl.formatMessage({
+                id: "introduction",
+                defaultMessage: "Description",
+              })}
+              rows={4}
+              limit={256}
+              size="m"
+            />
+            <SelectField
+              form={form}
+              label={intl.formatMessage({
+                id: "operating.system",
+                defaultMessage: "Operating System",
+              })}
+              name="distribution"
+              required
+              size="m"
+              labelTooltip={
+                <ReactMarkdown>
+                  {intl.formatMessage({
+                    id: "preConfigurationTemplate.field.operating.system.tooltip",
+                    defaultMessage: `### Operating System
 
 Select a template OS for unattended deployment.
 
 - Supports custom platform-optimized OS.
 - Supports major Linux distributions, such as RHEL/CentOS series, Debian/Ubuntu series, and SUSE/openSUSE series.`,
-                })}
-              </ReactMarkdown>
-            }
-          >
-            <Select width="l">
-              {distributionList.map((item) => (
-                <Select.Option key={item.label} value={item.value}>
-                  {item.label}
-                </Select.Option>
-              ))}
-            </Select>
-          </Item>
-          <Item
-            label={intl.formatMessage({
-              id: "template.type",
-              defaultMessage: "Template Type",
-            })}
-            name="type"
-            rules={[
-              {
-                required: true,
-                message: intl.formatMessage({
-                  id: "preConfigurationTemplate.field.template.type.validator.required",
-                  defaultMessage: "Select a template type.",
-                }),
-              },
-            ]}
-            icon="info"
-            iconTooltip={
-              <ReactMarkdown>
-                {intl.formatMessage({
-                  id: "preConfigurationTemplate.field.template.type.tooltip",
-                  defaultMessage: `### Template Type
+                  })}
+                </ReactMarkdown>
+              }
+              options={distributionList}
+            />
+            <SelectField
+              form={form}
+              label={intl.formatMessage({
+                id: "template.type",
+                defaultMessage: "Template Type",
+              })}
+              name="type"
+              required
+              size="m"
+              labelTooltip={
+                <ReactMarkdown>
+                  {intl.formatMessage({
+                    id: "preConfigurationTemplate.field.template.type.tooltip",
+                    defaultMessage: `### Template Type
 
 The template type must match the selected operating system.
 
@@ -205,32 +208,25 @@ The template type must match the selected operating system.
 - Debian/Ubuntu series: Select preseed.
 - Ubuntu Live: Select autoinstall.
 - SUSE/openSUSE series: Select autoyast.`,
-                })}
-              </ReactMarkdown>
-            }
-          >
-            <Select width="l">
-              {typeList.map((item) => (
-                <Select.Option key={item.label} value={item.value}>
-                  {item.label}
-                </Select.Option>
-              ))}
-            </Select>
-          </Item>
-          <Item
-            className={styles.upload}
-            name="content"
-            label={intl.formatMessage({
-              id: "template.import",
-              defaultMessage: "Template Import",
-            })}
-            required
-            icon="info"
-            iconTooltip={
-              <ReactMarkdown>
-                {intl.formatMessage({
-                  id: "preConfigurationTemplate.field.content.tooltip",
-                  defaultMessage: `### Template Import
+                  })}
+                </ReactMarkdown>
+              }
+              options={typeList}
+            />
+            <FormField
+              control={form.control}
+              name="dragger"
+              render={() => (
+                <FormItem className={styles.upload}>
+                  <div className="flex flex-row gap-2">
+                    <FormLabel
+                      required
+                      className="mt-[5px] flex"
+                      info={
+                        <ReactMarkdown>
+                          {intl.formatMessage({
+                            id: "preConfigurationTemplate.field.content.tooltip",
+                            defaultMessage: `### Template Import
 
 1. File format:
     - Supports uploading custom template files encoded in UTF-8.
@@ -246,89 +242,70 @@ The template type must match the selected operating system.
     - autoyast: Refer to SUSE official documentation.
 
 Note: Custom bare metal templates must strictly follow the syntax rules of the corresponding selected template type.`,
-                })}
-              </ReactMarkdown>
-            }
-          >
-            <Item
-              name="dragger"
-              noStyle
-              rules={[
-                {
-                  validator: (
-                    _: any,
-                    values: {
-                      file: { size: number };
-                      fileList: string | any[];
-                    },
-                  ) => {
-                    const isLt50KB = values?.file.size / 1024 < 50;
-                    if (
-                      !values ||
-                      values?.file.size === 0 ||
-                      values.fileList.length === 0
-                    ) {
-                      return Promise.reject(
-                        Error(
-                          intl.formatMessage({
-                            id: "user.field.template.import.validator.format",
-                            defaultMessage: "Upload a file.",
-                          }),
-                        ),
-                      );
-                    }
-                    if (!isLt50KB) {
-                      return Promise.reject(
-                        Error(
-                          intl.formatMessage({
-                            id: "preConfigurationTemplate.field.content.size",
-                            defaultMessage: "The file must be less than 50 KB.",
-                          }),
-                        ),
-                      );
-                    }
-                    return Promise.resolve();
-                  },
-                },
-              ]}
-            >
-              <Upload.Dragger
-                name="preconfigurationTemplateUploadContent"
-                onChange={(data: any) => {
-                  const {
-                    file: { status, name, originFileObj },
-                  } = data;
-                  if (status !== "removed") {
-                    const reader = new window.FileReader();
-                    reader.onload = (e) => {
-                      const text = e?.target?.result as string;
-                      if (!isEmpty(text)) {
-                        setTemplateContent(text);
+                          })}
+                        </ReactMarkdown>
                       }
-                    };
-                    reader.readAsBinaryString(originFileObj);
-                  }
-                  if (data.fileList.length !== 0) {
-                    setFileList([
-                      {
-                        uid: "1",
-                        name,
-                        status: "done",
-                      },
-                    ]);
-                  }
-                }}
-                fileList={fileList}
-                className={styles["width-320"]}
-                onRemove={() => setFileList([])}
-                onCheck={() => setPreviewVisible(true)}
-                checkText={intl.formatMessage({
-                  id: "preConfigurationTemplate.modal.title.see.content",
-                  defaultMessage: "View Baremetal Preconfigured Template Content",
-                })}
-              />
-            </Item>
-          </Item>
+                    >
+                      {intl.formatMessage({
+                        id: "template.import",
+                        defaultMessage: "Template Import",
+                      })}
+                    </FormLabel>
+                    <div className="flex flex-col">
+                      <FormControl>
+                        <Upload.Dragger
+                          name="preconfigurationTemplateUploadContent"
+                          onChange={(data: any) => {
+                            form.setValue("dragger", data, {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            });
+                            const {
+                              file: { status, name, originFileObj },
+                            } = data;
+                            if (status !== "removed") {
+                              const reader = new window.FileReader();
+                              reader.onload = (e) => {
+                                const text = e?.target?.result as string;
+                                if (!isEmpty(text)) {
+                                  setTemplateContent(text);
+                                }
+                              };
+                              reader.readAsBinaryString(originFileObj);
+                            }
+                            if (data.fileList.length !== 0) {
+                              setFileList([
+                                {
+                                  uid: "1",
+                                  name,
+                                  status: "done",
+                                },
+                              ]);
+                            }
+                          }}
+                          fileList={fileList}
+                          className={styles["width-320"]}
+                          onRemove={() => {
+                            setFileList([]);
+                            form.setValue("dragger", undefined, {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            });
+                          }}
+                          onCheck={() => setPreviewVisible(true)}
+                          checkText={intl.formatMessage({
+                            id: "preConfigurationTemplate.modal.title.see.content",
+                            defaultMessage: "View Baremetal Preconfigured Template Content",
+                          })}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </div>
+                  </div>
+                </FormItem>
+              )}
+            />
+          </FieldStack>
         </Form>
       </DialogForm>
       <DialogBase

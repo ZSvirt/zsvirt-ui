@@ -99,12 +99,9 @@ export class UpdateAlarmService extends ActionService {
         taskId
       })
       if (payload?.labels?.length > 0) {
-        payload?.labels?.map(async label => {
-          const { inventory } = await this.updateAlarmLabelAction.call(label, {
-            actionId,
-            taskId
-          })
-        })
+        await Promise.all(
+          payload.labels.map(label => this.updateAlarmLabelAction.call(label, { actionId, taskId }))
+        )
       }
 
       if (payload?.name) {

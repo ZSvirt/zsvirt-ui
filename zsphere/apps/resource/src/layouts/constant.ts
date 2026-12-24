@@ -1,3 +1,7 @@
+import { LeftNavType, NavView, VirRscTreeType } from "@zstack/zsphere-types";
+
+export { LeftNavType, NavView, VirRscTreeType };
+
 export const actionList = ["add", "delete", "update"];
 
 export const DEFAULT_LEFT_NAV_KEY = "leftnav";
@@ -27,14 +31,6 @@ export type TreeResourceType =
   | "baremetal-cluster"
   | "baremetal-chassis"
   | "baremetal-instance";
-
-export enum LeftNavType {
-  ClusterHost = "virtualization.cluster.host",
-  Network = "virtualization.network",
-  TemplateVm = "virtualization.template.vm",
-  DataStorage = "virtualization.data.storage",
-  BareMetal = "virtualization.bare.metal",
-}
 
 export enum TopTabType {
   IscsiServer = "virtualization.iscsi.server",
@@ -67,22 +63,6 @@ export const TREE_STRUCTURE: ITreeStructure = {
   ],
   [TopTabType.NvmeServer]: ["nvme-server", "nvme-nqn", "nvme-lun"],
 };
-
-export enum VirRscTreeType {
-  ClusterHost = "virtualization.cluster.host",
-  Network = "virtualization.network",
-  TemplateVm = "virtualization.template.vm", //模板镜像
-  DataStorage = "virtualization.data.storage",
-  Directory = "virtualization.directory",
-  VmTemplate = "virtualization.vm.template", //虚拟机模板，这个名字起的会与上面的“TemplateVm”有些相像，修改bug时不要改错了
-  BareMetal = "virtualization.bare.metal", //裸金属
-}
-
-export enum NavView {
-  Group = "group",
-  Resource = "resource",
-  Template = "template",
-}
 
 export interface NodeAttribute {
   type: string;

@@ -1,4 +1,6 @@
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -6,6 +8,7 @@ import type { SNSTextTemplate } from "@zstack/zsphere-types/graphql";
 import { get, omit } from "lodash-es";
 import type { FC } from "react";
 import React, { useCallback, useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import {
@@ -16,10 +19,14 @@ import {
 } from "../../../gql/zwatch-sns-text-template.gql";
 import { Platform, ZwatchSNSTextTemplateAlarmType } from "../constant";
 import { _jsonParse, _jsonStringify } from "../helper";
-import type { IValue } from "./basic-config";
-import BasicConfig, { inititlValues } from "./basic-config";
+import BasicConfig from "./basic-config";
+import {
+  createSnsTextTemplateSchema,
+  initialSnsTextTemplateValues,
+  type SnsTextTemplateFormValues,
+} from "./schema";
 
-export interface IFormData extends IValue {}
+export interface IFormData extends SnsTextTemplateFormValues {}
 
 interface IProps {
   modalType?: "create" | "edit";
@@ -33,7 +40,6 @@ const Action: FC<IActionWrapperProps<SNSTextTemplate> & IProps> = ({
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
 
   const getMicrosoftTeamsTemplate = (temp: string | undefined) => {
     if (!temp) {
@@ -48,7 +54,7 @@ const Action: FC<IActionWrapperProps<SNSTextTemplate> & IProps> = ({
       console.error(e);
     }
   };
-  const init = useMemo(() => {
+  const init = useMemo<SnsTextTemplateFormValues | null>(() => {
     if (modalType === "edit") {
       const item = selectedList?.[0];
       switch (item?.applicationPlatformType) {
@@ -184,12 +190,26 @@ const Action: FC<IActionWrapperProps<SNSTextTemplate> & IProps> = ({
     return null;
   }, [selectedList, modalType]);
 
+  const defaultValues = useMemo<SnsTextTemplateFormValues>(
+    () => init ?? initialSnsTextTemplateValues,
+    [init],
+  );
+  const formSchema = useMemo(
+    () => createSnsTextTemplateSchema(intl, modalType),
+    [intl, modalType],
+  );
+  const form = useForm<SnsTextTemplateFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+
   useEffect(() => {
     if (visible) {
-      // 新建时 init 为 null，需用 inititlValues 避免清空表单导致后续空指针
-      form.setFieldsValue(init ?? inititlValues);
+      form.reset(defaultValues);
     }
-  }, [visible, init]);
+  }, [defaultValues, form, visible]);
 
   const title =
     modalType === "edit"
@@ -201,7 +221,7 @@ const Action: FC<IActionWrapperProps<SNSTextTemplate> & IProps> = ({
 
   const onOk = useCallback(
     async (formData) => {
-      const { zwatchSNSTextTemplate } = formData as IValue;
+      const { zwatchSNSTextTemplate } = formData as SnsTextTemplateFormValues;
 
       let { common }: any = zwatchSNSTextTemplate;
       const isEvent = common.type === ZwatchSNSTextTemplateAlarmType.Event;
@@ -379,7 +399,10 @@ const Action: FC<IActionWrapperProps<SNSTextTemplate> & IProps> = ({
         [Platform.AliyunSms]: () => {
           const { aliyunSms } = zwatchSNSTextTemplate;
           return {
-            ...common,
+            name: common.name,
+            description: common.description,
+            applicationPlatformType: common.applicationPlatformType,
+            defaultTemplate: common.defaultTemplate,
             ...aliyunSms,
           };
         },
@@ -393,7 +416,10 @@ const Action: FC<IActionWrapperProps<SNSTextTemplate> & IProps> = ({
             currentApplicationPlatformType === Platform.AliyunSms
               ? updateAliyunSmsSNSTextTemplate
               : updateSNSTextTemplate,
-          payload: { ...params, uuid: selectedList[0]?.uuid },
+          payload: {
+            ...omit(params, ["type", "applicationPlatformType"]),
+            uuid: selectedList[0]?.uuid,
+          },
           name: intl.formatMessage({
             id: "modify.messageTemplate",
             defaultMessage: "Modify Message Template",
@@ -424,16 +450,19 @@ const Action: FC<IActionWrapperProps<SNSTextTemplate> & IProps> = ({
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       title={title}
       visible={visible}
       setVisible={setVisible}
       widthClassName="w-200"
       onOk={onOk}
-      onCancel={() => setVisible(false)}
+      onCancel={() => {
+        form.reset(defaultValues);
+        setVisible(false);
+      }}
       resourceName={modalType === "edit" ? selectedList[0]?.name : undefined}
     >
-      <Form form={form} initialValues={init || inititlValues}>
+      <Form {...form}>
         <BasicConfig init={init} form={form} />
       </Form>
     </DialogForm>

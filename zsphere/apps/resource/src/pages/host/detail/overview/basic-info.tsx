@@ -55,9 +55,11 @@ const BasicInfo: React.FC<IProps> = ({
 
   const equal = useIsCurrentTab("main-tab", "overview");
   const runtime = useMemo(() => {
-    //TODO 这里的时间要用服务器时间，这里先写成客户端时间,先过lint
-    const millseconds = Date.now() - parseInt(connectedTime || "0", 10);
-    const seconds = Math.floor(millseconds / 1000);
+    const connectedTimestamp = Number(connectedTime);
+    if (!Number.isFinite(connectedTimestamp) || connectedTimestamp <= 0) {
+      return null;
+    }
+    const seconds = Math.floor(getDurationTime(connectedTimestamp).asSeconds());
     return formatSecToPeriod(seconds, intl);
   }, [connectedTime, getDurationTime, intl, equal]);
 

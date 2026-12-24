@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'create.reource.alarm' | 'enable' | 'enable.zsv' | 'disable.zsv' | 'disable' | 'edit' | 'edit.zsv' | 'editConfig' | 'add.alarm' | 'remove.alarm' | 'add.endpoint.to.resource.alarm' | 'remove.endpoint.from.resource.alarm' | 'delete.resource.alarm'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'create.reource.alarm',
@@ -172,18 +171,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['create.reource.alarm', 'enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
         activeKeys: [],
       },
-      'main/header': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'edit.zsv', 'editConfig', 'add.endpoint.to.resource.alarm', 'remove.endpoint.from.resource.alarm', 'delete.resource.alarm'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'edit.zsv', 'editConfig', 'add.endpoint.to.resource.alarm', 'remove.endpoint.from.resource.alarm', 'delete.resource.alarm'],
-      },
-      'main/toolbar': {
-        extraKeys: ['create.reource.alarm', 'enable', 'disable', 'delete.resource.alarm'],
-        activeKeys: [],
-      },
       'sub.backup.storage/row': {
         extraKeys: [],
         activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
@@ -191,22 +178,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       'sub.backup.storage/toolbar': {
         extraKeys: ['create.reource.alarm'],
         activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
-      },
-      'sub.baremetal.instance/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
-      },
-      'sub.baremetal.instance/toolbar': {
-        extraKeys: ['create.reource.alarm'],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
-      },
-      'sub.cdp.task/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
-      },
-      'sub.cdp.task/toolbar': {
-        extraKeys: ['create.reource.alarm'],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
       },
       'sub.host/row': {
         extraKeys: [],
@@ -216,22 +187,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['create.reource.alarm'],
         activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
       },
-      'sub.l3.network/row': {
-        extraKeys: [],
-        activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
-      },
-      'sub.l3.network/toolbar': {
-        extraKeys: ['create.reource.alarm'],
-        activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
-      },
-      'sub.monitor.group/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'add.endpoint.to.resource.alarm', 'remove.endpoint.from.resource.alarm', 'delete.resource.alarm'],
-      },
-      'sub.monitor.group/toolbar': {
-        extraKeys: ['enable', 'disable'],
-        activeKeys: ['add.endpoint.to.resource.alarm', 'remove.endpoint.from.resource.alarm', 'delete.resource.alarm'],
-      },
       'sub.primary.storage/row': {
         extraKeys: [],
         activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
@@ -239,14 +194,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       'sub.primary.storage/toolbar': {
         extraKeys: ['create.reource.alarm'],
         activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
-      },
-      'sub.vip-network/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable'],
-      },
-      'sub.vip-network/toolbar': {
-        extraKeys: ['create.reource.alarm'],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
       },
       'sub.virtualization/row': {
         extraKeys: [],
@@ -264,45 +211,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['create.reource.alarm'],
         activeKeys: ['enable.zsv', 'disable.zsv', 'delete.resource.alarm'],
       },
-      'sub.vpc.vrouter/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
-      },
-      'sub.vpc.vrouter/toolbar': {
-        extraKeys: ['create.reource.alarm'],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
-      },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
-      },
-      'sub/toolbar': {
-        extraKeys: ['create.reource.alarm'],
-        activeKeys: ['enable', 'disable', 'delete.resource.alarm'],
-      },
-      'virtualization.main/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'edit.zsv', 'editConfig', 'add.endpoint.to.resource.alarm', 'remove.endpoint.from.resource.alarm', 'delete.resource.alarm'],
-      },
-      'virtualization.main/toolbar': {
-        extraKeys: ['create.reource.alarm', 'enable', 'disable', 'delete.resource.alarm'],
-        activeKeys: [],
-      },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('zwatch-alarm-resource', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

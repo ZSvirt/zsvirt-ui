@@ -7,8 +7,6 @@ import type { ResetGlobalConfigPayload } from "@zstack/zsphere-types/graphql";
 import React from "react";
 import { useIntl } from "react-intl";
 
-import { globalConfigList } from "../../../gql/global-config.gql";
-
 const _resetGlobalConfig = gql`
   mutation resetGlobalConfig($input: ResetGlobalConfigInput!) {
     resetGlobalConfig(input: $input) {

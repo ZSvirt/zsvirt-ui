@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@zstack/zsphere-utils", () => ({
@@ -11,8 +12,6 @@ vi.mock("@zstack/zsphere-utils", () => ({
     ),
 }));
 
-import { createMockIntl } from "@zstack/form/testing";
-
 import {
   createModifyCephTokenSchema,
   createModifyResourceConfigSchema,
@@ -21,10 +20,11 @@ import {
   createPrimaryStorageUpdateSchema,
   createPrimaryStorageSetMdsNodeSchema,
   createPrimaryStorageSetMonNodeSchema,
+  createUpdateVhostPasswordSchema,
   createUpdateColdMigrateNetworkSchema,
 } from "../schema";
 
-const intl = createMockIntl();
+const intl = { formatMessage: ({ id }: { id: string }) => id };
 
 describe("primary storage action schemas", () => {
   beforeEach(() => {
@@ -42,8 +42,26 @@ describe("primary storage action schemas", () => {
   it("validates required storage network cidr", () => {
     const schema = createModifyStorageNetworkCidrSchema(intl);
 
-    expect(() => schema.parse({ cidr: "" })).toThrow("输入内容不能为空");
-    expect(() => schema.parse({ cidr: "not-cidr" })).toThrow("无效的CIDR");
+    expect(schema.safeParse({ cidr: "" })).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "global.field.validator.input.required",
+          }),
+        ]),
+      },
+    });
+    expect(schema.safeParse({ cidr: "not-cidr" })).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "primaryStorage.field.storageNetwork.validator.format",
+          }),
+        ]),
+      },
+    });
     expect(schema.parse({ cidr: "192.168.1.0/24" })).toEqual({
       cidr: "192.168.1.0/24",
     });
@@ -55,9 +73,16 @@ describe("primary storage action schemas", () => {
     expect(schema.parse({ coldMigrateNetwork: "" })).toEqual({
       coldMigrateNetwork: "",
     });
-    expect(() => schema.parse({ coldMigrateNetwork: "not-cidr" })).toThrow(
-      "无效的CIDR",
-    );
+    expect(schema.safeParse({ coldMigrateNetwork: "not-cidr" })).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "primaryStorage.field.coldMigrateNetwork.validator.format",
+          }),
+        ]),
+      },
+    });
     expect(schema.parse({ coldMigrateNetwork: "10.0.0.0/24" })).toEqual({
       coldMigrateNetwork: "10.0.0.0/24",
     });
@@ -66,7 +91,16 @@ describe("primary storage action schemas", () => {
   it("requires provision mode", () => {
     const schema = createModifyProvisionSchema(intl);
 
-    expect(() => schema.parse({ value: "" })).toThrow("输入内容不能为空");
+    expect(schema.safeParse({ value: "" })).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "global.field.validator.input.required",
+          }),
+        ]),
+      },
+    });
     expect(schema.parse({ value: "ThinProvisioning" })).toEqual({
       value: "ThinProvisioning",
     });
@@ -76,10 +110,26 @@ describe("primary storage action schemas", () => {
     const schema = createModifyCephTokenSchema(intl);
     const validToken = "a".repeat(32);
 
-    expect(() => schema.parse({ token: "" })).toThrow("输入内容不能为空");
-    expect(() => schema.parse({ token: "not-valid" })).toThrow(
-      "输入内容只能包含英文字母和数字，且长度为32位",
-    );
+    expect(schema.safeParse({ token: "" })).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "global.field.validator.input.required",
+          }),
+        ]),
+      },
+    });
+    expect(schema.safeParse({ token: "not-valid" })).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "global.field.validator.input.number.and.char.valid",
+          }),
+        ]),
+      },
+    });
     expect(schema.parse({ token: validToken })).toEqual({ token: validToken });
   });
 
@@ -88,13 +138,25 @@ describe("primary storage action schemas", () => {
 
     await expect(
       schema.parseAsync({ name: "", description: "" }),
-    ).rejects.toThrow("输入内容不能为空");
+    ).rejects.toMatchObject({
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          message: "global.field.validator.input.required",
+        }),
+      ]),
+    });
     await expect(
       schema.parseAsync({
         name: "primary-storage",
         description: "x".repeat(2001),
       }),
-    ).rejects.toThrow("输入内容需在1~2000字符范围内");
+    ).rejects.toMatchObject({
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          message: "global.field.validator.lengthRange",
+        }),
+      ]),
+    });
     await expect(
       schema.parseAsync({ name: "primary-storage", description: "" }),
     ).resolves.toEqual({ name: "primary-storage", description: "" });
@@ -106,20 +168,38 @@ describe("primary storage action schemas", () => {
       "mevoco__dash__overProvisioning__dot__primaryStorage",
     );
 
-    expect(() =>
-      schema.parse({
+    expect(
+      schema.safeParse({
         configs: {
           mevoco__dash__overProvisioning__dot__primaryStorage: "",
         },
       }),
-    ).toThrow("不能为空");
-    expect(() =>
-      schema.parse({
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "globalConfig.edit.validator.cannot.be.empty",
+          }),
+        ]),
+      },
+    });
+    expect(
+      schema.safeParse({
         configs: {
           mevoco__dash__overProvisioning__dot__primaryStorage: "1001",
         },
       }),
-    ).toThrow("输入内容应该为数字，设置数值在[1.00, 1000.00]之间");
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "globalConfig.validate.mevoco.overProvisioning.range",
+          }),
+        ]),
+      },
+    });
     expect(
       schema.parse({
         configs: {
@@ -147,7 +227,11 @@ describe("primary storage action schemas", () => {
 
     await expect(
       schema.parseAsync({ name: "primary-storage", description: "" }),
-    ).rejects.toThrow("名称不能和已有的重复");
+    ).rejects.toMatchObject({
+      issues: expect.arrayContaining([
+        expect.objectContaining({ message: "name.validate.should.be.uniq" }),
+      ]),
+    });
   });
 
   it("validates primary storage mon node fields", () => {
@@ -157,30 +241,57 @@ describe("primary storage action schemas", () => {
       undefined,
     );
 
-    expect(() =>
-      schema.parse({
+    expect(
+      schema.safeParse({
         hostname: "",
         sshPort: "",
         sshUsername: "",
         sshPassword: "",
       }),
-    ).toThrow("输入内容不能为空");
-    expect(() =>
-      schema.parse({
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "global.field.validator.input.required",
+          }),
+        ]),
+      },
+    });
+    expect(
+      schema.safeParse({
         hostname: "192.168.1.1",
         sshPort: "22",
         sshUsername: "root",
         sshPassword: "password",
       }),
-    ).toThrow("监控节点IP已存在");
-    expect(() =>
-      schema.parse({
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "monitoringNode.field.ip.exist.validator.format",
+          }),
+        ]),
+      },
+    });
+    expect(
+      schema.safeParse({
         hostname: "not-ip",
         sshPort: "22",
         sshUsername: "root",
         sshPassword: "password",
       }),
-    ).toThrow("无效的IP地址");
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "monitoringNode.field.ip.validator.format",
+          }),
+        ]),
+      },
+    });
     expect(
       schema.parse({
         hostname: "192.168.1.2",
@@ -223,13 +334,66 @@ describe("primary storage action schemas", () => {
       { hostname: "192.168.1.1" },
     );
 
-    expect(() =>
-      duplicatedSchema.parse({
+    expect(
+      duplicatedSchema.safeParse({
         hostname: "192.168.1.2",
         sshPort: "22",
         sshUsername: "root",
         sshPassword: "password",
       }),
-    ).toThrow("MDS节点IP已存在");
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: ["hostname"],
+            message:
+              "virtualization.monitoringNode.field.ip.exist.validator.format",
+          }),
+        ]),
+      },
+    });
   });
+
+  it("validates vhost password update fields", () => {
+    const schema = createUpdateVhostPasswordSchema(intl);
+
+    expect(
+      schema.safeParse({ password: "", confirmPassword: "" }),
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "global.field.validator.input.required",
+          }),
+        ]),
+      },
+    });
+    expect(
+      schema.safeParse({
+        password: "12345678",
+        confirmPassword: "87654321",
+      }),
+    ).toMatchObject({
+      success: false,
+      error: {
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: "globalConfig.form.confirm.password.validator.format",
+          }),
+        ]),
+      },
+    });
+    expect(
+      schema.parse({
+        password: "12345678",
+        confirmPassword: "12345678",
+      }),
+    ).toEqual({
+      password: "12345678",
+      confirmPassword: "12345678",
+    });
+  });
+
 });

@@ -62,7 +62,6 @@ fragment l3NetworkFields on L3Network {
     virtualNetworkId
     vSwitchType
     enableSRIOV
-
     attachedClusterUuids
   }
   vSwitchUuid
@@ -74,7 +73,6 @@ fragment l3NetworkFields on L3Network {
     virtualNetworkId
     vSwitchType
     enableSRIOV
-
     attachedClusterUuids
   }
   networkTypeName
@@ -369,25 +367,3 @@ query getMemorySnapByL3NetWorkList($l3NetworkUuids: [String!]!) {
 #     }
 #   }
 # }
-
-query l3NetworkCount(
-  $conditions: [Condition!]
-  $start: Int
-  $limit: Int
-  $type: L3NetworkQueryType
-  $extraConditions: [Condition!]
-  $sortBy: String
-  $sortDirection: SortDirectionValidValues
-) {
-  l3NetworkList(
-    conditions: $conditions
-    start: $start
-    limit: $limit
-    type: $type
-    extraConditions: $extraConditions
-    sortBy: $sortBy
-    sortDirection: $sortDirection
-  ) {
-    total
-  }
-}

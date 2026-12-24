@@ -1,12 +1,9 @@
 import { G6 } from "@ant-design/charts";
 import { Illustrations } from "@zstack/zsphere-illustration";
-import {
-  getNeutralColor,
-  getThemeColor,
-  beautyStr,
-} from "@zstack/zsphere-utils";
+import { beautyStr } from "@zstack/zsphere-utils";
 import { forIn, isArray, get } from "lodash-es";
 
+import { getNetworkTopologyPalette } from "./appearance";
 import type { IModelConfig, ShapeAttrs } from "./type";
 
 //  导入 svg
@@ -15,19 +12,6 @@ const l2Icon = Illustrations["3d-distributedswitch"];
 const l3Icon = Illustrations["3d-distributedportgroup"];
 const clusterIcon = Illustrations["3d-cluster"];
 const hostIcon = Illustrations["3d-server"];
-
-const mode = "light";
-const blue600 = getThemeColor("blue", mode, 600);
-const red500 = getThemeColor("red", mode, 500);
-const neutral700 = getNeutralColor(mode, 700);
-const neutral500 = getNeutralColor(mode, 500);
-const neutral400 = getNeutralColor(mode, 400);
-const neutral300 = getNeutralColor(mode, 300);
-const lineDefaultColor = getNeutralColor(mode, 300);
-const lineHighlightColor = getThemeColor("blue", mode, 400);
-const lineHighlightShadowColor = getThemeColor("blue", mode, 200);
-const lineErrorColor = getThemeColor("red", mode, 300);
-const lineErrorShadowColor = getThemeColor("red", mode, 200);
 
 // https://g6.antv.antgroup.com/api/register-item
 export const registerNode = () => {
@@ -45,16 +29,16 @@ export const registerNode = () => {
     height: 200,
     cursor: "pointer",
   };
-  const defaultTitleAttrs: ShapeAttrs = {
-    fontSize: 14,
-    lineHeight: 22,
-    fill: neutral700,
-    textBaseline: "middle",
-    cursor: "pointer",
-  };
-
   G6.registerNode("resource-node", {
     draw: (cfg: any, group: any) => {
+      const palette = getNetworkTopologyPalette();
+      const defaultTitleAttrs: ShapeAttrs = {
+        fontSize: 14,
+        lineHeight: 22,
+        fill: palette.neutral700,
+        textBaseline: "middle",
+        cursor: "pointer",
+      };
       const { value = {}, resourceType, detail, style } = cfg;
       const noneText = style?.noneText || "None";
 
@@ -80,7 +64,7 @@ export const registerNode = () => {
             textAlign: "right",
           };
           if ((detail as any)?.status === "Disconnected") {
-            titleAttrs.fill = red500;
+            titleAttrs.fill = palette.error500;
           }
           break;
         case "cluster":
@@ -194,7 +178,7 @@ export const registerNode = () => {
               width: 21 + distance,
               height: 18,
               radius: 8,
-              fill: neutral300,
+              fill: palette.neutral300,
             },
             name: "countRect",
           });
@@ -205,7 +189,7 @@ export const registerNode = () => {
               y: 22,
               fontSize: 12,
               lineHeight: 20,
-              fill: neutral700,
+              fill: palette.neutral700,
               textBaseline: "middle",
             },
             name: "countText",
@@ -220,8 +204,8 @@ export const registerNode = () => {
               y: 22,
               r: 8,
               cursor: "pointer",
-              fill: "white",
-              stroke: neutral400,
+              fill: palette.background,
+              stroke: palette.neutral400,
             },
             name: "collapseCircle",
           });
@@ -233,7 +217,7 @@ export const registerNode = () => {
               fontSize: 14,
               lineHeight: 16,
               cursor: "pointer",
-              fill: neutral700,
+              fill: palette.neutral700,
               textBaseline: "middle",
             },
             name: "collapseText",
@@ -241,19 +225,19 @@ export const registerNode = () => {
         }
       }
       if (resourceType === "l3") {
-        const vlanId = detail?.vlanId || noneText;
+        const portGroupId = detail?.vlanId || noneText;
         group.addShape("text", {
           attrs: {
-            text: `VLAN ID: ${vlanId}`,
+            text: `${style.portGroupIdLabel}: ${portGroupId}`,
             x: 22,
             y: 58,
             textAlign: "center",
             fontSize: 12,
             lineHeight: 20,
-            fill: neutral500,
+            fill: palette.neutral500,
             textBaseline: "middle",
           },
-          name: "vlanId",
+          name: "portGroupId",
         });
 
         const vmCount = (detail as any)?.vmCount;
@@ -271,8 +255,9 @@ export const registerNode = () => {
               width: 21 + distance,
               height: 18,
               radius: 8,
-              fill: neutral300,
+              fill: palette.neutral300,
             },
+            name: "countRect",
           });
           countIconGroup.addShape("text", {
             attrs: {
@@ -281,9 +266,10 @@ export const registerNode = () => {
               y: 22,
               fontSize: 12,
               lineHeight: 20,
-              fill: neutral700,
+              fill: palette.neutral700,
               textBaseline: "middle",
             },
+            name: "countText",
           });
 
           const collapseBtnGroup = group.addGroup({
@@ -295,8 +281,8 @@ export const registerNode = () => {
               y: 22,
               r: 8,
               cursor: "pointer",
-              fill: "white",
-              stroke: neutral400,
+              fill: palette.background,
+              stroke: palette.neutral400,
             },
             name: "collapseCircle",
           });
@@ -308,7 +294,7 @@ export const registerNode = () => {
               fontSize: 14,
               lineHeight: 16,
               cursor: "pointer",
-              fill: neutral700,
+              fill: palette.neutral700,
               textBaseline: "middle",
             },
             name: "collapseText",
@@ -335,7 +321,8 @@ export const registerNode = () => {
             return;
           }
           const textShape = group.getChildByIndex(2);
-          const textColor = value ? blue600 : neutral700;
+          const palette = getNetworkTopologyPalette();
+          const textColor = value ? palette.primary600 : palette.neutral700;
           textShape?.attr({ fill: textColor });
         }
 
@@ -353,6 +340,7 @@ export const registerNode = () => {
 export const registerEdge = () => {
   G6.registerEdge("resource-edge", {
     draw(cfg: any, group: any) {
+      const palette = getNetworkTopologyPalette();
       const { startPoint, endPoint, sourceNode, targetNode } = cfg;
       const sourceModel = get(sourceNode, "_cfg.model") as IModelConfig;
       const targetModel = get(targetNode, "_cfg.model") as IModelConfig;
@@ -395,17 +383,17 @@ export const registerEdge = () => {
         extendPoint2.x = endX + 75;
       }
 
-      let stroke = lineDefaultColor;
-      let highlightStroke = lineHighlightColor;
-      let shadowStroke = lineHighlightShadowColor;
+      let stroke = palette.lineDefault;
+      let highlightStroke = palette.lineHighlight;
+      let shadowStroke = palette.lineHighlightShadow;
       let lineDash: number[] | null = null;
       if (
         sourceModel.resourceType === "host" &&
         (sourceModel.detail as any)?.status === "Disconnected"
       ) {
-        stroke = lineErrorColor;
-        highlightStroke = lineErrorColor;
-        shadowStroke = lineErrorShadowColor;
+        stroke = palette.lineError;
+        highlightStroke = palette.lineError;
+        shadowStroke = palette.lineErrorShadow;
         lineDash = [4, 3];
       }
 

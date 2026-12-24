@@ -2,7 +2,6 @@ import { useIntl } from "react-intl";
 
 import thumbnailWidgetAlarmInfoSvg from "../assets/images/thumbnail-widget-alarm-info.webp";
 import thumbnailWidgetBillingStatisticsSvg from "../assets/images/thumbnail-widget-billing-statistics.webp";
-import thumbnailWidgetInspectionSvg from "../assets/images/thumbnail-widget-inspection.webp";
 import thumbnailWidgetRecentVisitSvg from "../assets/images/thumbnail-widget-recent-visit.webp";
 import thumbnailWidgetStateMonitorSvg from "../assets/images/thumbnail-widget-state-monitor.webp";
 import thumbnailWidgetTopMonitorSvg from "../assets/images/thumbnail-widget-top-monitor.webp";
@@ -37,30 +36,6 @@ const useWidgetConfig = () => {
   const intl = useIntl();
 
   const list: IWidgetConfig[] = [
-    {
-      label: intl.formatMessage({
-        id: "platform.health",
-        defaultMessage: "Platform Healthiness",
-      }),
-      description: intl.formatMessage({
-        id: "platform.health",
-        defaultMessage: "Platform Healthiness",
-      }),
-      value: WidgetsType.inspection,
-      gridData: {
-        x: 0,
-        y: 0,
-        w: 2,
-        h: 1,
-      },
-      thumbnail: thumbnailWidgetInspectionSvg,
-      formKeyConfig: ["type"],
-      auth: {
-        authKey: "inspection",
-        resource: "dashboard",
-        type: "block",
-      },
-    },
     {
       label: intl.formatMessage({
         id: "resourceStateStatistics",
@@ -243,7 +218,6 @@ const useWidgetConfig = () => {
     "alarmInfo",
     "billingStatistics",
     "quotaUsage",
-    "inspection",
   ];
 
   const widgetConfig = order

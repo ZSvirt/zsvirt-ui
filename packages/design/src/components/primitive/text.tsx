@@ -5,6 +5,7 @@ import { Tooltip } from "./tooltip";
 
 export interface TextProps extends React.HTMLAttributes<HTMLDivElement> {
   disableTooltip?: boolean;
+  tooltipTitle?: React.ReactNode;
 }
 
 /**
@@ -28,6 +29,7 @@ export const Text = ({
   className,
   children,
   disableTooltip = false,
+  tooltipTitle,
   ...props
 }: TextProps) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -73,11 +75,19 @@ export const Text = ({
   }
 
   // 提取纯文本作为 tooltip 内容，避免渲染交互式元素
-  const tooltipTitle = extractTextContent(children) || children;
+  const resolvedTooltipTitle = tooltipTitle ?? extractTextContent(children);
+  const hasTooltipTitle =
+    resolvedTooltipTitle !== null &&
+    resolvedTooltipTitle !== undefined &&
+    resolvedTooltipTitle !== "";
+
+  if (!hasTooltipTitle) {
+    return content;
+  }
 
   return (
     <Tooltip
-      title={tooltipTitle}
+      title={resolvedTooltipTitle}
       open={tooltipOpen}
       onOpenChange={setTooltipOpen}
     >

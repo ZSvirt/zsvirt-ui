@@ -30,7 +30,6 @@
   "templatedvm||block||templatedvm.directory.tree": "hidden",
   "virtualization.op.alarm||block||opreation.log.alarm": "hidden",
   "virtualization.tag.and.attribute||block||resource.attribute": "hidden",
-  "vm||action||virtualization.edit.name.and.description": "hidden",
   "vm||block||tag": "hidden",
   "volume||block||volumeReadBandwidth": "hidden"
 }

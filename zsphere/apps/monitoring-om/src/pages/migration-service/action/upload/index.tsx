@@ -1,14 +1,29 @@
 import { gql } from "@apollo/client";
-import { Input } from "@zstack/design";
-import { Form, Radio, Upload } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  RadioGroupField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-import { useUploadPackage } from "@zstack/zsphere-hooks";
-import { isSystemPath } from "@zstack/zsphere-utils";
-import React, { useCallback, useRef } from "react";
+import {
+  saveUploadFileHandle,
+  useUploadPackage,
+  type UploadFileHandle,
+} from "@zstack/zsphere-hooks";
+import { simpleHash } from "@zstack/zsphere-utils";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import { isTarGzFile } from "../../utils";
 import { buildMigrationPackageUploadPayload } from "./payload";
+import { FileUploadField } from "../components/file-upload-field";
+import {
+  uploadMigrationPackageSchema,
+  type UploadMigrationPackageFormValues,
+} from "./schema";
 
 const ADD_MIGRATION_SERVICE_PACKAGE = gql`
   mutation addMigrationServicePackage(
@@ -22,6 +37,8 @@ const ADD_MIGRATION_SERVICE_PACKAGE = gql`
   }
 `;
 
+const MIGRATION_PACKAGE_ACCEPT_EXTENSIONS = [".tar.gz"];
+
 interface UploadModalProps {
   visible: boolean;
   setVisible: (visible: boolean) => void;
@@ -33,9 +50,31 @@ const UploadModal: React.FC<UploadModalProps> = ({
   setVisible,
   onActionStartPolling,
 }) => {
-  const [form] = Form.useForm();
   const intl = useIntl();
-  const fileRef = useRef<File | null>(null);
+
+  const defaultValues = useMemo<UploadMigrationPackageFormValues>(
+    () => ({
+      uploadMethod: "url",
+      url: "",
+      dragger: undefined,
+      installPath: "/zmigrate/package",
+    }),
+    [],
+  );
+  const formSchema = useMemo(() => uploadMigrationPackageSchema(intl), [intl]);
+  const form = useForm<UploadMigrationPackageFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+  const uploadMethod = form.watch("uploadMethod");
+
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
 
   const uploadPackage = useUploadPackage({
     uploadType: "migrationServicePackage",
@@ -61,18 +100,35 @@ const UploadModal: React.FC<UploadModalProps> = ({
         fileName,
       ),
   });
+  const { submitHandle: submitUploadPackage } = uploadPackage;
 
-  const submitHandle = useCallback(
-    async (_data: Record<string, unknown>): Promise<void> => {
-      onActionStartPolling?.();
-      await uploadPackage.submitHandle(_data, fileRef.current ?? undefined);
+  const handleRecoverableFileSelected = useCallback(
+    async (file: File, handle: UploadFileHandle) => {
+      try {
+        const hash = await simpleHash(file);
+        await saveUploadFileHandle(hash, handle, file);
+      } catch (error) {
+        console.warn(
+          "[MigrationService] failed to persist upload file handle",
+          {
+            errorName: error instanceof Error ? error.name : typeof error,
+          },
+        );
+      }
     },
-    [onActionStartPolling, uploadPackage.submitHandle],
+    [],
   );
 
-  const onCancel = () => {
-    fileRef.current = null;
-  };
+  const submitHandle = useCallback(
+    async (values: UploadMigrationPackageFormValues): Promise<void> => {
+      onActionStartPolling?.();
+      const uploadFile =
+        values.uploadMethod === "local" ? values.dragger : undefined;
+
+      await submitUploadPackage(values, uploadFile);
+    },
+    [onActionStartPolling, submitUploadPackage],
+  );
 
   return (
     <DialogForm
@@ -82,31 +138,24 @@ const UploadModal: React.FC<UploadModalProps> = ({
       })}
       visible={visible}
       setVisible={setVisible}
-      onCancel={onCancel}
-      form={form}
+      onCancel={() => form.reset(defaultValues)}
+      form={dialogForm}
       onOk={submitHandle}
       alertType="info"
       alertMessage={intl.formatMessage({
         id: "migration.upload.package.alert",
-        defaultMessage:
-          "Ensure sufficient storage space on the image storage before uploading the migration service package.",
+        defaultMessage: "Ensure sufficient storage space on the image storage before uploading the migration service package.",
       })}
     >
-      <Form
-        form={form}
-        initialValues={{
-          uploadMethod: "url",
-          installPath: "/zmigrate/package",
-        }}
-      >
-        <Form.Item
-          name="uploadMethod"
-          label={intl.formatMessage({
-            id: "upload.method",
-            defaultMessage: "Upload By",
-          })}
-        >
-          <Radio.Group
+      <Form {...form}>
+        <FieldStack>
+          <RadioGroupField
+            form={form}
+            name="uploadMethod"
+            label={intl.formatMessage({
+              id: "upload.method",
+              defaultMessage: "Upload By",
+            })}
             options={[
               {
                 value: "url",
@@ -124,126 +173,32 @@ const UploadModal: React.FC<UploadModalProps> = ({
               },
             ]}
           />
-        </Form.Item>
-        <Form.Item
-          shouldUpdate={(prev, curr) => prev.uploadMethod !== curr.uploadMethod}
-          noStyle
-        >
-          {({ getFieldValue }) =>
-            getFieldValue("uploadMethod") === "url" ? (
-              <Form.Item
-                key="url-field"
-                name="url"
-                label="URL"
-                validateTrigger={["onBlur", "onChange"]}
-                rules={[
-                  {
-                    validator(_rule, value: string) {
-                      if (!value) {
-                        return Promise.reject(
-                          intl.formatMessage({
-                            id: "global.field.validator.input.required",
-                            defaultMessage: "This field is required.",
-                          }),
-                        );
-                      }
-                      const fileName = value.split("/").pop() || "";
-                      if (!isTarGzFile(fileName)) {
-                        return Promise.reject(
-                          intl.formatMessage({
-                            id: "migration.upload.package.suffix.invalid",
-                            defaultMessage:
-                              "The installation package file must end with .tar.gz",
-                          }),
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-                required
-              >
-                <Input className="width-320" />
-              </Form.Item>
-            ) : (
-              <Form.Item
-                key="dragger-field"
-                name="dragger"
-                label={intl.formatMessage({
-                  id: "installation.package",
-                  defaultMessage: "Installation Package",
-                })}
-                rules={[
-                  {
-                    required: true,
-                    message: intl.formatMessage({
-                      id: "upload.file.cannot.be.empty",
-                      defaultMessage: "Upload a file.",
-                    }),
-                  },
-                  {
-                    validator(_rule, value: File) {
-                      if (!value?.name) return Promise.resolve();
-                      if (!isTarGzFile(value.name)) {
-                        return Promise.reject(
-                          intl.formatMessage({
-                            id: "migration.upload.package.suffix.invalid",
-                            defaultMessage:
-                              "The installation package file must end with .tar.gz",
-                          }),
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-                required
-              >
-                <Upload.Select
-                  className="width-320"
-                  onChange={(file: File | null) => {
-                    fileRef.current = file;
-                  }}
-                />
-              </Form.Item>
-            )
-          }
-        </Form.Item>
-        <Form.Item
-          name="installPath"
-          label={intl.formatMessage({
-            id: "storage.path",
-            defaultMessage: "Storage Path",
-          })}
-          rules={[
-            {
-              required: true,
-              message: intl.formatMessage({
-                id: "global.field.validator.input.required",
-                defaultMessage: "This field is required.",
-              }),
-            },
-            {
-              validator(_, value) {
-                if (value && isSystemPath(value)) {
-                  return Promise.reject(
-                    Error(
-                      intl.formatMessage({
-                        id: "migration.installPath.validator.systemPath",
-                        defaultMessage:
-                          "System directories are not allowed. Please enter a different path.",
-                      }),
-                    ),
-                  );
-                }
-                return Promise.resolve();
-              },
-            },
-          ]}
-          required
-        >
-          <Input className="width-320" />
-        </Form.Item>
+          {uploadMethod === "url" ? (
+            <InputField form={form} name="url" label="URL" required size="m" />
+          ) : (
+            <FileUploadField
+              form={form}
+              name="dragger"
+              label={intl.formatMessage({
+                id: "installation.package",
+                defaultMessage: "Installation Package",
+              })}
+              required
+              acceptExtensions={MIGRATION_PACKAGE_ACCEPT_EXTENSIONS}
+              onFileSelected={handleRecoverableFileSelected}
+            />
+          )}
+          <InputField
+            form={form}
+            name="installPath"
+            label={intl.formatMessage({
+              id: "storage.path",
+              defaultMessage: "Storage Path",
+            })}
+            required
+            size="m"
+          />
+        </FieldStack>
       </Form>
     </DialogForm>
   );

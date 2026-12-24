@@ -4,10 +4,15 @@ import { Text } from "@zstack/design";
 import { useIntl } from "react-intl";
 
 interface DialogSelectedResourceProps {
+  testId?: string;
+  /** Stable resource identities aligned with names; never display labels or indices. */
+  resourceKeys?: string[];
   names: string[];
   description?: React.ReactNode;
 }
 export const DialogSelectedResource = ({
+  testId,
+  resourceKeys,
   names,
   description,
 }: DialogSelectedResourceProps) => {
@@ -35,7 +40,16 @@ export const DialogSelectedResource = ({
         {names.map((name, index) => (
           <div key={index} className="flex flex-row items-center text-sm">
             <div className="mr-2 h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-500" />
-            <Text className="flex-1 text-neutral-700">{name}</Text>
+            <Text
+              data-testid={
+                testId && resourceKeys?.[index]
+                  ? `${testId}.resource.${resourceKeys[index]}.name`
+                  : undefined
+              }
+              className="flex-1 text-neutral-700"
+            >
+              {name}
+            </Text>
           </div>
         ))}
       </div>

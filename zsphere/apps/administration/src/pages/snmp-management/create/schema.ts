@@ -1,7 +1,10 @@
 import { lengthRangeString, requiredString, type IntlLike } from "@zstack/form";
 import { z } from "zod";
 
-import { createSnmpTrapItemSchema } from "../../snmp-trap/create/schema";
+import {
+  createSnmpTrapItemSchema,
+  type SnmpTrapItemFormValues,
+} from "../../snmp-trap/create/schema";
 import {
   AuthAlgorithmEnum,
   PrivacyAlgorithmEnum,
@@ -58,7 +61,7 @@ const snmpAgentPortValue = (intl: IntlLike) =>
       ),
     });
 
-export const createSnmpManagementSchema = (intl: IntlLike) =>
+export const createSnmpAgentConfigSchema = (intl: IntlLike) =>
   z
     .object({
       port: snmpAgentPortValue(intl),
@@ -73,7 +76,6 @@ export const createSnmpManagementSchema = (intl: IntlLike) =>
       privacyAlgorithm: z.nativeEnum(PrivacyAlgorithmEnum).optional(),
       privacyPassword: optionalString,
       confirmPrivacyPassword: optionalString,
-      trapList: z.array(createSnmpTrapItemSchema(intl)).optional(),
     })
     .superRefine((values, ctx) => {
       if (values.version === VersionType.v2c) {
@@ -182,6 +184,28 @@ export const createSnmpManagementSchema = (intl: IntlLike) =>
       }
     });
 
-export type CreateSnmpManagementFormValues = z.infer<
-  ReturnType<typeof createSnmpManagementSchema>
->;
+export const createSnmpManagementSchema = (intl: IntlLike) =>
+  createSnmpAgentConfigSchema(intl).and(
+    z.object({
+      trapList: z.array(createSnmpTrapItemSchema(intl)).optional(),
+    }),
+  );
+
+export interface SnmpAgentConfigFormValues {
+  port: number;
+  version: VersionType;
+  readCommunity?: string;
+  userName?: string;
+  authAlgorithmSwitch?: boolean;
+  authAlgorithm?: AuthAlgorithmEnum;
+  authPassword?: string;
+  confirmAuthPassword?: string;
+  privacyAlgorithmSwitch?: boolean;
+  privacyAlgorithm?: PrivacyAlgorithmEnum;
+  privacyPassword?: string;
+  confirmPrivacyPassword?: string;
+}
+
+export interface CreateSnmpManagementFormValues extends SnmpAgentConfigFormValues {
+  trapList?: SnmpTrapItemFormValues[];
+}

@@ -1,16 +1,25 @@
 import { gql } from "@apollo/client";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
 import {
-  ZSVForm,
-  Form,
-  Modal,
-  useMetricNameConfig,
-} from "@zstack/zsphere-components";
+  FieldStack,
+  InputField,
+  TextareaField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
+import { useMetricNameConfig } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { ZWatchAlarmVO } from "@zstack/zsphere-types/graphql";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
+
+import {
+  createZwatchAlarmNameDescSchema,
+  type ZwatchAlarmNameDescValues,
+} from "./schema";
 
 const updateAlarm = gql`
   mutation updateAlarm($input: UpdateAlarmInput!) {
@@ -27,21 +36,38 @@ export default function EditNameDescription({
 }: IActionWrapperProps<ZWatchAlarmVO>) {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
   const { translateAlarmNameByLocale } = useMetricNameConfig();
 
   const current = selectedList?.[0];
+  const displayName = translateAlarmNameByLocale(
+    current?.name,
+    current?.zhName,
+  );
+  const defaultValues = useMemo<ZwatchAlarmNameDescValues>(
+    () => ({
+      name: displayName ?? "",
+      description: current?.description ?? "",
+    }),
+    [current?.description, displayName],
+  );
+  const formSchema = useMemo(
+    () => createZwatchAlarmNameDescSchema(intl),
+    [intl],
+  );
+  const form = useForm<ZwatchAlarmNameDescValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
   useEffect(() => {
-    if (current && visible) {
-      form.setFieldsValue({
-        name: translateAlarmNameByLocale(current.name, current.zhName),
-        description: current.description ?? "",
-      });
+    if (visible) {
+      form.reset(defaultValues);
     }
-  }, [visible, current]);
+  }, [defaultValues, form, visible]);
 
-  const onOk = async (values: any) => {
+  const onOk = (values: ZwatchAlarmNameDescValues) => {
     doAction({
       mutation: updateAlarm,
       payload: {
@@ -59,7 +85,7 @@ export default function EditNameDescription({
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={onOk}
@@ -67,10 +93,29 @@ export default function EditNameDescription({
         id: "edit.name.description",
         defaultMessage: "Edit Name and Description",
       })}
-      resourceName={translateAlarmNameByLocale(current?.name, current?.zhName)}
+      resourceName={displayName}
     >
-      <Form form={form}>
-        <ZSVForm.NameAndDesc />
+      <Form {...form}>
+        <FieldStack>
+          <InputField
+            form={form}
+            name="name"
+            label={intl.formatMessage({ id: "name", defaultMessage: "名称" })}
+            required
+            size="m"
+          />
+          <TextareaField
+            form={form}
+            name="description"
+            label={intl.formatMessage({
+              id: "introduction",
+              defaultMessage: "简介",
+            })}
+            rows={3}
+            limit={256}
+            size="m"
+          />
+        </FieldStack>
       </Form>
     </DialogForm>
   );

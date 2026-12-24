@@ -90,6 +90,8 @@ export interface UrlOptions {
   referer?: string;
   desktopName: string;
   platform: string;
+  vmType?: string;
+  isGatewayVm?: boolean;
   guestToolsInstalled: boolean;
   lowVersion: boolean;
   host: string;
@@ -218,6 +220,8 @@ export const getInitOptions = () => {
       token: readQueryVariable("token", ""),
       title: readQueryVariable("title", ""),
       platform: readQueryVariable("platform", ""),
+      vmType: readQueryVariable("vmType", ""),
+      isGatewayVm: readQueryVariable("isGatewayVm", ""),
       ip: readQueryVariable("ip", ""),
       guestToolsInstalled: readQueryVariable("guestToolsInstalled", ""),
       lowVersion: readQueryVariable("lowVersion", false),
@@ -246,6 +250,8 @@ export const getInitOptions = () => {
     referer: params?.referer,
     desktopName: params?.title,
     platform: params?.platform,
+    vmType: params?.vmType,
+    isGatewayVm: params?.isGatewayVm === "true",
     ip: params?.ip,
     guestToolsInstalled: ["true", ""].includes(params?.guestToolsInstalled),
     lowVersion: params?.lowVersion === "true",
@@ -260,7 +266,7 @@ export const getInitOptions = () => {
   };
 
   const rfbOptions = {
-    viewOnly: params?.view_only,
+    viewOnly: params?.view_only === true || params?.view_only === "true",
     scaleViewport: params?.scale,
     clipViewport: true,
     showDotCursor: true,

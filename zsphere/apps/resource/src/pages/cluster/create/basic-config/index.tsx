@@ -1,40 +1,72 @@
-import ZoneSelector from "@zstack/virtualization-resource/src/pages/zone/hooks/select-zone";
-import { Form, Select } from "@zstack/zsphere-components";
+import { useQuery } from "@apollo/client";
+import { FormItem, FormLabel } from "@zstack/design";
+import { FieldStack, SelectField } from "@zstack/form";
+import { zoneList } from "@zstack/virtualization-resource/src/gql/zone.gql";
 import { SUPPORTED_CLUSTER_ARCHITECTURE_OPTIONS } from "@zstack/zsphere-constant";
-import { IIsRequiredType, useValidator } from "@zstack/zsphere-hooks";
-import { ResourceQueryType } from "@zstack/zsphere-types";
-import type { Zone as IZone } from "@zstack/zsphere-types/graphql";
-import type { FormInstance } from "antd/es/form";
-import React, { useEffect } from "react";
+import type {
+  Zone as IZone,
+  ZoneResponse,
+} from "@zstack/zsphere-types/graphql";
+import React, { useEffect, useMemo } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import type { ClusterConfigFormValues } from "../../action/schema";
 import { BasicInfo, Title } from "../../components";
 
 import style from "./style.module.less";
 
-const zoneFormItemStyle = {
-  height: "32px",
-  display: "flex",
-  alignItems: "center",
-} as const;
-
 export interface IProps {
-  form: FormInstance;
+  form: UseFormReturn<ClusterConfigFormValues>;
   zone?: IZone;
 }
 
+const ZoneSelectField: React.FC<{
+  form: UseFormReturn<ClusterConfigFormValues>;
+}> = ({ form }) => {
+  const intl = useIntl();
+  const { data } = useQuery<{ zoneList: ZoneResponse }>(zoneList);
+
+  const options = useMemo(
+    () =>
+      (data?.zoneList?.list ?? []).map((zone) => ({
+        label: zone.name ?? "",
+        value: zone.uuid ?? "",
+      })),
+    [data?.zoneList?.list],
+  );
+
+  return (
+    <SelectField
+      form={form}
+      name="zoneUuid"
+      label={intl.formatMessage({
+        id: "position.cluster",
+        defaultMessage: "Data Center",
+      })}
+      required
+      options={options}
+      className={style["width-400"]}
+    />
+  );
+};
+
 const BasicConfig: React.FC<IProps> = ({ form, zone }) => {
   const intl = useIntl();
-  const { isRequired, validatorUniqName } = useValidator(intl);
-  const currentZone = React.useMemo(() => zone, [zone]);
+
+  const currentZone = useMemo(() => zone, [zone]);
+
 
   useEffect(() => {
     if (currentZone?.uuid) {
-      form.setFieldsValue({
-        zoneUuid: currentZone.uuid,
+      form.setValue("zoneUuid", currentZone.uuid, {
+        shouldDirty: false,
+        shouldTouch: false,
+        shouldValidate: false,
       });
     }
-  }, [currentZone, form]);
+  }, [currentZone?.uuid, form]);
+
 
   return (
     <div className={style.card}>
@@ -44,62 +76,34 @@ const BasicConfig: React.FC<IProps> = ({ form, zone }) => {
           defaultMessage: "Basic Info",
         })}
       />
-      <BasicInfo
-        nameRules={[
-          validatorUniqName(
-            ResourceQueryType.Cluster,
-            undefined,
-            intl.formatMessage({
-              id: "cluster.field.name.validator.duplicate",
-              defaultMessage:
-                "This name is already in use. Enter a different name.",
-            }),
-            true,
-          ),
-        ]}
-      />
+      <FieldStack>
+        <BasicInfo form={form} />
 
-      {currentZone?.uuid ? (
-        <Form.Item
-          label={intl.formatMessage({
-            id: "position.cluster",
-            defaultMessage: "Data Center",
-          })}
-          textFormItem
-          name="zoneUuid"
-          style={{ ...zoneFormItemStyle, lineHeight: "32px" }}
-        >
-          {currentZone.name}
-        </Form.Item>
-      ) : (
-        <Form.Item
-          label={intl.formatMessage({
-            id: "position.cluster",
-            defaultMessage: "Data Center",
-          })}
-          name="zoneUuid"
-          required
-          rules={[isRequired(IIsRequiredType.select)]}
-        >
-          <ZoneSelector className={style["width-400"]} />
-        </Form.Item>
-      )}
+        {currentZone?.uuid ? (
+          <FormItem className="flex min-h-8 flex-row gap-2">
+            <FormLabel className="mt-[5px] flex">
+              {intl.formatMessage({
+                id: "position.cluster",
+                defaultMessage: "Data Center",
+              })}
+            </FormLabel>
+            <div className="flex h-8 items-center">{currentZone.name}</div>
+          </FormItem>
+        ) : (
+          <ZoneSelectField form={form} />
+        )}
 
-      <Form.Item
-        label={intl.formatMessage({
-          id: "cpuArchitecture",
-          defaultMessage: "CPU Architecture",
-        })}
-        name="architecture"
-      >
-        <Select className={style["width-400"]}>
-          {SUPPORTED_CLUSTER_ARCHITECTURE_OPTIONS.map((it) => (
-            <Select.Option key={it.value} value={it.value}>
-              {it.label}
-            </Select.Option>
-          ))}
-        </Select>
-      </Form.Item>
+        <SelectField
+          form={form}
+          name="architecture"
+          label={intl.formatMessage({
+            id: "cpuArchitecture",
+            defaultMessage: "CPU Architecture",
+          })}
+          options={SUPPORTED_CLUSTER_ARCHITECTURE_OPTIONS}
+          className={style["width-400"]}
+        />
+      </FieldStack>
     </div>
   );
 };

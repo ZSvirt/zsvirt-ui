@@ -15,6 +15,7 @@ export { DialogP3 } from "./dialog-p3";
 export { DialogBase } from "./dialog-base";
 export { DialogForm, useDialogFormContext } from "./dialog-form";
 export { DialogSelectWay } from "./dialog-select-way";
+export { UploadConfirmDialog } from "./upload-confirm-dialog";
 
 // ============================================
 // Dialog 子组件导出
@@ -47,6 +48,7 @@ export type { DialogP3Props } from "./dialog-p3";
 export type { DialogBaseProps } from "./dialog-base";
 export type { DialogFormProps, IDialogFormContext } from "./dialog-form";
 export type { DialogSelectWayProps, SelectWayEntry } from "./dialog-select-way";
+export type { UploadConfirmDialogProps } from "./upload-confirm-dialog";
 export type {
   DialogDeletionFormGuide,
   DialogDeletionPasswordFormGuide,

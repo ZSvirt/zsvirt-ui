@@ -1,11 +1,20 @@
-import { Switch, Form, Input, Select } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
+import { FieldStack, InputField, SelectField, SwitchField } from "@zstack/form";
 import React, { useMemo } from "react";
+import { type UseFormReturn, useWatch } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-export default function SelfSigned() {
+import type { ImportCertificationFormValues } from "./schema";
+
+interface IProps {
+  form: UseFormReturn<ImportCertificationFormValues>;
+}
+
+export default function SelfSigned({ form }: IProps) {
   const intl = useIntl();
-  const { lengthRange } = useValidator(intl);
+  const customizeCertInfo = useWatch({
+    control: form.control,
+    name: "customizeCertInfo",
+  });
 
   const options = useMemo(
     () => [
@@ -49,186 +58,105 @@ export default function SelfSigned() {
   );
 
   return (
-    <>
-      <Form.Item
+    <FieldStack>
+      <SelectField
+        form={form}
         name="validTime"
         label={intl.formatMessage({
           id: "cert.field.validTime",
           defaultMessage: "Validity Period",
         })}
-      >
-        <Select className="width-240" options={options} />
-      </Form.Item>
-      <Form.Item
+        options={options}
+        size="s"
+      />
+      <SwitchField
+        form={form}
         name="httpRedirect"
         label={intl.formatMessage({
           id: "cert.field.httpRedirect",
           defaultMessage: "HTTP Redirect",
         })}
-        description={intl.formatMessage({
+        hint={intl.formatMessage({
           id: "cert.field.httpRedirect.description",
           defaultMessage:
             "When enabled, requests are redirected from HTTP address port 80 to HTTPS address port 443 by default.",
         })}
-        valuePropName="checked"
-      >
-        <Switch />
-      </Form.Item>
-      <Form.Item
+      />
+      <SwitchField
+        form={form}
         name="customizeCertInfo"
         label={intl.formatMessage({
           id: "cert.field.customizeCertInfo",
           defaultMessage: "Custom Information",
         })}
-        valuePropName="checked"
-      >
-        <Switch />
-      </Form.Item>
-      <Form.Item
-        noStyle
-        shouldUpdate={(prev, curr) =>
-          prev.customizeCertInfo !== curr.customizeCertInfo
-        }
-      >
-        {({ getFieldValue }) => {
-          return (
-            getFieldValue("customizeCertInfo") && (
-              <>
-                <Form.Item
-                  name="commonName"
-                  label={intl.formatMessage({
-                    id: "cert.info.commonName",
-                    defaultMessage: "Common Name",
-                  })}
-                  rules={[
-                    lengthRange(1, 64),
-                    {
-                      pattern: /^[\da-zA-Z~`@#$%^&*()\-_+={}[\]|:;'<>.?/]*$/,
-                      message: intl.formatMessage({
-                        id: "cert.field.name.validator",
-                        defaultMessage:
-                          "Only supports input of English uppercase and lowercase letters, numbers, and the following special characters: ~`@#$%^&*()-_+={}[]|;'<>.?/",
-                      }),
-                    },
-                  ]}
-                >
-                  <Input className="width-240" />
-                </Form.Item>
-                <Form.Item
-                  name="organization"
-                  label={intl.formatMessage({
-                    id: "cert.info.companyName",
-                    defaultMessage: "Organization",
-                  })}
-                  rules={[
-                    lengthRange(1, 64),
-                    {
-                      pattern: /^[\da-zA-Z~`@#$%^&*()\-_+={}[\]|:;'<>.?/]*$/,
-                      message: intl.formatMessage({
-                        id: "cert.field.name.validator",
-                        defaultMessage:
-                          "Only supports input of English uppercase and lowercase letters, numbers, and the following special characters: ~`@#$%^&*()-_+={}[]|;'<>.?/",
-                      }),
-                    },
-                  ]}
-                >
-                  <Input className="width-240" />
-                </Form.Item>
-                <Form.Item
-                  name="department"
-                  label={intl.formatMessage({
-                    id: "cert.info.department",
-                    defaultMessage: "Organizational Unit",
-                  })}
-                  rules={[
-                    lengthRange(1, 64),
-                    {
-                      pattern: /^[\da-zA-Z~`@#$%^&*()\-_+={}[\]|:;'<>.?/]*$/,
-                      message: intl.formatMessage({
-                        id: "cert.field.name.validator",
-                        defaultMessage:
-                          "Only supports input of English uppercase and lowercase letters, numbers, and the following special characters: ~`@#$%^&*()-_+={}[]|;'<>.?/",
-                      }),
-                    },
-                  ]}
-                >
-                  <Input className="width-240" />
-                </Form.Item>
-                <Form.Item
-                  name="country"
-                  label={intl.formatMessage({
-                    id: "cert.info.country",
-                    defaultMessage: "Country/Region",
-                  })}
-                >
-                  <span>CN</span>
-                </Form.Item>
-                <Form.Item
-                  name="province"
-                  label={intl.formatMessage({
-                    id: "cert.info.province",
-                    defaultMessage: "State/Province",
-                  })}
-                  rules={[
-                    lengthRange(1, 128),
-                    {
-                      pattern:
-                        /^[\da-zA-Z\u4e00-\u9fa5~`@#$%^&*()\-_+={}[\]|:;'<>.?/]*$/,
-                      message: intl.formatMessage({
-                        id: "cert.field.province.city.validator",
-                        defaultMessage:
-                          "Only supports input of Chinese, English letters (both uppercase and lowercase), numbers, and the following special characters: ~`@#$%^&*()-_+={}[\\\\]:;'<>.?/",
-                      }),
-                    },
-                  ]}
-                >
-                  <Input className="width-240" />
-                </Form.Item>
-                <Form.Item
-                  name="city"
-                  label={intl.formatMessage({
-                    id: "cert.info.city",
-                    defaultMessage: "Locality",
-                  })}
-                  rules={[
-                    lengthRange(1, 128),
-                    {
-                      pattern:
-                        /^[\da-zA-Z\u4e00-\u9fa5~`@#$%^&*()\-_+={}[\]|:;'<>.?/]*$/,
-                      message: intl.formatMessage({
-                        id: "cert.field.province.city.validator",
-                        defaultMessage:
-                          "Only supports input of Chinese, English letters (both uppercase and lowercase), numbers, and the following special characters: ~`@#$%^&*()-_+={}[\\\\]:;'<>.?/",
-                      }),
-                    },
-                  ]}
-                >
-                  <Input className="width-240" />
-                </Form.Item>
-                <Form.Item
-                  name="email"
-                  label={intl.formatMessage({
-                    id: "cert.info.email",
-                    defaultMessage: "Email Address",
-                  })}
-                  validateTrigger="onBlur"
-                  rules={[
-                    {
-                      type: "email",
-                      message: intl.formatMessage({
-                        id: "cert.field.email.validator",
-                        defaultMessage: "Invalid input.",
-                      }),
-                    },
-                  ]}
-                >
-                  <Input className="width-240" />
-                </Form.Item>
-              </>
-            )
-          );
-        }}
-      </Form.Item>
-    </>
+      />
+      {customizeCertInfo && (
+        <FieldStack>
+          <InputField
+            form={form}
+            name="commonName"
+            label={intl.formatMessage({
+              id: "cert.info.commonName",
+              defaultMessage: "公用名称",
+            })}
+            size="s"
+          />
+          <InputField
+            form={form}
+            name="organization"
+            label={intl.formatMessage({
+              id: "cert.info.companyName",
+              defaultMessage: "企业单位名称",
+            })}
+            size="s"
+          />
+          <InputField
+            form={form}
+            name="department"
+            label={intl.formatMessage({
+              id: "cert.info.department",
+              defaultMessage: "部门",
+            })}
+            size="s"
+          />
+          <div className="flex flex-row gap-2">
+            <div className="mt-[5px] flex w-[120px] text-sm leading-[22px] text-neutral-600">
+              {intl.formatMessage({
+                id: "cert.info.country",
+                defaultMessage: "国家/地区",
+              })}
+            </div>
+            <span className="leading-8">CN</span>
+          </div>
+          <InputField
+            form={form}
+            name="province"
+            label={intl.formatMessage({
+              id: "cert.info.province",
+              defaultMessage: "省/自治区/直辖市",
+            })}
+            size="s"
+          />
+          <InputField
+            form={form}
+            name="city"
+            label={intl.formatMessage({
+              id: "cert.info.city",
+              defaultMessage: "城市",
+            })}
+            size="s"
+          />
+          <InputField
+            form={form}
+            name="email"
+            label={intl.formatMessage({
+              id: "cert.info.email",
+              defaultMessage: "电子邮箱",
+            })}
+            size="s"
+          />
+        </FieldStack>
+      )}
+    </FieldStack>
   );
 }

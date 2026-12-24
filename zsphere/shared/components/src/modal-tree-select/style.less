@@ -53,6 +53,22 @@
 
   &-modal {
     height: 624px;
+
+    .ant-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 14px 16px !important;
+      border-top: none !important;
+    }
+  }
+
+  &-footer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    gap: 8px;
   }
 
   &-select-disabled-input {
@@ -78,11 +94,15 @@
   }
 
   &-select-input {
+    width: 100%;
+    padding: 0;
     border: 1px solid @neutral-400;
     border-radius: 2px;
+    background-color: #fff;
     display: flex;
     cursor: pointer;
     height: 32px;
+    text-align: left;
 
     &:hover {
       border-color: @color-600;
@@ -130,6 +150,11 @@
         display: none;
         line-height: 22px;
         top: 2px;
+      }
+
+      &-close-icon {
+        height: 20px;
+        cursor: pointer;
       }
     }
   }

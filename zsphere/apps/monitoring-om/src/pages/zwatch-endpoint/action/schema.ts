@@ -10,6 +10,7 @@ const endpointLocaleValues = ["zh_CN", "en_US"] as const;
 const englishEndpointLocaleValues = ["en_US"] as const;
 
 declare const __ZSV_ENGLISH_ONLY__: boolean | undefined;
+declare const __ZSV_RUSSIAN_ONLY__: boolean | undefined;
 
 export type EndpointLocale = (typeof endpointLocaleValues)[number];
 
@@ -18,16 +19,18 @@ export interface EndpointLocaleOption {
   label: string;
 }
 
-export const isZsvEnglishOnlyMode = () => {
-  return typeof __ZSV_ENGLISH_ONLY__ === "boolean"
-    ? __ZSV_ENGLISH_ONLY__
-    : false;
+export const isZsvNonChineseOnlyMode = () => {
+  const englishOnly =
+    typeof __ZSV_ENGLISH_ONLY__ === "boolean" && __ZSV_ENGLISH_ONLY__;
+  const russianOnly =
+    typeof __ZSV_RUSSIAN_ONLY__ === "boolean" && __ZSV_RUSSIAN_ONLY__;
+  return englishOnly || russianOnly;
 };
 
 export const normalizeEndpointLocale = (
   locale?: string | null,
 ): EndpointLocale => {
-  if (isZsvEnglishOnlyMode()) {
+  if (isZsvNonChineseOnlyMode()) {
     return "en_US";
   }
 
@@ -58,7 +61,7 @@ export const getEndpointLocaleLabel = (
 export const getEndpointLocaleOptions = (
   intl: IntlLike,
 ): EndpointLocaleOption[] => {
-  if (isZsvEnglishOnlyMode()) {
+  if (isZsvNonChineseOnlyMode()) {
     return [
       {
         value: "en_US",
@@ -85,7 +88,7 @@ export type UpdateEndpointFormValues = z.infer<
 
 export const createModifyEndpointLocaleSchema = () =>
   z.object({
-    locale: isZsvEnglishOnlyMode()
+    locale: isZsvNonChineseOnlyMode()
       ? z.enum(englishEndpointLocaleValues)
       : z.enum(endpointLocaleValues),
   });

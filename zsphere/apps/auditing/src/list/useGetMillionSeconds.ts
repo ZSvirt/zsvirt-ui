@@ -6,7 +6,7 @@ import { getCurrentTime } from "../gql/audit.gql";
 export default function useGetMillionSeconds() {
   const mounted = useRef(true);
 
-  const [getMillionSeconds, { loading, data: currentTime, refetch, client }] =
+  const [getMillionSeconds, { loading, data: currentTime, refetch }] =
     useLazyQuery(getCurrentTime, {
       fetchPolicy: "no-cache",
     });
@@ -15,10 +15,8 @@ export default function useGetMillionSeconds() {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      // 取消所有进行中的查询
-      client?.stop();
     };
-  }, [client]);
+  }, []);
 
   const MillionSeconds = useMemo(() => {
     if (!mounted.current) {

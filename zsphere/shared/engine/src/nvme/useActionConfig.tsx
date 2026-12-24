@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'add.data.storage' | 'refresh' | 'virtualization.add.nvmeStorage' | 'virtualization.edit.name' | 'virtualization.sync.data' | 'virtualization.add.data.storage' | 'virtualization.attach.cluster' | 'virtualization.delete'
+type IKey = 'add.data.storage' | 'virtualization.add.nvmeStorage' | 'virtualization.edit.name' | 'virtualization.sync.data' | 'virtualization.add.data.storage' | 'virtualization.attach.cluster' | 'virtualization.delete'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.data.storage',
@@ -28,16 +27,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
           resource: 'nvme',
           type: 'action'
         },
-      },
-      {
-        key: 'refresh',
-        name: intl.formatMessage({ id: 'refresh.fiber.channel.storage', defaultMessage: 'Sync Device Info' }),
-        auth: {
-          authKey: 'refresh',
-          resource: 'nvme',
-          type: 'action'
-        },
-        icon: 'sync',
       },
       {
         key: 'virtualization.add.nvmeStorage',
@@ -102,14 +91,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main': {
-        extraKeys: ['refresh'],
-        activeKeys: [],
-      },
-      'sub.virtualization.data.storage/header': {
-        extraKeys: [],
-        activeKeys: ['virtualization.add.data.storage'],
-      },
       'sub.virtualization.zone/header': {
         extraKeys: ['virtualization.edit.name'],
         activeKeys: ['virtualization.sync.data', 'virtualization.add.data.storage', 'virtualization.attach.cluster', 'virtualization.delete'],
@@ -120,19 +101,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('nvme', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

@@ -11,6 +11,10 @@ export type {
 // 基础组件导出
 // ============================================
 export { AutoSkeleton } from "./components/auto-skeleton";
+export {
+  AppearanceSettingsProvider,
+  useAppearanceSettings,
+} from "./components/appearance-settings";
 export { Username } from "./components/username";
 export { Spinner, spinnerVariants } from "./components/spinner";
 export { Empty, useEmptyConfig } from "./components/empty";
@@ -48,6 +52,7 @@ export {
   DialogRelatedResource,
   DialogDeletionForm,
   DialogPasswordForm,
+  UploadConfirmDialog,
   useDialogFormSchemaDeletion,
   useDialogFormSchemaDeletionPassword,
 } from "./components/dialog";
@@ -75,6 +80,9 @@ export {
   IconText,
   // IconState
   IconState,
+  // ResourceEncryptionStatusIcon
+  ResourceEncryptionStatusIcon,
+  isEncryptionProtected,
   // ResizableLayout
   ResizableLayout,
   // Constant
@@ -100,6 +108,10 @@ export {
 // 类型导出
 // ============================================
 export type { AutoSkeletonProps } from "./components/auto-skeleton";
+export type {
+  AppearanceSettingsContextValue,
+  AppearanceSettingsProviderProps,
+} from "./components/appearance-settings";
 export type { SpinnerProps } from "./components/spinner";
 export type { AlertProps, GuideAction } from "./components/alert";
 export type {
@@ -124,6 +136,7 @@ export type {
   IDialogFormContext,
   DialogSelectWayProps,
   SelectWayEntry,
+  UploadConfirmDialogProps,
   DialogDeletionFormGuide,
   DialogDeletionPasswordFormGuide,
 } from "./components/dialog";
@@ -142,6 +155,8 @@ export type {
   NotFoundProps,
   IconTextProps,
   IconStateProps,
+  EncryptionResourceLike,
+  ResourceEncryptionStatusIconProps,
   ResizableLayoutProps,
   ConstantProps,
   StateProps,

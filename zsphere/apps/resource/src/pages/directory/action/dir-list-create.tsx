@@ -67,7 +67,9 @@ export default ({ visible, setVisible, selectedList, source }: IProps) => {
     zoneUuid = source.uuid;
   }
 
-  const [query, { data, loading }] = useLazyQuery(vmDirectoryGroupList);
+  const [query, { data, loading }] = useLazyQuery(vmDirectoryGroupList, {
+    fetchPolicy: "no-cache",
+  });
 
   const treeData = useMemo(() => {
     const list = data?.vmDirectoryGroupList?.list ?? [];
@@ -322,6 +324,9 @@ function DirectoryTreeSelect({
       treeData={treeData}
       open={open}
       onTreeNodeSelect={handleTreeNodeSelect}
+      getPopupContainer={(triggerNode) =>
+        (triggerNode.closest('[role="dialog"]') as HTMLElement) || document.body
+      }
       onDropdownVisibleChange={(visible: boolean) => setOpen(visible)}
       expandedKeys={expandedKeys}
       onTreeNodeExpand={setExpandedKeys}

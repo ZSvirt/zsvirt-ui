@@ -392,6 +392,7 @@
           "reconnection",
           "maintenance",
           "edit.name.description",
+          "update.password",
           "delete"
         ]
       },
@@ -403,6 +404,7 @@
           "reconnection",
           "maintenance",
           "edit.name.description",
+          "update.password",
           "delete"
         ]
       },
@@ -623,6 +625,7 @@
           "reconnection",
           "maintenance",
           "edit.name.description",
+          "update.password",
           "virtualization.modify.advanced.config",
           "virtualization.set.resource.attribute",
           "consistency.check",
@@ -643,6 +646,7 @@
           "reconnection",
           "maintenance",
           "edit.name.description",
+          "update.password",
           "virtualization.modify.advanced.config",
           "virtualization.set.resource.attribute",
           "consistency.check",
@@ -731,6 +735,16 @@
         "name": "编辑名称简介",
         "label": "编辑名称简介",
         "icon": "edit",
+        "dividerKey": 0
+      },
+      {
+        "key": "update.password",
+        "resource": "primary.storage",
+        "authKey": "update.password",
+        "i18nKey": "update.password",
+        "name": "更新密码",
+        "label": "更新密码",
+        "icon": "",
         "dividerKey": 0
       },
       {

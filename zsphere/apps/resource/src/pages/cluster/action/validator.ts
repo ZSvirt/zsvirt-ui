@@ -25,16 +25,6 @@ const verifyMulti = async (selectedList: ICluster[]) => {
   return selectedList.length >= 1;
 };
 
-// 启动
-const enabled = async (current: ICluster) => {
-  return current.state !== "Enabled";
-};
-
-// 停止
-const disabled = async (current: ICluster) => {
-  return current.state !== "Disabled";
-};
-
 // 已加载二层网络
 const isAttachL2network = async (current: ICluster) => {
   return current?.isAttachL2network === true;
@@ -167,8 +157,6 @@ export {
   verifySingle,
   verifyNotSelect,
   verifyMulti,
-  disabled,
-  enabled,
   verifyAddDataStorage,
   isAttachL2network,
   canAttachPrimaryStorage,

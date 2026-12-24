@@ -1,4 +1,5 @@
 import { useQuery } from "@apollo/client";
+import { Button } from "@zstack/design";
 import { resourceRelations as resourceRelationsGql } from "@zstack/virtualization-resource/src/gql/resource-relations.gql";
 import PhysicalNicDetail from "@zstack/virtualization-resource/src/pages/physical-nic/detail";
 import { useDetailStore } from "@zstack/virtualization-resource/src/pages/physical-nic/hooks";
@@ -9,12 +10,10 @@ import {
   WebTerminalConfirmModal,
 } from "@zstack/zsphere-components";
 import { ConstantEnum, ConstantType } from "@zstack/zsphere-constant";
+import { Alert, Empty, Spinner } from "@zstack/zsphere-design-biz";
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
 import { HostStatus, LeftNavType } from "@zstack/zsphere-types";
-import type {
-  L2Network as IL2Network,
-  ResourceRelationsResp,
-} from "@zstack/zsphere-types/graphql";
+import type { L2Network, ResourceRelationsResp } from "@zstack/zsphere-types/graphql";
 import { Space } from "antd";
 import cls from "classnames";
 import type { FC } from "react";
@@ -23,11 +22,12 @@ import { useIntl } from "react-intl";
 
 import NetworkTopoGraph from "./graph";
 import type { INetworkTopoProps } from "./graph/type";
+import { getNetworkTopologyViewState } from "./view-state";
 
 import style from "./style.module.less";
 
 interface IProps {
-  current: IL2Network;
+  current: L2Network;
 }
 
 interface IHost {
@@ -41,6 +41,10 @@ interface IHost {
 
 const NetworkTopo: FC<IProps> = ({ current }) => {
   const intl = useIntl();
+  const portGroupIdLabel = intl.formatMessage({
+    id: "vlanId",
+    defaultMessage: "VLAN ID",
+  });
   const { zopsSupportable } = usePlatformStore();
   const [terminalVisible, setHostTerminalVisible] = useState(false);
   const [activeHost, setActiveHost] = useState<IHost>();
@@ -56,6 +60,7 @@ const NetworkTopo: FC<IProps> = ({ current }) => {
 
   const {
     data: { resourceRelations } = {},
+    error,
     loading,
     refetch,
   } = useQuery<{ resourceRelations: ResourceRelationsResp }>(
@@ -70,10 +75,19 @@ const NetworkTopo: FC<IProps> = ({ current }) => {
 
   const dataSource = useMemo(() => {
     if (resourceRelations) {
-      return resourceRelations.nodes as INetworkTopoProps["dataSource"];
+      return resourceRelations.nodes as NonNullable<
+        INetworkTopoProps["dataSource"]
+      >;
     }
     return [];
   }, [resourceRelations]);
+
+  const viewState = getNetworkTopologyViewState({
+    loading,
+    hasResponse: Boolean(resourceRelations),
+    hasError: Boolean(error),
+    nodeCount: dataSource.length,
+  });
 
   const countProps = useMemo(() => {
     if (resourceRelations) {
@@ -97,9 +111,31 @@ const NetworkTopo: FC<IProps> = ({ current }) => {
     return {};
   }, [resourceRelations]);
 
-  const onRefresh = () => {
-    refetch();
+  const handleRefresh = () => {
+    // 查询错误由 Apollo 的 error 状态负责展示；这里只消费 rejection，避免触发 unhandledrejection。
+    void refetch().catch(() => null);
   };
+
+  const renderQueryError = () => (
+    <Alert
+      display="weak"
+      role="alert"
+      variant="danger"
+      extraAction={
+        <Button type="button" variant="link" onClick={handleRefresh}>
+          {intl.formatMessage({
+            id: "common.retry",
+            defaultMessage: "Retry",
+          })}
+        </Button>
+      }
+    >
+      {intl.formatMessage({
+        id: "queryDataFailed",
+        defaultMessage: "Couldn't load the data. Try again.",
+      })}
+    </Alert>
+  );
 
   const handleHostTerminalClick = (detail: any) => {
     try {
@@ -339,7 +375,7 @@ const NetworkTopo: FC<IProps> = ({ current }) => {
           );
         }
         case "l3": {
-          const isNoVlan = detail.vlanId === 0;
+          const hasNoIdentifier = detail.vlanId === 0;
           return (
             <>
               <div className={style["tooltip-item"]}>
@@ -355,13 +391,15 @@ const NetworkTopo: FC<IProps> = ({ current }) => {
                 </div>
               </div>
               <div className={style["tooltip-item"]}>
-                <div className={style["tooltip-item-left"]}>VLAN ID:</div>
+                <div className={style["tooltip-item-left"]}>
+                  {portGroupIdLabel}:
+                </div>
                 <div
                   className={cls(style["tooltip-item-right"], {
-                    [style["tooltip-item-right-weak"]]: isNoVlan,
+                    [style["tooltip-item-right-weak"]]: hasNoIdentifier,
                   })}
                 >
-                  {isNoVlan
+                  {hasNoIdentifier
                     ? intl.formatMessage({ id: "none", defaultMessage: "None" })
                     : detail.vlanId}
                 </div>
@@ -532,12 +570,39 @@ const NetworkTopo: FC<IProps> = ({ current }) => {
     return null;
   }, [activeHost, resourceRelations?.hostCount, terminalVisible, fullscreen]);
 
+  if (viewState === "loading") {
+    return (
+      <div className={style.feedback}>
+        <Spinner spinning />
+      </div>
+    );
+  }
+
+  if (viewState === "error") {
+    return <div className={style.feedback}>{renderQueryError()}</div>;
+  }
+
+  if (viewState === "empty") {
+    return (
+      <div className={style.feedback}>
+        <Empty
+          description={intl.formatMessage({
+            id: "no.data",
+            defaultMessage: "No Data",
+          })}
+        />
+      </div>
+    );
+  }
+
   return (
     <>
       <NetworkTopoGraph
         dataSource={dataSource}
+        portGroupIdLabel={portGroupIdLabel}
+        feedback={error ? renderQueryError() : null}
         loading={loading}
-        onRefresh={onRefresh}
+        onRefresh={handleRefresh}
         customTooltipContent={customTooltipContent}
         onToggleFullscreen={setFullscreen}
         {...countProps}

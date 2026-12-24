@@ -9,7 +9,7 @@ import type {
   CreateAlarmPayload as ICreateAlarmPayload,
 } from "@zstack/zsphere-types/graphql";
 import { compact as _compact } from "lodash-es";
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import {
@@ -17,6 +17,14 @@ import {
   byteOpsUnitList,
 } from "../components/alarm-trigger-rule-item";
 import Metrics from "../constant/Metrics.json";
+import {
+  buildPerformanceAlarmLabels,
+  formatPerformanceAlarmError,
+  getPerformanceAlarmMetric,
+  PerformanceAlarmInputError,
+  toPerformanceAlarmThreshold,
+  toPerformanceAlarmUpdateLabels,
+} from "../performance-metrics";
 import type { initialValuesByBasicConfig } from "./basic-config";
 import BasicConfig from "./basic-config";
 
@@ -34,6 +42,12 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
   const intl = useIntl();
   const doAction = useAction();
   const [form] = Form.useForm();
+  const [submitError, setSubmitError] = useState<string>();
+  useEffect(() => {
+    if (visible) {
+      setSubmitError(undefined);
+    }
+  }, [visible]);
   const title = intl.formatMessage({
     id: "zwatch.alarm.create",
     defaultMessage: "New Resource Alarm",
@@ -168,6 +182,7 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
   const { uuid: sourceUuid } = otherSource;
   const onOk = useCallback(
     async (formData: any) => {
+      setSubmitError(undefined);
       try {
         const {
           repeatInterval,
@@ -179,12 +194,16 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
           hostType,
           ...params
         } = formData;
+        const performanceMetric = getPerformanceAlarmMetric(
+          params.namespace,
+          params.metricName,
+        );
         // 处理物理机为其他的情况，需要判断报警的为KVM还是神龙的物理机
-        if (hostType === "KVM") {
+        if (!performanceMetric && hostType === "KVM") {
           params.namespace = "ZStack/KVMHost";
         }
 
-        if (hostType === "XDragon") {
+        if (!performanceMetric && hostType === "XDragon") {
           params.namespace = "ZStack/XDragonHost";
         }
 
@@ -206,7 +225,12 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
         if (period) {
           params.period = formatTime(period);
         }
-        if (typeof threshold === "object") {
+        if (performanceMetric) {
+          params.threshold = toPerformanceAlarmThreshold(
+            performanceMetric,
+            threshold,
+          );
+        } else if (typeof threshold === "object") {
           const { number = 0, unit } = threshold || {};
           // @ts-expect-error
           const unitType = Metrics[params.namespace]?.[params.metricName]?.unit;
@@ -218,8 +242,16 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
           } else {
             unitList = [];
           }
-          const unitValue =
-            unitList.find((item: any) => item.label === unit)?.value ?? 0;
+          const unitValue = unitList.find(
+            (item: any) => item.label === unit,
+          )?.value;
+          if (
+            typeof unitValue !== "number" ||
+            !Number.isFinite(unitValue) ||
+            unitValue <= 0
+          ) {
+            throw new PerformanceAlarmInputError("unit");
+          }
           params.threshold = number * unitValue;
         } else {
           params.threshold = threshold || 0;
@@ -243,29 +275,28 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
           params.repeatInterval = formatTime(repeatInterval);
         }
 
-        let _labels: Array<any> = Object.keys(labels?.[0])?.reduce<any>(
-          (p, key) => {
-            if (!Array.isArray(labels?.[0]?.[key])) {
-              return [
-                ...p,
+        let _labels: Array<any> = performanceMetric
+          ? buildPerformanceAlarmLabels(performanceMetric, labels)
+          : Object.keys(labels?.[0])?.reduce<any>((p, key) => {
+              if (!Array.isArray(labels?.[0]?.[key])) {
+                return [
+                  ...p,
+                  {
+                    key,
+                    op: "Equal",
+                    value: labels?.[0]?.[key],
+                  },
+                ];
+              }
+              const _arr = [
                 {
                   key,
-                  op: "Equal",
-                  value: labels?.[0]?.[key],
+                  op: "Regex",
+                  value: labels?.[0]?.[key]?.join("|"),
                 },
               ];
-            }
-            const _arr = [
-              {
-                key,
-                op: "Regex",
-                value: labels?.[0]?.[key]?.join("|"),
-              },
-            ];
-            return [...p, ..._arr];
-          },
-          [],
-        );
+              return [...p, ..._arr];
+            }, []);
 
         if (
           params.namespace === "ZStack/PrimaryStorage" &&
@@ -304,11 +335,23 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
         delete params.pointConfigs;
         const payload: ICreateAlarmPayload = params;
         if (selectedList[0]?.uuid) {
-          const { ..._payload } = payload;
-          doAction({
+          const {
+            namespace: _namespace,
+            metricName: _metricName,
+            ..._payload
+          } = payload;
+          await doAction({
             mutation: updateAlarm,
             payload: {
               ..._payload,
+              ...(performanceMetric
+                ? {
+                    labels: toPerformanceAlarmUpdateLabels(
+                      buildPerformanceAlarmLabels(performanceMetric, labels),
+                      selectedList[0]?.labels ?? [],
+                    ),
+                  }
+                : {}),
               uuid: selectedList[0].uuid,
             },
             name: intl.formatMessage({
@@ -320,7 +363,7 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
           });
           return;
         }
-        doAction({
+        await doAction({
           mutation: createAlarm,
           payload,
           name: intl.formatMessage({
@@ -330,11 +373,20 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
           total: 1,
           type: "ZWatchAlarmVO",
         });
-      } catch {
-        // ignore
+      } catch (error) {
+        setSubmitError(formatPerformanceAlarmError(intl, error));
+        throw error;
       }
     },
-    [doAction, intl, createAlarm],
+    [
+      doAction,
+      intl,
+      createAlarm,
+      updateAlarm,
+      selectedList,
+      sourceUuid,
+      formatTime,
+    ],
   );
 
   return (
@@ -345,6 +397,8 @@ const Action: React.FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
       setVisible={setVisible}
       widthClassName="w-200"
       onOk={onOk}
+      alertType="danger"
+      alertMessage={submitError}
       onCancel={() => setVisible(false)}
     >
       <Form form={form}>

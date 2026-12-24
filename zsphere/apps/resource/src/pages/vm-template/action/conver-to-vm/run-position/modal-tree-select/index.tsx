@@ -154,16 +154,13 @@ function ModalTreeSelect<T extends Item>(
                 <div
                   className={classNames(`${baseCls}-select-input-value-title`)}
                 >
-                  <Text
-                    value={
-                      value?.[0]?.[transformKey] ??
+                  <Text>
+                    {value?.[0]?.[transformKey] ??
                       intl.formatMessage({
                         id: "auto.dispatch",
                         defaultMessage: "Auto Allocated",
-                      })
-                    }
-                    ellipsis
-                  />
+                      })}
+                  </Text>
                 </div>
                 {value?.[0]?.[transformKey] && !disabledItem && (
                   <Icon

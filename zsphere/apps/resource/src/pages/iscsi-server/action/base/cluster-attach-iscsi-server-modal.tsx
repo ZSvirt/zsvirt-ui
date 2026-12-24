@@ -96,6 +96,11 @@ const AttachClusterList: React.FC<IActionWrapperProps<ICluster>> = ({
               op: Op.eq,
               value: "KVM",
             },
+            {
+              key: "zoneUuid",
+              op: Op.eq,
+              value: source?.current?.zoneUuid,
+            },
           ],
           extraConditions: [
             {

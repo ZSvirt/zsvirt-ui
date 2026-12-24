@@ -18,6 +18,7 @@ import {
   DEFAULT_LOG_SERVER_FORM_VALUES,
   type AddLogServerFormValues,
 } from "./schema";
+import { LogServerTestConnectionInfoIcon } from "./test-connection-info-icon";
 
 import styles from "./style.module.less";
 
@@ -119,18 +120,21 @@ const Action: React.FC<IActionWrapperProps<ILogServer>> = ({
       onOk={onOk}
       footer={
         <div className={styles["add-modal-footer"]}>
-          <button
-            type="button"
-            className={
-              isFormValidateOk ? styles["test-ok"] : styles["test-not-ok"]
-            }
-            onClick={testConnection}
-          >
-            {intl.formatMessage({
-              id: "test.connection",
-              defaultMessage: "Test Connection",
-            })}
-          </button>
+          <div className={styles["test-connection-action"]}>
+            <button
+              type="button"
+              className={
+                isFormValidateOk ? styles["test-ok"] : styles["test-not-ok"]
+              }
+              onClick={testConnection}
+            >
+              {intl.formatMessage({
+                id: "test.connection",
+                defaultMessage: "Network Connection Test",
+              })}
+            </button>
+            <LogServerTestConnectionInfoIcon />
+          </div>
           <div className={styles["add-modal-actions"]}>
             <Button variant="subtle" onClick={handleCancel}>
               {intl.formatMessage({

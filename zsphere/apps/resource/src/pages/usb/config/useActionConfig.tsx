@@ -12,41 +12,10 @@ import {
   verifyStop,
   verifyAttachInCluster,
   verifyDetachInCluster,
-  vmNotInCdpTask,
 } from "../action/validator";
 
 export default () => {
   return useActionConfig<IUsb>([
-    {
-      key: "vm.detach.usb",
-      preValidators: [vmNotInCdpTask],
-      ActionWrapper: DetachModal,
-    },
-    // 集群
-    {
-      key: "cluster.usb.start",
-      preValidators: [verifyStart],
-      ActionWrapper: StartModal,
-    },
-    {
-      key: "cluster.usb.stop",
-      preValidators: [verifyStop],
-      ActionWrapper: StopModal,
-    },
-    {
-      key: "cluster.usb.rename",
-      ActionWrapper: ModifyDeviceNameModal,
-    },
-    {
-      key: "cluster.usb.attach.vm",
-      preValidators: [verifyAttachInCluster],
-      ActionWrapper: AttachInResourceModal,
-    },
-    {
-      key: "cluster.usb.detach.vm",
-      preValidators: [verifyDetachInCluster],
-      ActionWrapper: DetachModal,
-    },
     // 物理机
     {
       key: "host.usb.rename",

@@ -11,7 +11,7 @@ import {
   useQueryConfig as _useQueryConfig,
 } from "../config";
 
-const queryGatewayVmInstanceList = gql`
+export const queryGatewayVmInstanceList = gql`
   query queryGatewayVmInstanceList(
     $conditions: [Condition!]
     $start: Int

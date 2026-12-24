@@ -1,6 +1,9 @@
 import { gql, useQuery } from "@apollo/client";
 import { useAuthMap } from "@zstack/zsphere-components";
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
+import {
+  getTabSessionId,
+  usePlatformStore,
+} from "@zstack/zsphere-platform-store";
 import { bus } from "@zstack/zsphere-utils";
 import { useEffect, useState, useRef, useCallback } from "react";
 
@@ -126,7 +129,10 @@ function useFetchAuthFromUIServer() {
       );
       setAuthList(list);
       setAuthMap?.(new Map(list));
-      localStorage.setItem("authList", JSON.stringify(list));
+      const sessionId = getTabSessionId();
+      if (sessionId && sessionId === localStorage.getItem("sessionId")) {
+        localStorage.setItem("authList", JSON.stringify(list));
+      }
       isAuthInitialized = true;
     }
   }, [setAuthList, setAuthMap, data, loading, removeList]);

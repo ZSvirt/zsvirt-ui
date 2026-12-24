@@ -1,7 +1,8 @@
 import { useUserIdentity } from "@zstack/zsphere-hooks";
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
+import { usePlatformStore, useInitializationStore } from "@zstack/zsphere-platform-store";
 import { bus } from "@zstack/zsphere-utils";
 import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router";
 
 import TelemetryConsentDialog from "./components/telemetry-consent-dialog";
 import {
@@ -36,12 +37,22 @@ export const TelemetryConsentGate = ({
   blocked = false,
 }: TelemetryConsentGateProps) => {
   const { isSystemAdmin } = useUserIdentity();
+  const { pathname } = useLocation();
+  const initializationActive = useInitializationStore(
+    (state) => state.activeCount > 0,
+  );
+  const initializationBlocked =
+    initializationActive ||
+    pathname.startsWith("/virtualization-wizard") ||
+    (pathname === "/virtualization-dashboard" &&
+      (localStorage.getItem("first-login") === "true" ||
+        Boolean(sessionStorage.getItem("showWizardSuccessModal"))));
   const accountUuid = usePlatformStore(
     (state) => state.currentUser?.accountUuid,
   );
   const [promptRevision, setPromptRevision] = useState(0);
   const [sessionDismissed, setSessionDismissed] = useState(false);
-  const enabled = isSystemAdmin && Boolean(accountUuid) && !blocked;
+  const enabled = isSystemAdmin && Boolean(accountUuid) && !blocked && !initializationBlocked;
   const telemetry = useTelemetryConsent({
     enabled,
     accountUuid,
@@ -82,6 +93,7 @@ export const TelemetryConsentGate = ({
 
   const shouldOpen =
     !blocked &&
+    !initializationBlocked &&
     !sessionDismissed &&
     !promptResult.error &&
     shouldOpenTelemetryGate({

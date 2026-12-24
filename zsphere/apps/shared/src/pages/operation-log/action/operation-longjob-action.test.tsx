@@ -7,10 +7,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const doAction = vi.fn();
 const del = vi.fn();
 const goingOn = vi.fn();
+const getFile = vi.fn();
+const pauseUploadSession = vi.fn();
 let actionKeyToRender = "cancel";
-const getUploadControl = vi.fn(() => ({ del, goingOn }));
+const getUploadControl = vi.fn(() => ({ del, getFile, goingOn }));
 
 vi.mock("@zstack/zsphere-components", () => ({
+  openZsvUploadConfirmModal: vi.fn(),
   Action: ({
     menuList,
     selectedList,
@@ -40,6 +43,10 @@ vi.mock("@zstack/zsphere-components", () => ({
 vi.mock("@zstack/zsphere-hooks", () => ({
   useAction: () => doAction,
   useResume: () => getUploadControl,
+}));
+
+vi.mock("./pause-upload-session", () => ({
+  pauseUploadSession: (...args: unknown[]) => pauseUploadSession(...args),
 }));
 
 vi.mock("@zstack/zsphere-design-biz", () => ({
@@ -90,8 +97,10 @@ describe("OperationLongjobAction", () => {
     actionKeyToRender = "cancel";
     doAction.mockClear();
     del.mockClear();
+    getFile.mockReset();
     goingOn.mockClear();
     getUploadControl.mockClear();
+    pauseUploadSession.mockClear();
   });
 
   it("destroys the local upload queue when the cancel action is confirmed", () => {
@@ -145,5 +154,32 @@ describe("OperationLongjobAction", () => {
       }),
     );
     expect(goingOn).toHaveBeenCalledTimes(1);
+  });
+
+  it("pauses upload only after the confirmation dialog is confirmed", () => {
+    actionKeyToRender = "pause";
+    const localUpload = { pause: vi.fn() };
+    getFile.mockReturnValue(localUpload);
+
+    render(
+      <IntlProvider locale="zh-CN">
+        <OperationLongjobAction
+          view="main"
+          position="row"
+          selectedList={[createUploadOperationLog()]}
+          setSelectedList={vi.fn()}
+          refetch={vi.fn()}
+          onVisibleChange={vi.fn()}
+        />
+      </IntlProvider>,
+    );
+
+    expect(pauseUploadSession).not.toHaveBeenCalled();
+    expect(localUpload.pause).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("confirm-going-on"));
+
+    expect(pauseUploadSession).toHaveBeenCalledTimes(1);
+    expect(pauseUploadSession).toHaveBeenCalledWith("job-1", localUpload);
   });
 });

@@ -1,14 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
 import { ActionAdvance } from "./base/action-advance";
-import { ActionInfo } from "./base/types";
+import { PostActionInfo } from "./base/types";
 import { IpRangeInventory } from "./types";
+import { awaitZnsPortGroupWrite } from "./zns-port-group-write";
 
 @Injectable()
 export class AddIpRangeByNetworkCidrAction extends ActionAdvance {
   async call(
     params: AddIpRangeByNetworkCidrActionParam,
-    _info: ActionInfo = {},
+    _info: PostActionInfo = {},
     needRecord = true,
   ): Promise<AddIpRangeByNetworkCidrResult> {
     const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
@@ -17,26 +18,26 @@ export class AddIpRangeByNetworkCidrAction extends ActionAdvance {
       AddIpRangeByNetworkCidrAction.name,
       params,
     );
+    const info = { ..._info, apiId, actionId, sessionId };
     const httpRequestPromise = this.zsHttpService.post(
       `/l3-networks/${params.l3NetworkUuid}/ip-ranges/by-cidr`,
       {
         params: params,
         systemTags: params.systemTags,
       },
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
+      info,
     );
+    if (_info.trackWriteOutcome) {
+      return awaitZnsPortGroupWrite<AddIpRangeByNetworkCidrResult>(
+        this,
+        info,
+        httpRequestPromise,
+        needRecord,
+        apiRecord,
+      );
+    }
     return this.postAction<AddIpRangeByNetworkCidrResult>(
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
+      info,
       httpRequestPromise,
       needRecord,
       apiRecord,

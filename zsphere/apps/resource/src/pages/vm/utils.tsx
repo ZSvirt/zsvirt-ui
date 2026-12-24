@@ -9,7 +9,7 @@ import type {
   VmCpuPinning,
   VmNic,
 } from "@zstack/zsphere-types/graphql";
-import { isIP, isIPV6IP } from "@zstack/zsphere-utils";
+import { isIP, isIPV6IP, isIpv6InRange } from "@zstack/zsphere-utils";
 import * as _ from "lodash-es";
 import { replace as _replace } from "lodash-es";
 import { sortBy, remove } from "lodash-es";
@@ -95,10 +95,10 @@ export const useValidatorIp = () => {
 };
 
 export const vmConsoleModeMap = (
-  type: "vnc" | "spice" | "vncAndSpice" | string,
-  consoleAddress: string[] = [],
+  type: string | null | undefined,
+  consoleAddress?: string[] | null,
 ) => {
-  if (!type && consoleAddress.length) {
+  if (!type && consoleAddress?.length) {
     return consoleAddress.length > 1
       ? "vnc + spice"
       : consoleAddress[0].split("://")[0];
@@ -202,10 +202,7 @@ export function isIpInRange({
     );
   }
   if (isIPV6(ip)) {
-    const startNum = parseInt(startIp?.replace(/:/g, "") ?? "0", 16);
-    const endNum = parseInt(endIp?.replace(/:/g, "") ?? "0", 16);
-    const ipNum = parseInt(ip.replace(/:/g, ""), 16);
-    return ipNum >= startNum && ipNum <= endNum;
+    return isIpv6InRange(startIp!, endIp!, ip);
   }
   return true;
 }

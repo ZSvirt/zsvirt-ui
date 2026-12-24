@@ -1,5 +1,5 @@
 import { useAuth } from "@zstack/zsphere-components";
-import { Tabs } from "antd"; // 这里需要 antd 的 Tabs 组件
+import { Tabs } from "antd"; // 资源树视图切换统一复用既有组件和局部样式
 import React from "react";
 import { useIntl } from "react-intl";
 

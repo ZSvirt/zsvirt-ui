@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +6,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'state' | 'status' | 'console' | 'cpuNum' | 'memorySize' | 'defaultIp' | 'platform' | 'port' | 'owner' | 'tag' | 'bm.cluster' | 'bm.chassis' | 'uuid' | 'createDate' | '__action__'
 
@@ -443,13 +441,8 @@ function useColumnConfig<T extends Item>(
       'main': ['name', 'state', 'status', 'console', 'cpuNum', 'memorySize', 'defaultIp', 'platform', 'port', 'owner', 'tag', 'bm.cluster', 'bm.chassis', 'createDate'],
       'main.destroyed': ['name', 'state', 'status', 'cpuNum', 'memorySize', 'defaultIp', 'platform', 'port', 'owner', 'tag', 'bm.cluster', 'bm.chassis', 'createDate'],
       'select': ['name', 'state', 'status', 'cpuNum', 'memorySize', 'defaultIp', 'platform', 'port', 'owner', 'tag', 'bm.cluster', 'createDate'],
-      'select.baremetalInstance.tag': ['name', 'owner', 'createDate'],
-      'sub': ['name', 'state', 'status', 'cpuNum', 'memorySize', 'defaultIp', 'platform', 'port', 'owner', 'tag', 'bm.cluster', 'createDate'],
       'sub.alarm': ['name', 'state', 'status', 'cpuNum', 'memorySize', 'defaultIp', 'platform', 'port', 'owner', 'tag', 'bm.cluster', 'createDate'],
       'sub.baremetal.cluster': ['name', 'state', 'status', 'console', 'cpuNum', 'memorySize', 'defaultIp', 'platform', 'port', 'owner', 'tag', 'createDate'],
-      'sub.baremetalInstance.tag': ['name', 'owner', 'createDate'],
-      'sub.destroyed': ['name', 'state', 'status', 'cpuNum', 'memorySize', 'defaultIp', 'platform', 'port', 'owner', 'tag', 'bm.cluster', 'createDate'],
-      'sub.tag': ['name', 'owner', 'createDate'],
     }
   }), [intl, getServerTime])
 

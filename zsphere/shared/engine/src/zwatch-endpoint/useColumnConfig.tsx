@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'uuid' | 'type' | 'url' | 'state' | 'owner' | 'createDate' | '__action__'
 
@@ -221,8 +220,6 @@ function useColumnConfig<T extends Item>(
       'main': ['name', 'type', 'url', 'state', 'owner', 'createDate'],
       'main.virtualization': ['name', 'type', 'url', 'state', 'owner', 'createDate'],
       'select.virtualization': ['name', 'type', 'url', 'state', 'owner', 'createDate'],
-      'sub': ['name', 'type', 'url', 'state', 'owner', 'createDate'],
-      'sub.virtualization': ['name', 'type', 'url', 'state', 'owner', 'createDate'],
       'sub.virtualization.event': ['name', 'type', 'url', 'state', 'owner', 'createDate'],
       'sub.virtualization.resource': ['name', 'type', 'url', 'state', 'owner', 'createDate'],
     }

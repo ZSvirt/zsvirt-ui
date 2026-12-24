@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { ModalSelect } from "@zstack/zsphere-components";
 import { DialogP1 } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
@@ -12,10 +13,19 @@ import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router";
 import List from "zsv_resource/l2-network/list";
 
-import { detachL2NetworkFromCluster } from "../../../gql/cluster-operations.gql";
 import useConfirm from "../../../utils/use-confirm";
 
 import style from "./style.module.less";
+
+const DETACH_L2_NETWORK_FROM_CLUSTER = gql`
+  mutation detachL2NetworkFromCluster(
+    $input: AttachOrDetachL2NetworksFromClusterActionInput!
+  ) {
+    detachL2NetworkFromCluster(input: $input) {
+      actionId
+    }
+  }
+`;
 
 const getUuid = <T extends { uuid: string }>(
   selectedList: T[],
@@ -59,7 +69,7 @@ const DetachL2Network: React.FC<IActionWrapperProps<ICluster>> = ({
     }));
 
     doAction({
-      mutation: detachL2NetworkFromCluster,
+      mutation: DETACH_L2_NETWORK_FROM_CLUSTER,
       payload,
       name: intl.formatMessage({
         id: "detach.l2Network",

@@ -50,7 +50,12 @@ export const createModifyCbdMdsSshPasswordSchema = (intl: IntlLike) =>
 
 export const createModifyCbdMdsSshInfoSchema = (intl: IntlLike) =>
   z.object({
-    port: requiredNumberValue(intl),
+    port: numberRangeValue(intl, 1, 65535).refine(Number.isInteger, {
+      message: intl.formatMessage({
+        id: "global.field.validator.numberRange.isInteger",
+        defaultMessage: "请输入整数",
+      }),
+    }),
     username: requiredString(intl),
     password: requiredString(intl),
   });

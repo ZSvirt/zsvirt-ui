@@ -2,6 +2,7 @@ import { Inject } from '@nestjs/common'
 import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql'
 
 import { GetAccountQuotaUsageAction } from '@/api/zstack/GetAccountQuotaUsageAction'
+import { QueryTwoFactorAuthenticationAction } from '@/api/zstack/QueryTwoFactorAuthenticationAction'
 
 import {
   AccountQuotaUsage,
@@ -9,7 +10,8 @@ import {
   AccountVO,
   GetAccountQuotaUsageArgs,
   GetAccountQuotaUsageResp,
-  QueryAccountArgs
+  QueryAccountArgs,
+  TwoFactorAuthenticationResp
 } from './account.model'
 import { AccountQueryService } from './query'
 
@@ -17,6 +19,9 @@ import { AccountQueryService } from './query'
 export class AccountResolver {
   @Inject()
   accountQueryService: AccountQueryService
+
+  @Inject()
+  queryTwoFactorAuthenticationAction: QueryTwoFactorAuthenticationAction
 
   @Query(() => AccountResp)
   async accountList(@Args() queryArgs: QueryAccountArgs) {
@@ -54,6 +59,15 @@ export class AccountResolver {
       count: true
     })
     return result.total
+  }
+
+  @Query(() => TwoFactorAuthenticationResp)
+  async twoFactorAuthenticationList(@Args() queryArgs: QueryAccountArgs) {
+    const result = await this.queryTwoFactorAuthenticationAction.call(queryArgs)
+    return {
+      list: result.inventories ?? [],
+      total: result.total ?? 0
+    }
   }
 }
 

@@ -8,16 +8,26 @@
   width: 160px !important;
 }
 
-.ipInputWrapper:global(.zstack-form-item.ant-form-item.zstack-form-item-zsv) {
-  margin-bottom: 8px;
-
-  .trash {
-    color: @neutral-600;
-    margin-left: 8px;
-  }
+.ipRuleEditor {
+  margin-top: -9px;
+  margin-left: 168px;
 }
 
-.addBtn:global(.ant-btn) {
+.ipInputWrapper {
+  margin-bottom: 8px;
+}
+
+.ipInputRow {
+  display: flex;
+  align-items: center;
+}
+
+.trash {
+  color: @neutral-600;
+  margin-left: 8px;
+}
+
+.addBtn {
   height: 22px;
   padding: 0;
 }
@@ -36,5 +46,12 @@
 .description {
   font-size: 12px;
   color: @neutral-500;
+  margin-top: 4px;
+}
+
+.errorMessage {
+  color: @danger-500;
+  font-size: 12px;
+  line-height: 16px;
   margin-top: 4px;
 }

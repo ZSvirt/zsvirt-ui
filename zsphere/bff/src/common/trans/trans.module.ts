@@ -34,8 +34,7 @@ import { ZStoneHttpService } from './zs-http-service/zstone-http-service.service
     ZopsHttpServiceBase,
     MkHttpService,
     LongJobService,
-    ZStoneHttpService,
-    MkHttpService
+    ZStoneHttpService
   ]
 })
 export class TransModule {}

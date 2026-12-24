@@ -1986,6 +1986,30 @@ Specify the maximum size of locally retained monitoring data. Default: 64GB. Uni
       }
     },
     {
+      key: 'virtualization.platformService.ssh.connect.timeout',
+      categoryType: 'Basic',
+      name: intl.formatMessage({id: 'globalConfig.virtualization.platformService.ssh.connect.timeout', defaultMessage: '平台服务SSH连接超时时间'}),
+      description: intl.formatMessage({id: 'globalConfig.virtualization.platformService.ssh.connect.timeout.description', defaultMessage: `默认为30，单位为秒，用于设置平台服务虚拟机执行SSH命令时的连接超时时间。`}),
+      firstCategory: intl.formatMessage({id: 'virtualization.platform.strategy', defaultMessage: '平台策略'}),
+      firstCategoryKey: 'virtualization.platform.strategy',
+      secondCategory: intl.formatMessage({id: 'virtualization.timeout.policy', defaultMessage: '超时策略'}),
+      secondCategoryKey: 'virtualization.timeout.policy',
+      formItem: {
+        validatorName: 'validOneSeconds',
+        translateValue: 'translateSecondTime',
+        formatFunction: 'formatUnitWithNoUnit',
+        inputType: 'InputWithUnit',
+        unitList: [
+          {
+            value: '',
+            displayName: intl.formatMessage({id: 'second', defaultMessage: '秒'})
+          },
+        ],
+        selectList: [
+        ]
+      }
+    },
+    {
       key: 'virtualization.prometheus.storage.tsdb.min-block-duration',
       categoryType: 'Advanced',
       name: intl.formatMessage({id: 'globalConfig.virtualization.prometheus.storage.tsdb.min-block-duration', defaultMessage: 'WAL Refresh Interval'}),

@@ -1,44 +1,37 @@
-import { TextArea, Form, Input } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
-import type { FormItemProps } from "antd/es/form";
-import React from "react";
+import { InputField, TextareaField } from "@zstack/form";
+import type { FC } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import style from "./style.module.less";
+import type { ClusterConfigFormValues } from "../../action/schema";
 
 export interface IProps {
-  nameRules?: FormItemProps["rules"];
+  form: UseFormReturn<ClusterConfigFormValues>;
 }
 
-const BasicInfo: React.FC<IProps> = ({ nameRules = [] }) => {
+const BasicInfo: FC<IProps> = ({ form }) => {
   const intl = useIntl();
-  const { commonNameRules, longDescriptionRules } = useValidator(intl);
 
   return (
     <>
-      <Form.Item
+      <InputField
+        form={form}
         name="name"
         label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-        rules={[...commonNameRules, ...nameRules]}
-      >
-        <Input className={style["width-400"]} />
-      </Form.Item>
-      <Form.Item
+        required
+        size="l"
+      />
+      <TextareaField
+        form={form}
         name="description"
         label={intl.formatMessage({
           id: "description",
           defaultMessage: "Description",
         })}
-        rules={longDescriptionRules}
-      >
-        <TextArea
-          isShowLimit
-          rows={3}
-          className={style["width-400"]}
-          maxLength={2000}
-          limit={2000}
-        />
-      </Form.Item>
+        rows={3}
+        limit={2000}
+        size="l"
+      />
     </>
   );
 };

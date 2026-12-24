@@ -5,7 +5,7 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import React from "react";
 
-import CreateL3Network from "../../l3-network/create";
+import CreateL3Network from "../../l3-network/config/create-port-group-modal";
 
 const AttachCluster: React.FC<
   IActionWrapperProps<

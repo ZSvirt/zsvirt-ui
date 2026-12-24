@@ -85,6 +85,17 @@ describe("getHeaderResumableUploadSessions", () => {
       ),
     ).toEqual(["newer", "older"]);
   });
+
+  it("does not expose platform service package sessions in the resume entry", () => {
+    expect(
+      getHeaderResumableUploadSessions([
+        {
+          ...baseSession,
+          uploadType: "platformServicePackage",
+        },
+      ]),
+    ).toEqual([]);
+  });
 });
 
 describe("buildUploadResumeOperationLog", () => {
@@ -102,6 +113,13 @@ describe("buildUploadResumeOperationLog", () => {
         uploadType: "migrationServicePackage",
       }).longjobs?.[0]?.jobName,
     ).toBe("APIUploadSoftwarePackageToBackupStorageMsg");
+
+    expect(
+      buildUploadResumeOperationLog({
+        ...baseSession,
+        uploadType: "platformServicePackage",
+      }).longjobs?.[0]?.jobName,
+    ).toBe("APIUploadPlatformServicePackageMsg");
   });
 
   it("keeps the upload session on synthetic operation logs for resume validation", () => {

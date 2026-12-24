@@ -1,11 +1,9 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import * as React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import "@testing-library/jest-dom";
-import {
-  AutoComplete,
-  AutoCompleteOption,
-} from "../../../src/components/primitive/auto-complete";
+import { AutoComplete } from "../../../src/components/primitive/auto-complete";
+import type { AutoCompleteOption } from "../../../src/components/primitive/auto-complete";
 
 describe("AutoComplete", () => {
   const mockOptions: AutoCompleteOption[] = [
@@ -31,6 +29,8 @@ describe("AutoComplete", () => {
   });
 
   afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -60,6 +60,135 @@ describe("AutoComplete", () => {
     mockOptions.forEach((option) => {
       expect(screen.getByText(option.label)).toBeInTheDocument();
     });
+  });
+
+  it("应该支持将下拉框渲染到body中", () => {
+    render(
+      <div data-testid="scroll-container">
+        <AutoComplete
+          dropdownPortal
+          options={mockOptions}
+          placeholder="请输入水果名称"
+          triggerMode="focus"
+        />
+      </div>,
+    );
+
+    fireEvent.focus(screen.getByPlaceholderText("请输入水果名称"));
+
+    const option = screen.getByText("苹果");
+    expect(document.body).toContainElement(option);
+    expect(screen.getByTestId("scroll-container")).not.toContainElement(option);
+  });
+
+  it("应该在portal模式下使用触发器视口位置，并在滚动和resize时更新", () => {
+    let triggerRect = {
+      bottom: 116,
+      height: 32,
+      left: 24,
+      right: 264,
+      top: 84,
+      width: 240,
+      x: 24,
+      y: 84,
+      toJSON: () => ({}),
+    } as DOMRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => triggerRect,
+    );
+
+    setup({ dropdownPortal: true, triggerMode: "focus" });
+
+    fireEvent.focus(screen.getByPlaceholderText("请输入水果名称"));
+
+    const dropdown = screen.getByRole("listbox").parentElement as HTMLElement;
+    expect(dropdown).toHaveStyle({
+      left: "24px",
+      top: "120px",
+      width: "240px",
+    });
+
+    triggerRect = {
+      ...triggerRect,
+      bottom: 160,
+      left: 48,
+      width: 320,
+      x: 48,
+    } as DOMRect;
+    fireEvent.scroll(window);
+
+    expect(dropdown).toHaveStyle({
+      left: "48px",
+      top: "164px",
+      width: "320px",
+    });
+
+    triggerRect = {
+      ...triggerRect,
+      bottom: 196,
+      left: 72,
+      width: 360,
+      x: 72,
+    } as DOMRect;
+    fireEvent.resize(window);
+
+    expect(dropdown).toHaveStyle({
+      left: "72px",
+      top: "200px",
+      width: "360px",
+    });
+  });
+
+  it("应该在portal下拉框关闭或卸载时清理滚动和resize监听", () => {
+    const addEventListenerSpy = vi.spyOn(window, "addEventListener");
+    const removeEventListenerSpy = vi.spyOn(window, "removeEventListener");
+    const { unmount } = setup({ dropdownPortal: true, triggerMode: "focus" });
+
+    fireEvent.focus(screen.getByPlaceholderText("请输入水果名称"));
+
+    expect(addEventListenerSpy).toHaveBeenCalledWith(
+      "resize",
+      expect.any(Function),
+    );
+    expect(addEventListenerSpy).toHaveBeenCalledWith(
+      "scroll",
+      expect.any(Function),
+      true,
+    );
+
+    fireEvent.keyDown(screen.getByPlaceholderText("请输入水果名称"), {
+      key: "Escape",
+    });
+
+    expect(removeEventListenerSpy).toHaveBeenCalledWith(
+      "resize",
+      expect.any(Function),
+    );
+    expect(removeEventListenerSpy).toHaveBeenCalledWith(
+      "scroll",
+      expect.any(Function),
+      true,
+    );
+
+    removeEventListenerSpy.mockClear();
+    fireEvent.focus(screen.getByPlaceholderText("请输入水果名称"));
+    expect(addEventListenerSpy).toHaveBeenCalledWith(
+      "scroll",
+      expect.any(Function),
+      true,
+    );
+
+    unmount();
+
+    expect(removeEventListenerSpy).toHaveBeenCalledWith(
+      "resize",
+      expect.any(Function),
+    );
+    expect(removeEventListenerSpy).toHaveBeenCalledWith(
+      "scroll",
+      expect.any(Function),
+      true,
+    );
   });
 
   it("应该能通过点击选择一个选项", () => {

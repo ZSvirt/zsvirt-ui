@@ -1,3 +1,17 @@
+jest.mock('uuid', () => ({ v4: () => 'test-uuid' }))
+
+jest.mock('@nestjs/sequelize', () => ({
+  InjectModel: () => () => undefined
+}))
+
+jest.mock('@/api/zstack/base/zql-query', () => ({
+  ZQLService: class ZQLService {}
+}))
+
+jest.mock('@/api/zstack/GetVmStartingCandidateClustersHostsAction', () => ({
+  GetVmStartingCandidateClustersHostsAction: class GetVmStartingCandidateClustersHostsAction {}
+}))
+
 import { QuerySpecialTreeService } from './query-special-tree.service'
 
 describe('QuerySpecialTreeService', () => {
@@ -81,6 +95,9 @@ describe('QuerySpecialTreeService', () => {
     })
 
     expect(zqlService.call).toHaveBeenCalledWith(expect.stringContaining('createDate'))
+    expect(zqlService.call).toHaveBeenCalledWith(
+      expect.stringContaining("type not in ('TemplateVM','MevocoVm')")
+    )
     expect(zqlService.call).not.toHaveBeenCalledWith(
       expect.stringContaining('order by createDate desc')
     )
@@ -159,5 +176,41 @@ describe('QuerySpecialTreeService', () => {
     expect(templateQuery).toContain('query TemplatedVmInstance.uuid')
     expect(templateQuery).not.toContain('query TemplatedVmInstance.name')
     expect(result.list[0].children[0].title).toBe('Template 1')
+  })
+
+  it('keeps ordinary switches and shared port groups in both network trees', async () => {
+    const service = new QuerySpecialTreeService()
+    const zone = { uuid: 'zone-1', name: 'Zone 1' }
+    const portGroup = { uuid: 'flat-group', vSwitchUuid: 'flat-switch', zoneUuid: zone.uuid }
+    const zqlService = {
+      call: jest
+        .fn()
+        .mockResolvedValueOnce({
+          results: [{ inventories: [zone] }, { inventories: [] }, { inventories: [portGroup] }]
+        })
+        .mockResolvedValueOnce({ results: [{ inventories: [] }] })
+        .mockResolvedValueOnce({ results: [{ inventories: [] }, { inventories: [] }] })
+    }
+    Object.assign(service, { zqlService })
+
+    const networkTree = await service.queryNetworkList()
+    await service.queryL2NetworkList()
+
+    expect(networkTree.list).toMatchObject([
+      {
+        uuid: zone.uuid,
+        children: [{ uuid: 'flat-switch', children: [{ uuid: 'flat-group' }] }]
+      }
+    ])
+    for (const queryIndex of [0, 2]) {
+      const [query] = zqlService.call.mock.calls[queryIndex]
+      expect(query).toMatch(
+        /uuid not in \(query L2VirtualSwitchNetwork\.uuid where vSwitchType\s*=\s*'ZNS'\)/
+      )
+    }
+    const [networkTreeQuery] = zqlService.call.mock.calls[0]
+    expect(networkTreeQuery).toMatch(
+      /vSwitchUuid not in \(query L2VirtualSwitchNetwork\.uuid where vSwitchType\s*=\s*'ZNS'\)/
+    )
   })
 })

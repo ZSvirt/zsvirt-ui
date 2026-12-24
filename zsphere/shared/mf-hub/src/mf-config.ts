@@ -4,6 +4,11 @@ export const MF_CONFIG = {
   devMfFallbackServer: "http://localhost:3000",
   graphqlProxy: "http://127.0.0.1:3100",
   globalShared: {
+    "@zstack/zsphere-appearance": {
+      singleton: true,
+      eager: false,
+      requiredVersion: false,
+    },
     react: {
       singleton: true,
       eager: false,
@@ -179,7 +184,20 @@ export const MF_CONFIG = {
       mfName: "zsv_monitoring_om",
       port: 7004,
       assetPrefix: "zsv-monitoring-om",
-      remotes: ["zsv-resource", "zsv-shared", "zsv-auditing"],
+      remotes: [
+        "zsv-resource",
+        "zsv-shared",
+        "zsv-auditing",
+        "zsv-resource-shared",
+        "zsv-baremetal",
+      ],
+    },
+    "zsv-platform-service": {
+      name: "zsv-platform-service",
+      mfName: "zsv_platform_service",
+      port: 7040,
+      assetPrefix: "zsv-platform-service",
+      remotes: ["zsv-resource", "zsv-resource-shared"],
     },
     "zsv-administration": {
       name: "zsv-administration",

@@ -79,7 +79,8 @@ export default () => {
     {
       key: "memorySize",
       formatter: (current: IBaremetalInstance) => {
-        return formatStorage(current?.hardwareInfo?.memory || 0, 2);
+        const memory = current?.hardwareInfo?.memory;
+        return memory == null ? "-" : formatStorage(memory, 2);
       },
     },
     {

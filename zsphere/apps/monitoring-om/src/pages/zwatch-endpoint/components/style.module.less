@@ -1,5 +1,23 @@
 @import "../../../theme.module.less";
 
+.areaCodeControl {
+  position: relative;
+  width: 80px;
+
+  input {
+    padding-left: 24px;
+  }
+}
+
+.areaCodePrefix {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--neutral-700);
+}
+
 .sms-count {
   color: #96989b;
   font-size: 12px;

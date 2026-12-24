@@ -24,9 +24,16 @@ export const systemAlarmUuidList = [
   "4123f054a59a451fb1b535accff61232", // Disaster Recovery Storage Used Capacity In Percent
   // event
   "00d0eaaeb12d40879c81cd207b83bc11", // Host Physical Gpu Remove Triggered
+  "00d36da503ec34a8890ffa1e99f12621", // Default Key Provider Service Unavailable
+  "00da6f71c8d24e3b89ab1c2d3e4f5601", // Default Key Provider Service Recovered
+  "00d2ba80369b4c0c8bf7642be7b79811", // Resource Associated Key Provider Service Unavailable
+  "00dacda938cd42a8890ff30d35f7ec11", // Resource Associated Key Provider Service Recovered
+  "00d5ac44ee064928ac2258258bb4da11", // Key Provider Certificate Expiring
+  "00dc9f93e0a54e38ac4f5a7b8d903111", // Key Provider Certificate Recovered
   "00d1218c839442d69c08eb54ba2c5b11", // Migrate VM failed with host maintain event alarm
   "00d2b5ffc6d54371b9d31ef513447411", // Host unknown vm detected event alarm
   "00d4a85f56394800aa9bdfbf555e0911", // Fault mount point on host event alarm
+  "00dcba3fa80c4f65815c9da4aa880f11", // ImageStore Mount Path Fault
   "00d633549c444c99be4890f096ce8e11", // Host Physical V-Gpu Status Abnormal
   "00d6f58ce9b34437bd0ee1ba4c27c511", // VM State InShutdown event alarm
   "00db0c53c1e24b8c870ab01367478c11", // Host Hba Port State Abnormal

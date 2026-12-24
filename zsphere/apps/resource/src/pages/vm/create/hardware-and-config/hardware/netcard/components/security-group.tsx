@@ -35,7 +35,8 @@ const SecurityGroup: React.FC<IProps> = ({ form, index, origin }) => {
       }}
       noStyle
       shouldUpdate={(pre, cur) =>
-        pre[`nicType-${index}`] !== cur[`nicType-${index}`]
+        pre[`nicType-${index}`] !== cur[`nicType-${index}`] ||
+        pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
       }
     >
       {() => {

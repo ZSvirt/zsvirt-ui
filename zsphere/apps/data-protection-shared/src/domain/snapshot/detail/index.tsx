@@ -6,22 +6,42 @@ import {
 } from "@zstack/zsphere-components";
 import { useSubscribeOrgTreeChange } from "@zstack/zsphere-hooks";
 import { Op } from "@zstack/zsphere-types";
+import type {
+  VolumeSnapshot as IVolumeSnapshot,
+  VolumeSnapshotGroup as IVolumeSnapshotGroup,
+} from "@zstack/zsphere-types/graphql";
 import React, { useEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import Audit from "zsv_auditing/auditing-sub-list";
 
-import type { DisplayLocationType } from "../types";
+import type { DisplayLocationType, SnapshotGroupTreeViewNode } from "../types";
+import { mergeSnapshotGroupTreeDetail } from "../utils";
 import Overview from "./overview";
 
 interface IProps {
   displayLocation: DisplayLocationType;
   snapshotType?: string;
   snapshotUuid?: string;
+  snapshotGroupTreeNode?: SnapshotGroupTreeViewNode;
+}
+
+interface SnapshotDetailQueryData {
+  volumeSnapshotGroup?: IVolumeSnapshotGroup;
+  volumeSnapshot?: IVolumeSnapshot;
+}
+
+interface SnapshotDetailQueryVariables {
+  uuid: string;
+  vmInstanceUuid?: string;
 }
 const QUERY_VOLUME_SNAPSHOT_GROUP_LIST = gql`
-  query queryVolumeSnapshotGroupByUuid($uuid: String!) {
-    volumeSnapshotGroup(uuid: $uuid) {
+  query queryVolumeSnapshotGroupByUuid(
+    $uuid: String!
+    $vmInstanceUuid: String
+  ) {
+    volumeSnapshotGroup(uuid: $uuid, vmInstanceUuid: $vmInstanceUuid) {
       uuid
+      incomplete
       name
       description
       snapshotCount
@@ -32,6 +52,9 @@ const QUERY_VOLUME_SNAPSHOT_GROUP_LIST = gql`
         name
         state
         type
+        encrypted
+        hasEncryptionResource
+        keyLastOpDate
         rootVolumeUuid
         attachedShareableVolumeUuidList
         haveScsiLun
@@ -45,6 +68,7 @@ const QUERY_VOLUME_SNAPSHOT_GROUP_LIST = gql`
           uuid
           lastAttachDate
           isShareable
+          encrypted
         }
         primaryStorage {
           type
@@ -75,6 +99,7 @@ const QUERY_VOLUME_SNAPSHOT_LIST = gql`
   query queryVolumeSnapshotByUuid($uuid: String!) {
     volumeSnapshot(uuid: $uuid) {
       uuid
+      encrypted
       name
       description
       snapshotCount
@@ -85,6 +110,9 @@ const QUERY_VOLUME_SNAPSHOT_LIST = gql`
         name
         state
         type
+        encrypted
+        hasEncryptionResource
+        keyLastOpDate
         rootVolumeUuid
         attachedShareableVolumeUuidList
         haveScsiLun
@@ -98,6 +126,7 @@ const QUERY_VOLUME_SNAPSHOT_LIST = gql`
           uuid
           lastAttachDate
           isShareable
+          encrypted
         }
         primaryStorage {
           type
@@ -127,6 +156,7 @@ const SnapShotDetail: React.FC<IProps> = ({
   displayLocation,
   snapshotType,
   snapshotUuid = "",
+  snapshotGroupTreeNode,
 }) => {
   const intl = useIntl();
   const _gql = useMemo(
@@ -137,17 +167,25 @@ const SnapShotDetail: React.FC<IProps> = ({
     [snapshotType],
   );
 
-  const [_queryVolumeSnapshot, { data, loading }] = useLazyQuery(_gql);
+  const [_queryVolumeSnapshot, { data, error, loading }] = useLazyQuery<
+    SnapshotDetailQueryData,
+    SnapshotDetailQueryVariables
+  >(_gql);
+  const vmInstanceUuid =
+    snapshotType === "Group"
+      ? snapshotGroupTreeNode?.vmInstanceUuid
+      : undefined;
 
   useEffect(() => {
     if (snapshotUuid) {
       _queryVolumeSnapshot({
         variables: {
           uuid: snapshotUuid,
+          vmInstanceUuid,
         },
       });
     }
-  }, [snapshotUuid]);
+  }, [_queryVolumeSnapshot, snapshotUuid, vmInstanceUuid]);
 
   useSubscribeOrgTreeChange({
     resourceTypeList: ["VolumeSnapshot", "VolumeSnapshotGroup"],
@@ -156,6 +194,7 @@ const SnapShotDetail: React.FC<IProps> = ({
         _queryVolumeSnapshot({
           variables: {
             uuid: snapshotUuid,
+            vmInstanceUuid,
           },
           fetchPolicy: "network-only",
         });
@@ -163,13 +202,16 @@ const SnapShotDetail: React.FC<IProps> = ({
     },
   });
 
-  const detail = useMemo(
-    () =>
-      snapshotType === "Group"
-        ? data?.volumeSnapshotGroup
-        : data?.volumeSnapshot,
-    [data?.volumeSnapshotGroup, data?.volumeSnapshot, snapshotType],
-  );
+  const detail = useMemo(() => {
+    if (snapshotType === "Group") {
+      const snapshotGroup = data?.volumeSnapshotGroup;
+      return snapshotGroup
+        ? mergeSnapshotGroupTreeDetail(snapshotGroup, snapshotGroupTreeNode)
+        : undefined;
+    }
+
+    return data?.volumeSnapshot;
+  }, [data, snapshotGroupTreeNode, snapshotType]);
 
   const defaultQuery = useMemo(
     () => ({
@@ -184,53 +226,50 @@ const SnapShotDetail: React.FC<IProps> = ({
     [snapshotUuid],
   );
 
-  return (
-    <>
-      {snapshotUuid ? (
-        <div className="main-list-header-tabs-container main-list-header-tabs-detail">
-          <Tabs type="line" contentId="snapshot-tab">
-            <TabPane
-              style={{ position: "relative" }}
-              tab={intl.formatMessage({
-                id: "virtualization.overview",
-                defaultMessage: "Overview",
-              })}
-              key="overview"
-            >
-              <Overview
-                loading={loading}
-                detail={detail!}
-                displayLocation={displayLocation}
-              />
-            </TabPane>
-            <TabPane
-              tab={intl.formatMessage({ id: "audit", defaultMessage: "Event" })}
-              key="auditing"
-              auth={{
-                type: "view",
-                authKey: "list",
-                resource: "auditing",
-              }}
-            >
-              <Audit view="sub" defaultQuery={defaultQuery} />
-            </TabPane>
-          </Tabs>
-        </div>
-      ) : (
-        <div
-          className="flex items-center justify-center"
-          style={{ height: "100%" }}
+  return snapshotUuid ? (
+    <div className="main-list-header-tabs-container main-list-header-tabs-detail">
+      <Tabs type="line" contentId="snapshot-tab">
+        <TabPane
+          style={{ position: "relative" }}
+          tab={intl.formatMessage({
+            id: "virtualization.overview",
+            defaultMessage: "Overview",
+          })}
+          key="overview"
         >
-          <Empty
-            type="Table"
-            description={intl.formatMessage({
-              id: "no.data",
-              defaultMessage: "No Data",
-            })}
+          <Overview
+            loading={loading}
+            error={error}
+            detail={detail}
+            displayLocation={displayLocation}
           />
-        </div>
-      )}
-    </>
+        </TabPane>
+        <TabPane
+          tab={intl.formatMessage({ id: "audit", defaultMessage: "Event" })}
+          key="auditing"
+          auth={{
+            type: "view",
+            authKey: "list",
+            resource: "auditing",
+          }}
+        >
+          <Audit view="sub" defaultQuery={defaultQuery} />
+        </TabPane>
+      </Tabs>
+    </div>
+  ) : (
+    <div
+      className="flex items-center justify-center"
+      style={{ height: "100%" }}
+    >
+      <Empty
+        type="Table"
+        description={intl.formatMessage({
+          id: "no.data",
+          defaultMessage: "No Data",
+        })}
+      />
+    </div>
   );
 };
 

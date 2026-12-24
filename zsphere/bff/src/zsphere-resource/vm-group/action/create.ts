@@ -1,10 +1,7 @@
 import { Inject } from '@nestjs/common'
 import { Mutation, Args, InputType, Field } from '@nestjs/graphql'
 
-import {
-  AddVmToVmSchedulingRuleGroupAction,
-  AddVmToVmSchedulingRuleGroupResult
-} from '@/api/zstack/AddVmToVmSchedulingRuleGroupAction'
+import { AddVmToVmSchedulingRuleGroupAction } from '@/api/zstack/AddVmToVmSchedulingRuleGroupAction'
 import {
   CreateVmSchedulingRuleGroupAction,
   CreateVmSchedulingRuleGroupResult
@@ -54,7 +51,7 @@ export class CreateVmGroupService extends ActionService {
         )
       if (vmUuids?.length) {
         const addVmTask = vmUuids.map(uuid => {
-          this.addVmToVmSchedulingRuleGroupAction.call(
+          return this.addVmToVmSchedulingRuleGroupAction.call(
             {
               vmUuid: uuid,
               vmGroupUuid: result?.inventory?.uuid

@@ -37,6 +37,13 @@
 /* 应用级通用样式 */
 @import "./common.less";
 
+html[data-zsv-appearance-switching],
+html[data-zsv-appearance-switching] *,
+html[data-zsv-appearance-switching] *::before,
+html[data-zsv-appearance-switching] *::after {
+  transition: none !important;
+}
+
 #root {
   height: 100vh;
   min-height: 100vh;

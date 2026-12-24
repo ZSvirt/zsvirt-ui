@@ -13,13 +13,14 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "zsv-source": "./src/index.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     }
   },
   "scripts": {
     "menu": "node src/menu-converter.js",
-    "build": "pnpm menu && pnpm build:esm && pnpm copy:types",
+    "build": "pnpm build:esm && pnpm copy:types",
     "build:esm": "rspack build --config rspack.config.js",
     "copy:types": "tsc -p tsconfig.json --declaration --emitDeclarationOnly --outDir dist --skipLibCheck",
     "build:dev": "rspack build --config rspack.config.js --watch",
@@ -31,8 +32,8 @@
     "lodash-es": "catalog:"
   },
   "devDependencies": {
-    "@rspack/cli": "^2.0.0",
-    "@rspack/core": "^2.0.0",
+    "@rspack/cli": "2.2.0",
+    "@rspack/core": "2.2.0",
     "@types/classnames": "^2.3.4",
     "@types/lodash-es": "^4.17.12",
     "typescript": "catalog:"

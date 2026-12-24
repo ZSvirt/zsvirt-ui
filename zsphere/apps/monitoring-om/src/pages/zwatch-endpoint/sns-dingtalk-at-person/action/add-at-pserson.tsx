@@ -1,5 +1,7 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -8,17 +10,17 @@ import type {
   AddSNSDingTalkAtPersonPayload,
   DingTalkEndPoint,
 } from "@zstack/zsphere-types/graphql";
-import React from "react";
+import React, { useEffect, useMemo } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import { AddPersonItem } from "../../components";
-import type { AreaCodePhoneNumber } from "../../create/basic-config";
+import { AtPersonPhoneListField } from "../../components/at-person-field-array";
+import {
+  createAddDingTalkAtPersonSchema,
+  type AddDingTalkAtPersonFormValues,
+} from "../../sns-at-person-schema";
 
 import style from "./style.module.less";
-
-type FormValues = {
-  addDingTalk: { atPersonList: (AreaCodePhoneNumber & { remark?: string })[] };
-};
 
 const initialValues = {
   addDingTalk: {
@@ -46,10 +48,29 @@ const AddAtPersonAction: React.FC<
   const intl = useIntl();
   const doAction = useAction();
 
-  const [form] = Form.useForm();
+  const formSchema = useMemo(
+    () => createAddDingTalkAtPersonSchema(intl),
+    [intl],
+  );
+  const form = useForm<AddDingTalkAtPersonFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "addDingTalk.atPersonList",
+  });
+
+  useEffect(() => {
+    if (visible) {
+      form.reset(initialValues);
+    }
+  }, [form, visible]);
 
   const getPayloadList = React.useCallback(
-    (values: FormValues) => {
+    (values: AddDingTalkAtPersonFormValues) => {
       if (source?.uuid) {
         return values.addDingTalk!.atPersonList.map((item) => {
           return {
@@ -65,7 +86,7 @@ const AddAtPersonAction: React.FC<
     [source],
   );
 
-  const onOk = async (values: FormValues) => {
+  const onOk = async (values: AddDingTalkAtPersonFormValues) => {
     const payloadList = getPayloadList(values);
 
     doAction<AddSNSDingTalkAtPersonPayload[]>({
@@ -88,16 +109,32 @@ const AddAtPersonAction: React.FC<
         id: "add.atPerson",
         defaultMessage: "Add Specific Members",
       })}
-      form={form}
+      form={dialogForm}
       onOk={onOk}
       className={style.snsAtPersonModal}
       resourceName={source?.name}
     >
-      <Form form={form} initialValues={initialValues}>
-        <AddPersonItem
+      <Form {...form}>
+        <AtPersonPhoneListField
           form={form}
-          parentFieldName="addDingTalk"
-          supportAtType="phoneNumber"
+          name="addDingTalk.atPersonList"
+          fields={fields}
+          onAdd={() => append({ remark: "", areaCode: "86", phoneNumber: "" })}
+          onRemove={remove}
+          label={intl.formatMessage({
+            id: "specifyMember",
+            defaultMessage: "指定成员",
+          })}
+          addLabel={intl.formatMessage({
+            id: "user.modal.title.confirm.add.member",
+            defaultMessage: "添加成员",
+          })}
+          phoneLabel={intl.formatMessage({
+            id: "phone.number",
+            defaultMessage: "手机号码",
+          })}
+          withRemark
+          required
         />
       </Form>
     </DialogForm>

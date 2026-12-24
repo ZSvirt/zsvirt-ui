@@ -54,10 +54,7 @@ export default function ConfigInfo({ current, ...props }: IProps) {
       },
       {
         label: "VLAN ID",
-        value:
-          current.portGroup?.vlanId === "0"
-            ? undefined
-            : current.portGroup?.vlanId,
+        value: current.portGroup?.vlanId === "0" ? undefined : current.portGroup?.vlanId,
       },
       {
         label: intl.formatMessage({

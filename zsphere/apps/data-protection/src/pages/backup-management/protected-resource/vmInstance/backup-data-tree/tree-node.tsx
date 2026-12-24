@@ -2,6 +2,7 @@ import type { DocumentNode } from "@apollo/client";
 import { useApolloClient } from "@apollo/client";
 import { Text } from "@zstack/design";
 import { IconState } from "@zstack/zsphere-components";
+import { ResourceEncryptionStatusIcon } from "@zstack/zsphere-design-biz";
 import { getNeutralColor } from "@zstack/zsphere-utils";
 import React, { useState, useEffect } from "react";
 
@@ -16,11 +17,19 @@ interface IProps {
   level?: number;
   isSelected?: boolean;
   state?: string;
+  encryptionResource?: any;
   extra?: React.ReactNode;
 }
 
 const TreeNodeTitle: React.FC<IProps> = React.memo(
-  ({ title, titleNode, itemKey, state: iconState, extra }) => {
+  ({
+    title,
+    titleNode,
+    itemKey,
+    state: iconState,
+    encryptionResource,
+    extra,
+  }) => {
     return (
       <div
         className={style.treeTitleContainer}
@@ -37,6 +46,11 @@ const TreeNodeTitle: React.FC<IProps> = React.memo(
           <div className={style.treeNodeTitle}>
             <Text>{(titleNode as any) ?? title}</Text>
           </div>
+          <ResourceEncryptionStatusIcon
+            className={style.encryptionIcon}
+            resource={encryptionResource}
+            size={16}
+          />
         </div>
         {extra}
       </div>

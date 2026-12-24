@@ -269,7 +269,7 @@ const BatchConfigModal: React.FC<IProps> = ({
                       id: "network.device",
                       defaultMessage: "Network Device",
                     })}
-                    className={style.networkDevice}
+                    className={style.batchNetworkDevice}
                     description={
                       <div
                         className={style.addBtn}
@@ -287,21 +287,23 @@ const BatchConfigModal: React.FC<IProps> = ({
                       </div>
                     }
                   >
-                    <>
-                      <div className={`flex gap-[24px] ${style.header}`}>
-                        <div style={{ flex: "165px" }}>
+                    <div className={style.networkDeviceTable}>
+                      <div
+                        className={`${style.networkDeviceRow} ${style.networkDeviceHeader}`}
+                      >
+                        <div>
                           {intl.formatMessage({
                             id: "device.type",
                             defaultMessage: "Device Type",
                           })}
                         </div>
-                        <div style={{ flex: "233px" }}>
+                        <div>
                           {intl.formatMessage({
                             id: "nic",
                             defaultMessage: "NIC",
                           })}
                         </div>
-                        <div style={{ flex: "68px" }}>
+                        <div>
                           {intl.formatMessage({
                             id: "action",
                             defaultMessage: "Actions",
@@ -309,146 +311,119 @@ const BatchConfigModal: React.FC<IProps> = ({
                         </div>
                       </div>
                       <Form.List name="networkDevices">
-                        {(fields, { remove }) => {
-                          return (
-                            <div className={style.content}>
-                              {fields?.map((field, index) => {
-                                const nicConfig = getFieldValue([
-                                  "networkDevices",
-                                  index,
-                                  "nicConfig",
-                                ]);
-                                const bondConfig = getFieldValue([
-                                  "networkDevices",
-                                  index,
-                                  "bondConfig",
-                                ]);
-                                const isBondNic =
-                                  getFieldValue([
-                                    "networkDevices",
-                                    index,
-                                    "type",
-                                  ]) === IDeviceType.NicBond;
-                                return (
-                                  <div className={style.item} key={field.key}>
-                                    <div className="flex gap-[24px]">
-                                      <div style={{ flex: "165px" }}>
-                                        {isBondNic
-                                          ? intl.formatMessage({
-                                              id: "nicBond",
-                                              defaultMessage: "NIC Bond",
-                                            })
-                                          : intl.formatMessage({
-                                              id: "nic",
-                                              defaultMessage: "NIC",
-                                            })}
-                                      </div>
-                                      <div style={{ flex: "233px" }}>
-                                        {getNic(
-                                          isBondNic ? bondConfig : nicConfig,
-                                        )}
-                                      </div>
-                                      <div style={{ flex: "68px" }}>
-                                        <div className={style.action}>
-                                          <span
-                                            onClick={() => {
-                                              setNetworkConfigs([
-                                                getFieldValue([
-                                                  "networkDevices",
-                                                  index,
-                                                ]),
-                                              ]);
-                                              setAddNetworkModalVisible(true);
-                                              setEditingIndex(index);
-                                            }}
-                                          >
-                                            <Icon type="edit" />
-                                          </span>
-                                          <span
-                                            onClick={() => {
-                                              // 获取要删除的配置
-                                              const configToRemove =
-                                                getFieldValue([
-                                                  "networkDevices",
-                                                  index,
-                                                ]);
+                        {(fields, { remove }) =>
+                          fields.map((field, index) => {
+                            const nicConfig = getFieldValue([
+                              "networkDevices",
+                              index,
+                              "nicConfig",
+                            ]);
+                            const bondConfig = getFieldValue([
+                              "networkDevices",
+                              index,
+                              "bondConfig",
+                            ]);
+                            const isBondNic =
+                              getFieldValue([
+                                "networkDevices",
+                                index,
+                                "type",
+                              ]) === IDeviceType.NicBond;
+                            return (
+                              <div
+                                className={style.networkDeviceRow}
+                                key={field.key}
+                              >
+                                <div>
+                                  {isBondNic
+                                    ? intl.formatMessage({
+                                        id: "nicBond",
+                                        defaultMessage: "NIC Bond",
+                                      })
+                                    : intl.formatMessage({
+                                        id: "nic",
+                                        defaultMessage: "NIC",
+                                      })}
+                                </div>
+                                <div>
+                                  {getNic(isBondNic ? bondConfig : nicConfig)}
+                                </div>
+                                <div className={style.action}>
+                                  <span
+                                    onClick={() => {
+                                      setAddNetworkModalVisible(true);
+                                      setEditingIndex(index);
+                                    }}
+                                  >
+                                    <Icon type="edit" />
+                                  </span>
+                                  <span
+                                    onClick={() => {
+                                      // 获取要删除的配置
+                                      const configToRemove = getFieldValue([
+                                        "networkDevices",
+                                        index,
+                                      ]);
 
-                                              // 释放该配置占用的网卡
-                                              const newUsedNicValues = [
-                                                ...usedNicValues,
-                                              ];
+                                      // 释放该配置占用的网卡
+                                      const newUsedNicValues = [
+                                        ...usedNicValues,
+                                      ];
 
-                                              if (
-                                                configToRemove.type ===
-                                                IDeviceType.Nic
-                                              ) {
-                                                const nicValue =
-                                                  configToRemove.nicConfig?.nic;
-                                                if (nicValue) {
-                                                  const index =
-                                                    newUsedNicValues.indexOf(
-                                                      nicValue,
-                                                    );
-                                                  if (index !== -1) {
-                                                    newUsedNicValues.splice(
-                                                      index,
-                                                      1,
-                                                    );
-                                                  }
-                                                }
-                                              } else if (
-                                                configToRemove.type ===
-                                                IDeviceType.NicBond
-                                              ) {
-                                                configToRemove.bondConfig.nic.forEach(
-                                                  (nicValue: string) => {
-                                                    const _index =
-                                                      newUsedNicValues.indexOf(
-                                                        nicValue,
-                                                      );
-                                                    if (_index !== -1) {
-                                                      newUsedNicValues.splice(
-                                                        _index,
-                                                        1,
-                                                      );
-                                                    }
-                                                  },
-                                                );
-                                              }
-
-                                              setUsedNicValues(
-                                                newUsedNicValues,
+                                      if (
+                                        configToRemove.type === IDeviceType.Nic
+                                      ) {
+                                        const nicValue =
+                                          configToRemove.nicConfig?.nic;
+                                        if (nicValue) {
+                                          const index =
+                                            newUsedNicValues.indexOf(nicValue);
+                                          if (index !== -1) {
+                                            newUsedNicValues.splice(index, 1);
+                                          }
+                                        }
+                                      } else if (
+                                        configToRemove.type ===
+                                        IDeviceType.NicBond
+                                      ) {
+                                        configToRemove.bondConfig.nic.forEach(
+                                          (nicValue: string) => {
+                                            const _index =
+                                              newUsedNicValues.indexOf(
+                                                nicValue,
                                               );
-
-                                              // 从表单中移除该项
-                                              remove(index);
-
-                                              // 更新网络配置状态
-                                              const newNetworkConfigs = [
-                                                ...networkConfigs,
-                                              ];
-                                              newNetworkConfigs.splice(
-                                                index,
+                                            if (_index !== -1) {
+                                              newUsedNicValues.splice(
+                                                _index,
                                                 1,
                                               );
-                                              setNetworkConfigs(
-                                                newNetworkConfigs,
-                                              );
-                                            }}
-                                          >
-                                            <Icon type="trash" />
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          );
-                        }}
+                                            }
+                                          },
+                                        );
+                                      }
+
+                                      setUsedNicValues(newUsedNicValues);
+
+                                      // 从表单中移除该项
+                                      remove(index);
+
+                                      // 更新网络配置状态
+                                      const newNetworkConfigs = [
+                                        ...networkConfigs,
+                                      ];
+                                      newNetworkConfigs.splice(index, 1);
+                                      setNetworkConfigs(newNetworkConfigs);
+                                    }}
+                                  >
+                                    <Icon type="trash" />
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })
+                        }
                       </Form.List>
-                    </>
+                    </div>
                   </Form.Item>
                 );
               }}

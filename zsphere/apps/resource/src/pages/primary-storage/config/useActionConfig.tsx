@@ -15,13 +15,13 @@ import ReactMarkdown from "react-markdown";
 import { SetResourceAttribute } from "../../../components/resource-attribute";
 import ConsistencyCheckModal from "../action/consistency-check-modal";
 import DeleteModal from "../action/delete-modal";
-import DetachInClusterModal from "../action/detach-in-cluster-modal";
 import DisabledModal from "../action/disabled-modal";
 import EnterMaintenanceModeModal from "../action/enter-maintenance-mode-modal";
 import ModifyCephTokenModal from "../action/modify-ceph-token-modal";
 import ReconnectionModal from "../action/reconnection-modal";
 import RegisterVmModal from "../action/register-vm-modal";
 import UpdateModal from "../action/update-modal";
+import UpdateVhostPasswordModal from "../action/update-vhost-password-modal";
 import {
   verifyStop,
   verifyStart,
@@ -36,6 +36,8 @@ import {
   verifyRegisterVmType,
   verifyConsistencyCheckType,
   verifyConsistencyCheckAttachCluster,
+  verifyConsistencyCheckStatus,
+  verifyUpdateVhostPassword,
 } from "../action/validator";
 import AttachClusterModal from "../action/virtualization-primarystorage-attach-cluster-modal";
 import DetachClusterModal from "../action/virtualization-primarystorage-detach-cluster-modal";
@@ -186,6 +188,12 @@ export default () => {
         ActionWrapper: ModifyCephTokenModal,
       },
       {
+        key: "update.password",
+        preValidators: [verifySingle],
+        validators: [verifyUpdateVhostPassword],
+        ActionWrapper: UpdateVhostPasswordModal,
+      },
+      {
         key: "virtualization.primarystorage.attach.to.cluster",
         preValidators: [attachClusterValidator],
         ActionWrapper: AttachClusterModal,
@@ -211,6 +219,7 @@ export default () => {
         validators: [
           verifyConsistencyCheckType,
           verifyConsistencyCheckAttachCluster,
+          verifyConsistencyCheckStatus,
         ],
       },
       {
@@ -227,11 +236,6 @@ export default () => {
         preValidators: [verifyMulti],
         key: "delete",
         ActionWrapper: DeleteModal,
-      },
-      {
-        preValidators: [verifyMulti],
-        key: "detach.in.cluster",
-        ActionWrapper: DetachInClusterModal,
       },
       {
         key: "detach.alarm",

@@ -9,11 +9,17 @@ import {
   DropdownMenuTrigger,
 } from "@zstack/design";
 import { Icon } from "@zstack/icon";
+import { useAppearanceSettings } from "@zstack/zsphere-design-biz";
 import { Illustrations } from "@zstack/zsphere-illustration";
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
+import {
+  endTabSession,
+  getTabSessionId,
+  platformStore,
+  usePlatformStore,
+} from "@zstack/zsphere-platform-store";
 import type {
+  AccountResp,
   GetCurrentTime,
-  AccountVO as IAccount,
 } from "@zstack/zsphere-types/graphql";
 import { useBoolean, useInterval } from "ahooks";
 import dayjs from "dayjs";
@@ -31,6 +37,7 @@ import { getCurrentTime, logOut } from "../../../gql/user.gql";
 import { PREDEFINED_OTHER_UUID, transformRoleName } from "../../constant";
 import { useUserIdentity } from "../hooks/use-user-identity";
 import ChangePasswordModal from "./actions/change-password";
+import { AppearanceMenu } from "./components/appearance-menu";
 import HostKeyModal from "./components/hot-key-modal";
 import ToggleLanguage from "./components/toggle-language";
 import { shouldRenderAccountLanguageMenuItem } from "./utils";
@@ -40,55 +47,13 @@ import style from "../style.module.less";
 type IProps = Record<string, never>;
 
 const ACCOUNT_LIST = gql`
-  query accountList(
-    $conditions: [Condition!]
-    $extraConditions: [Condition!]
-    $start: Int
-    $limit: Int
-    $type: AccountQueryType
-    $sortBy: String
-    $sortDirection: SortDirectionValidValues
-  ) {
-    accountList(
-      conditions: $conditions
-      extraConditions: $extraConditions
-      start: $start
-      limit: $limit
-      type: $type
-      sortBy: $sortBy
-      sortDirection: $sortDirection
-      replyWithCount: true
-    ) {
+  query accountList($conditions: [Condition!]) {
+    accountList(conditions: $conditions) {
       list {
         uuid
         name
-        description
         type
-        state
-        accountQuotaInfo {
-          volumeNum
-          usages {
-            name
-            total
-            used
-          }
-        }
-        vmNum
-        volumeNum
-        role {
-          uuid
-          name
-          type
-        }
-        roleFromAccountGroup {
-          uuid
-          name
-          type
-        }
-        createDate
-        lastOpDate
       }
-      total
     }
   }
 `;
@@ -152,7 +117,10 @@ const useRoleText = () => {
         defaultMessage: "Admin User",
       });
     }
-    return intl.formatMessage({ id: "subAccount", defaultMessage: "Regular User" });
+    return intl.formatMessage({
+      id: "subAccount",
+      defaultMessage: "Regular User",
+    });
   }, [intl, systemRoles, isSystemAdmin, isPlatformAdmin]);
 
   return {
@@ -175,8 +143,11 @@ const useRoleAvatar = () => {
 
 const User: React.FC<IProps> = () => {
   const intl = useIntl();
+  const { open: openAppearanceSettings } = useAppearanceSettings();
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
+  const appearanceTriggerRef = useRef<HTMLDivElement>(null);
+  const openingAppearanceRef = useRef(false);
   const avatar = useRoleAvatar();
   const [timeDiffOver1min, { toggle }] = useBoolean(false);
 
@@ -191,25 +162,62 @@ const User: React.FC<IProps> = () => {
 
   const { currentTime, setCurrentTime, setIntervalValue } = useUpdateTime();
 
-  const [queryAccount, { data }] = useLazyQuery(ACCOUNT_LIST);
-  const { list = [] } = data?.accountList ?? {};
-  const currentAccount: IAccount = list?.[0] ?? {};
+  const [queryAccount, { data }] = useLazyQuery<{ accountList: AccountResp }>(
+    ACCOUNT_LIST,
+    { fetchPolicy: "no-cache", context: { queryDeduplication: false } },
+  );
+  const currentAccount = data?.accountList?.list?.[0];
   const userUuid = currentUser?.userUuid;
+  const sessionId = currentUser?.sessionId;
+  const username = currentUser?.username;
 
   useEffect(() => {
-    if (userUuid) {
-      queryAccount({
-        variables: {
-          conditions: [
-            {
-              key: "uuid",
-              value: userUuid,
-            },
-          ],
-        },
+    if (!userUuid || !sessionId || getTabSessionId() !== sessionId) return;
+
+    let disposed = false;
+    void queryAccount({
+      variables: { conditions: [{ key: "uuid", value: userUuid }] },
+    })
+      .then(({ data, error, errors }) => {
+        if (
+          disposed ||
+          error ||
+          errors?.length ||
+          getTabSessionId() !== sessionId
+        ) {
+          return;
+        }
+
+        const account = data?.accountList?.list?.[0];
+        if (
+          account?.uuid !== userUuid ||
+          typeof account.name !== "string" ||
+          !account.name.trim()
+        ) {
+          return;
+        }
+
+        // A restored account session has no username in its identity response.
+        const { currentUser, setCurrentUser } = platformStore.getState();
+        if (
+          currentUser.sessionId === sessionId &&
+          currentUser.userUuid === userUuid &&
+          currentUser.accountUuid === userUuid &&
+          currentUser.username == null
+        ) {
+          setCurrentUser({ ...currentUser, username: account.name });
+        }
+      })
+      .catch((cause: unknown) => {
+        if (!disposed) {
+          console.error("Unable to read the current account", cause);
+        }
       });
-    }
-  }, [userUuid, queryAccount]);
+
+    return () => {
+      disposed = true;
+    };
+  }, [queryAccount, sessionId, userUuid]);
 
   const updatePlatformTime = useMemo(() => {
     return dayjs(currentTime).format("YYYY-MM-DD HH:mm:ss");
@@ -233,7 +241,7 @@ const User: React.FC<IProps> = () => {
   const { roleText } = useRoleText();
 
   const isThirdPartyAccount = useMemo(
-    () => currentAccount.type === "ThirdParty",
+    () => currentAccount?.type === "ThirdParty",
     [currentAccount],
   );
 
@@ -254,6 +262,9 @@ const User: React.FC<IProps> = () => {
       >
         <DropdownMenuTrigger asChild>
           <div
+            ref={appearanceTriggerRef}
+            role="button"
+            tabIndex={0}
             className={`${style.avatar} ${dropdownVisible ? style.hover : ""}`}
           >
             <div className="relative inline-flex">
@@ -266,13 +277,21 @@ const User: React.FC<IProps> = () => {
                 <span className="bg-danger-500 absolute top-0 right-0 h-2 w-2 rounded-full" />
               )}
             </div>
-            <span className={style.username}>{currentUser?.username}</span>
+            <span className={style.username}>{username}</span>
           </div>
         </DropdownMenuTrigger>
         <DropdownMenuContent
+          data-personal-menu
           className={style.dropdown}
           align="end"
           open={dropdownVisible}
+          onCloseAutoFocus={(event) => {
+            if (openingAppearanceRef.current) {
+              event.preventDefault();
+              openingAppearanceRef.current = false;
+              openAppearanceSettings(appearanceTriggerRef.current);
+            }
+          }}
         >
           <DropdownMenuLabel
             className={`${style.account} flex items-center`}
@@ -284,7 +303,7 @@ const User: React.FC<IProps> = () => {
               className="mr-2.5 h-10 w-10 shrink-0 rounded-full"
             />
             <div>
-              <div className={style.username}>{currentUser?.username}</div>
+              <div className={style.username}>{username}</div>
               <div className={style.role}>{roleText}</div>
             </div>
           </DropdownMenuLabel>
@@ -363,9 +382,7 @@ const User: React.FC<IProps> = () => {
           )}
           <DropdownMenuSeparator className={style.divider} />
           {shouldRenderAccountLanguageMenuItem() && (
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-              <ToggleLanguage />
-            </DropdownMenuItem>
+            <ToggleLanguage type="normal" />
           )}
           {userType !== "external" && !isThirdPartyAccount && (
             <DropdownMenuItem
@@ -383,6 +400,11 @@ const User: React.FC<IProps> = () => {
               </span>
             </DropdownMenuItem>
           )}
+          <AppearanceMenu
+            onOpenSettings={() => {
+              openingAppearanceRef.current = true;
+            }}
+          />
           <DropdownMenuItem
             onSelect={() => {
               setHotKeyVisible(true);
@@ -400,19 +422,15 @@ const User: React.FC<IProps> = () => {
           <DropdownMenuSeparator className={style.divider} />
           <DropdownMenuItem
             onSelect={() => {
+              const sessionId = getTabSessionId();
               _logOut({
                 variables: {
                   input: {
-                    sessionUuid: localStorage.getItem("sessionId"),
+                    sessionUuid: sessionId,
                   },
                 },
               }).finally(() => {
-                localStorage.removeItem("currentUser");
-                localStorage.removeItem("currentZone");
-                localStorage.removeItem("loginType");
-                localStorage.removeItem("TOKEN");
-                sessionStorage.clear();
-                localStorage.removeItem("agentVoucher");
+                endTabSession(sessionId, true);
                 window.g_main?.apolloClient?.resetStore();
                 // 统一使用 window.location.replace 强制刷新页面，确保所有组件和微前端应用完全卸载
                 // 使用 replace 而不是 href，避免在浏览器历史中留下记录

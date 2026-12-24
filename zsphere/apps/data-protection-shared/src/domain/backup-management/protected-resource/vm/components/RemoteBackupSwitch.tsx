@@ -6,6 +6,7 @@ import { Op } from "@zstack/zsphere-types";
 import { formatStorageToObj } from "@zstack/zsphere-utils";
 import type { FormInstance } from "antd";
 import cls from "classnames";
+import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { useIntl } from "react-intl";
 
@@ -16,11 +17,15 @@ import style from "./style.module.less";
 export interface IRemoteBackupSwitchProps {
   form: FormInstance;
   zoneUuid?: string;
+  disabled?: boolean;
+  disabledTooltip?: ReactNode;
 }
 
 export default function RemoteBackupSwitch({
   form,
   zoneUuid,
+  disabled,
+  disabledTooltip,
 }: IRemoteBackupSwitchProps) {
   const intl = useIntl();
 
@@ -85,6 +90,8 @@ export default function RemoteBackupSwitch({
         <SyncSwitch
           remoteBackupStorage={remoteBackupStorage}
           loading={loading}
+          disabled={disabled}
+          disabledTooltip={disabledTooltip}
         />
       </Form.Item>
       <Form.Item
@@ -137,26 +144,36 @@ function CapacityLabel({ value }: ICapacityLabel) {
 interface ISyncSwitchProps extends ISwitchProps {
   remoteBackupStorage?: any;
   loading?: boolean;
+  disabledTooltip?: ReactNode;
 }
 
-function SyncSwitch({
+export function SyncSwitch({
   remoteBackupStorage,
   loading,
+  disabled,
+  disabledTooltip,
   ...switchProps
 }: ISyncSwitchProps) {
   const intl = useIntl();
+  const tooltipTitle = disabled
+    ? disabledTooltip
+    : !remoteBackupStorage
+      ? intl.formatMessage({
+          id: "remote.backup.storage.not.available.tooltip",
+          defaultMessage: "No available remote backup storage.",
+        })
+      : undefined;
+  const switchDisabled = disabled || loading || !remoteBackupStorage;
+
   return (
-    <Tooltip
-      title={
-        remoteBackupStorage
-          ? undefined
-          : intl.formatMessage({
-              id: "remote.backup.storage.not.available.tooltip",
-              defaultMessage: "No available remote backup storage.",
-            })
-      }
-    >
-      <Switch {...switchProps} disabled={loading || !remoteBackupStorage} />
+    <Tooltip title={tooltipTitle}>
+      <span
+        className="inline-flex"
+        aria-disabled={switchDisabled}
+        tabIndex={tooltipTitle ? 0 : undefined}
+      >
+        <Switch {...switchProps} disabled={switchDisabled} />
+      </span>
     </Tooltip>
   );
 }

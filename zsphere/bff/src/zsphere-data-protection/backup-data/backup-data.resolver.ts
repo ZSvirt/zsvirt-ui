@@ -138,16 +138,10 @@ export class BackupDataResolver {
     if (!vmNics) {
       return null
     }
-    return vmNics
-      .map(async ({ uuid, l3NetworkUuid }) => {
-        const l3Network = await this.l3NetworkDataloader.query(uuid, l3NetworkUuid)
-        //对于删除的资源返回uuid
-        // if (!l3Network) {
-        //   return { uuid: l3NetworkUuid }
-        // }
-        return l3Network
-      })
-      .filter(Boolean)
+    const networks = await Promise.all(
+      vmNics.map(({ uuid, l3NetworkUuid }) => this.l3NetworkDataloader.query(uuid, l3NetworkUuid))
+    )
+    return networks.filter(Boolean)
   }
 
   @ResolveField(() => InstanceOffering, { nullable: true, description: '' })

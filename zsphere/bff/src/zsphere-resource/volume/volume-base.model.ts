@@ -56,6 +56,9 @@ export class VolumeBase {
   @Field(() => Boolean, { nullable: true })
   isShareable?: boolean
 
+  @Field(() => Boolean, { nullable: true })
+  encrypted?: boolean
+
   @Field(() => String, { nullable: true })
   volumeQos?: string
 

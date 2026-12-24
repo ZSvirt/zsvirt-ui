@@ -1,7 +1,7 @@
 // 该文件代码 copy from 原有的wmware vnc html main/public/vmware-console/index.html
 // 混杂jquery与外链代码,所以格式多变
-
 import { Icon } from "@zstack/icon";
+import { receiveAppearanceFromOpener } from "@zstack/zsphere-appearance";
 import React, { useState } from "react";
 import { Helmet } from "react-helmet";
 import { useIntl } from "react-intl";
@@ -20,6 +20,13 @@ const getDefaultFavicon = (locale?: string) => {
 
 const win: any = window;
 const App = () => {
+  React.useEffect(() => {
+    const parentOrigin =
+      new URLSearchParams(location.search).get("referer") || document.referrer;
+    if (parentOrigin) {
+      return receiveAppearanceFromOpener(parentOrigin);
+    }
+  }, []);
   const [favicon] = useState(() =>
     getDefaultFavicon(readQueryVariable("language", "zh-CN")),
   );

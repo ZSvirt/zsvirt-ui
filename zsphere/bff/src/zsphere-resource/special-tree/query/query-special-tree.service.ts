@@ -5,7 +5,10 @@ import { ZQLService } from '@/api/zstack/base/zql-query'
 import { GetVmStartingCandidateClustersHostsAction } from '@/api/zstack/GetVmStartingCandidateClustersHostsAction'
 import { ImageMediaType, ResourceTypeVO, VmInstanceState } from '@/common/enum'
 import ZQL, { ZOp } from '@/common/zql/index'
-import { ZqlObject } from '@/common/zql/zqlBuilder'
+import type { ZqlObject } from '@/common/zql/zqlBuilder'
+import { publicL2NetworkCondition, publicPortGroupSwitchCondition } from '@/network-resource/zns-network-projection/network-visibility'
+
+import { SpecialTree } from '../special-tree.model'
 
 export interface TreeSortParams {
   orderBy?: string
@@ -21,6 +24,10 @@ const DEFAULT_TREE_SORT_PARAMS: TreeSortOptions = {
   orderBy: 'name',
   orderDirection: 'asc'
 }
+
+const EXCLUDED_CLUSTER_HOST_TREE_VM_TYPES = ['TemplateVM', 'MevocoVm']
+
+type SortableSpecialTree = SpecialTree & { createDate?: unknown }
 
 @Injectable()
 export class QuerySpecialTreeService {
@@ -119,10 +126,10 @@ export class QuerySpecialTreeService {
       },
       {
         tableName: 'VmInstance',
-        fields: ['name', 'uuid', 'state', 'hostUuid', 'lastHostUuid', 'createDate'],
+        fields: ['name', 'uuid', 'state', 'hostUuid', 'lastHostUuid', 'createDate', 'vmEncryption'],
         condition: {
           state: { [ZOp.ne]: VmInstanceState.Destroyed },
-          type: { [ZOp.ne]: 'TemplateVM' },
+          type: { [ZOp.notIn]: EXCLUDED_CLUSTER_HOST_TREE_VM_TYPES },
           [ZOp.and]: [
             {
               uuid: {
@@ -156,9 +163,7 @@ export class QuerySpecialTreeService {
         fields: ['vmInstanceUuid', 'ip', 'mac']
       }
     ]
-
-    const zql = ZQL.multStringify(zqlObject as ZqlObject[])
-    const { results } = await this.zqlService.call(zql)
+    const { results } = await this.zqlService.call(ZQL.multStringify(zqlObject as ZqlObject[]))
     const zones = _.get(results, ['0', 'inventories'], [])
     const clusters = _.get(results, ['1', 'inventories'], [])
     const hosts = _.get(results, ['2', 'inventories'], [])
@@ -249,17 +254,17 @@ export class QuerySpecialTreeService {
       },
       {
         tableName: 'l2network',
-        condition: { type: { [ZOp.ne]: 'portGroup' } },
+        condition: { [ZOp.and]: [{ type: { [ZOp.ne]: 'portGroup' } }, publicL2NetworkCondition] },
         fields: ['name', 'uuid', 'zoneUuid', 'type', 'createDate']
       },
       {
         tableName: 'PortGroup', // port group 除了表里信息，其他信息都是跟l3相关的
+        condition: { vSwitchUuid: publicPortGroupSwitchCondition },
         fields: ['name', 'uuid', 'vSwitchUuid', 'zoneUuid', 'createDate']
       }
     ]
 
-    const zql = ZQL.multStringify(zqlObject as ZqlObject[])
-    const { results } = await this.zqlService.call(zql)
+    const { results } = await this.zqlService.call(ZQL.multStringify(zqlObject as ZqlObject[]))
     const zones = _.get(results, ['0', 'inventories'], [])
     const l2s = _.get(results, ['1', 'inventories'], [])
     const portGroups = _.get(results, ['2', 'inventories'], [])
@@ -520,7 +525,7 @@ export class QuerySpecialTreeService {
       },
       {
         tableName: 'VmInstance',
-        fields: ['name', 'uuid', 'state', 'zoneUuid', 'createDate'],
+        fields: ['name', 'uuid', 'state', 'zoneUuid', 'createDate', 'vmEncryption'],
         condition: {
           state: { [ZOp.ne]: VmInstanceState.Destroyed },
           type: { [ZOp.ne]: 'TemplateVM' },
@@ -795,7 +800,7 @@ export class QuerySpecialTreeService {
       },
       {
         tableName: 'l2network',
-        condition: { type: { [ZOp.ne]: 'portGroup' } },
+        condition: { [ZOp.and]: [{ type: { [ZOp.ne]: 'portGroup' } }, publicL2NetworkCondition] },
         fields: ['name', 'uuid', 'zoneUuid', 'type', 'createDate']
       }
     ]

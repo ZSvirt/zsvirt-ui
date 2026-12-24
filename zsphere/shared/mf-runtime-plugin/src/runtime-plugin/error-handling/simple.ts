@@ -13,19 +13,19 @@
  */
 
 import type { ModuleFederationRuntimePlugin } from "@module-federation/enhanced/runtime";
+import type { MessageDescriptor } from "react-intl";
 
 interface SimpleConfig {
-  errorMessageId?: string;
-  errorMessageDefault?: string;
+  errorMessage?: MessageDescriptor;
 }
 
 export const createSimplePlugin = (
   config: SimpleConfig = {},
 ): ModuleFederationRuntimePlugin => {
-  const {
-    errorMessageId = "error.module.loading.description",
-    errorMessageDefault = "Module loading failed, please try again later",
-  } = config;
+  const errorMessage = config.errorMessage ?? {
+    id: "error.module.loading.description",
+    defaultMessage: "Module loading failed, please try again later",
+  };
 
   return {
     name: "simple-fallback-plugin",
@@ -214,10 +214,7 @@ export const createSimplePlugin = (
                   className: "text-neutral-600 mb-6",
                   key: "message",
                 },
-                intl.formatMessage({
-                  id: errorMessageId,
-                  defaultMessage: errorMessageDefault,
-                }),
+                intl.formatMessage(errorMessage),
               ),
               React.createElement(
                 "button",

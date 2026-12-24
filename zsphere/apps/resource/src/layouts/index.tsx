@@ -44,6 +44,7 @@ const ResourceLayout = () => {
         maxSize={600}
         direction="horizontal"
         resizeEdge="right"
+        resizeFromHandleOnly
         onResizingChange={setResizing}
         onResizeStop={handleDispatchEvent}
       >

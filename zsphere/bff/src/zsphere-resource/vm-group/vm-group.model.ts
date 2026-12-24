@@ -8,8 +8,7 @@ import { CommonOwner } from '@/zsphere-administration/owner/owner.model'
 import { VmSchedulingRule } from '../vm-scheduling-rule/vm-scheduling-rule.model'
 
 export enum VmGroupQueryType {
-  Normal = 'Normal',
-  GetCandidateForCreateAutoScalingGroupVmTemplate = 'GetCandidateForCreateAutoScalingGroupVmTemplate'
+  Normal = 'Normal'
 }
 
 registerEnumType(VmGroupQueryType, {

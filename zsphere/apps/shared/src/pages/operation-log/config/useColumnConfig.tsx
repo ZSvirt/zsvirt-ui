@@ -4,43 +4,23 @@ import { useTime } from "@zstack/hooks";
 import { Progress } from "@zstack/zsphere-components";
 import useColumnConfig from "@zstack/zsphere-engine/src/operation-log/useColumnConfig";
 import { OperationStatus } from "@zstack/zsphere-types";
-import type {
-  OperationLog,
-  OperationTask,
-} from "@zstack/zsphere-types/graphql";
+import type { OperationLog } from "@zstack/zsphere-types/graphql";
 import { formatSecToPeriodMaxUnitHour } from "@zstack/zsphere-utils";
 import { useSize } from "ahooks";
 import cls from "classnames";
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
-import { get, capitalize, filter, map, flatten } from "lodash-es";
+import { get, capitalize, filter, map } from "lodash-es";
 import { useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
-dayjs.extend(duration);
-
 import { getAllLongjobs } from "../action/validators";
-import { useStateMap, useTextMap } from "../components/operation-status";
+import {
+  getOperationLogStatus,
+  useStateMap,
+  useTextMap,
+} from "../components/operation-status";
 import useOperation from "../detail/hooks";
-import { useZsvResume } from "../use-zsv-resume";
 
 import style from "./style.module.less";
-
-const handleSuccess = (operationTasks: OperationTask[]) => {
-  const list = operationTasks.map((cv: any) =>
-    cv?.operationApis.map((cv2: any) => cv2.status),
-  );
-  const statusFlattenList = flatten(list);
-
-  if (statusFlattenList.every((cv) => cv === OperationStatus.Success)) {
-    return OperationStatus.Success;
-  }
-
-  if (statusFlattenList.every((cv) => cv === OperationStatus.Failed)) {
-    return OperationStatus.Failed;
-  }
-  return OperationStatus.Exception;
-};
 
 function StateProgress({ state, progress, ...props }: any) {
   const { renderState } = useStateMap();
@@ -65,7 +45,7 @@ function StateProgress({ state, progress, ...props }: any) {
       })}
       <Progress.Bar
         type="line"
-        percent={progress ?? 0}
+        percent={Math.floor(progress ?? 0)}
         colorful={false}
         {...props}
       />
@@ -97,16 +77,10 @@ export default ({
   const intl = useIntl();
   const { renderState } = useStateMap();
   const textMap = useTextMap();
-  const resume = useZsvResume();
   const { getActionFailedReason } = useOperation();
 
   const renderProgress = (row: OperationLog) => {
     const longjob = getAllLongjobs(row)?.[0];
-    if (longjob) {
-      return (
-        <StateProgress state={longjob?.state} progress={longjob?.progress} />
-      );
-    }
     const apolloClient = window.g_main.apolloClient;
     const id = apolloClient.cache.identify({
       __typename: "OperationLog",
@@ -122,10 +96,18 @@ export default ({
       id,
       fragment,
     });
+    if (longjob) {
+      return (
+        <StateProgress
+          state={row.status}
+          progress={cacheData?.progress ?? row.progress}
+        />
+      );
+    }
     return (
       <StateProgress
         state={row.status}
-        progress={cacheData?.progress}
+        progress={cacheData?.progress ?? row.progress}
         needDecimal={false}
         format={false}
       />
@@ -220,33 +202,13 @@ export default ({
       },
     },
     {
-      key: "remainTime",
-      render: (_value: any, row: any) => {
-        if (row.longjobs?.length) {
-          const r = resume(row);
-          const file = r?.getFile?.();
-          const remain = file?.remainTime() || "";
-          if (remain > 0) {
-            const d = dayjs.duration(Math.ceil(remain), "milliseconds");
-            return <div>{`${d.hours()}:${d.minutes()}:${d.seconds()}`}</div>;
-          }
-          return "";
-        }
-        return "";
-      },
-    },
-    {
-      key: "status", //here some bugs：
+      key: "status",
       width: ["virtualization.main", "main.global"].includes(view!)
         ? 240
         : undefined,
       minWidth: 120,
       render: (row: OperationLog) => {
-        const { status, operationTasks = [] } = row;
-        const opStatus =
-          status === OperationStatus.Success
-            ? handleSuccess(operationTasks)
-            : status;
+        const opStatus = getOperationLogStatus(row);
         const statusContent =
           ["virtualization.main", "main.global"].includes(view!) &&
           row.status === OperationStatus.Running
@@ -264,10 +226,6 @@ export default ({
         }),
         value: cv,
       })),
-    },
-    {
-      key: "taskProgress",
-      render: (_value: any, row: any) => renderProgress(row),
     },
     {
       key: "resourceCount",
@@ -288,7 +246,7 @@ export default ({
           <Tooltip
             title={
               <>
-                <div>{reason}</div>
+                <div className={style.detailReason}>{reason}</div>
                 <a
                   className={style.detailLink}
                   onClick={() => {

@@ -17,6 +17,7 @@ import type { IPrimaryStorageResourceContext } from "../../create/type";
 import StorageNetworkInfo from "../storageNetwork-info";
 import RegisterLunSelectModal from "./register-lun-select-modal";
 
+import lunSelectStyles from "../../../shared-block/select-list/style.module.less";
 import styles from "./style.module.less";
 
 const iconAlertStyleShared = { color: "var(--alert-500)" } as const;
@@ -28,6 +29,7 @@ interface IProps {
 const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
   const intl = useIntl();
   const { hasAuth } = useAuth();
+  const [lunSelectVisible, setLunSelectVisible] = useState(false);
   const [registerModalVisible, setRegisterModalVisible] = useState(false);
   const { resource } = useContext(
     PrimaryStorageResourceContext,
@@ -42,6 +44,9 @@ const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
   const diskUuidList =
     Form.useWatch<ICandidateSharedBlock[]>("diskUuidList", form) ?? [];
   const clusterUuid = Form.useWatch<string[]>("clusterUuid", form) ?? [];
+  const resetVgUuidRequired =
+    Form.useWatch<boolean>("resetVgUuidRequired", { form, preserve: true }) ??
+    false;
 
   const diskLunQuery = useMemo(() => {
     const conditions: IQuery["conditions"] = [];
@@ -83,16 +88,25 @@ const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
   }, [clusterUuid, resource?.uuid, resource?.__typename]);
 
   const handleAddlun = (
-    sharedBlocks: { diskUuid: string; totalCapacity: number; vendor: string }[],
+    sharedBlocks: {
+      diskUuid: string;
+      totalCapacity: number;
+      vendor: string;
+      source?: string | null;
+    }[],
     sanStorageUuid: string,
+    resetVgUuidRequired: boolean,
   ) => {
     const diskUuidList = sharedBlocks.map((block) => ({
       wwid: block.diskUuid,
       vendor: block.vendor,
+      source: block.source,
     }));
     form?.setFieldsValue({
       diskUuidList,
       sanStorageUuid: sanStorageUuid, // 保存 vg name（resourceUuid）
+      resetVgUuidRequired,
+      storageUuidMode: resetVgUuidRequired ? "reset" : "keep",
     });
     setRegisterModalVisible(false);
   };
@@ -155,6 +169,8 @@ const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
             form?.setFieldsValue({
               diskUuidList: [],
               sanStorageUuid: undefined,
+              resetVgUuidRequired: false,
+              storageUuidMode: "keep",
             });
           }}
           options={[
@@ -321,7 +337,11 @@ const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
               }
             >
               <ModalSelect
+                visible={lunSelectVisible}
+                setVisible={setLunSelectVisible}
                 className={styles["select-lun-width"]}
+                bodyClassName="p-4"
+                wrapClassName={lunSelectStyles.dialog}
                 onChange={(value: ICandidateSharedBlock[]) => {
                   form?.setFieldsValue({ diskUuidList: value });
                 }}
@@ -340,6 +360,7 @@ const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
                 })}
               >
                 <SharedBlockSelectList
+                  key={String(lunSelectVisible)}
                   view="select"
                   defaultQuery={diskLunQuery}
                 />
@@ -403,7 +424,8 @@ const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
       <Form.Item
         noStyle
         shouldUpdate={(prevValues, currentValues) =>
-          prevValues.storageAddMode !== currentValues.storageAddMode
+          prevValues.storageAddMode !== currentValues.storageAddMode ||
+          prevValues.resetVgUuidRequired !== currentValues.resetVgUuidRequired
         }
       >
         {({ getFieldValue }) => {
@@ -440,6 +462,7 @@ const SharedBlockStorageDeviceInfo: React.FC<IProps> = ({ form }) => {
                 options={[
                   {
                     value: "keep",
+                    disabled: resetVgUuidRequired,
                     label: intl.formatMessage({
                       id: "primaryStorage.create.storage.uuid.keep",
                       defaultMessage: "Keep",

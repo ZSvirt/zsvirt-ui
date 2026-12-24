@@ -1,274 +1,191 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  within,
+} from "@testing-library/react";
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { IntlProvider } from "react-intl";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// 模拟依赖
-vi.mock("react-intl", () => ({
-  useIntl: () => ({
-    formatMessage: ({ id, defaultMessage }, values) => {
-      if (values) {
-        return defaultMessage.replace(
-          /{(\w+)}/g,
-          (_, key) => values[key] || "",
-        );
-      }
-      return defaultMessage || id;
-    },
-  }),
-}));
-
-// 模拟 @zstack/utils
-vi.mock("@zstack/utils", () => ({
-  cn: (...inputs) => inputs.filter(Boolean).join(" "),
-}));
-
-// 模拟依赖组件
-vi.mock("../../../src/components/primitive/button.tsx", () => ({
-  Button: ({ children, onClick, variant }) => (
-    <button data-variant={variant} onClick={onClick} data-testid="mock-button">
-      {children}
-    </button>
-  ),
-}));
-
-vi.mock("../../../src/components/primitive/popover.tsx", () => ({
-  Popover: ({ children, open }) => (
-    <div data-testid="mock-popover" data-open={open}>
-      {children}
-    </div>
-  ),
-  PopoverTrigger: ({ children, asChild }) => (
-    <div data-testid="mock-popover-trigger" data-as-child={asChild}>
-      {children}
-    </div>
-  ),
-  PopoverContent: ({ children, align, className, onEscapeKeyDown }) => (
-    <div
-      data-testid="mock-popover-content"
-      data-align={align}
-      className={className}
-      onClick={() => onEscapeKeyDown && onEscapeKeyDown()}
-    >
-      {children}
-    </div>
-  ),
-}));
-
-vi.mock("../../../src/components/primitive/tag.tsx", () => ({
-  Tag: ({ children, closable, onClose, className }) => (
-    <div data-testid="mock-tag" className={className}>
-      {children}
-      {closable && (
-        <button data-testid="mock-tag-close-button" onClick={onClose}>
-          ×
-        </button>
-      )}
-    </div>
-  ),
-}));
-
-vi.mock("../../../src/components/primitive/checkbox.tsx", () => ({
-  Checkbox: ({ checked, onCheckedChange }) => (
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={() => onCheckedChange && onCheckedChange(!checked)}
-      data-testid="mock-checkbox"
-    />
-  ),
-}));
-
-// 导入被测试的组件
 import { MultiSelect } from "../../../src/components/primitive/multi-select";
 
-// 测试图标组件
-const TestIcon: React.ComponentType<{ className?: string }> = ({
-  className,
-}) => <div data-testid="test-icon" className={className} />;
+const options = [
+  { label: "选项1", value: "option1" },
+  { label: "选项2", value: "option2" },
+  { label: "选项3", value: "option3" },
+];
+
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+function renderSelect(initialValues: typeof options = [], onChange = vi.fn()) {
+  function ControlledSelect() {
+    const [selectedValues, setSelectedValues] = React.useState(initialValues);
+    return (
+      <MultiSelect
+        options={options}
+        selectedValues={selectedValues}
+        onSelectedValuesChange={(values) => {
+          onChange(values);
+          setSelectedValues(values);
+        }}
+        placeholder="选择资源"
+      />
+    );
+  }
+  render(
+    <IntlProvider locale="en" messages={{}}>
+      <ControlledSelect />
+    </IntlProvider>,
+  );
+  return onChange;
+}
+
+function openDropdown() {
+  fireEvent.click(screen.getByLabelText("toggle dropdown"));
+  return screen.getByRole("dialog");
+}
 
 describe("MultiSelect 组件", () => {
-  const mockOptions = [
-    { label: "选项1", value: "option1" },
-    { label: "选项2", value: "option2" },
-    { label: "选项3", value: "option3", icon: TestIcon },
-  ];
-
-  const onSelectedValuesChangeMock = vi.fn();
-
   beforeEach(() => {
-    onSelectedValuesChangeMock.mockClear();
+    vi.stubGlobal("ResizeObserver", ResizeObserverMock);
   });
 
-  it("应正确渲染 MultiSelect 组件", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
-    expect(screen.getByTestId("mock-popover")).toBeDefined();
-    expect(screen.getByTestId("mock-popover-trigger")).toBeDefined();
-    expect(screen.getByTestId("multi-select")).toBeDefined();
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
   });
 
-  it("应正确显示已选择的值", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[mockOptions[0], mockOptions[1]]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
-    const tags = screen.getAllByTestId("mock-tag");
-    expect(tags.length).toBe(2);
-    expect(tags[0].textContent).toContain("选项1");
-    expect(tags[1].textContent).toContain("选项2");
+  it("打开真实弹层后可以选择和取消选项，并更新已选数量", () => {
+    const onChange = renderSelect();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const dialog = openDropdown();
+    fireEvent.click(within(dialog).getByText("选项1"));
+    expect(onChange).toHaveBeenLastCalledWith([options[0]]);
+    expect(within(dialog).getByText("已选(1)")).toBeInTheDocument();
+    expect(within(dialog).getAllByRole("checkbox")[0]).toBeChecked();
+    fireEvent.click(within(dialog).getByText("选项1"));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(within(dialog).getAllByRole("checkbox")[0]).not.toBeChecked();
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
-  it("选项中带有图标时应正确显示图标", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[mockOptions[2]]} // 选择带有图标的选项
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
+  it("直接点击复选框只发送一次选择通知，再次点击只发送一次取消通知", () => {
+    const onChange = renderSelect();
+    const dialog = openDropdown();
+    const checkbox = within(dialog).getAllByRole("checkbox")[0];
 
-    expect(screen.getByTestId("test-icon")).toBeDefined();
+    fireEvent.click(checkbox);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith([options[0]]);
+    expect(checkbox).toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(checkbox).not.toBeChecked();
   });
 
-  it("点击标签的关闭按钮时应移除该选项", () => {
+  it("表单内的复选框也只发送一次选择通知", () => {
+    const onChange = vi.fn();
+    function FormSelect() {
+      const [selectedValues, setSelectedValues] = React.useState<
+        typeof options
+      >([]);
+      return (
+        <form>
+          <MultiSelect
+            options={options}
+            selectedValues={selectedValues}
+            onSelectedValuesChange={(values) => {
+              onChange(values);
+              setSelectedValues(values);
+            }}
+            placeholder="选择资源"
+          />
+        </form>
+      );
+    }
     render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[mockOptions[0], mockOptions[1]]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
+      <IntlProvider locale="en" messages={{}}>
+        <FormSelect />
+      </IntlProvider>,
     );
-
-    const closeButtons = screen.getAllByTestId("mock-tag-close-button");
-    fireEvent.click(closeButtons[0]);
-
-    expect(onSelectedValuesChangeMock).toHaveBeenCalledWith([mockOptions[1]]);
+    const dialog = openDropdown();
+    fireEvent.click(within(dialog).getAllByRole("checkbox")[0]);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith([options[0]]);
   });
 
-  it("在 PopoverContent 中应显示选项列表", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
-    const content = screen.getByTestId("mock-popover-content");
-    expect(content).toBeDefined();
-    expect(content.className).toContain("w-[320px]");
+  it("全选所有选项后可以一次清空", () => {
+    const onChange = renderSelect();
+    const dialog = openDropdown();
+    fireEvent.click(within(dialog).getByRole("button", { name: "全选" }));
+    expect(onChange).toHaveBeenLastCalledWith(options);
+    expect(within(dialog).getByText("已选(3)")).toBeInTheDocument();
+    within(dialog)
+      .getAllByRole("checkbox")
+      .forEach((checkbox) => expect(checkbox).toBeChecked());
+    fireEvent.click(within(dialog).getByRole("button", { name: "清空" }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(within(dialog).getByText("已选(0)")).toBeInTheDocument();
   });
 
-  it("应显示已选数量", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[mockOptions[0], mockOptions[1]]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
-    const content = screen.getByTestId("mock-popover-content");
-    expect(content.textContent).toContain("已选(2)");
-  });
-
-  it("当有选择项时应显示清空按钮", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[mockOptions[0]]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
-    const clearButton = screen.getByText("清空");
-    expect(clearButton).toBeDefined();
-
-    fireEvent.click(clearButton);
-    expect(onSelectedValuesChangeMock).toHaveBeenCalledWith([]);
-  });
-
-  it("当没有选择项时应显示全选按钮", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
-    const selectAllButton = screen.getByText("全选");
-    expect(selectAllButton).toBeDefined();
-
-    fireEvent.click(selectAllButton);
-    expect(onSelectedValuesChangeMock).toHaveBeenCalledWith(mockOptions);
-  });
-
-  it("应该能够单击选项进行选择", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
-    // 模拟在选项容器中找到并点击第一个复选框
-    const checkboxes = screen.getAllByTestId("mock-checkbox");
-    fireEvent.click(checkboxes[0]);
-
-    // 应该调用选项更改回调
-    expect(onSelectedValuesChangeMock).toHaveBeenCalled();
-  });
-
-  it("应应用自定义className", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        className="custom-class"
-        data-testid="multi-select"
-      />,
-    );
-
-    const multiSelect = screen.getByTestId("multi-select");
-    expect(multiSelect.className).toContain("custom-class");
-  });
-
-  it("搜索时应该筛选选项", () => {
-    render(
-      <MultiSelect
-        options={mockOptions}
-        selectedValues={[]}
-        onSelectedValuesChange={onSelectedValuesChangeMock}
-        data-testid="multi-select"
-      />,
-    );
-
+  it("搜索过滤真实选项，未匹配时展示空状态", () => {
+    renderSelect();
+    const dialog = openDropdown();
     const input = screen.getByRole("textbox");
     fireEvent.change(input, { target: { value: "选项1" } });
+    expect(within(dialog).getByText("选项1")).toBeInTheDocument();
+    expect(within(dialog).queryByText("选项2")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("选项3")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "不存在的选项" } });
+    expect(within(dialog).getByText("暂无数据")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+  });
 
-    // 在我们的模拟环境中，无法直接测试过滤逻辑，但可以确保组件不会崩溃
-    expect((input as HTMLInputElement).value).toBe("选项1");
+  it("键盘选择过滤后的选项，选择后清空查询", () => {
+    const onChange = renderSelect();
+    openDropdown();
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "选项2" } });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith([options[1]]);
+    expect(input).toHaveValue("");
+    expect(
+      within(screen.getByRole("dialog")).getByText("已选(1)"),
+    ).toBeInTheDocument();
+  });
+
+  it("关闭标签只移除对应选项，不打开弹层", () => {
+    const onChange = renderSelect([options[0], options[1]]);
+    // 标签关闭图标目前没有可访问名称。
+    const tag = screen.getByText("选项1").parentElement!;
+    fireEvent.click(tag.querySelector("svg")!);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith([options[1]]);
+    expect(screen.queryByText("选项1")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("空查询按退格键移除最后一个已选值", () => {
+    const onChange = renderSelect([options[0], options[1]]);
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Backspace" });
+    expect(onChange).toHaveBeenCalledWith([options[0]]);
+    expect(screen.queryByText("选项2")).not.toBeInTheDocument();
+    expect(screen.getByText("选项1")).toBeInTheDocument();
+  });
+
+  it("按 Escape 关闭真实弹层", () => {
+    renderSelect();
+    openDropdown();
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

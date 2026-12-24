@@ -24,14 +24,12 @@ import { IscsiLunModule } from '@/hardware-resource/iscsi-lun/iscsi-lun.module'
 import { IscsiServerQueryService } from '@/hardware-resource/iscsi-server/iscsi-server-query/iscsi-server-query.service'
 import { IscsiServerModule } from '@/hardware-resource/iscsi-server/iscsi-server.module'
 import { L2NetworkModule } from '@/hardware-resource/l2-network/l2.network.module'
-import { L2NetworkService } from '@/hardware-resource/l2-network/l2.network.service'
 import { NVMeLunModule } from '@/hardware-resource/nvme-lun/nvme-lun.module'
 import { NvmeTargetModule } from '@/hardware-resource/nvme-storage/nvme-storage.module'
 import { PciDeviceQueryService } from '@/hardware-resource/pci-device/pci-device-query/pci-device-query.service'
 import { PciDevicModule } from '@/hardware-resource/pci-device/pci-device.module'
 import { PhysicalNetworkBondModule } from '@/hardware-resource/physical-network-bond/physical-network-bond.module'
 import { PhysicalNetworkInterfaceModule } from '@/hardware-resource/physical-network-interface/physical-network-interface.module'
-import { PrimaryStorageQueryService } from '@/hardware-resource/primary-storage/primary-storage-query/primary-storage-query.service'
 import { PrimaryStorageModule } from '@/hardware-resource/primary-storage/primary-storage.module'
 import { SeDeviceModule } from '@/hardware-resource/se-device/se.device.module'
 import { StorageAdapterModule } from '@/hardware-resource/storage-adapter/storage-adapter.module'
@@ -105,7 +103,6 @@ import { QueryLocalBackupStorageService } from '@/zsphere-data-protection/local-
 import { QueryZSVBackupStorageService } from '@/zsphere-data-protection/zsv-backup-storage/query/zsv-backup-storage-query'
 import { ZSVBackupStorageModule } from '@/zsphere-data-protection/zsv-backup-storage/zsv-backup-storage.module'
 import { MigrationServiceModule } from '@/zsphere-monitoring-om/migration-service/migration-service.module'
-import { MigrationServiceService } from '@/zsphere-monitoring-om/migration-service/migration-service.service'
 import { ResourceAttributeModule } from '@/zsphere-monitoring-om/resource-attribute/resource-attribute.module'
 import { BaremetalInstanceQueryService } from '@/zsphere-resource/baremetal/baremetal-instance/query/baremetal-instance-query.service'
 import { PreconfigurationTemplateQueryService } from '@/zsphere-resource/baremetal/preconfiguration-template/query/query-preconfiguration-template'
@@ -123,7 +120,6 @@ import { KmsProviderModule } from '@/zsphere-resource/kms-provider/kms-provider.
 import { KmsProviderQueryService } from '@/zsphere-resource/kms-provider/kms-provider.service'
 import { PciDeviceSpecModule } from '@/zsphere-resource/pci-device-spec/pci-device-spec.module'
 import { PciDeviceSpecService } from '@/zsphere-resource/pci-device-spec/pci-device-spec.service'
-import { ZSVResourceSnapshotQueryService } from '@/zsphere-resource/resource-snapshot/resource-snapshot-query/zsv-snapshot-query.service'
 import { ResourcesnapshotModule } from '@/zsphere-resource/resource-snapshot/resource-snapshot.module'
 import { SshKeyPairQueryService } from '@/zsphere-resource/ssh-key-pair/ssh-key-pair-query/ssh-key-pair-query.service'
 import { SshKeyPairModule } from '@/zsphere-resource/ssh-key-pair/ssh-key-pair.module'
@@ -259,7 +255,6 @@ import { FuzzyQueryResolver } from './fuzzy-query.resolver'
     IscsiLunQueryService,
     IscsiServerQueryService,
     IpService,
-    L2NetworkService,
     L3NetworkService,
     MonitorGroupService,
     MonitorTemplateService,
@@ -269,7 +264,6 @@ import { FuzzyQueryResolver } from './fuzzy-query.resolver'
     PciDeviceSpecService,
     PortMirrorService,
     PreconfigurationTemplateQueryService,
-    PrimaryStorageQueryService,
     QueryExternalPrimaryStoragePoolService,
     QueryLocalBackupStorageService,
     QueryVmNicService,
@@ -296,9 +290,7 @@ import { FuzzyQueryResolver } from './fuzzy-query.resolver'
     KmsProviderQueryService,
     VRouterRouteTableService,
     VxlanPoolService,
-    ZSVResourceSnapshotQueryService,
     ZWatchAlarmQueryService,
-    MigrationServiceService,
     ZoneService
   ]
 })

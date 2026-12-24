@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'cover.revert' | 'recover' | 'scan' | 'export' | 'sync.db.to.remote' | 'sync.to.local.backupStorage' | 'sync.to.remote.backupStorage' | 'delete.db'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'cover.revert',
@@ -105,14 +104,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['scan', 'delete.db'],
         activeKeys: [],
       },
-      'main.managementNode/row': {
-        extraKeys: [],
-        activeKeys: ['cover.revert', 'delete.db'],
-      },
-      'main.managementNode/toolbar': {
-        extraKeys: ['scan', 'delete.db'],
-        activeKeys: [],
-      },
       'main.remote/row': {
         extraKeys: [],
         activeKeys: ['cover.revert', 'export', 'sync.to.local.backupStorage', 'delete.db'],
@@ -129,37 +120,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['scan', 'delete.db'],
         activeKeys: [],
       },
-      'sub.local/row': {
-        extraKeys: [],
-        activeKeys: ['recover', 'export', 'sync.db.to.remote', 'delete.db'],
-      },
-      'sub.local/toolbar': {
-        extraKeys: ['scan', 'delete.db'],
-        activeKeys: [],
-      },
-      'sub.remote/row': {
-        extraKeys: [],
-        activeKeys: ['recover', 'export', 'delete.db'],
-      },
-      'sub.remote/toolbar': {
-        extraKeys: ['scan', 'delete.db'],
-        activeKeys: [],
-      },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('local-backup-data-db', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

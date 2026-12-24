@@ -450,6 +450,11 @@ const AddPrimaryStorage: React.FC<
       widthClassName="w-200"
       visible={visible}
       setVisible={setVisible}
+      onOpenAutoFocus={(event) => {
+        // Keep untouched fields out of the initial focus/blur validation cycle.
+        event.preventDefault();
+        (event.currentTarget as HTMLElement).focus();
+      }}
       onCancel={() => setVisible(false)}
       onOk={onOk}
       title={intl.formatMessage({

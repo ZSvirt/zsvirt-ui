@@ -10,6 +10,7 @@ import { ActionService } from '@/base/action-service'
 import ZQL, { QueryConditionTranslator, ZOp } from '@/common/zql'
 import { arrayToMap } from '@/common/zql/queryConditionTranslator'
 import { ZqlObject, ZwatchObject } from '@/common/zql/zqlBuilder'
+import { publicL3NetworkUuidCondition } from '@/network-resource/zns-network-projection/network-visibility'
 import { GuestToolsState } from '@/zsphere-resource/vm-instance/vm-instance.model'
 
 import {
@@ -130,6 +131,9 @@ export class PerformanceService extends ActionService {
           [ZOp.in]: uuids
         }
       }
+    }
+    if (type === PerformanceType.L3Network) {
+      zqlObj.condition = { uuid: publicL3NetworkUuidCondition }
     }
     zqlObj = QueryConditionTranslator.mergeQueryAction({ conditions, replyWithCount }, zqlObj)
     const { list: sortList, total: sortTotal } = await this.getSortList1(zqlObj, params, uuidName)
@@ -263,6 +267,10 @@ export class PerformanceService extends ActionService {
           [ZOp.in]: uuids
         }
       }
+    }
+
+    if (type === PerformanceType.L3Network) {
+      zqlObj.condition = { uuid: publicL3NetworkUuidCondition }
     }
 
     // 获取所有的资源列表
@@ -468,7 +476,8 @@ export class PerformanceService extends ActionService {
     // const { extraConditions, thresholdNum, thresholdSymbol } = params
 
     const zqlObj: ZqlObject = {
-      tableName: 'l3network'
+      tableName: 'l3network',
+      condition: { uuid: publicL3NetworkUuidCondition }
     }
     const { sortBy, sortDirection, ..._params } = params
 

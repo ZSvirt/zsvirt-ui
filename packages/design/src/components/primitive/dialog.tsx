@@ -40,6 +40,7 @@ const DialogOverlay = React.forwardRef<
       className,
     )}
     {...props}
+    data-overlay-mask=""
   />
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
@@ -119,6 +120,7 @@ const DialogContent = React.forwardRef<
         {/*<DialogOverlay style={{ zIndex: finalZIndex }} />*/}
         <div
           role="presentation"
+          data-overlay-mask=""
           className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 bg-neutral-800/30"
           style={{ zIndex: finalZIndex }}
           data-state={open ? "open" : "closed"}
@@ -344,16 +346,24 @@ const DialogBody = ({ children, variant, className }: DialogBodyProps) => {
 };
 
 export interface DialogHeaderLargeProps {
+  testId?: string;
   title: string;
   setVisible: (visible: boolean) => void;
 }
 
-const DialogHeaderLarge = ({ title, setVisible }: DialogHeaderLargeProps) => {
+const DialogHeaderLarge = ({
+  title,
+  setVisible,
+  testId,
+}: DialogHeaderLargeProps) => {
   return (
-    <DialogHeader className="h-12 justify-between">
-      <DialogTitle>{title}</DialogTitle>
+    <DialogHeader className="h-12 justify-between gap-2">
+      <DialogTitle className="min-w-0 flex-1 truncate" title={title}>
+        {title}
+      </DialogTitle>
       <Icon type="close"
-        className="h-5 w-5 cursor-pointer text-neutral-700"
+        data-testid={testId ? `${testId}.close` : undefined}
+        className="h-5 w-5 shrink-0 cursor-pointer text-neutral-700"
         onClick={() => setVisible(false)}
       />
     </DialogHeader>

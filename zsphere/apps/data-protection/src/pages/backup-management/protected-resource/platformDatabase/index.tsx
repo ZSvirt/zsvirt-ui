@@ -11,7 +11,6 @@ import style from "./style.module.less";
 
 export enum PlatformDatabaseBackupType {
   LocalBackup = "LocalBackup",
-  ManagementNode = "ManagementNodeBackup",
   RemoteBackup = "RemoteBackup",
 }
 
@@ -26,14 +25,6 @@ const PlatformDatabase = () => {
 
   const defaultDatabaseQuery: IQuery = useMemo(() => {
     const conditions: any = [];
-
-    if (activeTab === PlatformDatabaseBackupType.ManagementNode) {
-      conditions.push({
-        key: "backupStorage.__systemTag__",
-        op: Op.in,
-        values: [],
-      });
-    }
 
     if (activeTab === PlatformDatabaseBackupType.LocalBackup) {
       conditions.push({
@@ -85,8 +76,7 @@ const PlatformDatabase = () => {
             <ReactMarkdown>
               {intl.formatMessage({
                 id: "backup.platform.database.tooltip",
-                defaultMessage:
-                  "### Platform Database Backup\n\n- Local Backup: Backup files are stored in the local backup storage.\n- Remote Backup: Backup files are stored in the remote backup storage.\n",
+                defaultMessage: "### Platform Database Backup\n\n- Local Backup: Backup files are stored in the local backup storage.\n- Remote Backup: Backup files are stored in the remote backup storage.\n",
               })}
             </ReactMarkdown>
           }
@@ -96,7 +86,6 @@ const PlatformDatabase = () => {
   };
 
   const view = {
-    [PlatformDatabaseBackupType.ManagementNode]: "main.managementNode",
     [PlatformDatabaseBackupType.LocalBackup]: "main.local",
     [PlatformDatabaseBackupType.RemoteBackup]: "main.remote",
   };

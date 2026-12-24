@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'interfaceName' | 'lightSwtich' | 'state' | 'interfaceFactory' | 'interfaceModel' | 'nicSpeed' | 'bond' | 'vswitch' | 'ipv4.address' | 'sr.iov.state' | 'used.vf.total.vf' | 'host' | 'carrierActive' | 'virtStatus' | 'vfMark' | 'lLDPMode' | '__action__'
 
@@ -466,18 +465,12 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'bond.physicalNic.select': ['interfaceName', 'lightSwtich', 'state', 'interfaceModel', 'nicSpeed', 'bond', 'vswitch', 'ipv4.address', 'virtStatus', 'vfMark'],
-      'main': [],
       'select': ['interfaceName', 'state', 'interfaceModel', 'nicSpeed', 'host', 'virtStatus', 'vfMark'],
       'select.bond': ['interfaceName', 'lightSwtich', 'state', 'interfaceModel', 'nicSpeed', 'ipv4.address'],
       'select.sriov.physicalNic': ['interfaceName', 'state', 'nicSpeed', 'vswitch', 'sr.iov.state', 'used.vf.total.vf'],
-      'sub': [],
       'sub.bond.physicalNic': ['interfaceName', 'lightSwtich', 'state', 'interfaceModel', 'nicSpeed', 'bond', 'vswitch', 'ipv4.address', 'virtStatus', 'vfMark'],
-      'sub.cluster': ['interfaceName', 'state', 'interfaceModel', 'nicSpeed', 'host', 'virtStatus', 'vfMark'],
       'sub.host': ['interfaceName', 'lightSwtich', 'state', 'interfaceModel', 'nicSpeed', 'bond', 'ipv4.address', 'virtStatus', 'vfMark'],
-      'sub.host.hyperconverged': ['interfaceName', 'lightSwtich', 'state', 'interfaceModel', 'nicSpeed', 'virtStatus', 'vfMark'],
       'sub.host.virtualization': ['interfaceName', 'lightSwtich', 'state', 'interfaceModel', 'nicSpeed', 'vswitch', 'sr.iov.state', 'used.vf.total.vf', 'lLDPMode'],
-      'sub.physicalNetwork': ['interfaceName', 'host'],
     }
   }), [intl, getServerTime])
 

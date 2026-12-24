@@ -1,4 +1,8 @@
 import { gql, useQuery, useSubscription } from "@apollo/client";
+import {
+  adjustColorForAppearance,
+  type EffectiveAppearance,
+} from "@zstack/zsphere-appearance";
 import type { IActionResult } from "@zstack/zsphere-hooks";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IQuery } from "@zstack/zsphere-types";
@@ -6,9 +10,15 @@ import type {
   ActionTaskResult,
   QueryOperationLogResp,
 } from "@zstack/zsphere-types/graphql";
-import { bus } from "@zstack/zsphere-utils";
+import {
+  bus,
+  type Color,
+  getNeutralColor,
+  getThemeColor,
+} from "@zstack/zsphere-utils";
 import React from "react";
 import { useIntl } from "react-intl";
+import type { ITerminalOptions, ITheme } from "xterm";
 
 const WEB_SSH_URL = gql`
   query webSSHUrl {
@@ -47,13 +57,60 @@ const OPERATION_LOG_LIST = gql`
 const isWindows =
   ["Windows", "Win16", "Win32", "WinCE"].indexOf(navigator.platform) >= 0;
 
-const termOptions = {
+const PLATFORM_THEMES: readonly Color.ITheme[] = [
+  "blue",
+  "violet",
+  "purple",
+  "red",
+  "yellow",
+  "yellow-green",
+  "green",
+  "teal",
+];
+
+const getTerminalTheme = (
+  effective: EffectiveAppearance,
+  platformTheme: string,
+): ITheme & { background: string } => {
+  const mode = effective.mode;
+  const theme = parsePlatformTheme(platformTheme);
+  const adjust = (color: string) => adjustColorForAppearance(color, effective);
+  return {
+    background: adjust(getNeutralColor(mode, 0)),
+    foreground: adjust(getNeutralColor(mode, 800)),
+    cursor: adjust(getThemeColor(theme, mode, 600)),
+    cursorAccent: adjust(getNeutralColor(mode, 0)),
+    selectionBackground: adjust(getThemeColor(theme, mode, 200)),
+    black: adjust(getNeutralColor(mode, mode === "dark" ? 200 : 900)),
+    brightBlack: adjust(getNeutralColor(mode, 600)),
+    red: adjust(getThemeColor("red", mode, 500)),
+    brightRed: adjust(getThemeColor("red", mode, 700)),
+    green: adjust(getThemeColor("green", mode, 500)),
+    brightGreen: adjust(getThemeColor("green", mode, 700)),
+    yellow: adjust(getThemeColor("yellow", mode, 500)),
+    brightYellow: adjust(getThemeColor("yellow", mode, 700)),
+    blue: adjust(getThemeColor("blue", mode, 500)),
+    brightBlue: adjust(getThemeColor("blue", mode, 700)),
+    magenta: adjust(getThemeColor("purple", mode, 500)),
+    brightMagenta: adjust(getThemeColor("purple", mode, 700)),
+    cyan: adjust(getThemeColor("teal", mode, 500)),
+    brightCyan: adjust(getThemeColor("teal", mode, 700)),
+    white: adjust(getNeutralColor(mode, 800)),
+    brightWhite: adjust(getNeutralColor(mode, 900)),
+  };
+};
+
+const createTermOptions = (theme: ITheme): ITerminalOptions => ({
   windowsMode: isWindows,
   cursorBlink: true,
-  theme: {
-    background: "black",
-    foreground: "white",
-  },
+  theme,
+});
+
+const parsePlatformTheme = (theme: string): Color.ITheme => {
+  if (!PLATFORM_THEMES.includes(theme as Color.ITheme)) {
+    throw new Error(`Unsupported Web SSH appearance theme: ${theme}`);
+  }
+  return theme as Color.ITheme;
 };
 
 function addDomListener(
@@ -171,7 +228,8 @@ const useValidToken = () => {
 
 export {
   addDomListener,
-  termOptions,
+  createTermOptions,
+  getTerminalTheme,
   useValidToken,
   useDataSubscription,
   validIsLoginout,

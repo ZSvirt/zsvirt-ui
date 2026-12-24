@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'resource' | 'resourceCount' | 'status' | 'log.detail' | 'accountName' | 'loginIp' | 'createDate' | 'lastOpDate' | 'excuteTime' | 'taskProgress' | 'remainTime' | '__action__'
+type IKey = 'name' | 'resource' | 'resourceCount' | 'status' | 'log.detail' | 'accountName' | 'loginIp' | 'createDate' | 'lastOpDate' | 'excuteTime' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -292,67 +290,9 @@ function useColumnConfig<T extends Item>(
           }
         },
       },
-      {
-        title: intl.formatMessage({ id: 'task.progress', defaultMessage: 'Task Progress' }),
-        i18nKey: 'task.progress',
-        key: 'taskProgress',
-        width: 280,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('taskProgress', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('taskProgress', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'remain.time', defaultMessage: 'Time Remained' }),
-        i18nKey: 'remain.time',
-        key: 'remainTime',
-        width: 200,
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('remainTime', value, options)
-            return val || val === 0 ? <Text>{getServerTime(val).format('YYYY-MM-DD HH:mm:ss')}</Text> : null
-          }
-          const renderExtra = getOption('remainTime', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
     ],
     viewMap: {
-      'main': ['name', 'resource', 'resourceCount', 'status', 'accountName', 'loginIp', 'createDate', 'lastOpDate', 'excuteTime'],
       'main.global': ['name', 'resource', 'resourceCount', 'status', 'log.detail', 'createDate', 'lastOpDate', 'excuteTime'],
-      'select': [],
-      'sub': [],
-      'sub.current': ['name', 'createDate', 'taskProgress', 'remainTime'],
       'virtualization.main': ['name', 'resource', 'resourceCount', 'status', 'log.detail', 'accountName', 'loginIp', 'createDate', 'lastOpDate', 'excuteTime'],
     }
   }), [intl, getServerTime])

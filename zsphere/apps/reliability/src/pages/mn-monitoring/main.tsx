@@ -186,7 +186,7 @@ const Main: React.FC = () => {
         </Alert>
         {canGotoMnops && (
           <Button
-            size="md"
+            size="default"
             variant="secondary"
             onClick={handleAddNode}
             className={style["node-button"]}
@@ -218,7 +218,7 @@ const Main: React.FC = () => {
       >
         <span style={{ display: "inline-block" }}>
           <Button
-            size="md"
+            size="default"
             variant="secondary"
             onClick={handleSwitchNode}
             className={style["node-button"]}

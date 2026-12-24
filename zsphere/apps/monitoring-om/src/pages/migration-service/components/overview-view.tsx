@@ -10,10 +10,11 @@ import { useIntl } from "react-intl";
 
 import { useGatewayVmPowerActionOptions } from "../gateway-vm/config/useActionConfig";
 import type { MigrationServiceInfo, UpgradeTask } from "../types";
+import VddkWarningBanner from "../vddk/components/warning-banner";
+import { getVddkStatus } from "../vddk/status";
 import BasicInfoCard from "./basic-info-card";
 import ConfigInfoCard from "./config-info-card";
 import { MigrationGuide } from "./flow-chart";
-import VddkWarningBanner from "../vddk/components/warning-banner";
 
 import style from "./style.module.less";
 
@@ -24,9 +25,13 @@ interface MigrationOverviewProps {
   loading?: boolean;
   onRefresh?: () => void;
   onUpgrade?: () => void;
+  onUninstall?: () => void;
+  uninstallLoading?: boolean;
   onRetryUpgrade?: (task: UpgradeTask) => void;
   onUploadVddk?: () => void;
   uploadVddkDisabled?: boolean;
+  uploadingVddk?: boolean;
+  vddkUploadFailed?: boolean;
 }
 
 const MigrationOverview: React.FC<MigrationOverviewProps> = ({
@@ -36,13 +41,32 @@ const MigrationOverview: React.FC<MigrationOverviewProps> = ({
   loading = false,
   onRefresh,
   onUpgrade,
+  onUninstall,
+  uninstallLoading = false,
   onRetryUpgrade,
   onUploadVddk,
   uploadVddkDisabled = false,
+  uploadingVddk = false,
+  vddkUploadFailed = false,
 }) => {
   const intl = useIntl();
   const [isGuideVisible, setIsGuideVisible] = useState(false);
   const [isDisableVisible, setIsDisableVisible] = useState(false);
+  const vddkStatus = useMemo(
+    () =>
+      getVddkStatus(
+        serviceInfo?.vddkUploaded,
+        uploadingVddk,
+        serviceInfo?.vddkUploadStatus,
+        vddkUploadFailed,
+      ),
+    [
+      serviceInfo?.vddkUploaded,
+      serviceInfo?.vddkUploadStatus,
+      uploadingVddk,
+      vddkUploadFailed,
+    ],
+  );
 
   const gatewayVmItem = useMemo<Item | undefined>(
     () =>
@@ -100,6 +124,8 @@ const MigrationOverview: React.FC<MigrationOverviewProps> = ({
             onRetryUpgrade={onRetryUpgrade}
             onUploadVddk={onUploadVddk}
             uploadVddkDisabled={uploadVddkDisabled}
+            uploadingVddk={uploadingVddk}
+            vddkUploadFailed={vddkUploadFailed}
             {...props}
           />
         ),
@@ -126,11 +152,13 @@ const MigrationOverview: React.FC<MigrationOverviewProps> = ({
     onRetryUpgrade,
     onUploadVddk,
     uploadVddkDisabled,
+    uploadingVddk,
+    vddkUploadFailed,
   ]);
 
   return (
     <div className={style["overview-container"]}>
-      {serviceInfo?.vddkUploaded === false && (
+      {vddkStatus.key === "missing" && (
         <VddkWarningBanner
           onUpload={onUploadVddk}
           uploadDisabled={uploadVddkDisabled}
@@ -154,7 +182,6 @@ const MigrationOverview: React.FC<MigrationOverviewProps> = ({
                 defaultMessage: "Enabled",
               })}
             </Button>
-
             <Button
               variant="secondary"
               disabled={disableDisabled}
@@ -163,6 +190,18 @@ const MigrationOverview: React.FC<MigrationOverviewProps> = ({
               {intl.formatMessage({
                 id: "disable",
                 defaultMessage: "Disable",
+              })}
+            </Button>
+            <Button
+              variant="secondary"
+              className={style["uninstall-button"]}
+              disabled={!onUninstall}
+              loading={uninstallLoading}
+              onClick={onUninstall}
+            >
+              {intl.formatMessage({
+                id: "migration.uninstall",
+                defaultMessage: "Uninstall Service",
               })}
             </Button>
           </div>

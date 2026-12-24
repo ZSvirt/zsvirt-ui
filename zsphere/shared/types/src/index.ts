@@ -207,6 +207,7 @@ export type IListProps<T extends Item, U extends Item = Item> = {
   onClear?: () => void;
   className?: string;
   showClear?: boolean;
+  filterItem?: (current?: T) => boolean;
   customView?: string;
   customRefresh?: number;
   useActionConfig?: any;
@@ -320,6 +321,13 @@ export enum LicenseDescType {
   ZStoneRGW = "ZStone.RGW",
   SecurityElementUi = "security-element-ui",
   ZStoneProd = "ThirdPartyStorage.Prod",
+}
+
+export enum GuestToolsQgaState {
+  NotInstalled = "NotInstalled",
+  NotRunning = "NotRunning",
+  Running = "Running",
+  NotUpgraded = "NotUpgraded",
 }
 
 export * from "./enum";

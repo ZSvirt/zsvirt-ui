@@ -385,10 +385,14 @@ const HardwareInfo: React.FC<IProps> = ({ form, visible }) => {
             id: "tpm.disabled.tooltip",
             defaultMessage: `Cannot add TPM. Ensure the following requirements are met:
 
-- You have added a valid key provider to the platform. If you are using the native key provider, perform a backup first.
-- You have set the virtual machine BIOS mode to UEFI.`,
+1. You have added a valid key provider to the platform. If you are using the native key provider, perform a backup first.
+2. You have set the virtual machine BIOS mode to UEFI.`,
           });
-          tooltipContent = <ReactMarkdown>{tooltipText}</ReactMarkdown>;
+          tooltipContent = (
+            <ReactMarkdown className="[&_ol]:list-decimal [&_ol]:pl-5">
+              {tooltipText}
+            </ReactMarkdown>
+          );
         }
 
         return {

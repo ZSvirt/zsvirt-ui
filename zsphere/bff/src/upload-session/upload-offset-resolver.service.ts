@@ -2,12 +2,20 @@ import { Injectable } from '@nestjs/common'
 
 import { GetUploadSoftwarePackageJobDetailsAction } from '@/api/zstack/GetUploadSoftwarePackageJobDetailsAction'
 import { ZsHttpService } from '@/common/trans/zs-http-service/zs-http-service.service'
+import {
+  resolveUploadPackageArtifactUuid,
+  resolveUploadPackageUploadUrl
+} from '@/common/upload-package/upload-package-target'
 
-import type { UploadSessionDto, UploadSessionType } from './upload-session.service'
+import type { UploadSessionDto } from './upload-session.service'
 
 type UploadOffsetRemoteRecord = Record<string, unknown> & {
   existingJobDetails?: Array<Record<string, unknown>>
 }
+type UploadOffsetResolveSession = Pick<
+  UploadSessionDto,
+  'uploadType' | 'hash' | 'longJobUuid' | 'uploadUrl' | 'artifactUuid'
+>
 
 export interface UploadOffsetResolveResult {
   longJobUuid?: string
@@ -23,32 +31,34 @@ export class UploadOffsetResolverService {
     private readonly getUploadSoftwarePackageJobDetailsAction: GetUploadSoftwarePackageJobDetailsAction
   ) {}
 
-  async resolve(
-    session: Pick<UploadSessionDto, 'uploadType' | 'hash' | 'longJobUuid'>
-  ): Promise<UploadOffsetResolveResult> {
+  async resolve(session: UploadOffsetResolveSession): Promise<UploadOffsetResolveResult> {
     const response = await this.fetchRemoteUploadDetails(session)
     const details = this.flattenUploadDetails(response)
-
-    return {
+    const result = {
       longJobUuid: this.toStringValue(details.longJobUuid) ?? session.longJobUuid,
       offset: this.normalizeOffset(details.offset),
-      uploadUrl: this.toStringValue(details[this.getUploadUrlKey(session.uploadType)]),
-      artifactUuid: this.toStringValue(details[this.getArtifactUuidKey(session.uploadType)])
+      uploadUrl: this.resolveUploadUrl(details, session),
+      artifactUuid: this.resolveArtifactUuid(details, session)
     }
+
+    return result
   }
 
   private async fetchRemoteUploadDetails(
-    session: Pick<UploadSessionDto, 'uploadType' | 'hash'>
+    session: Pick<UploadSessionDto, 'uploadType' | 'hash' | 'longJobUuid'>
   ): Promise<UploadOffsetRemoteRecord> {
     if (session.uploadType === 'image') {
-      const response = await this.zsHttpService.get(`/images/upload-job/details/${session.hash}`)
-      return this.asRecord(response?.data)
+      const endpoint = `/images/upload-job/details/${session.hash}`
+      const response = await this.zsHttpService.get(endpoint)
+      const data = this.asRecord(response?.data)
+      return data
     }
 
     const response = await this.getUploadSoftwarePackageJobDetailsAction.call({
       softwarePackageId: session.hash
     })
-    return this.asRecord(response)
+    const data = this.asRecord(response)
+    return data
   }
 
   private flattenUploadDetails(response: UploadOffsetRemoteRecord): UploadOffsetRemoteRecord {
@@ -59,12 +69,24 @@ export class UploadOffsetResolverService {
     }
   }
 
-  private getUploadUrlKey(uploadType: UploadSessionType): string {
-    return uploadType === 'image' ? 'imageUploadUrl' : 'softwarePackageUploadUrl'
+  private resolveUploadUrl(
+    details: UploadOffsetRemoteRecord,
+    session: UploadOffsetResolveSession
+  ): string | undefined {
+    if (session.uploadType === 'image') {
+      return this.toStringValue(details.imageUploadUrl)
+    }
+    return resolveUploadPackageUploadUrl(details) ?? session.uploadUrl
   }
 
-  private getArtifactUuidKey(uploadType: UploadSessionType): string {
-    return uploadType === 'image' ? 'imageUuid' : 'softwarePackageUuid'
+  private resolveArtifactUuid(
+    details: UploadOffsetRemoteRecord,
+    session: UploadOffsetResolveSession
+  ): string | undefined {
+    if (session.uploadType === 'image') {
+      return this.toStringValue(details.imageUuid)
+    }
+    return resolveUploadPackageArtifactUuid(details) ?? session.artifactUuid
   }
 
   private normalizeOffset(value: unknown): number {

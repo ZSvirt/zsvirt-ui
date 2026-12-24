@@ -1,4 +1,3 @@
-import { Text } from "@zstack/design";
 import {
   AuthHander,
   State,
@@ -14,11 +13,8 @@ import { ConstantEnum, ConstantType } from "@zstack/zsphere-constant";
 import { useColumnConfig } from "@zstack/zsphere-engine/src/image";
 import type { IOption } from "@zstack/zsphere-engine/src/image/useColumnConfig";
 import {
-  CpuArchitecture,
   ImageFormat,
   ImageMediaType,
-  ImagePlatform,
-  ImageState,
   ImageStatus,
   Op,
 } from "@zstack/zsphere-types";
@@ -29,8 +25,6 @@ import { formatStorage } from "@zstack/zsphere-utils";
 import { omit } from "lodash-es";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
-
-import { getGuestIcon, useGetGuestNameEnum } from "../utils";
 
 export const volumeImageAuth = {
   authKey: "volumeImage",
@@ -47,7 +41,6 @@ export default ({
 }) => {
   const intl = useIntl();
   const shareTypeFilters = useShareTypeFilters(view);
-  const guestNameEnum = useGetGuestNameEnum();
 
   const { isShareResource } = useShare();
   const { hasAuth } = useAuth();
@@ -88,11 +81,7 @@ export default ({
       },
       formatter: (current: Image) =>
         view?.includes("select") ||
-        (view &&
-          [
-            "sub.virtualization.zone.detail.exported",
-            "sub.virtualization.backup-storage.detail.exported",
-          ].includes(view)) ? (
+        view === "sub.virtualization.zone.detail.exported" ? (
           current?.name
         ) : (
           <ResourceName
@@ -179,10 +168,6 @@ export default ({
       },
     },
     {
-      key: "state",
-      filterOptions: ImageState,
-    },
-    {
       key: "status",
       filters: [
         {
@@ -230,53 +215,6 @@ export default ({
     {
       key: "size",
       formatter: ({ size }) => formatStorage(size, 2),
-    },
-    {
-      key: "platform",
-      filterOptions: omit(
-        ImagePlatform,
-        ImagePlatform.Paravirtualization,
-        ImagePlatform.WindowsVirtio,
-      ),
-      render: (row: Image) => {
-        const platform =
-          row?.mediaType === ImageMediaType.DataVolumeTemplate
-            ? "-"
-            : row?.platform;
-        return <Constant value={platform as ConstantEnum} />;
-      },
-    },
-    {
-      key: "guestOsType",
-      filters: guestNameEnum?.map((it) => {
-        return {
-          text: (
-            <State
-              name={it?.value}
-              icon={it?.icon}
-              color={{ color: "neutral", number: 600 }}
-            />
-          ),
-          value: it.value,
-        };
-      }),
-      render: ({ guestOsType }) => {
-        const icon = getGuestIcon(guestOsType, guestNameEnum)?.icon;
-        if (icon) {
-          return (
-            <State
-              name={
-                `${guestOsType}`?.includes("openSUSE")
-                  ? "openSUSE"
-                  : guestOsType
-              }
-              icon={icon}
-              color={{ color: "neutral", number: 600 }}
-            />
-          );
-        }
-        return guestOsType ? <Text>{guestOsType}</Text> : "-";
-      },
     },
     {
       key: "backupStorage",
@@ -329,10 +267,6 @@ export default ({
         type: "block",
         authKey: "owner",
       },
-    },
-    {
-      key: "architecture",
-      filterOptions: CpuArchitecture,
     },
     {
       key: "zone",

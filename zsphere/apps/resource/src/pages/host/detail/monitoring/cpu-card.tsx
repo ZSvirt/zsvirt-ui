@@ -7,7 +7,12 @@ import type { FC } from "react";
 import { useState, useMemo } from "react";
 import { useIntl } from "react-intl";
 
-import CPUChart from "./cpu-chart";
+import CPUChart, { CPUReadyChart } from "./cpu-chart";
+import {
+  AGGREGATE_LABEL,
+  getMonitoringMetricSeries,
+  type MonitoringResource,
+} from "./metric-config";
 
 const { MonitorSelect, MonitorCard } = BusinessMonitor;
 
@@ -16,6 +21,77 @@ interface IProps {
   monitorProps: IBusinessMonitorProps;
   cardProps: IDraggableCardProps;
 }
+
+interface ICPUReadyCardProps extends IProps {
+  contractResource: MonitoringResource;
+}
+
+export const CPUReadyCard: FC<ICPUReadyCardProps> = ({
+  contractResource,
+  monitorKeys,
+  monitorProps,
+  cardProps,
+}) => {
+  const { namespace, uuid, resourceKey } = monitorProps;
+  const series = getMonitoringMetricSeries(contractResource, monitorKeys[0]);
+  const [labels, setLabels] = useState<string[]>(() =>
+    series.aggregateMetricNames.length > 0 ? [AGGREGATE_LABEL] : [],
+  );
+  const intl = useIntl();
+  const isReadinessOnly =
+    monitorKeys.length === 1 && monitorKeys[0] === "CPUReadinessPercent";
+
+  return (
+    <MonitorCard
+      title={intl.formatMessage(
+        isReadinessOnly
+          ? {
+              id: "CPUReadinessPercent",
+              defaultMessage: "CPU 就绪率",
+            }
+          : {
+              id: "cpu.ready",
+              defaultMessage: "CPU 就绪",
+            },
+      )}
+      extra={
+        series.labelName && series.selectorMetricName ? (
+          <MonitorSelect
+            namespace={namespace}
+            metricName={series.selectorMetricName}
+            labelName={series.labelName}
+            filterLabels={`${resourceKey}=${uuid}`}
+            labels={labels}
+            setLabels={setLabels}
+            staticOptions={
+              series.aggregateMetricNames.length > 0
+                ? [
+                    {
+                      label: intl.formatMessage({
+                        id: "monitor.aggregate",
+                        defaultMessage: "汇总值",
+                      }),
+                      value: AGGREGATE_LABEL,
+                    },
+                  ]
+                : undefined
+            }
+            selectFirstOption={series.aggregateMetricNames.length === 0}
+          />
+        ) : undefined
+      }
+      monitorKeys={monitorKeys}
+      {...cardProps}
+    >
+      <CPUReadyChart
+        monitorKey=""
+        contractResource={contractResource}
+        labels={labels}
+        {...monitorProps}
+      />
+    </MonitorCard>
+  );
+};
 
 const CPUCard: FC<IProps> = ({ monitorKeys, monitorProps, cardProps }) => {
   const { namespace, uuid, resourceKey } = monitorProps;

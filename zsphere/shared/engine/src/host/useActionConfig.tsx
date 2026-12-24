@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'create.instance' | 'virtualization.add.host' | 'enable' | 'disable' | 'reconnection' | 'power.control' | 'power.control.power.on' | 'power.control.power.off' | 'power.control.reboot' | 'maintenance' | 'exit.maintenanceMode' | 'enter.web.terminal' | 'edit' | 'edit.config' | 'virtualization.zskernel.create' | 'virtualization.tag.and.attribute' | 'tag.management' | 'virtualization.set.resource.attribute' | 'add.bond' | 'update.ipmi.info' | 'update.ssh.info' | 'modify.password' | 'delete' | 'attach.alarm' | 'detach.alarm' | 'host.group.add.host' | 'host.group.remove.host' | 'virtualization.tag.attach.host' | 'virtualization.tag.detach.tag' | 'attach.to.l2VSwitch'
+type IKey = 'create.instance' | 'virtualization.add.host' | 'enable' | 'disable' | 'reconnection' | 'power.control' | 'power.control.power.on' | 'power.control.power.off' | 'power.control.reboot' | 'maintenance' | 'exit.maintenanceMode' | 'enter.web.terminal' | 'edit' | 'edit.config' | 'virtualization.zskernel.create' | 'virtualization.tag.and.attribute' | 'tag.management' | 'virtualization.set.resource.attribute' | 'update.ipmi.info' | 'update.ssh.info' | 'modify.password' | 'delete' | 'attach.alarm' | 'detach.alarm' | 'host.group.add.host' | 'host.group.remove.host' | 'virtualization.tag.attach.host' | 'virtualization.tag.detach.tag' | 'attach.to.l2VSwitch'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'create.instance',
@@ -189,15 +188,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         ],
       },
       {
-        key: 'add.bond',
-        name: intl.formatMessage({ id: 'add.AggPort', defaultMessage: 'Add Bond' }),
-        auth: {
-          authKey: 'add.bond',
-          resource: 'host',
-          type: 'action'
-        },
-      },
-      {
         key: 'update.ipmi.info',
         name: intl.formatMessage({ id: 'update.ipmi.info', defaultMessage: 'Modify IPMI Info' }),
         auth: {
@@ -303,18 +293,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: ['enable', 'disable'],
-        activeKeys: ['reconnection', 'power.control', 'power.control.power.on', 'power.control.power.off', 'power.control.reboot', 'maintenance', 'enter.web.terminal', 'edit', 'add.bond', 'update.ipmi.info', 'modify.password', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'reconnection', 'power.control', 'power.control.power.on', 'power.control.power.off', 'power.control.reboot', 'maintenance', 'enter.web.terminal', 'edit', 'add.bond', 'update.ipmi.info', 'modify.password', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['enable', 'disable'],
-        activeKeys: ['reconnection', 'power.control', 'power.control.power.on', 'power.control.power.off', 'power.control.reboot', 'maintenance', 'add.bond', 'delete'],
-      },
       'sub.alarm/row': {
         extraKeys: [],
         activeKeys: ['detach.alarm'],
@@ -329,14 +307,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
       'sub.host-group/toolbar': {
         extraKeys: ['host.group.add.host', 'host.group.remove.host'],
-        activeKeys: [],
-      },
-      'sub.virtualization.alarm/row': {
-        extraKeys: [],
-        activeKeys: ['detach.alarm'],
-      },
-      'sub.virtualization.alarm/toolbar': {
-        extraKeys: ['attach.alarm', 'detach.alarm'],
         activeKeys: [],
       },
       'sub.virtualization.cluster/row': {
@@ -417,19 +387,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('host', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

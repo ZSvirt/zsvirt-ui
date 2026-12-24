@@ -32,17 +32,33 @@ import { QueryNetworkServiceProviderAction } from '@/api/zstack/QueryNetworkServ
 import { QueryPrimaryStorageAction } from '@/api/zstack/QueryPrimaryStorageAction'
 import { QuerySystemTagAction } from '@/api/zstack/QuerySystemTagAction'
 import { QueryVmInstanceAction } from '@/api/zstack/QueryVmInstanceAction'
-import { QueryVpcHaGroupAction } from '@/api/zstack/QueryVpcHaGroupAction'
-import { QueryVpcRouterAction } from '@/api/zstack/QueryVpcRouterAction'
 import { SystemTagInventory } from '@/api/zstack/types'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 import ZQL, { QueryConditionTranslator, ZOp, ZQLAction } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
+import {
+  publicL3NetworkUuidCondition,
+  publicPortGroupSwitchCondition
+} from '@/network-resource/zns-network-projection/network-visibility'
 import { SharedResourceQueryService } from '@/zsphere-administration/owner/shared-resource-query'
 import { ZsvSharedResourceQueryService } from '@/zsphere-administration/owner/zsv-shared-resource-query'
 import { extractResourceAttributeCondition } from '@/zsphere-monitoring-om/resource-attribute/util'
 
 import { L3Network, L3NetworkQueryType } from '../l3-network.model'
+
+export interface L3NetworkQueryPage {
+  list: Array<
+    Record<string, unknown> & {
+      dns?: string[]
+      uuid?: string
+    }
+  >
+  total: number
+}
+
+export interface L3NetworkCountResult {
+  total: number
+}
 
 @Injectable()
 export class QueryL3NetworkService {
@@ -60,9 +76,7 @@ export class QueryL3NetworkService {
   @Inject() queryBackupStorageAction: QueryBackupStorageAction
   @Inject() queryPrimaryStorageAction: QueryPrimaryStorageAction
   @Inject() queryClusterAction: QueryClusterAction
-  @Inject() queryVpcHaGroupAction: QueryVpcHaGroupAction
   @Inject() queryVmInstanceAction: QueryVmInstanceAction
-  @Inject() queryVpcRouterAction: QueryVpcRouterAction
   @Inject() sharedResourceQueryService: SharedResourceQueryService
   @Inject() zsvSharedResourceQueryService: ZsvSharedResourceQueryService
   @Inject()
@@ -81,65 +95,50 @@ export class QueryL3NetworkService {
   }
 
   // isCount 用于查询数量，只返回total，queryAll 用于（包括vcenter）的三层网络
-  async query(param: IQueryAction, isCount = false) {
-    const { type = L3NetworkQueryType.ZSTACK } = param
+  async query(param: IQueryAction, isCount?: false): Promise<L3NetworkQueryPage>
+  async query(param: IQueryAction, isCount: true): Promise<L3NetworkCountResult>
+  async query(
+    param: IQueryAction,
+    isCount = false
+  ): Promise<L3NetworkQueryPage | L3NetworkCountResult> {
+    const { type = L3NetworkQueryType.ZSTACK, conditions = [], extraConditions = [] } = param
+
     let _extrazqlConditions
     let finalConditions = []
     switch (type) {
       // 创建云主机
       case L3NetworkQueryType.CreateInstance:
-        //  _extrazqlConditions = this.getCandidateForCreateInstance(param.extraConditions)
+        //  _extrazqlConditions = this.getCandidateForCreateInstance(extraConditions)
         break
       // 创建云主机
       case L3NetworkQueryType.CREATE_VM_CANDIDATE:
-        _extrazqlConditions = this.getCandidateForCreateVm(param.extraConditions)
+        _extrazqlConditions = this.getCandidateForCreateVm(extraConditions)
         break
 
       // 将条件入到前端了。都是conditions可以传入的。
       case L3NetworkQueryType.CREATE_VIP_CANDIDATE:
         break
       case L3NetworkQueryType.CREATE_OVF:
-        _extrazqlConditions = this.getCandidateForCreateVmFromOvf(param.extraConditions)
+        _extrazqlConditions = this.getCandidateForCreateVmFromOvf(extraConditions)
         break
       case L3NetworkQueryType.RecoverRootVolumeBackupCandidate:
-        _extrazqlConditions = this.queryRecoverRootVolumeBackupCandidate(param)
+        _extrazqlConditions = this.queryRecoverRootVolumeBackupCandidate({ conditions, extraConditions })
         break
       case L3NetworkQueryType.QueryVpcNetwork:
         _extrazqlConditions = await this.queryVpcNetworkList()
         break
-      case L3NetworkQueryType.CreateIPsecCandidate:
-        _extrazqlConditions = await this.getCandidateForCreateIpsec(param.extraConditions)
-        break
       case L3NetworkQueryType.CreateVirtualRouterOfferingManageNetwork:
         ;[finalConditions, _extrazqlConditions] =
-          await this.getManageNetworkForCreateVirtualRouterOffering(param.extraConditions)
+          await this.getManageNetworkForCreateVirtualRouterOffering(extraConditions)
         break
       case L3NetworkQueryType.CreateVirtualRouterOfferingL3Network:
         ;[finalConditions, _extrazqlConditions] =
-          await this.getL3NetworkForCreateVirtualRouterOffering(param.extraConditions)
-        break
-      case L3NetworkQueryType.OspfAddVpcRouterCandidate:
-        ;[finalConditions, _extrazqlConditions] = await this.getOspfAddVpcRouterCandidate(
-          param.extraConditions
-        )
-        break
-      case L3NetworkQueryType.NetFlowAddVpcRouterCandidate:
-        _extrazqlConditions = await this.getNetFlowAddVpcRouterCandidate(param.extraConditions)
-        break
-      case L3NetworkQueryType.CreateAutoScalingGroupCandidate:
-        _extrazqlConditions = await this.getCandidateForCreateAutoScalingGroup(
-          param.extraConditions
-        )
-        break
-      case L3NetworkQueryType.VpcFirewallBindL3Network:
-        _extrazqlConditions = await this.getCandidateForVpcFirewallBindL3Network(
-          param.extraConditions
-        )
+          await this.getL3NetworkForCreateVirtualRouterOffering(extraConditions)
         break
       case L3NetworkQueryType.Shared_Resource_Flat_Network:
         finalConditions = this.queryFlatNetworkList()
         _extrazqlConditions = await this.sharedResourceQueryService.getSharedResourceList(
-          param.extraConditions,
+          extraConditions,
           'L3NetworkVO'
         )
         break
@@ -147,7 +146,7 @@ export class QueryL3NetworkService {
       case L3NetworkQueryType.ZSV_Shared_Resource_Flat_Network:
         finalConditions = [{ key: 'category', op: Op.eq, value: 'Private' }]
         _extrazqlConditions = await this.zsvSharedResourceQueryService.getSharedResourceList(
-          param.extraConditions,
+          extraConditions,
           'L3NetworkVO'
         )
         break
@@ -155,20 +154,16 @@ export class QueryL3NetworkService {
       case L3NetworkQueryType.ZSV_NOT_Shared_Resource_Flat_Network:
         finalConditions = [{ key: 'category', op: Op.eq, value: 'Private' }]
         _extrazqlConditions = await this.zsvSharedResourceQueryService.getSharedResourceList(
-          param.extraConditions,
+          extraConditions,
           'L3NetworkVO',
           false
         )
         break
 
-      case L3NetworkQueryType.IpsecConnectionLocalCidrAttachCandidate:
-        _extrazqlConditions = await this.queryIpsecConnectionLocalCidrAttachCandidate(param)
-        break
-
       case L3NetworkQueryType.Shared_Resource_Public_Network:
         finalConditions = [{ key: 'category', op: Op.eq, value: 'Public' }]
         _extrazqlConditions = await this.sharedResourceQueryService.getSharedResourceList(
-          param.extraConditions,
+          extraConditions,
           'L3NetworkVO'
         )
         break
@@ -182,14 +177,14 @@ export class QueryL3NetworkService {
           }
         ]
         _extrazqlConditions = await this.sharedResourceQueryService.getSharedResourceList(
-          param.extraConditions,
+          extraConditions,
           'L3NetworkVO'
         )
         break
 
       case L3NetworkQueryType.Mine_Resource_Network:
         _extrazqlConditions = await this.sharedResourceQueryService.getSharedResourceList(
-          param.extraConditions,
+          extraConditions,
           'L3NetworkVO',
           false
         )
@@ -197,13 +192,13 @@ export class QueryL3NetworkService {
 
       case L3NetworkQueryType.Shared_Resource_Network:
         _extrazqlConditions = await this.sharedResourceQueryService.getSharedResourceList(
-          param.extraConditions,
+          extraConditions,
           'L3NetworkVO'
         )
         break
 
       case L3NetworkQueryType.SetIPAddress:
-        _extrazqlConditions = await this.getSetIpAddressCandidate(param.extraConditions)
+        _extrazqlConditions = await this.getSetIpAddressCandidate(extraConditions)
         break
       default:
         break
@@ -211,21 +206,21 @@ export class QueryL3NetworkService {
 
     switch (type) {
       case L3NetworkQueryType.AttachVmNicCandiate:
-        _extrazqlConditions = this.getAttachVmNicCandiate(param.extraConditions)
+        _extrazqlConditions = this.getAttachVmNicCandiate(extraConditions)
         break
     }
 
-    const specialCondition = []
+    const specialCondition: ZqlObject['condition'][] = []
     const resourceAttributeZqlCondition = extractResourceAttributeCondition({
       resourceType: 'L3NetworkVO',
-      conditions: param.conditions
+      conditions
     })
     if (resourceAttributeZqlCondition) {
       specialCondition.push(resourceAttributeZqlCondition)
     }
 
     const zqlCondition = this.buildZqlCondition(
-      param.conditions.concat(finalConditions),
+      conditions.concat(finalConditions),
       compact(specialCondition.concat([_extrazqlConditions]))
     )
 
@@ -245,7 +240,11 @@ export class QueryL3NetworkService {
       zqlObject.action = ZQLAction.COUNT
     }
 
-    zqlObject.condition = this.addZStackZqlCondition(zqlObject.condition, param.extraConditions)
+    const scopedCondition = this.addZStackZqlCondition(zqlObject.condition, extraConditions)
+    const visibility = { uuid: publicL3NetworkUuidCondition }
+    zqlObject.condition = _isEmpty(scopedCondition)
+      ? visibility
+      : { [ZOp.and]: [scopedCondition, visibility] }
 
     const zql = ZQL.stringify(zqlObject)
     const resp = await this.zqlService.call(zql)
@@ -490,45 +489,6 @@ export class QueryL3NetworkService {
     return zqlCondition
   }
 
-  getCandidateForVpcFirewallBindL3Network = async extraConditions => {
-    const conditionsMap = conditionsToObject(extraConditions) as {
-      vpcUuid: string
-      vpcFirewallUuid: string
-    }
-    const resp = await this.queryVpcRouterAction.call({
-      conditions: [
-        {
-          key: 'uuid',
-          value: conditionsMap.vpcUuid
-        }
-      ]
-    })
-    const item = resp.inventories[0]
-    if (!item) {
-      return undefined
-    }
-    const uuidList = resp.inventories[0].vmNics.map(item => item.l3NetworkUuid)
-    const zqlCondition = {
-      uuid: {
-        [ZOp.in]: uuidList
-      }
-    }
-
-    return zqlCondition
-  }
-
-  queryIpsecConnectionLocalCidrAttachCandidate = params => {
-    const { extraConditions } = params
-    const conditionsMap = conditionsToObject(extraConditions) as any
-    const ipsecConnectionUuid = conditionsMap?.ipsecConnectionUuid
-
-    const zqlCondition = {
-      uuid: {
-        [ZOp.in]: `getapi(api='GetCandidateL3NetworksForIpSecConnection',output='inventories.uuid',uuid='${ipsecConnectionUuid}')`
-      }
-    }
-    return zqlCondition
-  }
   queryFlatNetworkList = () => {
     const conditions: ICondition[] = [
       // {
@@ -615,170 +575,6 @@ export class QueryL3NetworkService {
     return candidateParams?.backupStorageUuid ? zqlCondition : null
   }
 
-  getCandidateForCreateIpsec = async extraConditions => {
-    const conditionsMap = conditionsToObject(extraConditions)
-    const l3NetworkUuid = conditionsMap['l3NetworkUuid']
-    const vipUuid = conditionsMap['vipUuid'] ?? ''
-
-    const condition = {
-      publicL3Uuid: l3NetworkUuid
-    }
-    if (vipUuid) {
-      condition['vipUuid'] = vipUuid
-    }
-
-    const zqlGetApi = {
-      [ZOp.getapi]: {
-        action: ZQLAction.GET_API,
-        api: 'GetCandidateL3NetworksForIpSecConnection',
-        output: 'inventories.uuid',
-        condition
-      }
-    }
-
-    const zqlCondition = {
-      uuid: {
-        [ZOp.in]: zqlGetApi
-      }
-    }
-
-    return zqlCondition
-  }
-  getCandidateForCreateIpsec1 = async extraConditions => {
-    const conditionsMap = conditionsToObject(extraConditions)
-
-    // 已经选择的本地子网uuid
-    let l3NetworkUuids = conditionsMap['l3NetworkUuids'] ?? []
-    const zoneUuid = conditionsMap['zoneUuid']
-    const vipUuid = conditionsMap['vipUuid']
-    let isSNATVIp = false
-    if (vipUuid) {
-      const vipZqlObject: ZqlObject = {
-        tableName: 'vip',
-        condition: {
-          uuid: vipUuid
-        }
-      }
-      const { results: [{ inventories: [vip] = [] } = {}] = [] } = ({} = await this.zqlService.call(
-        ZQL.stringify(vipZqlObject)
-      ))
-      isSNATVIp = vip.useFor && vip.useFor === 'SNAT'
-
-      l3NetworkUuids = vip.peerL3NetworkUuids ?? l3NetworkUuids
-      l3NetworkUuids = [...l3NetworkUuids, vip.l3NetworkUuid]
-    }
-
-    const virtualRouterUuidListObj: ZqlObject = {
-      tableName: 'VirtualRouterVm',
-      condition: {
-        zoneUuid,
-        ['vmNics.l3NetworkUuid']: {
-          [ZOp.in]: l3NetworkUuids
-        },
-        haStatus: {
-          [ZOp.ne]: 'Backup'
-        }
-      }
-    }
-
-    let { results: [{ inventories: virtualRouterList = [] } = {}] = [] } = ({} =
-      await this.zqlService.call(ZQL.stringify(virtualRouterUuidListObj)))
-
-    if (isSNATVIp) {
-      virtualRouterList = virtualRouterList.filter(item =>
-        item.virtualRouterVips.some(uuid => uuid === vipUuid)
-      )
-    }
-
-    const vRouterUuidList = virtualRouterList.map(item => item.uuid)
-
-    const privateL3ListObject: ZqlObject = {
-      tableName: 'L3Network',
-      fields: ['uuid'],
-      condition: {
-        category: 'Private',
-        'vmNic.vmInstanceUuid': {
-          [ZOp.in]: vRouterUuidList
-        },
-        ipVersion: {
-          [ZOp.in]: ['4', '6']
-        }
-      }
-    }
-
-    const { results: [{ inventories: privateL3List = [] } = {}] = [] } = ({} =
-      await this.zqlService.call(ZQL.stringify(privateL3ListObject)))
-
-    const zqlCondition = {
-      uuid: { [ZOp.in]: privateL3List.map(({ uuid }) => uuid) }
-    }
-
-    return zqlCondition
-  }
-
-  getCandidateForCreateAutoScalingGroup = async extraConditions => {
-    const conditionsMap = conditionsToObject(extraConditions) as {
-      listenerUuid: string
-    }
-
-    let zqlCondition
-    if (conditionsMap.listenerUuid) {
-      zqlCondition = {
-        uuid: {
-          [ZOp.in]: `getapi(api='GetCandidateL3NetworksForLoadBalancer',output='inventories.uuid',listenerUuid='${conditionsMap.listenerUuid}')`
-        }
-      }
-    }
-
-    return zqlCondition
-  }
-
-  getNetFlowAddVpcRouterCandidate = async extraConditions => {
-    const conditionsMap = conditionsToObject(extraConditions) as {
-      vpcVRouterUuid: string
-    }
-    let haGroupUuid
-    const groupResp = await this.queryVpcHaGroupAction.call({
-      conditions: [
-        {
-          key: 'vrRefs.uuid',
-          value: conditionsMap.vpcVRouterUuid
-        }
-      ]
-    })
-    if (groupResp.inventories.length === 1) {
-      haGroupUuid = groupResp.inventories[0].uuid
-    }
-    const refUuid = haGroupUuid || conditionsMap.vpcVRouterUuid
-
-    const attachedNetworkList = {
-      [ZOp.query]: {
-        tableName: 'NetworkRouterFlowMeterRef.l3NetworkUuid', //queryVRouterFlowMeterNetworkAction
-        condition: {
-          ['vRouter.uuid']: refUuid
-        }
-      }
-    }
-
-    const l3NetworkUuidList = {
-      [ZOp.query]: {
-        tableName: 'l3network.uuid',
-        condition: {
-          ['vmNic.vmInstanceUuid']: conditionsMap.vpcVRouterUuid,
-          uuid: {
-            [ZOp.notIn]: attachedNetworkList
-          }
-        }
-      }
-    }
-
-    return {
-      uuid: {
-        [ZOp.in]: l3NetworkUuidList
-      }
-    }
-  }
-
   getSetIpAddressCandidate = async extraConditions => {
     const conditionsMap = conditionsToObject(extraConditions) as {
       vmNicUuids: string[]
@@ -804,84 +600,6 @@ export class QueryL3NetworkService {
         [ZOp.in]: l3NetworkUuids
       }
     }
-  }
-
-  getOspfAddVpcRouterCandidate = async extraConditions => {
-    const conditionsMap = conditionsToObject(extraConditions) as {
-      vpcVRouterUuid: string
-    }
-    let haGroupUuid
-    const groupResp = await this.queryVpcHaGroupAction.call({
-      conditions: [
-        {
-          key: 'vrRefs.uuid',
-          value: conditionsMap.vpcVRouterUuid
-        }
-      ]
-    })
-    if (groupResp.inventories.length === 1) {
-      haGroupUuid = groupResp.inventories[0].uuid
-    }
-    const refUuid = haGroupUuid || conditionsMap.vpcVRouterUuid
-
-    const attachedNetworkList = {
-      [ZOp.query]: {
-        tableName: 'NetworkRouterAreaRef.l3NetworkUuid', //queryVRouterOspfNetworkAction
-        condition: {
-          vRouterUuid: refUuid
-        }
-      }
-    }
-
-    const l3NetworkUuidList = {
-      [ZOp.query]: {
-        tableName: 'l3network.uuid',
-        condition: {
-          ['vmNic.vmInstanceUuid']: conditionsMap.vpcVRouterUuid,
-          uuid: {
-            [ZOp.notIn]: attachedNetworkList
-          }
-        }
-      }
-    }
-
-    const vmResp = await this.queryVmInstanceAction.call({
-      conditions: [
-        {
-          key: 'uuid',
-          value: conditionsMap.vpcVRouterUuid
-        }
-      ]
-    })
-    const { managementNetworkUuid } = vmResp.inventories?.[0] || {}
-
-    const finalConditions = []
-    if (managementNetworkUuid) {
-      const managementNetworkRes = await this.queryL3NetworkAction.call({
-        conditions: [
-          {
-            key: 'uuid',
-            value: managementNetworkUuid
-          }
-        ]
-      })
-
-      const managementNetwork = managementNetworkRes?.inventories?.[0]
-
-      if (!(managementNetwork && managementNetwork.category === 'Public')) {
-        finalConditions.push({
-          key: 'uuid',
-          op: Op.ne,
-          value: managementNetworkUuid
-        })
-      }
-    }
-    const zqlCondition = {
-      uuid: {
-        [ZOp.in]: l3NetworkUuidList
-      }
-    }
-    return [finalConditions, zqlCondition] as [any[], any]
   }
 
   getManageNetworkForCreateVirtualRouterOffering = async extraConditions => {
@@ -1441,7 +1159,7 @@ export class QueryL3NetworkService {
       tableName: 'portGroup',
       condition: {
         vlanId: Number(vlanId),
-        vSwitchUuid
+        [ZOp.and]: [{ vSwitchUuid }, { vSwitchUuid: publicPortGroupSwitchCondition }]
       }
     }
 

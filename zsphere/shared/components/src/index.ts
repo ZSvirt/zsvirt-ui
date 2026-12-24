@@ -125,6 +125,14 @@ export {
 export { default as ModalTreeSelect } from "./modal-tree-select";
 export { default as Progress } from "./progress";
 export { default as Radio } from "./radio";
+export { default as RecoverableFilePicker } from "./recoverable-file-picker";
+export type {
+  RecoverableFilePickerFile,
+  RecoverableFilePickerProps,
+  RecoverableFilePickerValue,
+} from "./recoverable-file-picker";
+export { default as RecoverableFileSelect } from "./recoverable-file-select";
+export type { RecoverableFileSelectProps } from "./recoverable-file-select";
 export {
   default as ResourceCapacity,
   useHostCpuMemoryCapacity,

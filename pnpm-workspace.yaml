@@ -90,6 +90,16 @@ catalog:
   zustand: 5.0.11
 
 packageExtensions:
+  # These AntV releases import Babel helpers without declaring their dependency.
+  "@antv/g-webgpu-core@0.5.6":
+    dependencies:
+      "@babel/runtime": 7.28.6
+  "@antv/g-webgpu-engine@0.5.6":
+    dependencies:
+      "@babel/runtime": 7.28.6
+  "@antv/g-webgpu@0.5.5":
+    dependencies:
+      "@babel/runtime": 7.28.6
   "@hookform/resolvers":
     peerDependencies:
       zod: "*"
@@ -123,8 +133,8 @@ overrides:
   "@antv/g6": 3.8.1
   "@codemirror/state": ^6.2.1
   "@nx/devkit": 22.7.7
-  "@rsbuild/core": 2.0.0
-  "@rspack/core": 2.0.0
+  "@rsbuild/core": 2.2.0
+  "@rspack/core": 2.2.0
   "@types/react": 18.3.18
   "@types/react-dom": 18.3.5
   "@fastify/middie@<=9.3.1": 9.3.3

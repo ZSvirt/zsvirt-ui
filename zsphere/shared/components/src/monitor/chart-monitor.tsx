@@ -253,19 +253,29 @@ const ChartMonitor: React.FC<IChartMonitorProps> = ({
                         {displayPayload.map(
                           (entry: Record<string, any>, index: number) => {
                             const itemType = String(entry.name);
+                            const structuredSeries = dataSource.find(
+                              (item) =>
+                                item.type === itemType &&
+                                typeof item.label === "string" &&
+                                item.metricName,
+                            );
                             const typeList = _.split(itemType, "-", 2);
-                            const hasLabel = typeList.length === 2;
-                            const metricName = hasLabel
-                              ? typeList[1]
-                              : itemType;
+                            const hasLabel =
+                              Boolean(structuredSeries) ||
+                              typeList.length === 2;
+                            const metricName =
+                              structuredSeries?.metricName ??
+                              (typeList.length === 2 ? typeList[1] : itemType);
+                            const rawLabel =
+                              structuredSeries?.label ?? typeList[0];
 
                             let itemName = nameFormatter
                               ? nameFormatter(metricName)
                               : itemType;
                             if (hasLabel) {
                               const label = labelFormatter
-                                ? labelFormatter(typeList[0])
-                                : typeList[0];
+                                ? labelFormatter(rawLabel)
+                                : rawLabel;
                               itemName = [label, itemName].join("-");
                             }
 

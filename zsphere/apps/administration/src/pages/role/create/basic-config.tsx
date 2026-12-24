@@ -1,17 +1,19 @@
-import { Form, Input } from "@zstack/zsphere-components";
-import { ZSVForm, TextArea } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
+import { FieldStack, InputField, TextareaField } from "@zstack/form";
+import { ZSVForm } from "@zstack/zsphere-components";
 import React from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import styles from "./style.module.less";
+import type { RoleConfigFormValues } from "../action/schema";
 
 const { Card } = ZSVForm;
-const { Item } = Form;
 
-const BasicConfig: React.FC = () => {
+interface IProps {
+  form: UseFormReturn<RoleConfigFormValues>;
+}
+
+const BasicConfig: React.FC<IProps> = ({ form }) => {
   const intl = useIntl();
-  const { commonNameRules, commonDescriptionRules } = useValidator(intl);
 
   return (
     <Card
@@ -20,30 +22,28 @@ const BasicConfig: React.FC = () => {
         defaultMessage: "Basic Info",
       })}
     >
-      <Item
-        label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-        name="name"
-        rules={commonNameRules}
-      >
-        <Input className={styles["width-320"]} />
-      </Item>
+      <FieldStack>
+        <InputField
+          form={form}
+          label={intl.formatMessage({ id: "name", defaultMessage: "名称" })}
+          name="name"
+          required
+          size="m"
+        />
 
-      <Item
-        label={intl.formatMessage({
-          id: "description",
-          defaultMessage: "Description",
-        })}
-        name="description"
-        rules={commonDescriptionRules}
-      >
-        <TextArea
-          className={styles["width-320"]}
+        <TextareaField
+          form={form}
+          label={intl.formatMessage({
+            id: "description",
+            defaultMessage: "简介",
+          })}
+          name="description"
           rows={4}
           maxLength={256}
-          isShowLimit
-          limit={256}
+          showCount
+          size="m"
         />
-      </Item>
+      </FieldStack>
     </Card>
   );
 };

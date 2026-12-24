@@ -3,6 +3,7 @@ import { SequelizeModule } from '@nestjs/sequelize'
 
 import { ZsEvent } from '@/model/zs-event.model'
 import { ZsSession } from '@/model/zs-session.model'
+
 import { MdevDeviceSpecResolver } from './mdev-device-spec.resolver'
 import { MdevDeviceSpecService } from './mdev-device-spec.service'
 

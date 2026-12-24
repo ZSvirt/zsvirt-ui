@@ -13,19 +13,15 @@ import { usePlatformStore } from "@zstack/zsphere-platform-store";
 import { bus } from "@zstack/zsphere-utils";
 import { ConfigProvider } from "antd";
 import enUS from "antd/es/locale/en_US";
-import type { Locale } from "antd/lib/locale-provider";
-import { lazy, useEffect, useRef, useState } from "react";
+import zhCN from "antd/es/locale/zh_CN";
+import { lazy, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { Navigate, Outlet } from "react-router";
 
 import { useClearAuthCache } from "../debug/auth";
+import Loader from "../loader";
 import { isPublicPath } from "../utils/isPublicPath";
-import {
-  getZsvEffectiveLocale,
-  ZSV_DEFAULT_LOCALE,
-  ZSV_ENGLISH_LOCALE,
-  ZSV_ENGLISH_ONLY,
-} from "../utils/locale-mode.ts";
+import { ZSV_DEFAULT_LOCALE } from "../utils/locale-mode.ts";
 import ChangePasswordModal from "./header/user/actions/change-password";
 import { useOAuth1 } from "./hooks/use-oauth1.ts";
 import { useValidateCurrentUser } from "./hooks/use-validate-current-user";
@@ -62,15 +58,6 @@ const TelemetryConsentGateBoundary = ({ blocked }: { blocked: boolean }) => {
   );
 };
 
-const ANT_LOCALE_MAPPING = ZSV_ENGLISH_ONLY
-  ? {
-      [ZSV_ENGLISH_LOCALE]: () => Promise.resolve({ default: enUS }),
-    }
-  : {
-      [ZSV_DEFAULT_LOCALE]: () => import("antd/es/locale/zh_CN"),
-      [ZSV_ENGLISH_LOCALE]: () => Promise.resolve({ default: enUS }),
-    };
-
 // @zstack/design 的 Spin 已内置 Loader 作为默认 indicator，不需要 setDefaultIndicator
 
 const RenderPage = () => {
@@ -92,8 +79,7 @@ const BasicLayout = () => {
 
   //console.log(authList, "BasicLayout");
 
-  //  校验当前用户是否存在
-  useValidateCurrentUser();
+  const recoveringUser = useValidateCurrentUser();
 
   useClearAuthCache();
 
@@ -116,33 +102,9 @@ const BasicLayout = () => {
   const intl = useIntl();
   const constant = useConstantMap(intl);
 
-  const [antLocale, setAntLocale] = useState<Locale>(enUS);
-  const isFirstLoad = useRef(true);
+  const antLocale = intl.locale === ZSV_DEFAULT_LOCALE ? zhCN : enUS;
 
-  const locale = getZsvEffectiveLocale(intl.locale);
-
-  useEffect(() => {
-    const loadLocale = async () => {
-      const localeKey = locale as keyof typeof ANT_LOCALE_MAPPING;
-      if (ANT_LOCALE_MAPPING[localeKey]) {
-        const localeModule = await ANT_LOCALE_MAPPING[localeKey]();
-        // 只在实际需要切换语言时才更新，避免不必要的重渲染
-        if (isFirstLoad.current || localeModule.default !== antLocale) {
-          setAntLocale(localeModule.default);
-          isFirstLoad.current = false;
-        }
-      } else {
-        // Fallback to a default locale if the current one is not mapped
-        const defaultLocaleModule =
-          await ANT_LOCALE_MAPPING[ZSV_ENGLISH_LOCALE]();
-        if (isFirstLoad.current || defaultLocaleModule.default !== antLocale) {
-          setAntLocale(defaultLocaleModule.default);
-          isFirstLoad.current = false;
-        }
-      }
-    };
-    loadLocale();
-  }, [antLocale, locale]);
+  if (recoveringUser) return <Loader loading />;
 
   return (
     <ConfigProvider

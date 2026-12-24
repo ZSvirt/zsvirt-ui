@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import ReactMarkdown from "react-markdown";
 
 import {
+  createDynamicDefaultValues,
   createDynamicGlobalConfigSchema,
   getDynamicValue,
   type DynamicGlobalConfigFormValues,
@@ -32,9 +33,7 @@ const STYLE_MARGIN_LEFT_8_TOP_5 = { marginLeft: 8, marginTop: 5 } as const;
 const MySelect: React.FC<IProps> = ({ visible, setVisible, currItem, ok }) => {
   const fieldName = currItem?.formItem?.name ?? "value";
   const defaultValues = useMemo<DynamicGlobalConfigFormValues>(
-    () => ({
-      [fieldName]: currItem?.formItem?.value,
-    }),
+    () => createDynamicDefaultValues(fieldName, currItem?.formItem?.value),
     [currItem?.formItem?.value, fieldName],
   );
   const options = useMemo<SelectOptions[]>(

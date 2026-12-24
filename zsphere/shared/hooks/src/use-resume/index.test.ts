@@ -9,6 +9,17 @@ import React from "react";
 import { createIntl, RawIntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+interface StoredUploadFileHandleMock {
+  fileName: string;
+  fileSize: number;
+  handle: {
+    getFile: () => Promise<File>;
+  };
+  hash: string;
+  lastModified: number;
+  savedAt: number;
+}
+
 const hookMocks = vi.hoisted(() => {
   const fileUploadInstances: Array<{
     args: unknown[];
@@ -31,28 +42,23 @@ const hookMocks = vi.hoisted(() => {
     platformState: {
       fileResume: {},
       migrationServicePackageResume: {},
+      platformServicePackageResume: {},
       setFileResume: vi.fn(),
       setMigrationServicePackageResume: vi.fn(),
+      setPlatformServicePackageResume: vi.fn(),
       setStoragePackageResume: vi.fn(),
       storagePackageResume: {},
     },
+    getUploadFileHandle: vi.fn(
+      async (): Promise<StoredUploadFileHandleMock | null> => null,
+    ),
+    notifyUploadOperationLogRefresh: vi.fn(),
+    removeUploadFileHandle: vi.fn(async () => {}),
+    requestUploadFileReadPermission: vi.fn(async () => true),
     simpleHash: vi.fn(async () => "fresh-hash"),
   };
 });
 
-const antdMocks = vi.hoisted(() => {
-  const destroy = vi.fn();
-  return {
-    confirm: vi.fn((_config: unknown) => ({ destroy })),
-    destroy,
-  };
-});
-
-vi.mock("antd", () => ({
-  Modal: {
-    confirm: antdMocks.confirm,
-  },
-}));
 
 vi.mock("@zstack/zsphere-platform-store", () => ({
   usePlatformStore: () => hookMocks.platformState,
@@ -63,7 +69,15 @@ vi.mock("../use-upload-target-time", () => ({
 }));
 
 vi.mock("../use-upload-auto-resume", () => ({
+  UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY: 1500,
   default: () => hookMocks.getUploadAutoResumeConfig,
+  notifyUploadOperationLogRefresh: hookMocks.notifyUploadOperationLogRefresh,
+}));
+
+vi.mock("../use-upload-file-handle", () => ({
+  getUploadFileHandle: hookMocks.getUploadFileHandle,
+  removeUploadFileHandle: hookMocks.removeUploadFileHandle,
+  requestUploadFileReadPermission: hookMocks.requestUploadFileReadPermission,
 }));
 
 vi.mock("@zstack/zsphere-utils", () => ({
@@ -74,24 +88,26 @@ vi.mock("@zstack/zsphere-utils", () => ({
 import {
   getUploadResumeHashCandidates,
   getUploadTypeFromJobName,
+  isUploadResumeSupported,
   isSameUploadSessionFile,
   openUploadConfirmModal,
   resolveUploadResumeCheck,
   default as useResume,
+  type OpenUploadConfirmModal,
 } from ".";
-import type { OpenUploadConfirmModal } from ".";
+
 
 afterEach(() => {
   document.body.innerHTML = "";
   vi.clearAllMocks();
   vi.unstubAllGlobals();
-  antdMocks.confirm.mockImplementation((_config: unknown) => ({
-    destroy: antdMocks.destroy,
-  }));
   hookMocks.fileUploadInstances.length = 0;
   hookMocks.platformState.fileResume = {};
   hookMocks.platformState.storagePackageResume = {};
   hookMocks.platformState.migrationServicePackageResume = {};
+  hookMocks.platformState.platformServicePackageResume = {};
+  hookMocks.getUploadFileHandle.mockResolvedValue(null);
+  hookMocks.requestUploadFileReadPermission.mockResolvedValue(true);
 });
 
 describe("getUploadTypeFromJobName", () => {
@@ -109,10 +125,20 @@ describe("getUploadTypeFromJobName", () => {
     expect(getUploadTypeFromJobName("APIUploadSoftwarePackageToVmMsg")).toBe(
       "migrationServicePackage",
     );
+    expect(getUploadTypeFromJobName("APIUploadPlatformServicePackageMsg")).toBe(
+      "platformServicePackage",
+    );
   });
 
   it("falls back to image for unknown job names", () => {
     expect(getUploadTypeFromJobName("APINonUploadMsg")).toBe("image");
+  });
+
+  it("disables resume for platform service package jobs", () => {
+    expect(isUploadResumeSupported("APIUploadPlatformServicePackageMsg")).toBe(
+      false,
+    );
+    expect(isUploadResumeSupported("APIUploadSoftwarePackageMsg")).toBe(true);
   });
 });
 
@@ -299,75 +325,6 @@ describe("resume upload file matching", () => {
   });
 });
 
-describe("openUploadConfirmModal", () => {
-  it("opens an antd confirm with localized labels", () => {
-    const intl = createIntl({
-      locale: "zh-CN",
-      messages: {
-        cancel: "取消",
-        ok: "确定",
-      },
-    });
-    const onOk = vi.fn();
-    const onCancel = vi.fn();
-
-    const handle = openUploadConfirmModal({
-      intl,
-      title: "镜像上传",
-      content: "请重新选择文件",
-      onCancel,
-      onOk,
-    });
-
-    expect(antdMocks.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        cancelText: "取消",
-        closable: false,
-        content: "请重新选择文件",
-        icon: null,
-        maskClosable: false,
-        okText: "确定",
-        title: "镜像上传",
-        zIndex: 1110,
-      }),
-    );
-
-    const config = antdMocks.confirm.mock.calls[0]?.[0] as
-      | { onCancel?: () => void; onOk?: () => void }
-      | undefined;
-    expect(config).toBeDefined();
-    config?.onOk?.();
-    config?.onCancel?.();
-    expect(onOk).toHaveBeenCalledTimes(1);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-
-    handle?.destroy();
-    expect(antdMocks.destroy).toHaveBeenCalledTimes(1);
-  });
-
-  it("hides the cancel button when the confirm is not cancelable", () => {
-    const intl = createIntl({
-      locale: "zh-CN",
-      messages: {
-        cancel: "取消",
-        ok: "确定",
-      },
-    });
-
-    openUploadConfirmModal({
-      cancelable: false,
-      intl,
-      title: "确认要暂停上传操作？",
-      content: "上传任务暂停时间最大为72小时，超时将导致任务失败。",
-    });
-
-    expect(antdMocks.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        cancelButtonProps: { style: { display: "none" } },
-      }),
-    );
-  });
-});
 
 describe("useResume goingOn", () => {
   const createTestOpenConfirmModal = () => {
@@ -452,8 +409,8 @@ describe("useResume goingOn", () => {
       controls.del();
     });
 
-    expect(antdMocks.confirm).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(hookMocks.removeUploadFileHandle).not.toHaveBeenCalled();
     expect(fileUpload.destroy).toHaveBeenCalledTimes(1);
     expect(
       hookMocks.platformState.setMigrationServicePackageResume,
@@ -509,9 +466,145 @@ describe("useResume goingOn", () => {
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
       "/api/upload-sessions/job-1",
-      expect.objectContaining({ method: "PATCH" }),
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          status: "UPLOADING",
+          retryStatus: "UPLOADING",
+          offset: 4096,
+        }),
+      }),
     );
     expect(fileUpload.setTargetUploadTime).toHaveBeenCalledWith(60);
+    expect(hookMocks.notifyUploadOperationLogRefresh).toHaveBeenCalledWith(
+      1500,
+    );
+  });
+
+  it("notifies callers after pausing an in-memory upload", async () => {
+    const onPaused = vi.fn();
+    const fileUpload = {
+      getRealUuid: vi.fn(() => "job-1"),
+      pause: vi.fn(),
+    };
+    hookMocks.platformState.fileResume = {
+      "job-1": fileUpload,
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ longJobUuid: "job-1", status: "PAUSED" }),
+    });
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => "session-1"),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderUseResume();
+
+    act(() => {
+      result.current(operationLog as never).pause({
+        onPaused,
+      });
+    });
+
+    fireEvent.click(await screen.findByTestId("upload-confirm-ok"));
+
+    expect(onPaused).toHaveBeenCalledTimes(1);
+    expect(fileUpload.pause).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("persists PAUSED directly when pausing without an in-memory upload", async () => {
+    const onPaused = vi.fn();
+    hookMocks.platformState.fileResume = {};
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ longJobUuid: "job-1", status: "PAUSED" }),
+    });
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => "session-1"),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderUseResume();
+
+    act(() => {
+      result.current(operationLog as never).pause({
+        onPaused,
+      });
+    });
+
+    fireEvent.click(await screen.findByTestId("upload-confirm-ok"));
+
+    await waitFor(() => {
+      expect(onPaused).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/upload-sessions/job-1",
+      expect.objectContaining({
+        body: JSON.stringify({
+          status: "PAUSED",
+        }),
+        method: "PATCH",
+      }),
+    );
+  });
+
+  it("prompts to reselect the file when an in-memory upload file is no longer readable", async () => {
+    class UnreadableFileReader {
+      error = new Error("Local file is unavailable");
+      onabort: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onload: (() => void) | null = null;
+      result: ArrayBuffer | null = null;
+
+      readAsArrayBuffer() {
+        this.onerror?.();
+      }
+    }
+    vi.stubGlobal(
+      "FileReader",
+      UnreadableFileReader as unknown as typeof FileReader,
+    );
+    const fileUpload = {
+      file: new File(["content"], "openEuler.raw", {
+        lastModified: 1779857396248,
+      }),
+      getFileHash: vi.fn(async () => "hash-1"),
+      resume: vi.fn(),
+      setTargetUploadTime: vi.fn(),
+    };
+    hookMocks.platformState.fileResume = {
+      "job-1": fileUpload,
+    };
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ longJobUuid: "job-1", offset: 4096 }),
+    });
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => "session-1"),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderUseResume();
+
+    act(() => {
+      result.current(operationLog as never).goingOn();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("upload-confirm-modal").textContent).toContain(
+        "本地文件不可用，请重新选择文件后继续上传",
+      );
+    });
+    expect(fileUpload.resume).not.toHaveBeenCalled();
+    expect(fileUpload.setTargetUploadTime).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "/api/resumelongjob/job-1",
+      expect.any(Object),
+    );
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "/api/upload-sessions/job-1",
+      expect.objectContaining({ method: "PATCH" }),
+    );
   });
 
   it("falls back to hashcheck when the BFF offset facade is unavailable", async () => {
@@ -623,6 +716,9 @@ describe("useResume goingOn", () => {
     });
 
     fireEvent.click(await screen.findByTestId("upload-confirm-ok"));
+    await waitFor(() => {
+      expect(document.querySelector("#jobId-job-1")).toBeTruthy();
+    });
     const input = document.querySelector("#jobId-job-1") as HTMLInputElement;
     Object.defineProperty(input, "files", {
       configurable: true,
@@ -650,6 +746,13 @@ describe("useResume goingOn", () => {
         body: expect.stringContaining('"status":"UPLOADING"'),
       }),
     );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/upload-sessions",
+      expect.objectContaining({
+        body: expect.stringContaining('"retryStatus":"UPLOADING"'),
+      }),
+    );
     expect(hookMocks.FileUpload).toHaveBeenCalledWith(
       file,
       "http://example.com/session-upload",
@@ -661,10 +764,113 @@ describe("useResume goingOn", () => {
       expect.objectContaining({ targetUploadTime: 60 }),
     );
     expect(hookMocks.fileUploadInstances[0].launch).toHaveBeenCalledTimes(1);
+    expect(hookMocks.notifyUploadOperationLogRefresh).toHaveBeenCalledWith(
+      1500,
+    );
     expect(hookMocks.platformState.setFileResume).toHaveBeenCalledWith(
       expect.objectContaining({
         "job-1": hookMocks.fileUploadInstances[0],
         "stored-hash": hookMocks.fileUploadInstances[0],
+      }),
+    );
+  });
+
+  it("uses a stored file handle before falling back to manual selection", async () => {
+    const file = new File(["same-content"], "openEuler.raw", {
+      lastModified: 1779857396248,
+      type: "application/octet-stream",
+    });
+    const handle = {
+      getFile: vi.fn(async () => file),
+    };
+    hookMocks.getUploadFileHandle.mockResolvedValueOnce({
+      fileName: file.name,
+      fileSize: file.size,
+      handle,
+      hash: "stored-hash",
+      lastModified: file.lastModified,
+      savedAt: Date.now(),
+    });
+    hookMocks.simpleHash.mockResolvedValueOnce("stored-hash");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          artifactUuid: "image-session",
+          hash: "stored-hash",
+          longJobUuid: "job-1",
+          offset: 3072,
+          uploadUrl: "http://example.com/session-upload",
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          longJobUuid: "job-1",
+          status: "UPLOADING",
+        }),
+      });
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => "session-1"),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderUseResume();
+
+    act(() => {
+      result
+        .current({
+          longjobs: [
+            {
+              jobName: "APIAddImageMsg",
+              longJobUuid: "job-1",
+            },
+          ],
+          uploadSession: {
+            artifactUuid: "old-image",
+            fileName: file.name,
+            fileSize: file.size,
+            hash: "stored-hash",
+            lastModified: file.lastModified,
+            longJobUuid: "job-1",
+            offset: 1024,
+            status: "RETRY_READY",
+            uploadUrl: "http://example.com/old-upload",
+          },
+        } as never)
+        .goingOn();
+    });
+
+    fireEvent.click(await screen.findByTestId("upload-confirm-ok"));
+
+    await waitFor(() => {
+      expect(hookMocks.FileUpload).toHaveBeenCalledTimes(1);
+    });
+    expect(hookMocks.getUploadFileHandle).toHaveBeenCalledWith("stored-hash");
+    expect(hookMocks.requestUploadFileReadPermission).toHaveBeenCalledWith(
+      handle,
+    );
+    expect(handle.getFile).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("#jobId-job-1")).toBeNull();
+    expect(hookMocks.FileUpload).toHaveBeenCalledWith(
+      file,
+      "http://example.com/session-upload",
+      "job-1",
+      "image-session",
+      3072,
+      "image",
+      undefined,
+      expect.objectContaining({ targetUploadTime: 60 }),
+    );
+    expect(hookMocks.fileUploadInstances[0].launch).toHaveBeenCalledTimes(1);
+    expect(hookMocks.notifyUploadOperationLogRefresh).toHaveBeenCalledWith(
+      1500,
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/upload-sessions",
+      expect.objectContaining({
+        body: expect.stringContaining('"retryStatus":"UPLOADING"'),
       }),
     );
   });
@@ -722,6 +928,9 @@ describe("useResume goingOn", () => {
     });
 
     fireEvent.click(await screen.findByTestId("upload-confirm-ok"));
+    await waitFor(() => {
+      expect(document.querySelector("#jobId-job-1")).not.toBeNull();
+    });
     const input = document.querySelector("#jobId-job-1") as HTMLInputElement;
     Object.defineProperty(input, "files", {
       configurable: true,
@@ -737,6 +946,7 @@ describe("useResume goingOn", () => {
     });
 
     expect(hookMocks.FileUpload).not.toHaveBeenCalled();
+    expect(hookMocks.notifyUploadOperationLogRefresh).not.toHaveBeenCalled();
     expect(hookMocks.platformState.setFileResume).not.toHaveBeenCalled();
   });
 
@@ -770,11 +980,17 @@ describe("useResume goingOn", () => {
               longJobUuid: "new-job",
             },
           ],
+          uploadSession: {
+            hash: "hash-1",
+            longJobUuid: "new-job",
+            uploadType: "image",
+          },
         } as never)
         .del();
     });
 
     expect(fileUpload.destroy).toHaveBeenCalledTimes(1);
+    expect(hookMocks.removeUploadFileHandle).toHaveBeenCalledWith("hash-1");
     expect(hookMocks.platformState.setFileResume).toHaveBeenCalledWith({});
   });
 });

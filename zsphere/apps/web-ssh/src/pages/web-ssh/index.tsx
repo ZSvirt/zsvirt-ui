@@ -1,3 +1,4 @@
+import { appearance } from "@zstack/zsphere-appearance";
 import { debounce } from "lodash-es";
 import React from "react";
 import { useIntl } from "react-intl";
@@ -10,7 +11,8 @@ import { FitAddon } from "./fit-addon";
 import WebSshHeader, { HeaderAlert } from "./header";
 import {
   addDomListener,
-  termOptions,
+  createTermOptions,
+  getTerminalTheme,
   useValidToken,
   useDataSubscription,
   validIsLoginout,
@@ -28,6 +30,22 @@ const WebSsh: React.FC = () => {
   const [terminal, setTerminal] = React.useState<HTMLDivElement>();
   const termRef = React.useRef<Terminal>();
   const socketRef = React.useRef<WebSocket>();
+  const appearanceSnapshot = React.useSyncExternalStore(
+    appearance.subscribe,
+    appearance.getSnapshot,
+  );
+  const { mode, brightness, contrast, grayscale, sepia } =
+    appearanceSnapshot.effective;
+  const terminalTheme = React.useMemo(
+    () =>
+      getTerminalTheme(
+        { mode, brightness, contrast, grayscale, sepia },
+        appearanceSnapshot.theme,
+      ),
+    [mode, brightness, contrast, grayscale, sepia, appearanceSnapshot.theme],
+  );
+  const terminalThemeRef = React.useRef(terminalTheme);
+  terminalThemeRef.current = terminalTheme;
 
   const fit = React.useRef<any>();
   const searchParams = new URLSearchParams(search);
@@ -60,7 +78,7 @@ const WebSsh: React.FC = () => {
   React.useEffect(() => {
     if (terminal && url && socketTimeout !== undefined) {
       const websocketUrl = url.replace("{{ip}}", window.location.hostname);
-      const term: any = new Terminal(termOptions);
+      const term = new Terminal(createTermOptions(terminalThemeRef.current));
       termRef.current = term;
       const webSocket = new WebSocket(websocketUrl);
       socketRef.current = webSocket;
@@ -115,6 +133,12 @@ const WebSsh: React.FC = () => {
       });
     }
   }, [terminal, url, socketTimeout, intl, isLoginout]);
+
+  React.useEffect(() => {
+    if (termRef.current) {
+      termRef.current.options.theme = terminalTheme;
+    }
+  }, [terminalTheme]);
 
   const terminalRef = React.useCallback((ele) => {
     if (ele) {

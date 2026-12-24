@@ -132,6 +132,10 @@ const QUERY_HOST_LIST = gql`
           name
           color
         }
+        resourceAttributeValues {
+          keyUuid
+          value
+        }
         hostSystemInfo {
           cpuModelName
           hostCpuModelName

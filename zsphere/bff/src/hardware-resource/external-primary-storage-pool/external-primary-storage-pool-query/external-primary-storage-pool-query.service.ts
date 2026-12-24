@@ -9,6 +9,7 @@ import {
 } from '@/api/zstack/DiscoverExternalPrimaryStorageAction'
 import { QueryAction } from '@/common/model/action-query.model'
 import ZQL from '@/common/zql/index'
+import { decryptExternalPrimaryStorageRequest } from '@/hardware-resource/primary-storage/action/external-primary-storage-request-record'
 
 import { PrimaryStorage } from '../../primary-storage/primary-storage.model'
 
@@ -141,7 +142,9 @@ export class QueryExternalPrimaryStoragePoolService {
 
   async getExtPrimaryStorageByDeviceInfo(params: string): Promise<PrimaryStorage | null> {
     const _params = JSON.parse(params) as DiscoverExternalPrimaryStorageActionParam
-    const result = await this.discoverExternalPrimaryStorageAction.call(_params)
+    const result = await this.discoverExternalPrimaryStorageAction.call(
+      decryptExternalPrimaryStorageRequest(_params)
+    )
 
     return result.inventory as PrimaryStorage
   }

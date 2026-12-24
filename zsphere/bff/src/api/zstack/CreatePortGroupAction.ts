@@ -1,14 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
 import { ActionAdvance } from "./base/action-advance";
-import { ActionInfo } from "./base/types";
+import { PostActionInfo } from "./base/types";
 import { L3NetworkInventory } from "./types";
+import { awaitZnsPortGroupWrite } from "./zns-port-group-write";
 
 @Injectable()
 export class CreatePortGroupAction extends ActionAdvance {
   async call(
     params: CreatePortGroupActionParam,
-    _info: ActionInfo = {},
+    _info: PostActionInfo = {},
     needRecord = true,
   ): Promise<CreatePortGroupResult> {
     const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
@@ -17,26 +18,26 @@ export class CreatePortGroupAction extends ActionAdvance {
       CreatePortGroupAction.name,
       params,
     );
+    const info = { ..._info, apiId, actionId, sessionId };
     const httpRequestPromise = this.zsHttpService.post(
       `/l3-networks/port-group`,
       {
         params: params,
         systemTags: params.systemTags,
       },
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
+      info,
     );
+    if (_info.trackWriteOutcome === true) {
+      return awaitZnsPortGroupWrite<CreatePortGroupResult>(
+        this,
+        info,
+        httpRequestPromise,
+        needRecord,
+        apiRecord,
+      );
+    }
     return this.postAction<CreatePortGroupResult>(
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
+      info,
       httpRequestPromise,
       needRecord,
       apiRecord,
@@ -49,6 +50,7 @@ export interface CreatePortGroupActionParam {
   vlanMode?: string;
   vlan: number;
   vlanRanges?: string;
+  tenantRouterUuid?: string;
   name: string;
   description?: string;
   type?: string;

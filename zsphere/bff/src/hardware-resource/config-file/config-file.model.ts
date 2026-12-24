@@ -2,6 +2,12 @@ import { Field, Int, ObjectType, ArgsType } from '@nestjs/graphql'
 
 import { Condition, QueryAction } from '@/common/model/action-query.model'
 
+export enum VmMetadataRegistrationStatus {
+  UNREGISTERED = 'UNREGISTERED',
+  REGISTERED = 'REGISTERED',
+  UUID_CONFLICT = 'UUID_CONFLICT'
+}
+
 @ObjectType()
 export class ConfigFile {
   @Field(() => String, { nullable: true })
@@ -18,6 +24,9 @@ export class ConfigFile {
 
   @Field(() => String, { nullable: true })
   hostUuid?: string
+
+  @Field(() => Boolean)
+  regenerateUuidRequired: boolean
 }
 
 @ArgsType()

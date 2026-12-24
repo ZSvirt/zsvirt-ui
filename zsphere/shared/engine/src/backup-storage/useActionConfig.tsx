@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'add.backup.storage' | 'add.image' | 'enable' | 'disable' | 'reconnect' | 'virtualization.edit.nameandDescription' | 'modify.config' | 'modify.advance.settings' | 'data.clean' | 'update.password' | 'delete' | 'attach.alarm' | 'detach.alarm'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.backup.storage',
@@ -155,18 +154,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: ['enable', 'disable'],
-        activeKeys: ['reconnect', 'data.clean', 'update.password', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'reconnect', 'data.clean', 'update.password', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['add.backup.storage', 'enable', 'disable'],
-        activeKeys: ['reconnect', 'data.clean', 'delete'],
-      },
       'sub.alarm/row': {
         extraKeys: [],
         activeKeys: ['detach.alarm'],
@@ -174,14 +161,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       'sub.alarm/toolbar': {
         extraKeys: ['attach.alarm', 'detach.alarm'],
         activeKeys: [],
-      },
-      'sub.virutalization.alarm/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'reconnect', 'virtualization.edit.nameandDescription', 'data.clean', 'update.password', 'delete'],
-      },
-      'sub.virutalization.alarm/toolbar': {
-        extraKeys: ['add.backup.storage', 'enable', 'disable'],
-        activeKeys: ['reconnect', 'data.clean', 'delete'],
       },
       'sub.virutalization.zone/row': {
         extraKeys: [],
@@ -201,19 +180,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('backup-storage', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

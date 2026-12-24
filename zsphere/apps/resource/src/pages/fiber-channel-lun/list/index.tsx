@@ -5,7 +5,6 @@ import type { FiberChannelLun as IFiberChannelLun } from "@zstack/zsphere-types/
 import React from "react";
 
 import { fiberChannelLunList } from "../../../gql/fiber-channel-lun.gql";
-import useActionConfig from "../config/useActionConfig";
 import useColumnConfig from "../config/useColumnConfig";
 import useQueryConfig from "../config/useQueryConfig";
 
@@ -14,13 +13,11 @@ const FiberChannelLunList: React.FC<
     Pick<ITableListProps<IFiberChannelLun>, "toolbar">
 > = (props) => {
   const queryConfig = useQueryConfig(props.defaultQuery);
-  const actionConfig = useActionConfig();
   const columnConfig = useColumnConfig();
 
   return (
     <TableList
       columnConfig={columnConfig}
-      actionConfig={actionConfig}
       queryConfig={queryConfig}
       gql={fiberChannelLunList}
       type="FiberChannelLun"

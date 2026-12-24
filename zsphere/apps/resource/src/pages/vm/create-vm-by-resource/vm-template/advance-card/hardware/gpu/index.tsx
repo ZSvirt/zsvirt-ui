@@ -90,7 +90,10 @@ const GPUCard: React.FC<IProps> = ({
         memorySize:
           values.memorySize?.number &&
           parseNumber(values.memorySize?.number, values.memorySize.unit),
-        imageUuid: values?.[`l3NetworkUuids-0`]?.[0]?.uuid,
+        imageUuid:
+          values["diskCreateType-0"] === "image" && values["diskImage-0"]?.[0]
+            ? values["diskImage-0"][0].uuid
+            : values["cdRomList-0"]?.[0]?.uuid,
         l3NetworkUuids,
         hostUuid:
           values?.runPath?.[0]?.__typename === "HostVO"
@@ -179,12 +182,12 @@ const GPUCard: React.FC<IProps> = ({
         <Item
           noStyle
           shouldUpdate={(pre, cur) => {
-            const keys = keys(cur).filter(
+            const deviceKeys = keys(cur).filter(
               (key) =>
                 key.indexOf("gpuDevice") > -1 &&
                 key.split("-")[1] !== index.toString(),
             );
-            return keys.some((key) => pre[key] !== cur[key]);
+            return deviceKeys.some((key) => pre[key] !== cur[key]);
           }}
         >
           {({ getFieldsValue }) => {
@@ -237,8 +240,10 @@ const GPUCard: React.FC<IProps> = ({
       <Item
         style={STYLE_MARGIN_TOP_18}
         shouldUpdate={(pre, cur) => {
-          const keys = keys(cur).filter((key) => key.indexOf("gpuDevice") > -1);
-          return keys.some((key) => pre[key] !== cur[key]);
+          const deviceKeys = keys(cur).filter(
+            (key) => key.indexOf("gpuDevice") > -1,
+          );
+          return deviceKeys.some((key) => pre[key] !== cur[key]);
         }}
       >
         {({ getFieldsValue }) => {

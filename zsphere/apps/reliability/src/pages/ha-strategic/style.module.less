@@ -4,6 +4,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+
+  > :global(.zstack-switch) {
+    display: flex;
+    align-items: center;
+  }
 }
 
 .disableMain {
@@ -69,7 +74,8 @@
 }
 
 .actionButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  > span:first-child {
+    display: inline-flex;
+    align-items: center;
+  }
 }

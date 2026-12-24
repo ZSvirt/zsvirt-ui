@@ -70,16 +70,10 @@ const serializeError = (
 
   if (error && typeof error === "object") {
     const errorRecord = error as Record<string, unknown>;
-    const message =
-      toStringValue(errorRecord.message) ??
-      safeRead(
-        () => JSON.stringify(errorRecord),
-        Object.prototype.toString.call(error),
-      );
 
     return {
       name: toStringValue(errorRecord.name),
-      message,
+      message: toStringValue(errorRecord.message) ?? "Non-Error thrown",
       stack: toStringValue(errorRecord.stack),
     };
   }

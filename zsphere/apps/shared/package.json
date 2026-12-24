@@ -12,10 +12,10 @@
     "test": "vitest run",
     "format": "oxfmt --write src/",
     "lint": "pnpm run lint:ox",
-    "lint:ox": "oxlint -c ../../../../../.oxlintrc.json src",
-    "lint:ox:fix": "oxlint -c ../../../../../.oxlintrc.json src --fix",
+    "lint:ox": "oxlint -c ../../../.oxlintrc.json src",
+    "lint:ox:fix": "oxlint -c ../../../.oxlintrc.json src --fix",
     "lint:json": "pnpm run lint:json:ox",
-    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
+    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
   },
   "dependencies": {
     "@apollo/client": "catalog:",
@@ -60,7 +60,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@testing-library/react": "^16.2.0"
+    "@testing-library/react": "^16.2.0",
+    "@zstack/i18n": "workspace:*"
   },
   "nx": {
     "tags": [

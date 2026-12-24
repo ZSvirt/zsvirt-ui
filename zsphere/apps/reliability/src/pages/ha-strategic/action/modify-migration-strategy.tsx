@@ -870,7 +870,7 @@ If you enable failover, once the failover condition is met, virtual machines wit
                 </ReactMarkdown>
               }
               required
-              inputTooltip={intl.formatMessage({
+              hint={intl.formatMessage({
                 id: "ha.action.ha.host.selfFencer.maxAttempts.description",
                 defaultMessage:
                   "If self-check fails more than the current setting times, the system will diagnose as a host exception.",

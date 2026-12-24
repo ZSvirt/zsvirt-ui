@@ -11,6 +11,7 @@ export interface InputPasswordProps extends Omit<
   React.ComponentProps<typeof Input>,
   "type"
 > {
+  testId?: string;
   /**
    * 是否显示切换密码可见性的按钮
    * @default true
@@ -28,7 +29,14 @@ export interface InputPasswordProps extends Omit<
 
 const InputPassword = React.forwardRef<HTMLInputElement, InputPasswordProps>(
   (
-    { className, visibilityToggle = true, iconRender, disabled, ...props },
+    {
+      className,
+      visibilityToggle = true,
+      iconRender,
+      disabled,
+      testId,
+      ...props
+    },
     ref,
   ) => {
     const [visible, setVisible] = React.useState(false);
@@ -51,6 +59,7 @@ const InputPassword = React.forwardRef<HTMLInputElement, InputPasswordProps>(
     return (
       <div className="relative inline-flex">
         <Input
+          data-testid={testId ? `${testId}.input` : undefined}
           id={props.id || id}
           {...props}
           disabled={disabled}
@@ -67,6 +76,7 @@ const InputPassword = React.forwardRef<HTMLInputElement, InputPasswordProps>(
         />
         {visibilityToggle && (
           <label
+            data-testid={testId ? `${testId}.toggle` : undefined}
             htmlFor={props.id || id}
             className={cn(
               "absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-neutral-500",

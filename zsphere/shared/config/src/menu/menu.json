@@ -713,6 +713,7 @@
           "id": "virtualization.task.and.event",
           "name": "任务事件"
         },
+        "icon": "history",
         "children": [
           {
             "key": "virtualization.task",
@@ -734,7 +735,8 @@
                 "name": {
                   "id": "operation.tasks",
                   "name": "操作任务"
-                }
+                },
+                "icon": "history"
               },
               {
                 "key": "virtualization.ha.task",
@@ -746,7 +748,8 @@
                 "name": {
                   "id": "ha.tasks",
                   "name": "高可用任务"
-                }
+                },
+                "icon": "history"
               },
               {
                 "key": "virtualization.scheduling.task",
@@ -758,7 +761,8 @@
                 "name": {
                   "id": "scheduling.task",
                   "name": "调度任务"
-                }
+                },
+                "icon": "history"
               }
             ]
           },
@@ -1108,6 +1112,16 @@
             },
             "path": "/virtualization-administration/system-parameter",
             "icon": "options"
+          },
+          {
+            "key": "virtualization.language.pack",
+            "menuKey": "language.pack",
+            "name": {
+              "id": "menu.languagePack",
+              "name": "自定义语言包"
+            },
+            "path": "/virtualization-administration/language-pack",
+            "icon": "file-text"
           }
         ]
       },

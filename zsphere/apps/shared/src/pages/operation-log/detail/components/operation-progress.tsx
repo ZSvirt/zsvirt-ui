@@ -16,7 +16,7 @@ const OperationProgress: React.FC<IProps> = ({ log }) => {
         mode="light"
         colorful={false}
         size="small"
-        percent={longjob?.progress ?? log?.progress ?? 0}
+        percent={Math.floor(log?.progress ?? 0)}
       />
     );
   }
@@ -25,7 +25,7 @@ const OperationProgress: React.FC<IProps> = ({ log }) => {
       mode="light"
       colorful={false}
       size="small"
-      percent={log?.progress ?? 0}
+      percent={Math.floor(log?.progress ?? 0)}
       needDecimal={false}
       format={false}
     />

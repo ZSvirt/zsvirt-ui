@@ -1,3 +1,4 @@
+import { commonNameString } from "@zstack/form";
 import { z } from "zod";
 
 interface IntlLike {
@@ -63,4 +64,15 @@ export const createUpdateVmSchedulingRuleSchema = (intl: IntlLike) =>
 
 export type UpdateVmSchedulingRuleFormValues = z.infer<
   ReturnType<typeof createUpdateVmSchedulingRuleSchema>
+>;
+
+export const createModifyVmSchedulingRuleConfigSchema = (intl: IntlLike) =>
+  z.object({
+    name: commonNameString(intl),
+    description: commonDescriptionString(intl),
+    mode: z.string().default(""),
+  });
+
+export type ModifyVmSchedulingRuleConfigFormValues = z.infer<
+  ReturnType<typeof createModifyVmSchedulingRuleConfigSchema>
 >;

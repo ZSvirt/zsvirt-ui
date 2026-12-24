@@ -1,4 +1,5 @@
 export { default as VmPlainList } from "./vm-plain/vm-plain-list";
+export { default as useVmActionConfig } from "./config/useActionConfig";
 export { default as useOpenConsoleAction } from "./action/open-console";
 export { default as ForceStopModal } from "./action/force-stop-modal";
 export { default as PoweroffModal } from "./action/poweroff-modal";

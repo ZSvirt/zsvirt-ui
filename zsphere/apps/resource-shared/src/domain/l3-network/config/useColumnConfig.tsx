@@ -67,8 +67,10 @@ export default (view?: string) => {
     },
     {
       key: "vlan",
-      formatter: (value) =>
-        value?.portGroup?.vlanId === "0" ? undefined : value?.portGroup?.vlanId,
+      formatter: (value: L3Network) =>
+        value?.portGroup?.vlanId === "0"
+          ? undefined
+          : value?.portGroup?.vlanId,
     },
     {
       key: "vSwitch",

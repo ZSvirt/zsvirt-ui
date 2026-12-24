@@ -3,7 +3,7 @@ import * as _ from 'lodash'
 
 import { ZQLService } from '@/api/zstack/base/zql-query'
 import ZQL, { QueryConditionTranslator } from '@/common/zql/index'
-import { ZqlObject } from '@/common/zql/zqlBuilder'
+import type { ZqlObject } from '@/common/zql/zqlBuilder'
 
 import {
   GetMetricDataQueryType,
@@ -14,6 +14,24 @@ import {
 function isNetworkService(metricName: string) {
   return metricName.includes('ByServiceType')
 }
+
+const METRICS_WITHOUT_MISSING_SAMPLE_ZERO_FILL = new Set([
+  'DiskUsedCapacityInPercent',
+  'DiskFreeCapacityInPercent',
+  'DiskUsedCapacityInBytes',
+  'DiskFreeCapacityInBytes',
+  'CPUReadyTimeMilliseconds',
+  'CPUReadinessPercent',
+  'CPUReadyTimeMillisecondsByCPU',
+  'VCPUReadyTimeMilliseconds',
+  'VCPUReadinessPercent',
+  'DiskReadLatencyMilliseconds',
+  'DiskWriteLatencyMilliseconds',
+  'DiskAverageReadLatencyMilliseconds',
+  'DiskAverageWriteLatencyMilliseconds',
+  'NetworkReceiveDroppedPackets',
+  'NetworkTransmitDroppedPackets'
+])
 
 function sortMetricDataByLabel(data: MetricData[]): MetricData[] {
   // 先按照 label 排序
@@ -286,7 +304,7 @@ export class MetricDataQueryService {
             }
           }
         }
-        if (!found) {
+        if (!found && !METRICS_WITHOUT_MISSING_SAMPLE_ZERO_FILL.has(metricName)) {
           // 补零也同样要区分是否有对象
           if (labelKey && !isNetworkService(metricName)) {
             labelValues.forEach((label: any) => {

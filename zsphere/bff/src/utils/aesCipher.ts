@@ -9,7 +9,7 @@ function Decrypt(word) {
       padding: CryptoJS.pad.Pkcs7
     })
     const msg = decryptedData.toString(CryptoJS.enc.Utf8)
-    const result = msg.indexOf(prefix) > -1 ? msg.split(prefix)[1] : msg
+    const result = msg.startsWith(prefix) ? msg.slice(prefix.length) : msg
     return word !== '' && result === '' ? word : result
   } catch (e) {
     console.error(`Decrypt fail: ${e}`)

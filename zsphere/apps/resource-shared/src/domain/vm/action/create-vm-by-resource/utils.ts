@@ -4,7 +4,13 @@ import type {
   CheckIpAvailabilityResult as ICheckIpAvailabilityResult,
   L3Network,
 } from "@zstack/zsphere-types/graphql";
-import { isIP, isIPV4, isIPV6IP, isValidStr } from "@zstack/zsphere-utils";
+import {
+  isIP,
+  isIPV4,
+  isIPV6IP,
+  isIpv6InRange,
+  isValidStr,
+} from "@zstack/zsphere-utils";
 import * as _ from "lodash-es";
 import { replace as _replace } from "lodash-es";
 import { useIntl } from "react-intl";
@@ -101,10 +107,7 @@ export function isIpInRange({
     );
   }
   if (isIPV6(ip)) {
-    const startNum = parseInt(startIp?.replace(/:/g, "") ?? "0", 16);
-    const endNum = parseInt(endIp?.replace(/:/g, "") ?? "0", 16);
-    const ipNum = parseInt(ip.replace(/:/g, ""), 16);
-    return ipNum >= startNum && ipNum <= endNum;
+    return isIpv6InRange(startIp!, endIp!, ip);
   }
   return true;
 }

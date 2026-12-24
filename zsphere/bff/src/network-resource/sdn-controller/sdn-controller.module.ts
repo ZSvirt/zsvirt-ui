@@ -3,6 +3,7 @@ import { SequelizeModule } from '@nestjs/sequelize'
 
 import { ZsEvent } from '@/model/zs-event.model'
 import { ZsSession } from '@/model/zs-session.model'
+
 import { SdnControllerResolver } from './sdn-controller.resolver'
 import { SdnControllerService } from './sdn-controller.service'
 

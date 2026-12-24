@@ -45,6 +45,19 @@ describe('utils/aesCipher', () => {
       expect(Decrypt('')).toBe('')
     })
 
+    it.each([
+      'fixture-crypt_key_for_v1::suffix',
+      'crypt_key_for_v1::literal',
+      'crypt_key_for_v1::crypt_key_for_v1::literal'
+    ])('removes exactly one leading envelope for %s', value => {
+      expect(Decrypt(Encrypt(`crypt_key_for_v1::${value}`))).toBe(value)
+    })
+
+    it('keeps an unframed literal containing the reserved marker', () => {
+      const value = 'fixture-crypt_key_for_v1::suffix'
+      expect(Decrypt(Encrypt(value))).toBe(value)
+    })
+
     it('非加密字符串原样返回', () => {
       expect(Decrypt('plaintext')).toBe('plaintext')
     })

@@ -15,7 +15,6 @@ export class CacheService {
   @InjectModel(ZsSession) zsSession: typeof ZsSession
 
   get<T>(key: string): Promise<T> {
-    console.log(`cache hint: [${key}]`)
     return this.cache.get(key)
   }
 
@@ -40,7 +39,8 @@ export class CacheService {
     const session = await this.zsSession.findOne({
       where: {
         sessionId
-      }
+      },
+      logging: false
     })
     return session
   }

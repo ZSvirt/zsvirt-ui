@@ -13,6 +13,7 @@ import { ZsHttpService } from '@/common/trans/zs-http-service/zs-http-service.se
 import ZQL, { ZOp, ZQLAction } from '@/common/zql'
 import { arrayToMap } from '@/common/zql/queryConditionTranslator'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
+import { publicL2NetworkCondition } from '@/network-resource/zns-network-projection/network-visibility'
 
 import { l2NetworkType } from '../l2-network/l2.network.model'
 import {
@@ -102,6 +103,10 @@ export class ZoneService extends ActionService {
       _entity = 'BackupStorageZoneRef'
     }
 
+    if (entity === 'L2Network') {
+      condition.vSwitchType = { [ZOp.ne]: 'ZNS' }
+    }
+
     const zqlObject: ZqlObject = {
       action: ZQLAction.COUNT,
       tableName: _entity,
@@ -179,6 +184,7 @@ export class ZoneService extends ActionService {
           [ZOp.in]: Object.keys(l2NetworkType)
         },
         zoneUuid,
+        ...publicL2NetworkCondition,
         uuid: {
           [ZOp.notIn]: {
             [ZOp.query]: {
@@ -235,9 +241,7 @@ export class ZoneService extends ActionService {
   async getL2CountConditon(zoneUuid: string) {
     const zqlObj = {
       tableName: 'L2Network',
-      condition: {
-        zoneUuid
-      }
+      condition: { zoneUuid, ...publicL2NetworkCondition }
     }
 
     const { results: [{ inventories: l2 }] = [] } = await this.zqlService.call(
@@ -365,6 +369,9 @@ export class ZoneService extends ActionService {
         zoneUuid: uuid,
         type: {
           [ZOp.ne]: 'portGroup'
+        },
+        vSwitchType: {
+          [ZOp.ne]: 'ZNS'
         }
       }
     }
@@ -373,7 +380,16 @@ export class ZoneService extends ActionService {
       action: ZQLAction.COUNT,
       tableName: 'l3network',
       condition: {
-        zoneUuid: uuid
+        zoneUuid: uuid,
+        uuid: {
+          [ZOp.notIn]: {
+            [ZOp.query]: {
+              tableName: 'PortGroup',
+              fields: ['uuid'],
+              condition: { 'vSwitch.vSwitchType': 'ZNS' }
+            }
+          }
+        }
       }
     }
 

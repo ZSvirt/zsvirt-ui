@@ -1,11 +1,7 @@
 import { useQuery, gql } from "@apollo/client";
 import { useActionConfig } from "@zstack/zsphere-engine/src/volume";
 import type { IOption } from "@zstack/zsphere-engine/src/volume/useActionConfig";
-import type {
-  Volume as IVolume,
-  VmInstance,
-} from "@zstack/zsphere-types/graphql";
-import { filter as _filter } from "lodash-es";
+import type { Volume as IVolume } from "@zstack/zsphere-types/graphql";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
@@ -32,7 +28,7 @@ const GLOBAL_CONFIG = gql`
   }
 `;
 
-export default (_source?: VmInstance | IVolume) => {
+export default () => {
   const intl = useIntl();
   const { data: deletionPolicyData, loading: deletionPolicyLoading } = useQuery(
     GLOBAL_CONFIG,
@@ -129,16 +125,5 @@ export default (_source?: VmInstance | IVolume) => {
     [intl, isDelay],
   );
 
-  const config = useActionConfig<IVolume>(option);
-
-  if (_source?.type === `Root`) {
-    config.list = _filter(config.list, (it: any) => {
-      return (
-        it?.key !== "delete" &&
-        it?.key !== "volume.attach" &&
-        it?.key !== "volume.detach"
-      );
-    });
-  }
-  return config;
+  return useActionConfig<IVolume>(option);
 };

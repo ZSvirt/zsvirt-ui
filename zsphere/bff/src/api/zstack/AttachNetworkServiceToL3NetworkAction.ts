@@ -1,14 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
 import { ActionAdvance } from "./base/action-advance";
-import { ActionInfo } from "./base/types";
+import { PostActionInfo } from "./base/types";
 import { L3NetworkInventory } from "./types";
+import { awaitZnsPortGroupWrite } from "./zns-port-group-write";
 
 @Injectable()
 export class AttachNetworkServiceToL3NetworkAction extends ActionAdvance {
   async call(
     params: AttachNetworkServiceToL3NetworkActionParam,
-    _info: ActionInfo = {},
+    _info: PostActionInfo = {},
     needRecord = true,
   ): Promise<AttachNetworkServiceToL3NetworkResult> {
     const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
@@ -30,6 +31,15 @@ export class AttachNetworkServiceToL3NetworkAction extends ActionAdvance {
         sessionId,
       },
     );
+    if (_info.trackWriteOutcome) {
+      return awaitZnsPortGroupWrite<AttachNetworkServiceToL3NetworkResult>(
+        this,
+        { ..._info, apiId, actionId, sessionId },
+        httpRequestPromise,
+        needRecord,
+        apiRecord,
+      );
+    }
     return this.postAction<AttachNetworkServiceToL3NetworkResult>(
       {
         ..._info,

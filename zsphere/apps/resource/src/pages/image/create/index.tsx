@@ -5,6 +5,7 @@ import { Form } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import {
   getUploadFileMetadata,
+  notifyUploadOperationLogRefresh,
   registerUploadSession,
   useAction,
   useUploadAutoResume,
@@ -154,7 +155,6 @@ const AddImageModal: React.FC<
               resourceType: "Image",
             }).catch(() => null);
           };
-
           const _resp = await alova.Get(`/api/uploadhashcheck/${hash}`).send();
           const next = _resp.offset;
           const longJobUuid = _resp.longJobUuid as string;
@@ -168,6 +168,15 @@ const AddImageModal: React.FC<
 
           // remote has fragment
           if (next) {
+            if (
+              longJobUuid &&
+              String(_resp.longJobState || "").toLowerCase() === "suspended"
+            ) {
+              await alova
+                .Get(`/api/resumelongjob/${longJobUuid}`)
+                .send()
+                .catch(() => null);
+            }
             const currentProcess = fileResume[longJobUuid];
             // current context still has the upload object
             if (currentProcess) {
@@ -177,6 +186,7 @@ const AddImageModal: React.FC<
                 offset: next,
               }).catch(() => null);
               currentProcess.resume(next);
+              notifyUploadOperationLogRefresh();
               return;
             }
             // current context has no upload object, maybe user has refresh browser,need get the longjob parameter from api
@@ -197,6 +207,7 @@ const AddImageModal: React.FC<
               { targetUploadTime, ...uploadAutoResumeConfig },
             );
             newUpload.launch();
+            notifyUploadOperationLogRefresh();
             const obj: { [key: string]: any } = {};
             obj[_resp.longJobUuid as string] = newUpload;
             obj[hash as string] = newUpload;
@@ -235,6 +246,7 @@ const AddImageModal: React.FC<
             { targetUploadTime, ...newUploadAutoResumeConfig },
           );
           newProcess.launch();
+          notifyUploadOperationLogRefresh();
           const obj: { [key: string]: any } = {};
           obj[uuid as string] = newProcess;
           obj[hash as string] = newProcess;

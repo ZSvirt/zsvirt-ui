@@ -11,7 +11,6 @@ import dayjs from "dayjs";
 import {
   isFinite as _isFinite,
   get as _get,
-  isEqual as _isEqual,
   includes as _includes,
 } from "lodash-es";
 import { useMemo } from "react";
@@ -42,11 +41,7 @@ export default ({ view, type }: IProps) => {
   const { getServerTime } = useTime();
 
   const backupMethodFilterOptions = useMemo(() => {
-    if (_isEqual(view, "sub.database")) {
-      return;
-    }
-
-    if (_includes(["sub.overview.detail", "sub.scheduler.job.group"], view)) {
+    if (_includes(["sub.scheduler.job.group"], view)) {
       return [
         {
           text: intl.formatMessage({
@@ -154,19 +149,6 @@ export default ({ view, type }: IProps) => {
     }
   };
 
-  const getResourceName = (
-    record: ISchedulerJobHistory | ISchedulerJobHistoryGroupByFireInstanceId,
-  ) => {
-    const dataBaseResourceUuid = "7ae6456c0b01324dae6d4bef358a5772";
-    if (record?.resourceInfo?.uuid === dataBaseResourceUuid) {
-      return intl.formatMessage({
-        id: "mnNodeDatabase",
-        defaultMessage: "Management Node Database",
-      });
-    }
-    return record?.resourceInfo?.name;
-  };
-
   const filters = useMemo(() => {
     if (view === "sub.scheduler.job.history.detail") {
       return [
@@ -219,26 +201,6 @@ export default ({ view, type }: IProps) => {
       ];
     }
 
-    if (view === "sub.overview.detail") {
-      return [
-        {
-          text: intl.formatMessage({ id: "success", defaultMessage: "Succeeded" }),
-          value: JobResult.Success,
-        },
-        {
-          text: intl.formatMessage({ id: "fail", defaultMessage: "Failed" }),
-          value: JobResult.Fail,
-        },
-        {
-          text: intl.formatMessage({
-            id: "backuping",
-            defaultMessage: "Backing Up",
-          }),
-          value: JobResult.Backuping,
-        },
-      ];
-    }
-
     return [
       {
         text: intl.formatMessage({ id: "all", defaultMessage: "All" }),
@@ -274,18 +236,9 @@ export default ({ view, type }: IProps) => {
       render: ({ executeTime = 0 }) => formatSecToPeriod(executeTime, intl),
     },
     {
-      key: "backup.data",
-      render: ({ requestDump }) =>
-        _get(JSON.parse(String(requestDump)), "name"),
-    },
-    {
       key: "backup.resource.name",
       render: ({ requestDump }) =>
         _get(JSON.parse(String(requestDump)), "name"),
-    },
-    {
-      key: "resource.name",
-      render: (resource) => getResourceName(resource),
     },
     {
       key: "backup.method",

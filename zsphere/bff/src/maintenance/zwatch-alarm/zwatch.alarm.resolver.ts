@@ -96,6 +96,9 @@ export class ZWatchAlarmResolver {
 
       return vmCount + gatewayVmCount
     }
+    if (alarm?.namespace === 'ZStack/BaremetalVM') {
+      return this.zwatchAlarmQueryService.countLinkedBaremetalInstances(alarm.labels)
+    }
     return 0
   }
 

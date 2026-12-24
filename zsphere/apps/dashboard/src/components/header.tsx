@@ -4,7 +4,10 @@ import { Icon } from "@zstack/icon";
 import { Select } from "@zstack/zsphere-components";
 import { Alert, DialogBase } from "@zstack/zsphere-design-biz";
 import { useUserIdentity } from "@zstack/zsphere-hooks";
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
+import {
+  useInitializationBlocker,
+  usePlatformStore,
+} from "@zstack/zsphere-platform-store";
 import type {
   Zone,
   ManagementNodesStatus,
@@ -106,6 +109,15 @@ export const Header: FC<IHeaderProps> = memo(() => {
   const [showSingleNodeGuideModal, setShowSingleNodeGuideModal] =
     useState(false);
   const [shouldHandleFirstLogin, setShouldHandleFirstLogin] = useState(false);
+  const [firstLoginPending, setFirstLoginPending] = useState(
+    () => localStorage.getItem("first-login") === "true",
+  );
+  useInitializationBlocker(
+    firstLoginPending ||
+      shouldHandleFirstLogin ||
+      showSingleNodeGuideModal ||
+      showVipTipModal,
+  );
   const [suppressVipTip, setSuppressVipTip] = useState(
     () => localStorage.getItem("vip-tip-suppress") === "true",
   );
@@ -202,6 +214,11 @@ export const Header: FC<IHeaderProps> = memo(() => {
         }
       }
       localStorage.removeItem("first-login");
+      setFirstLoginPending(false);
+    },
+    onError() {
+      localStorage.removeItem("first-login");
+      setFirstLoginPending(false);
     },
   });
   const handleCloseVipTip = useCallback(() => {
@@ -277,6 +294,8 @@ export const Header: FC<IHeaderProps> = memo(() => {
           setShouldHandleFirstLogin(false);
         } else if (isIP(currentHostname) && !suppressVipTip) {
           setShowVipTipModal(true);
+          setShouldHandleFirstLogin(false);
+        } else {
           setShouldHandleFirstLogin(false);
         }
       }

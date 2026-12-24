@@ -20,7 +20,7 @@ interface ISelectOption {
   value: string | number;
   label: string;
 }
-import { DatePicker, RadioGroup } from "@zstack/design";
+import { DatePicker, DocMarkdown, RadioGroup } from "@zstack/design";
 import { VmPlainList } from "zsv_resource_shared/vm/mf-index";
 
 import style from "./style.module.less";
@@ -389,13 +389,13 @@ export default function SnapshotStrategyForm({
           selectType="checkbox"
           alertType="info"
           alertMessage={
-            <ReactMarkdown>
+            <DocMarkdown>
               {intl.formatMessage({
                 id: "snapshot.strategy.add.vm.alert",
                 defaultMessage:
                   "1. A virtual machine can have only one snapshot policy associated. A virtual machine that already has an associated snapshot policy cannot be associated again.\n2. If a virtual machine has shared disks or RDM disks attached, it cannot be associated with a snapshot policy.\n3. Make sure the virtual machine uses ZCE distributed storage, otherwise it cannot be associated with a snapshot policy.",
               })}
-            </ReactMarkdown>
+            </DocMarkdown>
           }
           label={intl.formatMessage({
             id: "add.vm",

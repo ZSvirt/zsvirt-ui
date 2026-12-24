@@ -1,5 +1,5 @@
 import { gql } from "@apollo/client";
-import { Button, DialogFooter } from "@zstack/design";
+import { Button } from "@zstack/design";
 import { Form } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
@@ -141,26 +141,24 @@ const CreateHostKernelInterface: React.FC<
         source,
       }}
       footer={
-        <DialogFooter className="gap-2">
-          <div className="flex gap-2">
-            <Button
-              variant="subtle"
-              onClick={() => {
-                form.resetFields();
-                setVisible(false);
-              }}
-            >
-              {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => form.validateFields().then(submitHandle)}
-              disabled={resourceType === "l3network" && isSubmitDisabled}
-            >
-              {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
-            </Button>
-          </div>
-        </DialogFooter>
+        <div className="flex gap-2">
+          <Button
+            variant="subtle"
+            onClick={() => {
+              form.resetFields();
+              setVisible(false);
+            }}
+          >
+            {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => form.validateFields().then(submitHandle)}
+            disabled={resourceType === "l3network" && isSubmitDisabled}
+          >
+            {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
+          </Button>
+        </div>
       }
     >
       <Form form={form} className={style.form}>

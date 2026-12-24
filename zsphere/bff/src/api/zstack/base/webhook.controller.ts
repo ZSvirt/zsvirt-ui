@@ -41,13 +41,15 @@ export class WebhookController {
     @Body() body: any,
     @Headers() headers: any,
   ): Promise<any> {
+    const extraInfo = this.webhookCallbackService.get(actionId);
     this.logger.debugJson({
       type: "webhook",
       actionId,
       success,
-      body: JSON.stringify(body, null, 2),
+      ...(!extraInfo?.diagnosticsMetadataOnly && {
+        body: JSON.stringify(body, null, 2),
+      }),
     });
-    const extraInfo = this.webhookCallbackService.get(actionId);
     if (batchResult) {
       if (batchResult === "SUCCESS") {
         this.webhookCallbackService.success(actionId, body);
@@ -73,7 +75,9 @@ export class WebhookController {
           type: "Response",
           method: extraInfo?.method || "POST",
           timestamp: new Date().getTime(),
-          response: JSON.stringify(body),
+          ...(!extraInfo.diagnosticsMetadataOnly && {
+            response: JSON.stringify(body),
+          }),
         },
       });
     }

@@ -4,7 +4,7 @@ import {
   uniqueResourceName,
 } from "@zstack/form";
 import { ResourceQueryType } from "@zstack/zsphere-types";
-import { isIP, isValidNetMask } from "@zstack/zsphere-utils";
+import { isIP, isIpInRange, isValidNetMask } from "@zstack/zsphere-utils";
 import { z } from "zod";
 
 const duplicateVmNameMessage = (intl: IntlLike) =>
@@ -31,6 +31,39 @@ const getBandwidthValue = (value: any) => {
 
 const isEmpty = (value: unknown) =>
   value === undefined || value === null || value === "";
+
+type PortGroupWithIpRanges = {
+  enableIPAM?: boolean;
+  ipRanges?: Array<{
+    ipVersion?: number | null;
+    startIp?: string | null;
+    endIp?: string | null;
+  }> | null;
+};
+
+const isIpv4InPortGroupRange = (
+  portGroup: PortGroupWithIpRanges | undefined,
+  ip: unknown,
+) => {
+  if (typeof ip !== "string" || !ip) {
+    return true;
+  }
+
+  const ipv4Ranges = portGroup?.ipRanges?.filter(
+    (item) => item.ipVersion === 4,
+  );
+
+  if (!ipv4Ranges) {
+    return true;
+  }
+
+  return ipv4Ranges.some(
+    ({ startIp, endIp }) =>
+      typeof startIp === "string" &&
+      typeof endIp === "string" &&
+      isIpInRange(startIp, endIp, ip),
+  );
+};
 
 export const createCloneVmSchema = (intl: IntlLike) =>
   z
@@ -73,7 +106,7 @@ export const createCloneVmSchema = (intl: IntlLike) =>
             message: intl.formatMessage({
               id: "virtualization.field.hostname.validator.format",
               defaultMessage:
-                "The hostname can contain only letters, digits, and hyphens, cannot start or end with a hyphen, and must be no longer than 63 characters.",
+                "The hostname can contain only letters, numbers, and hyphens, cannot start or end with a hyphen, and cannot exceed 63 characters.",
             }),
           },
         ),
@@ -109,6 +142,17 @@ export const createCloneVmSchema = (intl: IntlLike) =>
             code: z.ZodIssueCode.custom,
             path: [key],
             message: l3NetworkRequiredMessage(intl),
+          });
+        }
+
+        if (!values[`nicType-${index}`]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [`nicType-${index}`],
+            message: intl.formatMessage({
+              id: "instance.field.nicType.validator.required",
+              defaultMessage: "Select a NIC model",
+            }),
           });
         }
 
@@ -180,11 +224,33 @@ export const createCloneVmSchema = (intl: IntlLike) =>
                 defaultMessage: "Invalid IP address.",
               }),
             });
+            return false;
           }
+
+          return true;
+        };
+
+        const validateIpv4Range = (fieldName: string) => {
+          if (!isIpv4InPortGroupRange(portGroup, values[fieldName])) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: [fieldName],
+              message: intl.formatMessage({
+                id: "vpc.field.requiredIp.validator.ipRange.case.notInIpRange",
+                defaultMessage:
+                  "Enter an IP address that is in the specified IP range.",
+              }),
+            });
+            return false;
+          }
+
+          return true;
         };
 
         if (portGroup?.enableIPAM) {
-          validateIp(`ipv4-${index}`, 4);
+          if (validateIp(`ipv4-${index}`, 4)) {
+            validateIpv4Range(`ipv4-${index}`);
+          }
           validateIp(`ipv6-${index}`, 6);
         } else {
           if (values[`appointIpv4-${index}`]) {
@@ -273,12 +339,21 @@ export const createCloneVmSchema = (intl: IntlLike) =>
 
         if (values[`netCardQosEnabled-${index}`]) {
           [
-            [
-              `outboundBandwidth-${index}`,
-              "vm.field.outbound.validator.invalid",
-            ],
-            [`inboundBandwidth-${index}`, "vm.inbound.validator.invalid"],
-          ].forEach(([fieldName, messageId]) => {
+            {
+              fieldName: `outboundBandwidth-${index}`,
+              message: {
+                id: "vm.field.outbound.validator.invalid",
+                defaultMessage: "Invalid upstream bandwidth",
+              },
+            },
+            {
+              fieldName: `inboundBandwidth-${index}`,
+              message: {
+                id: "vm.inbound.validator.invalid",
+                defaultMessage: "Invalid downstream bandwidth.",
+              },
+            },
+          ].forEach(({ fieldName, message }) => {
             const value = values[fieldName];
             const bandwidth = getBandwidthValue(value);
             const hasValue = !isEmpty(value?.number);
@@ -289,13 +364,7 @@ export const createCloneVmSchema = (intl: IntlLike) =>
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: [fieldName],
-                message: intl.formatMessage({
-                  id: messageId,
-                  defaultMessage:
-                    fieldName === `outboundBandwidth-${index}`
-                      ? "无效的上行带宽"
-                      : "无效的下行带宽",
-                }),
+                message: intl.formatMessage(message),
               });
             }
           });

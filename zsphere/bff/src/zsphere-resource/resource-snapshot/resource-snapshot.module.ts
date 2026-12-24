@@ -15,6 +15,7 @@ import { ZSVResourceSnapshotQueryService } from './resource-snapshot-query/zsv-s
 import {
   SnapshotGroupAvailabilityDataloader,
   SnapshotGroupDataloader,
+  SnapshotGroupIncompleteDataloader,
   SnapshotGroupSizeDataloader
 } from './resource-snapshot.dataloader'
 import {
@@ -49,9 +50,11 @@ import { ResourcesnapshotService } from './resource-snapshot.service'
     ResourcesnapshotService,
     SnapshotGroupAvailabilityDataloader,
     SnapshotGroupDataloader,
+    SnapshotGroupIncompleteDataloader,
     SnapshotGroupSizeDataloader,
     PrimaryStorageDataloader,
     MemorySnapshotGroupConflictResolver
-  ]
+  ],
+  exports: [ZSVResourceSnapshotQueryService]
 })
 export class ResourcesnapshotModule {}

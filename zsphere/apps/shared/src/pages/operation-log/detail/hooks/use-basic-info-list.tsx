@@ -20,6 +20,20 @@ import { useUploadImageSpeed } from "./use-upload-image-speed";
 
 import style from "../style.module.less";
 
+const formatMigrationRemainingTime = (seconds?: number) => {
+  if (seconds === undefined || !Number.isFinite(seconds)) {
+    return "-";
+  }
+
+  const normalizedSeconds = Math.max(0, Math.ceil(seconds));
+  const hours = Math.floor(normalizedSeconds / 3600);
+  const minutes = Math.floor((normalizedSeconds % 3600) / 60);
+  const remainingSeconds = normalizedSeconds % 60;
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  return `${pad(hours)}:${pad(minutes)}:${pad(remainingSeconds)}`;
+};
+
 export const useBasicInfoList = (
   operationLog: OperationLog | undefined,
   resourceName: string,
@@ -51,6 +65,18 @@ export const useBasicInfoList = (
   const { speed, complete } = useUploadImageSpeed(operationLog, longJobState);
 
   const basicInfoList = useMemo(() => {
+    const isMigrateVmJob = _includes(migrateVmApiType, currentLongjob?.jobName);
+    const hasMigrationDataSize =
+      _taskProgressInfo?.remain !== undefined &&
+      _taskProgressInfo?.total !== undefined &&
+      _taskProgressInfo.total > 0;
+    const migrationRemainingTime =
+      operationLog?.status === IStatus.Running
+        ? formatMigrationRemainingTime(
+            _taskProgressInfo?.remainingMigrationTime,
+          )
+        : "-";
+
     return [
       {
         label: intl.formatMessage({
@@ -121,7 +147,7 @@ export const useBasicInfoList = (
               id: "unlimited",
               defaultMessage: "Unlimited",
             }),
-        show: _includes(migrateVmApiType, currentLongjob?.jobName),
+        show: isMigrateVmJob,
       },
       {
         label: intl.formatMessage({
@@ -129,7 +155,7 @@ export const useBasicInfoList = (
           defaultMessage: "Migration Rate",
         }),
         value: _taskProgressInfo?.speed || " - ",
-        show: _includes(migrateVmApiType, currentLongjob?.jobName),
+        show: isMigrateVmJob,
       },
       {
         label: intl.formatMessage({
@@ -141,7 +167,7 @@ export const useBasicInfoList = (
             <div className={style.progress}>
               <Progress.Bar
                 percent={
-                  _taskProgressInfo?.remain && _taskProgressInfo?.total
+                  hasMigrationDataSize
                     ? _floor(
                         ((_taskProgressInfo?.total -
                           _taskProgressInfo?.remain) /
@@ -154,8 +180,7 @@ export const useBasicInfoList = (
                 strokeColor="#0076F7"
                 format={() => (
                   <div>
-                    {_taskProgressInfo?.remain &&
-                      _taskProgressInfo?.total &&
+                    {hasMigrationDataSize &&
                       intl.formatMessage(
                         {
                           id: "surplus.data.size",
@@ -180,7 +205,7 @@ export const useBasicInfoList = (
           ) : (
             "-"
           ),
-        show: _includes(migrateVmApiType, currentLongjob?.jobName),
+        show: isMigrateVmJob,
       },
       {
         label: intl.formatMessage({
@@ -196,9 +221,7 @@ export const useBasicInfoList = (
               id: "autoconvergencePolicy.disable",
               defaultMessage: "Disabled",
             }),
-        show:
-          _includes(migrateVmApiType, currentLongjob?.jobName) &&
-          !longjobReqJobData?.dstHostUuid,
+        show: isMigrateVmJob && !longjobReqJobData?.dstHostUuid,
       },
       {
         label: intl.formatMessage({
@@ -207,6 +230,7 @@ export const useBasicInfoList = (
         }),
         canModify: true,
         value: speed,
+        show: !isMigrateVmJob,
       },
       {
         label: intl.formatMessage({
@@ -225,7 +249,7 @@ export const useBasicInfoList = (
           defaultMessage: "Time Remained",
         }),
         canModify: true,
-        value: countDown,
+        value: isMigrateVmJob ? migrationRemainingTime : countDown,
       },
       {
         label: intl.formatMessage({

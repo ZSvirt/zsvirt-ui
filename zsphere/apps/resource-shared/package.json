@@ -11,10 +11,10 @@
     "type-check": "pnpm tsgo --noEmit",
     "format": "oxfmt --write src/",
     "lint": "pnpm run lint:ox",
-    "lint:ox": "oxlint -c ../../../../../.oxlintrc.json src",
-    "lint:ox:fix": "oxlint -c ../../../../../.oxlintrc.json src --fix",
+    "lint:ox": "oxlint -c ../../../.oxlintrc.json src",
+    "lint:ox:fix": "oxlint -c ../../../.oxlintrc.json src --fix",
     "lint:json": "pnpm run lint:json:ox",
-    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
+    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
   },
   "dependencies": {
     "@apollo/client": "catalog:",
@@ -23,6 +23,7 @@
     "@zstack/design": "workspace:*",
     "@zstack/hooks": "workspace:*",
     "@zstack/icon": "workspace:*",
+    "@zstack/zsphere-appearance": "workspace:*",
     "@zstack/zsphere-components": "workspace:*",
     "@zstack/zsphere-constant": "workspace:*",
     "@zstack/zsphere-design-biz": "workspace:*",
@@ -58,6 +59,9 @@
     "uuid": "11.1.1",
     "zod": "catalog:",
     "zustand": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.2.0"
   },
   "nx": {
     "tags": [

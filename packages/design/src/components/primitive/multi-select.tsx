@@ -379,6 +379,7 @@ export const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
                   >
                     <Checkbox
                       checked={isSelected}
+                      onClick={(event) => event.stopPropagation()}
                       onCheckedChange={() => toggleOption(option.value)}
                     />
                     <Text className="ml-2 text-sm text-neutral-700">

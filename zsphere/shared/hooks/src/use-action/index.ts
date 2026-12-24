@@ -12,8 +12,8 @@ function useAction() {
 
   const doAction = useCallback(function _<T = any>(params: IActionParams<T>) {
     const { apolloClient } = window.g_main;
-    const actionId = genUuid();
     const {
+      actionId = genUuid(),
       mutation,
       name,
       total,
@@ -26,19 +26,8 @@ function useAction() {
       successMessage,
       onProgress,
       onFinish,
+      listenerTimeoutMs,
     } = params;
-
-    // 触发信息弹窗提示
-    bus.emit("addAction", actionId, name, total, successMessage, silent);
-    console.log("[useAction] dispatch", {
-      actionId,
-      name,
-      total,
-      type: refetchResourceTypename,
-      forceRunCallback,
-      hasOnFinish: !!onFinish,
-      hasOnProgress: !!onProgress,
-    });
 
     let cacheMap: { [prop: string]: any } = {};
 
@@ -91,22 +80,20 @@ function useAction() {
 
     // 超时兜底：如果 action 因网络错误等原因永远不完成，listener 闭包会一直持有
     // apolloClient、cacheMap 等引用导致内存泄漏。10 分钟后强制清理。
-    const ACTION_TIMEOUT = 10 * 60 * 1000;
+    const defaultActionTimeout = 10 * 60 * 1000;
+    const actionTimeout =
+      typeof listenerTimeoutMs === "number" &&
+      Number.isFinite(listenerTimeoutMs) &&
+      listenerTimeoutMs > 0
+        ? listenerTimeoutMs
+        : defaultActionTimeout;
     const cleanupTimer = setTimeout(() => {
       bus.removeListener(`action:progress:${actionId}`);
       bus.removeListener(`action:finish:${actionId}`);
       cacheMap = {};
-    }, ACTION_TIMEOUT);
+    }, actionTimeout);
 
     bus.addListener(`action:progress:${actionId}`, (result: ITaskResult) => {
-      console.log("[useAction] progress listener fired", {
-        actionId,
-        name,
-        destroyed: isDestory.current,
-        forceRunCallback,
-        hasOnProgress: !!onProgress,
-        result,
-      });
       if (result.current === total) {
         bus.removeListener(`action:progress:${actionId}`);
       }
@@ -135,14 +122,6 @@ function useAction() {
     });
 
     bus.addListener(`action:finish:${actionId}`, (result: IActionResult) => {
-      console.log("[useAction] finish listener fired", {
-        actionId,
-        name,
-        destroyed: isDestory.current,
-        forceRunCallback,
-        hasOnFinish: !!onFinish,
-        result,
-      });
       clearTimeout(cleanupTimer);
       bus.removeListener(`action:finish:${actionId}`);
       cacheMap = {};
@@ -158,36 +137,22 @@ function useAction() {
       }
     });
 
-    return apolloClient
-      .mutate({
-        mutation,
-        variables: {
-          input: {
-            payload,
-            action: {
-              name,
-              total,
-              actionId,
-            },
+    // addAction 会同步回放早到的 WS 消息，必须先注册完成与进度监听。
+    bus.emit("addAction", actionId, name, total, successMessage, silent);
+
+    return apolloClient.mutate({
+      mutation,
+      variables: {
+        input: {
+          payload,
+          action: {
+            name,
+            total,
+            actionId,
           },
         },
-      })
-      .then((r: unknown) => {
-        console.log("[useAction] mutate resolved", {
-          actionId,
-          name,
-          data: (r as { data?: unknown })?.data,
-        });
-        return r;
-      })
-      .catch((e: unknown) => {
-        console.warn("[useAction] mutate rejected", {
-          actionId,
-          name,
-          error: e,
-        });
-        throw e;
-      });
+      },
+    });
   }, []);
 
   useEffect(() => {

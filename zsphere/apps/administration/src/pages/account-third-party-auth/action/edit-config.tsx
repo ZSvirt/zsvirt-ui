@@ -1,6 +1,7 @@
 import { useLazyQuery } from "@apollo/client";
-import { Alert } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Alert, Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -9,7 +10,8 @@ import type {
   AccountThirdPartyAuth as IAccountThirdPartyAuth,
 } from "@zstack/zsphere-types/graphql";
 import { Decrypt } from "@zstack/zsphere-utils";
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
@@ -18,6 +20,10 @@ import {
   getOAuthClientSecret,
 } from "../../../gql/account-third-party-auth.gql";
 import CreatBase from "../create/create";
+import {
+  createEditAccountThirdPartyAuthConfigSchema,
+  type EditAccountThirdPartyAuthConfigFormValues,
+} from "./schema";
 
 const STYLE_MARGIN_BOTTOM_20 = { marginBottom: "20px" } as const;
 
@@ -29,8 +35,35 @@ const Action: React.FC<IActionWrapperProps<IAccountThirdPartyAuth>> = ({
   setVisible,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
+  const current = selectedList?.[0];
+
+  const defaultValues = useMemo<EditAccountThirdPartyAuthConfigFormValues>(
+    () => ({
+      name: current?.name ?? "",
+      description: current?.description ?? "",
+      authorizationUrl: current?.authorizationUrl ?? "",
+      clientId: current?.clientId ?? "",
+      type: current?.type ?? "OIDC",
+      clientSecret: current?.clientSecret ?? "",
+      tokenUrl: current?.tokenUrl ?? "",
+      base: {
+        name: current?.usernameProperty ?? "",
+      },
+    }),
+    [current],
+  );
+  const formSchema = useMemo(
+    () => createEditAccountThirdPartyAuthConfigSchema(intl),
+    [intl],
+  );
+  const form = useForm<EditAccountThirdPartyAuthConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+
   const [fetchClientSecret] = useLazyQuery<{
     getOAuthClientSecret: { clientSecret: string };
   }>(getOAuthClientSecret, {
@@ -38,33 +71,25 @@ const Action: React.FC<IActionWrapperProps<IAccountThirdPartyAuth>> = ({
     onCompleted: (data) => {
       const realSecret = data?.getOAuthClientSecret?.clientSecret;
       if (realSecret) {
-        form.setFieldsValue({ clientSecret: Decrypt(realSecret) });
+        form.setValue("clientSecret", Decrypt(realSecret), {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
       }
     },
   });
 
   useEffect(() => {
-    if (visible && selectedList?.[0]) {
-      const current = selectedList[0];
-      form.setFieldsValue({
-        name: current.name,
-        description: current.description,
-        authorizationUrl: current.authorizationUrl,
-        clientId: current.clientId,
-        type: current.type,
-        clientSecret: current.clientSecret,
-        tokenUrl: current.tokenUrl,
-        base: {
-          name: current.usernameProperty,
-        },
-      });
+    if (visible) {
+      form.reset(defaultValues);
 
-      // 获取真实的 clientSecret 替代遮蔽值
-      fetchClientSecret({ variables: { uuid: current.uuid } });
+      if (current?.uuid) {
+        fetchClientSecret({ variables: { uuid: current.uuid } });
+      }
     }
-  }, [visible, selectedList]);
+  }, [current, defaultValues, fetchClientSecret, form, visible]);
 
-  const onOk = async (values: any) => {
+  const onOk = (values: EditAccountThirdPartyAuthConfigFormValues) => {
     const {
       name,
       description,
@@ -77,7 +102,7 @@ const Action: React.FC<IActionWrapperProps<IAccountThirdPartyAuth>> = ({
 
     const payload: EditAccountThirdPartyAuthConfigPayload = {
       updateOAuthClientPayload: {
-        uuid: selectedList?.[0]?.uuid,
+        uuid: current?.uuid ?? "",
         name,
         description,
         authorizationUrl,
@@ -110,12 +135,12 @@ const Action: React.FC<IActionWrapperProps<IAccountThirdPartyAuth>> = ({
         id: "edit.config",
         defaultMessage: "Modify Configuration",
       })}
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={onOk}
     >
-      <Form form={form}>
+      <Form {...form}>
         <Alert style={STYLE_MARGIN_BOTTOM_20} variant="info">
           <ReactMarkdown>
             {intl.formatMessage({
@@ -126,7 +151,7 @@ const Action: React.FC<IActionWrapperProps<IAccountThirdPartyAuth>> = ({
             })}
           </ReactMarkdown>
         </Alert>
-        <CreatBase />
+        <CreatBase form={form} />
       </Form>
     </DialogForm>
   );

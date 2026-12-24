@@ -17,10 +17,7 @@ import { SortDirectionValidValues } from '@/common/model/action-query.model'
 import { ActionSendResp } from '@/common/model/action-send-resp.model'
 import { MdevDeviceSpecService } from '@/zsphere-resource/mdev-device-spec/mdev-device-spec.service'
 import { PciDeviceSpecService } from '@/zsphere-resource/pci-device-spec/pci-device-spec.service'
-import {
-  UpdateVGpuDeviceSpecInput,
-  VGpuDeviceType
-} from '@/zsphere-resource/vgpu-device-spec/vgpu-device-spec.model'
+import { VGpuDeviceType } from '@/zsphere-resource/vgpu-device-spec/vgpu-device-spec.model'
 
 @Injectable()
 export class VGpuDeviceSpecService extends ActionService {

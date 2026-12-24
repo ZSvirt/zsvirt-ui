@@ -2,14 +2,14 @@ import { Inject, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import * as _ from 'lodash'
 
-import { extractAndRemoveExtraCondition, Op } from '@/api/zstack/base/query-base'
+import { extractAndRemoveExtraCondition } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
 import { GetZMigrateGatewayVmInstancesAction } from '@/api/zstack/GetZMigrateGatewayVmInstancesAction'
 import { GetZMigrateInfosAction } from '@/api/zstack/GetZMigrateInfosAction'
 import { QueryLongJobAction } from '@/api/zstack/QueryLongJobAction'
 import { QuerySystemTagAction } from '@/api/zstack/QuerySystemTagAction'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
-import ZQL, { ZOp } from '@/common/zql/index'
+import ZQL, { ZOp, ZQLAction } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
 
 import {
@@ -17,14 +17,62 @@ import {
   MigrationServiceInfo,
   UpgradeTaskInfo,
   ZMigrateGlobalConfig,
+  ZMigrateAccessStatus,
   ZMigrateRuntimeConfig,
   QueryGatewayVmInstanceResp,
-  FirstGatewayVmInfo
+  FirstGatewayVmInfo,
+  GatewayVmVddkInfo,
+  VddkUploadStatus
 } from './migration-service.model'
+import { VddkUploadStatusQueryService } from './query/vddk-upload-status-query.service'
 import { extractUpgradeVersionFromJobData } from './upgrade-task'
 
 export enum GatewayVmQueryType {
   IncludeFirstGateway = 'includeFirstGateway'
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/**
+ * The MN is the source for this optional field. An absent or malformed value
+ * remains unavailable rather than being replaced with the service-wide upload
+ * result or an IP/name-derived gateway status.
+ */
+function mapGatewayVmVddk(value: unknown): GatewayVmVddkInfo | undefined {
+  if (!isRecord(value)) return undefined
+
+  const { queryStatus, readState, ready, versions, canonicalServUuid, queryError } = value
+  if (
+    typeof queryStatus !== 'string' ||
+    typeof readState !== 'string' ||
+    typeof ready !== 'boolean' ||
+    !Array.isArray(versions)
+  ) {
+    return undefined
+  }
+
+  const mappedVersions: GatewayVmVddkInfo['versions'] = []
+  for (const item of versions) {
+    if (
+      !isRecord(item) ||
+      typeof item.version !== 'string' ||
+      typeof item.distributed !== 'boolean'
+    ) {
+      return undefined
+    }
+    mappedVersions.push({ version: item.version, distributed: item.distributed })
+  }
+
+  return {
+    queryStatus,
+    readState,
+    ready,
+    versions: mappedVersions,
+    canonicalServUuid: typeof canonicalServUuid === 'string' ? canonicalServUuid : undefined,
+    queryError: typeof queryError === 'string' ? queryError : undefined
+  }
 }
 
 @Injectable()
@@ -36,6 +84,7 @@ export class MigrationServiceService {
   getZMigrateGatewayVmInstancesAction: GetZMigrateGatewayVmInstancesAction
   @Inject() querySystemTagAction: QuerySystemTagAction
   @Inject() queryLongJobAction: QueryLongJobAction
+  @Inject() vddkUploadStatusQueryService: VddkUploadStatusQueryService
 
   /**
    * 查询迁移服务安装包状态
@@ -153,7 +202,9 @@ export class MigrationServiceService {
       })
 
       const vmUuid = systemTagResult?.inventories?.[0]?.resourceUuid
-      if (!vmUuid) return ''
+      if (!vmUuid) {
+        return ''
+      }
 
       const gatewayResult = await this.getZMigrateGatewayVmInstancesAction.call({})
       const { gatewayVmInstances = [] } = gatewayResult || {}
@@ -309,7 +360,7 @@ export class MigrationServiceService {
         globalConfigs,
         gatewayHostIp,
         firstGatewayVm,
-        vddkUploaded: result.vddkUploaded ?? false,
+        vddkUploaded: result.vddkUploaded,
         hasRunningTask: upgradeStatus.hasRunningTask,
         upgradeTasks: upgradeStatus.upgradeTasks
       }
@@ -318,10 +369,74 @@ export class MigrationServiceService {
     }
   }
 
+  private async queryZMigrateVddkUploaded(vmUuid?: string): Promise<boolean> {
+    const zql = ZQL.stringify({
+      action: ZQLAction.COUNT,
+      tableName: 'SystemTag',
+      condition: {
+        resourceType: 'VmInstanceVO',
+        tag: {
+          [ZOp.exactLike]: "'ZMigrateVddkUploaded::%'"
+        },
+        resourceUuid: vmUuid ?? {
+          [ZOp.in]: {
+            [ZOp.query]: {
+              tableName: 'SystemTag',
+              fields: ['resourceUuid'],
+              condition: {
+                resourceType: 'VmInstanceVO',
+                tag: 'ZMigrateManagementNodeVm'
+              }
+            }
+          }
+        }
+      }
+    })
+    const result: unknown = await this.zqlService.call(zql)
+    if (!isRecord(result) || !Array.isArray(result.results) || !isRecord(result.results[0])) {
+      return false
+    }
+
+    const { total } = result.results[0]
+    return typeof total === 'number' && Number.isInteger(total) && total > 0
+  }
+
   /** 轻量查询：供 ZSV core-shell 在挂载 ZMigration 前检查 VDDK。 */
   async getZMigrateVddkUploaded(): Promise<boolean> {
-    const result = await this.getZMigrateInfosAction.call({})
-    return result.vddkUploaded ?? false
+    // 保留现有 Boolean 查询的兼容行为：准入检查失败按未上传处理。
+    try {
+      return await this.queryZMigrateVddkUploaded()
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * ZMigration 页面准入状态。
+   *
+   * 管理节点身份以 MN 返回的 managementVmInstanceUuid 为准，不能按名称、
+   * 创建时间或列表顺序推断。后端查询错误直接向上传播，供调用方区分查询失败和未就绪。
+   */
+  async getZMigrateAccessStatus(): Promise<ZMigrateAccessStatus> {
+    const gatewayVmResult = await this.getZMigrateGatewayVmInstancesAction.call({})
+    const managementVmInstanceUuid = gatewayVmResult?.managementVmInstanceUuid
+    if (typeof managementVmInstanceUuid !== 'string' || managementVmInstanceUuid.length === 0) {
+      return { managementVmState: null, vddkUploadStatus: VddkUploadStatus.NOT_UPLOADED }
+    }
+
+    const gatewayVmInstances: unknown = gatewayVmResult?.gatewayVmInstances
+    const managementVm = Array.isArray(gatewayVmInstances)
+      ? gatewayVmInstances.find(
+          (vm: unknown) => isRecord(vm) && vm.uuid === managementVmInstanceUuid
+        )
+      : undefined
+    const managementVmState =
+      isRecord(managementVm) && typeof managementVm.state === 'string' ? managementVm.state : null
+    const vddkUploaded = await this.queryZMigrateVddkUploaded(managementVmInstanceUuid)
+    // An existing package tag can be true while a replacement upload is still running.
+    const vddkUploadStatus = await this.vddkUploadStatusQueryService.getUploadStatus(vddkUploaded)
+
+    return { managementVmState, vddkUploadStatus }
   }
 
   /**
@@ -423,6 +538,7 @@ export class MigrationServiceService {
       type: val.type,
       platform: val.platform,
       architecture: val.architecture,
+      vddk: mapGatewayVmVddk(val.vddk),
       isFirstGateway: val.uuid === firstGatewayUuid
     }))
 

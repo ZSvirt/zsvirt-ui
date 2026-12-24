@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'uuid' | 'state' | 'status' | 'type' | 'availableCapacity' | 'availablePhysicalCapacity' | 'totalCapacity' | 'capacityUsedRate' | 'primaryStorageUsage' | 'virtualCapacityAllocationRatio' | 'clusters' | 'url' | 'createDate' | '__action__'
+type IKey = 'name' | 'uuid' | 'state' | 'status' | 'type' | 'availableCapacity' | 'capacityUsedRate' | 'primaryStorageUsage' | 'virtualCapacityAllocationRatio' | 'clusters' | 'url' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -173,60 +171,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('availableCapacity', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'availablePhysicalCapacity', defaultMessage: 'Available Physical Capacity' }),
-        i18nKey: 'availablePhysicalCapacity',
-        key: 'availablePhysicalCapacity',
-        width: 140,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('availablePhysicalCapacity', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('availablePhysicalCapacity', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'totalCapacity', defaultMessage: 'Total Capacity' }),
-        i18nKey: 'totalCapacity',
-        key: 'totalCapacity',
-        width: 140,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('totalCapacity', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('totalCapacity', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -408,18 +352,14 @@ function useColumnConfig<T extends Item>(
     ],
     viewMap: {
       'custom': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'virtualCapacityAllocationRatio', 'clusters', 'url', 'createDate'],
-      'main': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'url', 'createDate'],
       'select': ['name', 'type', 'primaryStorageUsage', 'virtualCapacityAllocationRatio', 'url', 'createDate'],
       'select.cluster': ['name', 'type', 'primaryStorageUsage', 'url', 'createDate'],
-      'select.virtualization.create.instance': ['name', 'status', 'type', 'availablePhysicalCapacity', 'totalCapacity'],
-      'sub': [],
       'sub.alarm': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'url', 'createDate'],
       'sub.virtualization.cluster': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'virtualCapacityAllocationRatio', 'url', 'createDate'],
       'sub.virtualization.fiber-channel-storage': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'virtualCapacityAllocationRatio', 'url', 'createDate'],
       'sub.virtualization.iscsi.server': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'virtualCapacityAllocationRatio', 'url', 'createDate'],
       'sub.virtualization.nvme.target': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'virtualCapacityAllocationRatio', 'url', 'createDate'],
       'sub.virtualization.zone': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'virtualCapacityAllocationRatio', 'clusters', 'url', 'createDate'],
-      'sub.zone': ['name', 'state', 'status', 'type', 'primaryStorageUsage', 'url', 'createDate'],
     }
   }), [intl, getServerTime])
 

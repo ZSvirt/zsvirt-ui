@@ -203,6 +203,7 @@ export interface TabsPrimitiveProps
 
 // Tabs接口（根组件总体参数
 export interface TabsProps extends TabsPrimitiveProps {
+  testId?: string;
   tabsList: Array<TabsListItem>;
   forceMount?: true; // 切换页面时上一页面是否保留
   listClassName?: string;
@@ -265,6 +266,7 @@ const Tabs = React.forwardRef<
       onValueChange,
       defaultValue,
       value,
+      testId,
       ...props
     },
     ref,
@@ -301,6 +303,7 @@ const Tabs = React.forwardRef<
         <TabsList variant={variant} className={listClassName}>
           {tabsList.map((item) => (
             <TabsTrigger
+              data-testid={testId ? `${testId}.tab.${item.value}` : undefined}
               value={item.value}
               variant={variant}
               key={item.value}

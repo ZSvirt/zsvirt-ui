@@ -6,7 +6,8 @@ import { applyMocksToSchema } from '../mock-schema'
 const typeDefs = /* GraphQL */ `
   type VM { uuid: ID!, name: String!, running: Boolean! }
   type VmList { items: [VM!]!, total: Int! }
-  type Query { vms: VmList! }
+  type UIPrivilegeResult { uiPrivileges: [[String!]!]! }
+  type Query { vms: VmList!, uiPrivilege: UIPrivilegeResult! }
   type MutationResponse { success: Boolean!, message: String }
   type Mutation { deleteVm(uuid: ID!): MutationResponse! }
 `
@@ -24,6 +25,21 @@ describe('applyMocksToSchema', () => {
     expect(vms.items).toHaveLength(3)
     expect(vms.total).toBeGreaterThanOrEqual(3)
     expect(vms.items[0].running).toBe(true)
+  })
+
+  it('returns dashboard and language pack permissions in Mock mode', async () => {
+    const { data, errors } = await graphql({
+      schema,
+      source: `{ uiPrivilege { uiPrivileges } }`
+    })
+
+    expect(errors).toBeUndefined()
+    expect(data?.uiPrivilege).toMatchObject({
+      uiPrivileges: expect.arrayContaining([
+        ['virtualization.dashboard||view||list', 'hidden'],
+        ['virtualization.language.pack||view||list', 'hidden']
+      ])
+    })
   })
 
   it('mutation response defaults success=true', async () => {

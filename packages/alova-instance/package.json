@@ -15,7 +15,8 @@
   },
   "scripts": {
     "build": "rslib build",
-    "dev": "rslib build --watch"
+    "dev": "rslib build --watch",
+    "type-check": "pnpm tsgo --noEmit"
   },
   "dependencies": {
     "alova": "catalog:"
@@ -30,5 +31,10 @@
   "peerDependencies": {
     "react": ">=16.9.0",
     "react-dom": ">=16.9.0"
+  },
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
   }
 }

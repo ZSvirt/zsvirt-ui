@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'edit' | 'edit.description' | 'modify' | 'create' | 'addNic' | 'removeNic' | 'set.physicalNetwork.type' | 'add.physical.nic' | 'remove.physical.nic' | 'delete' | 'remove.host.from.bond' | 'add.host.to.bond'
+type IKey = 'edit' | 'edit.description' | 'modify' | 'create' | 'addNic' | 'removeNic' | 'set.physicalNetwork.type' | 'delete'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'edit',
@@ -89,28 +88,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         },
       },
       {
-        key: 'add.physical.nic',
-        name: intl.formatMessage({ id: 'add.physical.nic', defaultMessage: 'Add Physical Port' }),
-        auth: {
-          authKey: 'add.physical.nic',
-          resource: 'bond',
-          type: 'action'
-        },
-      },
-      {
-        key: 'remove.physical.nic',
-        name: intl.formatMessage({ id: 'remove.physical.nic', defaultMessage: 'Remove Physical Port' }),
-        auth: {
-          authKey: 'remove.physical.nic',
-          resource: 'bond',
-          type: 'action'
-        },
-      },
-      {
-        key: 'remove.physical.nic-divider',
-        divider: true,
-      },
-      {
         key: 'delete',
         name: intl.formatMessage({ id: 'delete.bond', defaultMessage: 'Delete' }),
         auth: {
@@ -119,39 +96,9 @@ function useActionConfig<T extends Item, K extends Item = Item>(
           type: 'action'
         },
       },
-      {
-        key: 'remove.host.from.bond',
-        name: intl.formatMessage({ id: 'virtualization.remove.host.from.vswitch', defaultMessage: 'Disconnect Host Uplink' }),
-        auth: {
-          authKey: 'remove.host.from.bond',
-          resource: 'bond',
-          type: 'action'
-        },
-      },
-      {
-        key: 'add.host.to.bond',
-        name: intl.formatMessage({ id: 'add.to.bond', defaultMessage: 'Join Uplink' }),
-        auth: {
-          authKey: 'add.host.to.bond',
-          resource: 'bond',
-          type: 'action'
-        },
-      },
     ],
 
     viewMap: {
-      'sub.bond.in.vswitch/row': {
-        extraKeys: [],
-        activeKeys: ['add.physical.nic', 'remove.physical.nic', 'remove.host.from.bond'],
-      },
-      'sub.bond.in.vswitch/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.bond.not.in.vswitch/row': {
-        extraKeys: [],
-        activeKeys: ['add.host.to.bond'],
-      },
       'sub.host.virtualization.bond/header': {
         extraKeys: ['edit.description'],
         activeKeys: ['addNic', 'removeNic'],
@@ -168,41 +115,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['delete'],
         activeKeys: [],
       },
-      'sub.physicalNetwork/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.physicalNetwork/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.virtualization.host/header': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.virtualization.host/row': {
-        extraKeys: [],
-        activeKeys: ['edit.description'],
-      },
-      'sub.virtualization.host/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('bond', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

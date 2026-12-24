@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'virtualization.create' | 'virtualization.add.ipv4.range' | 'virtualization.add.ipv6.ipRange' | 'virtualization.add.dns' | 'virtualization.create.hostKernelInterface' | 'virtualization.edit.name.and.description' | 'virtualization.edit.config' | 'virtualization.set.resource.attribute' | 'virtualization.set.shareType' | 'share.resource' | 'cancel.share' | 'virtualization.delete'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'virtualization.create',
@@ -144,22 +143,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'sub.alarm/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.alarm/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.flat.shared-resource/directory': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.flat.shared-resource/header': {
-        extraKeys: [],
-        activeKeys: [],
-      },
       'sub.virtualization.l2-network/row': {
         extraKeys: [],
         activeKeys: ['virtualization.add.ipv4.range', 'virtualization.add.ipv6.ipRange', 'virtualization.add.dns', 'virtualization.create.hostKernelInterface', 'virtualization.edit.name.and.description', 'virtualization.edit.config', 'virtualization.set.resource.attribute', 'virtualization.set.shareType', 'virtualization.delete'],
@@ -184,10 +167,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['share.resource', 'cancel.share'],
         activeKeys: [],
       },
-      'virtualization.detail.disableIPAM/header': {
-        extraKeys: [],
-        activeKeys: ['virtualization.add.dns', 'virtualization.create.hostKernelInterface', 'virtualization.edit.name.and.description', 'virtualization.edit.config', 'virtualization.set.resource.attribute', 'virtualization.set.shareType', 'cancel.share', 'virtualization.delete'],
-      },
       'virtualization.detail/header': {
         extraKeys: [],
         activeKeys: ['virtualization.add.ipv4.range', 'virtualization.add.ipv6.ipRange', 'virtualization.add.dns', 'virtualization.create.hostKernelInterface', 'virtualization.edit.name.and.description', 'virtualization.edit.config', 'virtualization.set.resource.attribute', 'virtualization.set.shareType', 'virtualization.delete'],
@@ -198,19 +177,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('flat-network', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

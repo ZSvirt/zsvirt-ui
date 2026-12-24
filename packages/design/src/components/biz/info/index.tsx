@@ -25,6 +25,7 @@ export type InfoPlacement =
   | "bottomRight";
 
 export interface InfoProps {
+  testId?: string;
   /** 提示内容 */
   info: React.ReactNode;
   /** 弹出位置，支持 12 种方向 */
@@ -117,11 +118,13 @@ const Info = ({
   maxWidth = 400,
   maxHeight = 400,
   triggerMode = "hover",
+  testId,
 }: InfoProps) => {
   const { side, align } = mapPlacementToSideAlign(placement);
 
   return (
     <InfoPopover
+      testId={testId}
       content={info}
       title={title}
       side={side}

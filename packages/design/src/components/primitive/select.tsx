@@ -90,6 +90,7 @@ SelectScrollDownButton.displayName =
 export interface SelectContentProps extends React.ComponentPropsWithoutRef<
   typeof SelectPrimitive.Content
 > {
+  testId?: string;
   selectPortalProps?: React.ComponentPropsWithoutRef<
     typeof SelectPrimitive.Portal
   >;
@@ -108,6 +109,7 @@ const SelectContent = React.forwardRef<
 >(
   (
     {
+      testId,
       className,
       children,
       position = "popper",
@@ -151,7 +153,11 @@ const SelectContent = React.forwardRef<
           position={position}
           {...props}
         >
-          {!hideScrollButtons && <SelectScrollUpButton />}
+          {!hideScrollButtons && (
+            <SelectScrollUpButton
+              data-testid={testId ? `${testId}.scroll-up` : undefined}
+            />
+          )}
           <SelectPrimitive.Viewport
             {...selectViewportProps}
             className={cn(
@@ -163,7 +169,11 @@ const SelectContent = React.forwardRef<
           >
             {children}
           </SelectPrimitive.Viewport>
-          {!hideScrollButtons && <SelectScrollDownButton />}
+          {!hideScrollButtons && (
+            <SelectScrollDownButton
+              data-testid={testId ? `${testId}.scroll-down` : undefined}
+            />
+          )}
         </SelectPrimitive.Content>
       </SelectPrimitive.Portal>
     );
@@ -269,6 +279,7 @@ const SelectEmptyPlaceholder = (props: SelectEmptyPlaceholderProps) => {
  * @property {string} value - 选项的唯一标识值
  */
 export interface SelectOptions {
+  testId?: string;
   label: React.ReactNode;
   selectedLabel?: React.ReactNode;
   value: string;
@@ -291,6 +302,7 @@ export interface SelectOptions {
  * @property {() => void} [onClear] - 清除值时的回调函数
  */
 export interface SelectProps {
+  testId?: string;
   options: SelectOptions[];
   defaultValue?: string;
   value?: string;
@@ -314,6 +326,7 @@ export interface SelectProps {
 
 const Select = (props: SelectProps) => {
   const {
+    testId,
     options,
     defaultValue,
     value,
@@ -358,7 +371,11 @@ const Select = (props: SelectProps) => {
       onValueChange={onValueChange}
       disabled={disabled}
     >
-      <SelectTrigger className={cn("group/select", className)} {...rest}>
+      <SelectTrigger
+        data-testid={testId ? `${testId}.trigger` : undefined}
+        className={cn("group/select", className)}
+        {...rest}
+      >
         <SelectValue placeholder={placeholder} asChild>
           {selectedOption?.selectedLabel ? (
             <div className="truncate">{selectedOption?.selectedLabel}</div>
@@ -368,6 +385,7 @@ const Select = (props: SelectProps) => {
         </SelectValue>
         {showClearButton && (
           <div
+            data-testid={testId ? `${testId}.clear` : undefined}
             className="bg-neutral-0 absolute inset-y-0 right-2 flex items-center opacity-0 transition-opacity group-hover/select:opacity-100"
             onPointerDown={handleClear}
           >
@@ -376,16 +394,32 @@ const Select = (props: SelectProps) => {
         )}
       </SelectTrigger>
       <SelectContent
+        testId={testId}
         selectPortalProps={selectPortalProps}
         selectViewportProps={selectViewportProps}
         {...selectContentProps}
       >
         {options.length > 0 ? (
-          options.map(({ label, value, disabled: optionDisabled }) => (
-            <SelectItem key={value} value={value} disabled={optionDisabled}>
-              {label}
-            </SelectItem>
-          ))
+          options.map(
+            ({
+              label,
+              value,
+              disabled: optionDisabled,
+              testId: optionTestId,
+            }) => (
+              <SelectItem
+                key={value}
+                value={value}
+                disabled={optionDisabled}
+                data-testid={
+                  optionTestId ??
+                  (testId ? `${testId}.option.${value}` : undefined)
+                }
+              >
+                {label}
+              </SelectItem>
+            ),
+          )
         ) : (
           <SelectEmptyPlaceholder text={emptyPlaceholderText} />
         )}

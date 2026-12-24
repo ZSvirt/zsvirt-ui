@@ -15,7 +15,9 @@
   "license": "GPL-3.0-only",
   "author": "ZStack",
   "files": [
-    "src"
+    "src",
+    "scripts/replace-defaultmessage.cjs",
+    "build"
   ],
   "type": "module",
   "sideEffects": false,
@@ -29,6 +31,17 @@
       "default": "./src/index.ts"
     },
     "./zstack/zsv/locale/en-US.json": "./src/zstack/zsv/locale/en-US.json",
-    "./zstack/zsv/locale/zh-CN.json": "./src/zstack/zsv/locale/zh-CN.json"
+    "./zstack/zsv/locale/zh-CN.json": "./src/zstack/zsv/locale/zh-CN.json",
+    "./build/plugin": "./build/plugin.cjs",
+    "./build/loader": "./build/loader.cjs"
+  },
+  "scripts": {
+    "extract:untranslated": "bun run scripts/extract-untranslated.ts"
+  },
+  "dependencies": {
+    "@ampproject/remapping": "2.3.0",
+    "@babel/parser": "^7.29.0",
+    "@babel/traverse": "^7.29.0",
+    "magic-string": "0.30.21"
   }
 }

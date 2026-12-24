@@ -65,6 +65,7 @@ export interface ISelectTableProps<T extends Item = Item> extends Pick<
   listClassName?: string;
   tableLayout?: "fixed" | "auto";
   wrapClassName?: string;
+  bodyClassName?: string;
   style?: React.CSSProperties;
   destroyOnClose?: boolean;
   visible?: boolean;

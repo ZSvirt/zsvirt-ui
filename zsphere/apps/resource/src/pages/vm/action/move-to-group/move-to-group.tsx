@@ -1,4 +1,12 @@
 import { gql, useLazyQuery } from "@apollo/client";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+} from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { vmDirectoryGroupList } from "@zstack/virtualization-resource/src/gql/vm-directory.gql";
 import {
   getAllParent,
@@ -7,7 +15,6 @@ import {
   treeFilterByName,
 } from "@zstack/virtualization-resource/src/pages/directory/utils";
 import DirectoryTreeSelect from "@zstack/virtualization-resource/src/pages/vm/create/basic-config/group/tree-select";
-import { Form } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -16,7 +23,8 @@ import type { VmInstance } from "@zstack/zsphere-types/graphql";
 import { formatResourceName } from "@zstack/zsphere-utils";
 import { useDebounceFn } from "ahooks";
 import { cloneDeep as _cloneDeep } from "lodash-es";
-import React, { useMemo, useRef, useState, useEffect } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 const addResourcesToDirectory = gql`
@@ -36,7 +44,11 @@ const MoveToGroupModal: React.FC<IActionWrapperProps<VmInstance>> = ({
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
+  const form = useForm<{ group?: string }>({
+    defaultValues: {
+      group: "-2",
+    },
+  });
   const [treeData, setTreeData] = useState([]);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -64,18 +76,29 @@ const MoveToGroupModal: React.FC<IActionWrapperProps<VmInstance>> = ({
 
   const [open, setOpen] = useState(false);
 
-  const initialValues = useMemo(() => {
+  const initialGroup = useMemo(() => {
     const groupUuids = selectedList.map((t: any) => t?.group?.uuid) || [];
     const isAllSameGroup =
       Array.from(new Set(groupUuids)).length === 1 && groupUuids.length !== 1;
 
     const showDefault = !(isAllSameGroup || groupUuids.length === 1);
 
-    setSelectedKeys([showDefault ? "-2" : groupUuids[0]]);
-    return {
-      group: showDefault ? "-2" : groupUuids[0],
-    };
+    return showDefault ? "-2" : groupUuids[0];
   }, [selectedList]);
+  const defaultValues = useMemo(
+    () => ({
+      group: initialGroup,
+    }),
+    [initialGroup],
+  );
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+
+  useEffect(() => {
+    if (visible) {
+      setSelectedKeys([initialGroup]);
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, initialGroup, visible]);
 
   const [getGroupDirectory, { data: _groupData }] = useLazyQuery(
     vmDirectoryGroupList,
@@ -200,13 +223,10 @@ const MoveToGroupModal: React.FC<IActionWrapperProps<VmInstance>> = ({
     setOpen(false);
     if (keys.length !== 0) {
       setSelectedKeys(keys);
-
-      form?.setFields([
-        {
-          name: "group",
-          value: e.node.key,
-        },
-      ]);
+      form.setValue("group", e.node.key, {
+        shouldDirty: true,
+        shouldTouch: true,
+      });
     }
   };
 
@@ -245,57 +265,65 @@ const MoveToGroupModal: React.FC<IActionWrapperProps<VmInstance>> = ({
         id: "move.vm.to.group",
         defaultMessage: "Change Group",
       })}
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={onOk}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form form={form} initialValues={initialValues}>
-        <Form.Item
+      <Form {...form}>
+        <FormField
+          control={form.control}
           name="group"
-          label={intl.formatMessage({
-            id: "vm.group",
-            defaultMessage: "VM Group",
-          })}
-        >
-          <DirectoryTreeSelect
-            widthClassName="w-80"
-            onTreeNodeSelect={onGroupSelected}
-            serachGroupTree={serachGroupTree}
-            viewType="group"
-            expandedKeys={expandedDirKeys}
-            selectedKeys={selectedKeys}
-            onTreeNodeExpand={setExpandedDirKeys}
-            groupTreeOptions={groupTreeOptions}
-            oneKeyExpand={onChangeTreeExpandStatus}
-            setSearchValue={setSearchValue}
-            searchValue={searchValue}
-            getPopupContainer={(triggerNode) =>
-              (triggerNode.closest('[role="dialog"]') as HTMLElement) ||
-              document.body
-            }
-            onDropdownVisibleChange={(dpvisible: boolean) => {
-              setOpen(dpvisible);
-              if (dpvisible) {
-                setLoading(true);
-                if (selectedKeys[0]) {
-                  setExpandedDirKeys([
-                    "-1",
-                    ...getAllParent(treeData, selectedKeys[0]).filter(
-                      (t: string) => t !== selectedKeys[0],
-                    ),
-                  ]);
-                }
-              }
-              setSearchValue(null);
-              setIsSearchMode(false);
-            }}
-            treeData={treeData}
-            loading={loading}
-            open={open}
-          />
-        </Form.Item>
+          render={() => (
+            <FormItem className="flex flex-row gap-2">
+              <FormLabel className="mt-[5px] flex">
+                {intl.formatMessage({
+                  id: "vm.group",
+                  defaultMessage: "VM Group",
+                })}
+              </FormLabel>
+              <FormControl>
+                <DirectoryTreeSelect
+                  width={320}
+                  onTreeNodeSelect={onGroupSelected}
+                  serachGroupTree={serachGroupTree}
+                  viewType="group"
+                  expandedKeys={expandedDirKeys}
+                  selectedKeys={selectedKeys}
+                  onTreeNodeExpand={setExpandedDirKeys}
+                  groupTreeOptions={groupTreeOptions}
+                  oneKeyExpand={onChangeTreeExpandStatus}
+                  setSearchValue={setSearchValue}
+                  searchValue={searchValue}
+                  getPopupContainer={(triggerNode) =>
+                    (triggerNode.closest('[role="dialog"]') as HTMLElement) ||
+                    document.body
+                  }
+                  onDropdownVisibleChange={(dpvisible: boolean) => {
+                    setOpen(dpvisible);
+                    if (dpvisible) {
+                      setLoading(true);
+                      if (selectedKeys[0]) {
+                        setExpandedDirKeys([
+                          "-1",
+                          ...getAllParent(treeData, selectedKeys[0]).filter(
+                            (t: string) => t !== selectedKeys[0],
+                          ),
+                        ]);
+                      }
+                    }
+                    setSearchValue(null);
+                    setIsSearchMode(false);
+                  }}
+                  treeData={treeData}
+                  loading={loading}
+                  open={open}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
       </Form>
     </DialogForm>
   );

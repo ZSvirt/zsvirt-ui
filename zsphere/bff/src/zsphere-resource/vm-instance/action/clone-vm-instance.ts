@@ -11,7 +11,7 @@ import {
 } from '@/common/model/action.model'
 import { genUuid } from '@/utils'
 
-import { ZSVNicConfig } from './zsv/create-instance'
+import { DiskAO, ZSVNicConfig } from './zsv/create-instance'
 
 const escapeSystemTagValue = (value: string) => value.replace(/::/g, '--')
 
@@ -48,17 +48,23 @@ class CloneVmInstancePayload {
   @Field(() => Boolean, { nullable: true })
   full?: boolean
 
-  @Field(() => [String], { defaultValue: [] })
-  rootVolumeSystemTags?: any[]
+  @Field(() => [String], { nullable: true })
+  rootVolumeSystemTags?: string[]
 
-  @Field(() => [String], { defaultValue: [] })
-  dataVolumeSystemTags?: any[]
+  @Field(() => [String], { nullable: true })
+  dataVolumeSystemTags?: string[]
 
   @Field(() => [String], { defaultValue: [] })
   systemTags?: any[]
 
+  @Field(() => [DiskAO], { nullable: true })
+  diskAOs?: DiskAO[]
+
   @Field(() => Boolean, { nullable: true })
   resetTpm?: boolean
+
+  @Field(() => Boolean, { nullable: true })
+  vmEncryption?: boolean
 
   @Field(() => String, { nullable: true })
   hostname?: string

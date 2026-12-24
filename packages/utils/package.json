@@ -49,5 +49,10 @@
   "peerDependencies": {
     "@apollo/client": "catalog:",
     "react-intl": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
   }
 }

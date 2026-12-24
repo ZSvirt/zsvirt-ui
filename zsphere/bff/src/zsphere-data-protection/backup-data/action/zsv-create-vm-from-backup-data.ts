@@ -68,6 +68,9 @@ export class ZSVCreateVmFromBackupDataPayload {
 
   @Field(() => Boolean, { nullable: true })
   resetTpm?: boolean
+
+  @Field(() => Boolean, { nullable: true })
+  vmEncryption?: boolean
 }
 
 @InputType()

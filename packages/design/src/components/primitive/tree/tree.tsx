@@ -61,6 +61,7 @@ const TreeInner = <T = unknown>(
     expandOnDoubleClick = false,
     children,
     className,
+    testId,
   }: TreeProps<T>,
   ref: React.ForwardedRef<TreeRef<T>>,
 ) => {
@@ -138,6 +139,7 @@ const TreeInner = <T = unknown>(
     (props: TreeNodeRendererProps<T>) => {
       const enhancedProps: TreeNodeRendererProps<T> = {
         ...props,
+        testId: testId ? `${testId}.node.${props.node.id}` : undefined,
         onDoubleClickExpand: expandOnDoubleClick
           ? (e: React.MouseEvent) => {
               if (props.node.data.disabled) {
@@ -156,7 +158,7 @@ const TreeInner = <T = unknown>(
       }
       return <DefaultTreeNode<T> {...enhancedProps} />;
     },
-    [children, expandOnDoubleClick],
+    [children, expandOnDoubleClick, testId],
   );
 
   // Convert selection to string format expected by react-arborist

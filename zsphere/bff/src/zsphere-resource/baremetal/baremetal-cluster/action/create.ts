@@ -191,7 +191,7 @@ export class CreateClusterService extends ActionService {
 
         return {
           id: result.inventory.uuid,
-          fields: `name`,
+          fields: 'name,description',
           inventory: result.inventory
         }
       }
@@ -202,6 +202,7 @@ export class CreateClusterService extends ActionService {
   buildCreateInput(payload: CreateBaremetalClusterPayload) {
     return {
       name: payload.name,
+      description: payload.description,
       zoneUuid: payload.zoneUuid,
       hypervisorType: 'baremetal',
       type: 'baremetal',

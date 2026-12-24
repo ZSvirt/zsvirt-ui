@@ -6,8 +6,6 @@
   "cdrom||action||create.cdrom": "hidden",
   "dns||action||delete": "hidden",
   "dns||action||add.dns": "hidden",
-  "ip.range||action||add.ip.range": "hidden",
-  "ip.range||action||delete": "hidden",
   "l3.network||action||add.ip.range": "hidden",
   "l3.network||action||add.dns": "hidden",
   "l3.network||action||delete": "hidden",

@@ -41,6 +41,12 @@ export class SpecialTree {
   @Field(() => String, { nullable: true })
   iconType?: string
 
+  @Field(() => Boolean, { nullable: true })
+  hasEncryptionResource?: boolean
+
+  @Field(() => String, { nullable: true })
+  keyLastOpDate?: string
+
   @Field(() => [Attribute], { nullable: true })
   extraAttrib?: Attribute[]
 

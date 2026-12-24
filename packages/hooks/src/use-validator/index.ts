@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 import { formatBytesToSize, isIP } from "@zstack/utils";
 import * as _ from "lodash-es";
 
+import { getGmainApolloClient } from "../shared/gmain-apollo";
 import type { Rule, RuleObject } from "./type";
 import { IIsRequiredType } from "./type";
 
@@ -439,7 +440,11 @@ export const useValidator = (intl: any) => {
           return;
         }
 
-        const res = await window.g_main.apolloClient.query({
+        // 宿主未挂载 g_main 时保留原 window.g_main.apolloClient 的 TypeError 快速失败语义,勿加空值兜底
+        const res = await getGmainApolloClient()!.query<{
+          resourceCount?: { total?: number };
+          resourceList?: { list?: Array<{ name?: string }> };
+        }>({
           query: caseSensitive ? queryResourceList : queryResourceCount,
           variables: {
             type: resourceType,

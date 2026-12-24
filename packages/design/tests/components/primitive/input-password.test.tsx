@@ -4,170 +4,67 @@ import { describe, it, expect, vi } from "vitest";
 
 import { InputPassword } from "../../../src/components/primitive/input-password";
 
+const iconRender = (visible: boolean) => (
+  <span>{visible ? "隐藏密码" : "显示密码"}</span>
+);
+
 describe("InputPassword 组件", () => {
-  it("应正确渲染密码输入框", () => {
-    render(<InputPassword data-testid="password-input" />);
-
-    const input = screen.getByTestId("password-input");
-    expect(input).toBeDefined();
-    expect(input.tagName).toBe("INPUT");
-    expect((input as HTMLInputElement).type).toBe("password");
-  });
-
-  it("应默认隐藏密码文本", () => {
+  it("默认隐藏密码，切换可见性不会改变输入值", () => {
     render(
-      <InputPassword defaultValue="password123" data-testid="password-input" />,
-    );
-
-    const input = screen.getByTestId("password-input");
-    expect((input as HTMLInputElement).type).toBe("password");
-  });
-
-  it("应允许切换密码可见性", () => {
-    const { container } = render(
-      <InputPassword data-testid="password-input" />,
-    );
-
-    const input = screen.getByTestId("password-input");
-    expect((input as HTMLInputElement).type).toBe("password");
-
-    // 查找切换可见性的图标按钮
-    const toggleButton = container.querySelector("span.absolute");
-    expect(toggleButton).not.toBeNull();
-
-    // 点击切换按钮
-    fireEvent.click(toggleButton!);
-
-    // 验证类型切换到text
-    expect((input as HTMLInputElement).type).toBe("text");
-
-    // 再次点击
-    fireEvent.click(toggleButton!);
-
-    // 验证类型切换回password
-    expect((input as HTMLInputElement).type).toBe("password");
-  });
-
-  it("应在禁用时不允许切换密码可见性", () => {
-    const { container } = render(
-      <InputPassword disabled data-testid="password-input" />,
-    );
-
-    const input = screen.getByTestId("password-input");
-    expect((input as HTMLInputElement).disabled).toBe(true);
-    expect((input as HTMLInputElement).type).toBe("password");
-
-    // 查找切换可见性的图标按钮
-    const toggleButton = container.querySelector("span.absolute");
-    expect(toggleButton).not.toBeNull();
-    expect(toggleButton?.className).toContain("cursor-not-allowed");
-
-    // 尝试点击切换按钮
-    fireEvent.click(toggleButton!);
-
-    // 验证类型未变化
-    expect((input as HTMLInputElement).type).toBe("password");
-  });
-
-  it("应支持自定义图标渲染", () => {
-    const customIconRender = vi.fn((visible) => (
-      <div data-testid="custom-icon">{visible ? "Visible" : "Hidden"}</div>
-    ));
-
-    const { container } = render(
       <InputPassword
-        iconRender={customIconRender}
-        data-testid="password-input"
+        aria-label="密码"
+        defaultValue="password123"
+        iconRender={iconRender}
       />,
     );
+    const input = screen.getByLabelText("密码");
+    expect(input).toHaveAttribute("type", "password");
+    expect(input).toHaveValue("password123");
 
-    // 验证自定义图标被渲染
-    const customIcon = screen.getByTestId("custom-icon");
-    expect(customIcon).toBeDefined();
-    expect(customIcon.textContent).toBe("Hidden");
+    fireEvent.click(screen.getByText("显示密码"));
+    expect(input).toHaveAttribute("type", "text");
+    expect(input).toHaveValue("password123");
 
-    // 切换可见性
-    const toggleButton = container.querySelector("span.absolute");
-    fireEvent.click(toggleButton!);
-
-    // 验证图标内容变化
-    expect(customIcon.textContent).toBe("Visible");
-
-    // 验证自定义渲染函数被调用两次
-    expect(customIconRender).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByText("隐藏密码"));
+    expect(input).toHaveAttribute("type", "password");
+    expect(input).toHaveValue("password123");
   });
 
-  it("应可以关闭可见性切换按钮", () => {
-    const { container } = render(
-      <InputPassword visibilityToggle={false} data-testid="password-input" />,
-    );
-
-    // 验证切换按钮不存在
-    const toggleButton = container.querySelector("span.absolute");
-    expect(toggleButton).toBeNull();
-  });
-
-  it("应在密码可见时使用正常字间距", () => {
-    const { container } = render(
-      <InputPassword defaultValue="password123" data-testid="password-input" />,
-    );
-
-    const input = screen.getByTestId("password-input");
-    expect(input.className).toContain(
-      "[&:not(:placeholder-shown)]:tracking-widest",
-    );
-
-    // 切换到可见状态
-    const toggleButton = container.querySelector("span.absolute");
-    fireEvent.click(toggleButton!);
-
-    // 验证使用正常字间距
-    expect(input.className).toContain("tracking-normal");
-  });
-
-  it("应正确处理密码输入", () => {
-    const handleChange = vi.fn();
+  it("禁用时点击可见性控件不暴露密码", () => {
     render(
-      <InputPassword onChange={handleChange} data-testid="password-input" />,
+      <InputPassword
+        aria-label="密码"
+        disabled
+        defaultValue="secret"
+        iconRender={iconRender}
+      />,
     );
+    const input = screen.getByLabelText("密码");
+    expect(input).toBeDisabled();
+    fireEvent.click(screen.getByText("显示密码"));
+    expect(input).toHaveAttribute("type", "password");
+    expect(input).toHaveValue("secret");
+    expect(screen.queryByText("隐藏密码")).not.toBeInTheDocument();
+  });
 
-    const input = screen.getByTestId("password-input");
+  it("关闭可见性切换后不呈现控件", () => {
+    render(
+      <InputPassword
+        aria-label="密码"
+        visibilityToggle={false}
+        iconRender={iconRender}
+      />,
+    );
+    expect(screen.queryByText("显示密码")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("密码")).toHaveAttribute("type", "password");
+  });
+
+  it("输入密码通知消费者并更新输入值", () => {
+    const onChange = vi.fn();
+    render(<InputPassword aria-label="密码" onChange={onChange} />);
+    const input = screen.getByLabelText("密码");
     fireEvent.change(input, { target: { value: "newpassword" } });
-
-    expect(handleChange).toHaveBeenCalledTimes(1);
-    expect((input as HTMLInputElement).value).toBe("newpassword");
-  });
-
-  it("应正确应用传入的className", () => {
-    render(
-      <InputPassword className="custom-class" data-testid="password-input" />,
-    );
-
-    const input = screen.getByTestId("password-input");
-    expect(input.className).toContain("custom-class");
-  });
-
-  it("应传递其他props到Input组件", () => {
-    render(
-      <InputPassword
-        placeholder="请输入密码"
-        autoComplete="off"
-        data-testid="password-input"
-      />,
-    );
-
-    const input = screen.getByTestId("password-input");
-    expect(input.getAttribute("placeholder")).toBe("请输入密码");
-    expect(input.getAttribute("autocomplete")).toBe("off");
-  });
-
-  it("应正确处理默认属性", () => {
-    const { container } = render(
-      <InputPassword data-testid="password-input" />,
-    );
-
-    // 验证默认显示切换按钮
-    const toggleButton = container.querySelector("span.absolute");
-    expect(toggleButton).not.toBeNull();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(input).toHaveValue("newpassword");
   });
 });

@@ -1,6 +1,22 @@
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import MD5 from "crypto-js/md5";
-import { useEffect } from "react";
+import dayjs from "dayjs";
+import { useEffect, useState } from "react";
+
+interface FingerprintHistory {
+  push(path: string): void;
+}
+
+// 日志只保留故障类别与非敏感环境信息，不记录会话、完整 URL 或指纹摘要。
+interface FingerprintLogData {
+  origin: string;
+  date_nanos: string;
+  version: string;
+  product: string;
+  level: string;
+  eventType: string;
+  extraData: string;
+}
 
 const getFp = async () => {
   const fp = await FingerprintJS.load({ monitoring: false });
@@ -43,29 +59,58 @@ const genHash = async (sessionId: string, fp: string) => {
 };
 
 export const useCheckFingerprint = (
-  history: any,
+  history: FingerprintHistory,
   localKey: string,
   version: string,
   product: string,
 ) => {
+  const [failure, setFailure] = useState<Error | null>(null);
+
   useEffect(() => {
     const check = async () => {
-      try {
-        const fp = await getFp();
-        if (localStorage.getItem(localKey)) {
-          const newHash = await genHash(localStorage.getItem("sessionId")!, fp);
-          const oldHash = localStorage.getItem(localKey);
-          if (oldHash !== newHash) {
+      const fp = await getFp();
+      const oldHash = localStorage.getItem(localKey);
+      if (oldHash) {
+        const newHash = await genHash(localStorage.getItem("sessionId")!, fp);
+        if (oldHash !== newHash) {
+          const logData: FingerprintLogData = {
+            origin: window.location.origin,
+            date_nanos: dayjs(new Date()).toISOString(),
+            version,
+            product,
+            level: "info",
+            eventType: "check_fp",
+            extraData: JSON.stringify({ reason: "fingerprint_mismatch" }),
+          };
+          try {
+            const logger =
+              "logManager" in window ? window.logManager : undefined;
+            if (logger !== undefined) {
+              if (
+                logger === null ||
+                typeof logger !== "object" ||
+                !("log" in logger) ||
+                typeof logger.log !== "function"
+              ) {
+                throw new TypeError("window.logManager.log must be a function");
+              }
+              logger.log(logData);
+            }
+          } finally {
             history.push("/login");
           }
-        } else {
-          const hash = await genHash(localStorage.getItem("sessionId")!, fp);
-          localStorage.setItem(localKey, hash);
         }
-      } catch (e) {
-        // do nothing
+      } else {
+        const hash = await genHash(localStorage.getItem("sessionId")!, fp);
+        localStorage.setItem(localKey, hash);
       }
     };
-    check();
+    void check().catch((cause: unknown) => {
+      setFailure(new Error("Browser fingerprint check failed", { cause }));
+    });
   }, []);
+
+  if (failure) {
+    throw failure;
+  }
 };

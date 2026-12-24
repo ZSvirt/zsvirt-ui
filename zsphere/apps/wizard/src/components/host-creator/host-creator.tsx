@@ -16,6 +16,7 @@ import { useIntl } from "react-intl";
 import { useShallow } from "zustand/react/shallow";
 
 import { useWizardStore } from "../../layouts/wizard-container/wizard-container";
+import { submitAfterWizardValidation } from "../../utils/wizard-submit";
 import type { IWizardFormProps } from "../interface";
 import AutoWay from "./auto-way";
 import { useInitialValues } from "./hooks/use-initial-values";
@@ -66,10 +67,11 @@ export const HostCreator: FC<IHostCreatorProps> = forwardRef((props, ref) => {
     onHostAddModeChange?.(initialValues.hostAddMode as "auto" | "manual");
   }, [initialValues.hostAddMode, onHostAddModeChange]);
 
-  const submit = async () => {
-    await form.validateFields();
-    form.submit();
-  };
+  const submit = () =>
+    submitAfterWizardValidation({
+      validateFields: () => form.validateFields(),
+      onValidationPassed: () => form.submit(),
+    });
 
   useImperativeHandle(ref, () => ({
     submit,

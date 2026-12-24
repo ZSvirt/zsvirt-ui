@@ -1,0 +1,232 @@
+@import "@zstack/zsphere-components/dist/style/vars.less";
+
+.drawer-content {
+  padding: 20px 24px;
+}
+
+.intro-text {
+  font-size: 14px;
+  line-height: 22px;
+  color: @neutral-700;
+}
+
+.extra-btn {
+  display: flex !important;
+  align-items: center;
+  padding-right: 0 !important;
+  gap: 4px;
+  max-height: 20px;
+}
+
+.step-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-left: -12px;
+
+  &.with-guide {
+    margin-top: 8px;
+  }
+}
+
+.guide {
+  margin-bottom: 8px;
+  padding: 12px 16px;
+  background-color: @neutral-100;
+  border-radius: 2px;
+  margin-left: -12px;
+
+  .guide-title {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 22px;
+    color: @neutral-800;
+  }
+
+  .step-flow-guide {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 10px 0;
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: @neutral-600;
+
+      .guide-step-number {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      .step-text {
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 22px;
+        white-space: nowrap;
+      }
+    }
+
+    .step-connector {
+      flex: 1;
+      height: 1px;
+      border-top: 1px dashed @neutral-300;
+      margin: 0 40px;
+    }
+  }
+
+  .prerequisites {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 10px;
+
+    .prerequisites-title {
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 22px;
+      color: @neutral-700;
+    }
+
+    .prerequisites-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 22px;
+      color: @neutral-600;
+    }
+  }
+}
+
+.step-card {
+  padding: 16px;
+  width: 100%;
+  min-height: 120px;
+  border-radius: 2px;
+  border: 1px solid @neutral-300;
+  background-color: #fff;
+
+  .step-header {
+    display: flex;
+    align-items: flex-start;
+
+    .step-icon {
+      width: 54px;
+      height: 54px;
+      background-color: @neutral-200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      margin-right: 12px;
+      flex-shrink: 0;
+
+      .card-step-number {
+        width: 24px;
+        height: 24px;
+      }
+    }
+
+    .fallback-step-number {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 2px solid @neutral-500;
+      color: @neutral-600;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .step-content {
+      flex: 1;
+      min-width: 0;
+
+      .step-title {
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 22px;
+        color: @neutral-700;
+        margin-bottom: 8px;
+      }
+
+      .step-description {
+        font-size: 13px;
+        line-height: 21px;
+        color: @neutral-600;
+        margin-bottom: 16px;
+      }
+    }
+
+    .step-meta {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+
+      .step-number {
+        font-size: 14px;
+        color: @neutral-500;
+      }
+    }
+  }
+
+  .task-with-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+
+    .task-status {
+      display: flex;
+      align-items: center;
+
+      .task-status-label {
+        font-size: 14px;
+        color: @neutral-600;
+        margin-right: 12px;
+      }
+
+      .task-status-value {
+        display: flex;
+        align-items: center;
+        font-size: 14px;
+        color: @neutral-700;
+      }
+    }
+
+    .task-progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 160px;
+    }
+
+    .task-progress-text,
+    .task-stage {
+      font-size: 12px;
+      color: @neutral-500;
+    }
+  }
+
+  .step-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .action-link {
+      height: 22px;
+      padding: 0;
+      font-weight: 400;
+    }
+  }
+}

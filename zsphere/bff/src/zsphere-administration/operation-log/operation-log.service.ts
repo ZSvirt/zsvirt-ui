@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
-import DataLoader from 'dataloader'
-import dayjs from 'dayjs'
-import timezone from 'dayjs/plugin/timezone'
-import utc from 'dayjs/plugin/utc'
+import DataLoader = require('dataloader')
+import dayjs = require('dayjs')
+import timezone = require('dayjs/plugin/timezone')
+import utc = require('dayjs/plugin/utc')
 import * as _ from 'lodash'
 
 import { extractAndRemoveExtraCondition } from '@/api/zstack/base/query-base'
@@ -235,87 +235,76 @@ export class OperationLogService extends ActionService {
       )
     }
     const whereOpt = this.transformConditions(transformCondition)
-    let list = []
-    let total = 0
-    try {
-      const { rows, count } = await this.zsAction.findAndCountAll({
-        where: whereOpt,
-        limit,
-        offset: start,
-        order: [[sortBy, sortDirection]],
-        // raw: true,
-        // 取消内联查询导致的重复数据
-        distinct: true,
-        attributes: [
-          'id',
-          'actionId',
-          'key',
-          'name',
-          'userName',
-          'resourceUuids',
-          'loginIp',
-          'status',
-          'userId',
-          'createDate',
-          'lastOpDate',
-          'progress'
-        ],
-        include: [
-          {
-            model: this.zsLongjob,
-            as: 'longjobs',
-            attributes: {
-              exclude: ['actionId']
-            }
-          },
-          {
-            model: this.zsActionTask,
-            as: 'operationTasks',
-            include: [
-              {
-                model: this.zsActionApi,
-                as: 'operationApis',
-                attributes: {
-                  exclude: ['actionId', 'resources']
-                },
-                include: [
-                  {
-                    model: this.zsLongjob,
-                    as: 'longjob',
-                    attributes: {
-                      exclude: ['actionId']
-                    }
-                  }
-                ]
-              }
-            ]
+    const { rows, count: total } = await this.zsAction.findAndCountAll({
+      where: whereOpt,
+      limit,
+      offset: start,
+      order: [[sortBy, sortDirection]],
+      // 取消内联查询导致的重复数据
+      distinct: true,
+      attributes: [
+        'id',
+        'actionId',
+        'key',
+        'name',
+        'userName',
+        'resourceUuids',
+        'loginIp',
+        'status',
+        'userId',
+        'createDate',
+        'lastOpDate',
+        'progress'
+      ],
+      include: [
+        {
+          model: this.zsLongjob,
+          as: 'longjobs',
+          attributes: {
+            exclude: ['actionId']
           }
-        ]
-      })
-      list = rows.map(cv => cv.toJSON())
-      list.forEach(item => {
-        const apiWithLongJob = []
-        item?.operationTasks?.forEach(_item => {
-          _item.operationApis?.forEach(__item => {
-            const lb = __item?.longjob
-            if (lb) {
-              apiWithLongJob.push(lb)
+        },
+        {
+          model: this.zsActionTask,
+          as: 'operationTasks',
+          include: [
+            {
+              model: this.zsActionApi,
+              as: 'operationApis',
+              attributes: {
+                exclude: ['actionId', 'resources']
+              },
+              include: [
+                {
+                  model: this.zsLongjob,
+                  as: 'longjob',
+                  attributes: {
+                    exclude: ['actionId']
+                  }
+                }
+              ]
             }
-          })
+          ]
+        }
+      ]
+    })
+    const list = rows.map(row => {
+      const action = row.toJSON()
+      const apiWithLongJob = []
+      action.operationTasks?.forEach(task => {
+        task.operationApis?.forEach(api => {
+          if (api?.longjob) {
+            apiWithLongJob.push(api.longjob)
+          }
         })
-        item.longjobs = item.longjobs.concat(apiWithLongJob)
       })
-      total = count
-    } catch (e) {
-      console.log(e)
-    }
-    return {
-      list: list.map(action => ({
+      return {
         ...action,
-        accountName: action.userName
-      })),
-      total
-    }
+        accountName: action.userName,
+        longjobs: action.longjobs.concat(apiWithLongJob)
+      }
+    })
+    return { list, total }
   }
 
   async queryActionTask(queryParams: QueryAction) {

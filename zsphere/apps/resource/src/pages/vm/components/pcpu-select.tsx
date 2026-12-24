@@ -49,11 +49,11 @@ export const cpuStrToArr = (cpuStr: string = "") => {
   const cpuSet: Set<string> = new Set();
   cpuStr.split(",").forEach((item) => {
     if (/^\d{1,9}-\d{1,9}$/.test(item)) {
-      let [a, b] = item.split("-");
+      let [a, b] = item.split("-").map(Number);
       if (a > b) {
         [a, b] = [b, a];
       }
-      for (let i = Number(a); i <= Number(b); i += 1) {
+      for (let i = a; i <= b; i += 1) {
         cpuSet.add(String(i));
       }
     }
@@ -62,7 +62,7 @@ export const cpuStrToArr = (cpuStr: string = "") => {
     }
 
     if (/^\^\d{1,9}$/.test(item)) {
-      cpuSet.delete(item[1]);
+      cpuSet.delete(item.slice(1));
     }
   });
   return [...cpuSet];

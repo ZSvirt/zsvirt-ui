@@ -8,6 +8,7 @@ import { CertManageModule } from './cert-manage/cert-manage.module'
 import { ConsoleProxyAgentModule } from './console-proxy/consoleproxy.module'
 import { EmailServerSettingModule } from './email-server-setting/email-server-setting.module'
 import { IpBlackWhiteListModule } from './ip-blackwhite-list/ip-blackwhite-list.module'
+import { LanguagePackModule } from './language-pack/language-pack.module'
 import { LicenseModule } from './license/license.module'
 import { LogServerModule } from './log-server/log-server.module'
 import { ManagementNodeModule } from './management-node/management-node.module'
@@ -22,6 +23,7 @@ import { SnmpManagementModule } from './snmp-management/snmp-management.module'
 import { SystemSchedulingTaskModule } from './system-scheduling-task/system-scheduling-task.module'
 import { TagModule } from './tag/tag.module'
 import { TelemetryModule } from './telemetry/telemetry.module'
+
 import { ThirdPartyAuthModule } from './third-party-auth/third-party-auth.module'
 import { TimeServerModule } from './time-server/time-server.module'
 import { UserGroupModule } from './user-group/user-group.module'
@@ -53,8 +55,9 @@ import { ZsvRoleModule } from './zsv-role/zsv-role.module'
     ConsoleProxyAgentModule,
     SnmpManagementModule,
     LogServerModule,
-    EmailServerSettingModule,
     TelemetryModule,
+    EmailServerSettingModule,
+    LanguagePackModule,
     LicenseModule
   ]
 })

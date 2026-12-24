@@ -1,80 +1,90 @@
-import { Button } from "@zstack/design";
+import { Button, Input } from "@zstack/design";
 import { Icon } from "@zstack/icon";
-import { Input, Form } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
 import { AccessControlRuleType } from "@zstack/zsphere-types";
-import { Form as AntForm } from "antd";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import { useIpRuleValidators } from "./validator";
+import type { AccessControlRuleFormValues } from "../schema";
 
 import style from "../style.module.less";
 
-export default function IpRuleListEdit() {
-  const form = Form.useFormInstance();
+interface IpRuleListEditProps {
+  form: UseFormReturn<AccessControlRuleFormValues>;
+}
+
+export default function IpRuleListEdit({ form }: IpRuleListEditProps) {
   const intl = useIntl();
-  const { isRequired } = useValidator(intl);
-  const { maxRuleCount, ipRuleListEditValidator } = useIpRuleValidators(intl);
+  const rule = form.watch("rule");
+  const controlStrategy = form.watch("controlStrategy");
+  const maxRuleCount = 100;
+  const errors = form.formState.errors.rule;
+  const listError = Array.isArray(errors) ? undefined : errors?.message;
+
+  const updateRule = (nextRule: string[]) => {
+    form.setValue("rule", nextRule, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
+
   return (
-    <Form.List name="rule" rules={[ipRuleListEditValidator]}>
-      {(fields, { add, remove }, { errors }) => {
-        const listError = (errors[0] as any)?.list;
-        const fieldError = (errors[0] as any)?.field ?? {};
+    <>
+      {rule.map((value, index) => {
+        const fieldError = Array.isArray(errors)
+          ? errors[index]?.message
+          : undefined;
+
         return (
-          <>
-            {fields.map((field) => (
-              <Form.Item
-                key={field.key}
-                className={style.ipInputWrapper}
-                validateStatus={fieldError[field.name] && "error"}
-                help={fieldError[field.name]}
-              >
-                <Form.Item {...field} noStyle rules={[isRequired()]}>
-                  <Input
-                    className={style["width-320"]}
-                    onChange={() => form?.validateFields(["rule"])}
-                  />
-                </Form.Item>
-                {fields.length > 1 && (
-                  <Icon
-                    className={style.trash}
-                    type="trash"
-                    onClick={() => remove(field.name)}
-                  />
-                )}
-              </Form.Item>
-            ))}
-            <Form.Item
-              noStyle
-              shouldUpdate={(prev, curr) =>
-                prev.controlStrategy !== curr.controlStrategy
-              }
-            >
-              {({ getFieldValue }) => (
-                <Button
-                  variant="link"
-                  className={style.addBtn}
-                  icon={<Icon type="plus" />}
-                  onClick={() => add()}
-                >
-                  {getFieldValue("controlStrategy") ===
-                  AccessControlRuleType.REJECT
-                    ? intl.formatMessage({
-                        id: "add.ip.blacklist",
-                        defaultMessage: "Add IP Blocklist",
-                      })
-                    : intl.formatMessage({
-                        id: "add.ip.whitelist",
-                        defaultMessage: "Add IP Allowlist",
-                      })}
-                  {` (${fields.length}/${maxRuleCount})`}
-                </Button>
+          <div key={index} className={style.ipInputWrapper}>
+            <div className={style.ipInputRow}>
+              <Input
+                className={style["width-320"]}
+                value={value}
+                onBlur={() => {
+                  void form.trigger("rule");
+                }}
+                onChange={(event) => {
+                  const nextRule = [...rule];
+                  nextRule[index] = event.target.value;
+                  updateRule(nextRule);
+                }}
+              />
+              {rule.length > 1 && (
+                <Icon
+                  className={style.trash}
+                  type="trash"
+                  onClick={() => {
+                    updateRule(
+                      rule.filter((_, ruleIndex) => ruleIndex !== index),
+                    );
+                  }}
+                />
               )}
-            </Form.Item>
-            <AntForm.ErrorList errors={listError ? [listError] : []} />
-          </>
+            </div>
+            {fieldError ? (
+              <div className={style.errorMessage}>{fieldError}</div>
+            ) : null}
+          </div>
         );
-      }}
-    </Form.List>
+      })}
+      <Button
+        variant="link"
+        className={style.addBtn}
+        icon={<Icon type="plus" />}
+        onClick={() => updateRule([...rule, ""])}
+      >
+        {controlStrategy === AccessControlRuleType.REJECT
+          ? intl.formatMessage({
+              id: "add.ip.blacklist",
+              defaultMessage: "添加 IP 黑名单",
+            })
+          : intl.formatMessage({
+              id: "add.ip.whitelist",
+              defaultMessage: "添加 IP 白名单",
+            })}
+        {` (${rule.length}/${maxRuleCount})`}
+      </Button>
+      {listError ? <div className={style.errorMessage}>{listError}</div> : null}
+    </>
   );
 }

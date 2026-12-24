@@ -1,5 +1,9 @@
 import { NotFoundException } from '@nestjs/common'
 
+jest.mock('./upload-session.service', () => ({
+  UploadSessionService: class UploadSessionService {}
+}))
+
 import { UploadSessionController } from './upload-session.controller'
 
 describe('UploadSessionController', () => {

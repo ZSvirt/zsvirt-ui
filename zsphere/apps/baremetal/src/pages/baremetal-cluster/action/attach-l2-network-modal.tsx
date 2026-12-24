@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { ModalSelect } from "@zstack/zsphere-components";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -11,7 +12,15 @@ import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router";
 import List from "zsv_resource/l2-network/list";
 
-import { attachL2NetworkToCluster } from "../../../gql/cluster-operations.gql";
+const ATTACH_L2_NETWORK_TO_CLUSTER = gql`
+  mutation attachL2NetworkToCluster(
+    $input: AttachOrDetachL2NetworksFromClusterActionInput!
+  ) {
+    attachL2NetworkToCluster(input: $input) {
+      actionId
+    }
+  }
+`;
 
 const getUuid = <T extends { uuid: string }>(
   selectedList: T[],
@@ -52,7 +61,7 @@ const AttachL2Network: React.FC<IActionWrapperProps<ICluster>> = ({
     }));
 
     doAction({
-      mutation: attachL2NetworkToCluster,
+      mutation: ATTACH_L2_NETWORK_TO_CLUSTER,
       payload,
       name: intl.formatMessage({
         id: "attach.l2Network",

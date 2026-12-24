@@ -210,6 +210,7 @@ export interface TagProps
   extends
     React.HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof tagVariants> {
+  testId?: string;
   round?: boolean;
   closable?: boolean;
   color?: string;
@@ -232,6 +233,7 @@ export const Tag = (props: TagProps) => {
     autoOverflowEllipsis = true,
     disableTooltip = false,
     onClick,
+    testId,
     ...rest
   } = props;
   let theme = _theme;
@@ -349,6 +351,7 @@ export const Tag = (props: TagProps) => {
 
   return (
     <div
+      data-testid={testId && onClick ? `${testId}.click` : undefined}
       className={cn(
         tagVariants({ level, size, theme }),
         className,
@@ -360,13 +363,19 @@ export const Tag = (props: TagProps) => {
       {...rest}
     >
       {autoOverflowEllipsis ? (
-        <Text disableTooltip={disableTooltip}>{children}</Text>
+        <Text
+          data-testid={testId ? `${testId}.label` : undefined}
+          disableTooltip={disableTooltip}
+        >
+          {children}
+        </Text>
       ) : (
         <>{children}</>
       )}
       {closable && (
         <div className="flex cursor-pointer items-center justify-center">
           <Icon
+            data-testid={testId ? `${testId}.close` : undefined}
             type="close"
             className="ml-0.5 h-4 w-4 cursor-pointer"
             onClick={onClose}

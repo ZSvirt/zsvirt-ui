@@ -122,4 +122,30 @@ describe("zbs mds action schemas", () => {
       schema.parse({ port: 22, username: "root", password: "password" }),
     ).toEqual({ port: 22, username: "root", password: "password" });
   });
+
+  it.each([22.5, "22.5", 0, -1, 65536, "abc", Infinity])(
+    "rejects invalid SSH info ports %s",
+    (port) => {
+      expect(
+        createModifyCbdMdsSshInfoSchema(intl).safeParse({
+          port,
+          username: "root",
+          password: "synthetic-test-value",
+        }).success,
+      ).toBe(false);
+    },
+  );
+
+  it.each([1, 22, 65535, "65535"])(
+    "normalizes integer SSH info ports %s",
+    (port) => {
+      expect(
+        createModifyCbdMdsSshInfoSchema(intl).parse({
+          port,
+          username: "root",
+          password: "synthetic-test-value",
+        }).port,
+      ).toBe(Number(port));
+    },
+  );
 });

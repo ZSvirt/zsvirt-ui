@@ -20,6 +20,13 @@ import {
   RunInPosition,
 } from "zsv_resource_shared/vm/mf-index";
 
+import {
+  enableDiskEncryptionForCurrentDisks,
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_FIELD,
+} from "../../../create/encryption-ui";
+
 import styles from "./style.module.less";
 
 const FormCheckbox = React.forwardRef<
@@ -68,6 +75,12 @@ export const fieldsNeedsValidateInBasic = ["vmName", "count"];
 
 const BasicPart: React.FC<IProps> = ({ form, source, template }) => {
   const intl = useIntl();
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
+  const vmEncryptionDisabled = !hasDefaultKeyProvider;
+  const vmEncryptionDisabledReason = !hasDefaultKeyProvider
+    ? encryptionText.defaultKeyProviderUnavailable
+    : undefined;
 
   const isEdit = true;
 
@@ -183,6 +196,27 @@ Specifies whether to automatically power on the virtual machine upon shutdown.
         description={<HaAlertItem />}
       >
         <Switch />
+      </Item>
+
+      <Item
+        label={intl.formatMessage({
+          id: "vm.encryption",
+          defaultMessage: "虚拟机加密",
+        })}
+        name={VM_ENCRYPTION_FIELD}
+        valuePropName="checked"
+        icon="info"
+        iconTooltip={encryptionText.vmTooltip}
+        tooltip={vmEncryptionDisabledReason}
+      >
+        <Switch
+          disabled={vmEncryptionDisabled}
+          onChange={(checked: boolean) => {
+            if (checked) {
+              enableDiskEncryptionForCurrentDisks(form);
+            }
+          }}
+        />
       </Item>
 
       <Item

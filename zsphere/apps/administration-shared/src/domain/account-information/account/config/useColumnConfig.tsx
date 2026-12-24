@@ -1,9 +1,19 @@
+import { Constant } from "@zstack/design";
 import { ResourceName, State } from "@zstack/zsphere-components";
+import { ConstantEnum, ConstantType } from "@zstack/zsphere-constant";
 import { useColumnConfig } from "@zstack/zsphere-engine/src/account-information";
 import { State as StateEnum, AccountType, Op } from "@zstack/zsphere-types";
 import type { AccountVO as IAccount } from "@zstack/zsphere-types/graphql";
 import React from "react";
 import { useIntl } from "react-intl";
+
+export const ACCOUNT_SOURCE_OPTIONS = [
+  ConstantEnum.Local,
+  ConstantEnum.OpenLdap,
+  ConstantEnum.WindowsAD,
+  ConstantEnum.CAS,
+  ConstantEnum.OAuth2,
+] as const;
 
 export const AccountState: React.FC<{ state: StateEnum }> = ({ state }) => {
   const intl = useIntl();
@@ -38,7 +48,13 @@ export const AccountState: React.FC<{ state: StateEnum }> = ({ state }) => {
   return accountStateMap.get(state) || null;
 };
 
-export default () => {
+interface IUseColumnConfigOptions {
+  disableTypeFilter?: boolean;
+}
+
+export default ({
+  disableTypeFilter = false,
+}: IUseColumnConfigOptions = {}) => {
   const intl = useIntl();
 
   const columns = [
@@ -61,62 +77,50 @@ export default () => {
     },
     {
       key: "subAccountSource",
-      filters: [
-        {
-          text: intl.formatMessage({
-            id: "local.sub.account",
-            defaultMessage: "Local",
-          }),
-          value: AccountType.Normal,
-        },
-        {
-          text: intl.formatMessage({
-            id: "third.party.sub.account",
-            defaultMessage: "SSO",
-          }),
-          value: AccountType.ThirdParty,
-        },
-      ],
-      filterCondition: (values: string[]) => {
-        const SystemAdmin = values.includes(AccountType.Normal)
-          ? [AccountType.SystemAdmin]
-          : [];
-        return {
-          key: "type",
-          op: Op.in,
-          values: [...values, ...SystemAdmin],
-        };
-      },
-      formatter: (current: IAccount) => {
-        return current?.type === AccountType.ThirdParty
-          ? intl.formatMessage({
-              id: "third.party.sub.account",
-              defaultMessage: "SSO",
-            })
-          : intl.formatMessage({
-              id: "local.sub.account",
-              defaultMessage: "Local",
-            });
-      },
+      filters: ACCOUNT_SOURCE_OPTIONS.map((value) => ({
+        text: (
+          <Constant
+            enumType={ConstantType.AccountInformationSubAccountSource}
+            value={value}
+          />
+        ),
+        value,
+      })),
+      filterCondition: (values: string[]) => ({
+        key: "source",
+        op: Op.in,
+        values,
+      }),
+      render: (current: IAccount) =>
+        current?.source ? (
+          <Constant
+            enumType={ConstantType.AccountInformationSubAccountSource}
+            value={current.source as ConstantEnum}
+          />
+        ) : undefined,
     },
     {
       key: "type",
-      filters: [
-        {
-          text: intl.formatMessage({
-            id: "normal.user",
-            defaultMessage: "Regular User",
-          }),
-          value: AccountType.Normal,
-        },
-        {
-          text: intl.formatMessage({
-            id: "admin.user",
-            defaultMessage: "Admin User",
-          }),
-          value: AccountType.SystemAdmin,
-        },
-      ],
+      filters: disableTypeFilter
+        ? undefined
+        : [
+            {
+              text: intl.formatMessage({
+                id: "normal.user",
+                defaultMessage: "普通用户",
+              }),
+              value: AccountType.Normal,
+              i18nKey: "normal.user",
+            },
+            {
+              text: intl.formatMessage({
+                id: "admin.user",
+                defaultMessage: "管理员用户",
+              }),
+              value: AccountType.SystemAdmin,
+              i18nKey: "admin.user",
+            },
+          ],
       formatter: (value: { type: string }) => {
         return value?.type === AccountType.SystemAdmin
           ? intl.formatMessage({

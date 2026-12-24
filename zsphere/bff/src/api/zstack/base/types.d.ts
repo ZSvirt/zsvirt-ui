@@ -5,3 +5,12 @@ export interface ActionInfo {
   actionName?: string;
   sessionId?: string;
 }
+
+export interface GetActionInfo extends ActionInfo {
+  throwOnPermissionDenied?: boolean;
+  signal?: AbortSignal;
+}
+
+export interface PostActionInfo extends ActionInfo {
+  trackWriteOutcome?: boolean;
+}

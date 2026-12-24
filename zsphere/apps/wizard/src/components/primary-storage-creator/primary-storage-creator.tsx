@@ -15,7 +15,12 @@ import {
   Op,
   PrimaryStorageType,
 } from "@zstack/zsphere-types";
-import { genUuid, isCidr, isIP, isPoolName } from "@zstack/zsphere-utils";
+import {
+  genUuid,
+  isCidr,
+  isIP,
+  isPoolName,
+} from "@zstack/zsphere-utils";
 import * as _ from "lodash-es";
 import type { FC } from "react";
 import React, {
@@ -45,6 +50,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import type { IWizardFormProps } from "../../../src/components/interface";
 import { useWizardStore } from "../../../src/layouts/wizard-container/wizard-container";
+import { submitAfterWizardValidation } from "../../../src/utils/wizard-submit";
 import AutoWay from "./auto-way";
 import { useInitialValues } from "./hooks/use-initial-values";
 
@@ -148,10 +154,11 @@ export const PrimaryStorageCreator: FC<IPrimaryStorageCreatorProps> =
       [onMonSelectionChange],
     );
 
-    const submit = async () => {
-      await form.validateFields();
-      form.submit();
-    };
+    const submit = () =>
+      submitAfterWizardValidation({
+        validateFields: () => form.validateFields(),
+        onValidationPassed: () => form.submit(),
+      });
 
     useImperativeHandle(ref, () => ({
       submit,
@@ -753,8 +760,7 @@ export const PrimaryStorageCreator: FC<IPrimaryStorageCreatorProps> =
                                         Error(
                                           intl.formatMessage({
                                             id: "virtualization.primaryStorage.field.imageCachePool.validator.format",
-                                            defaultMessage:
-                                              "Invalid image cache pool.",
+                                            defaultMessage: "Invalid image cache pool.",
                                           }),
                                         ),
                                       );
@@ -792,8 +798,7 @@ export const PrimaryStorageCreator: FC<IPrimaryStorageCreatorProps> =
                                         Error(
                                           intl.formatMessage({
                                             id: "virtualization.primaryStorage.field.dataVolumePool.validator.format",
-                                            defaultMessage:
-                                              "Invalid data disk pool.",
+                                            defaultMessage: "Invalid data disk pool.",
                                           }),
                                         ),
                                       );

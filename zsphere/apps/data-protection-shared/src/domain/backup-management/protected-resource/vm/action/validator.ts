@@ -1,3 +1,4 @@
+import { isEncryptionProtected } from "@zstack/zsphere-design-biz";
 import {
   BackupDataIsLocalSynced,
   VmInstanceState,
@@ -14,6 +15,12 @@ export const verifySingleSelect = (selectedList: IBackupData[]): boolean => {
 
 export const verifyCanSyncToRemote = (selectedList: IBackupData[]): boolean => {
   return selectedList.some((b) => !!b?.canSyncToRemote);
+};
+
+export const verifyRemoteBackupEncryption = (
+  backupData: IBackupData,
+): boolean => {
+  return !isEncryptionProtected(backupData.vmInstance);
 };
 
 export const verifyCanSyncToLocal = (selectedList: IBackupData[]): boolean => {
@@ -60,6 +67,9 @@ export const verifyDestroyedVM = async (_current: any) => {
 
 export const verifyCreateBackupJob = (current: IVM) => {
   if (current.primaryStorage?.defaultProtocol === "Vhost") {
+    return false;
+  }
+  if (current.haveScsiLun) {
     return false;
   }
   return (

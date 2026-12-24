@@ -32,6 +32,7 @@ const queryVolumeSnapshotList = gql`
       total
       list {
         uuid
+        encrypted
         name
         description
         volumeUuid
@@ -48,12 +49,12 @@ const queryVolumeSnapshotList = gql`
         lastOpDate
         latest
         current
-        actualSize
         primaryStorage {
           type
         }
         volume {
           uuid
+          encrypted
           size
           name
           rootImageUuid
@@ -70,6 +71,9 @@ const queryVolumeSnapshotList = gql`
             name
             state
             type
+            encrypted
+            hasEncryptionResource
+            keyLastOpDate
             zoneUuid
           }
         }
@@ -86,6 +90,9 @@ const queryVolumeSnapshotList = gql`
             name
             state
             type
+            encrypted
+            hasEncryptionResource
+            keyLastOpDate
             rootVolumeUuid
             attachedShareableVolumeUuidList
             haveScsiLun
@@ -94,6 +101,7 @@ const queryVolumeSnapshotList = gql`
               uuid
               lastAttachDate
               isShareable
+              encrypted
             }
             primaryStorage {
               type

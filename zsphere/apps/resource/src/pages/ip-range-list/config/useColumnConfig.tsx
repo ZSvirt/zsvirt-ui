@@ -26,17 +26,6 @@ export default (view?: any) => {
   );
 
   const shareTypeFilters = useShareTypeFilters(view);
-  const typeMap = {
-    Normal: intl.formatMessage({
-      id: "normalIpRange",
-      defaultMessage: "Normal",
-    }),
-    AddressPool: intl.formatMessage({
-      id: "addresspoolIpRange",
-      defaultMessage: "Address Pool",
-    }),
-  };
-
   return useColumnConfig<IIpRange>([
     {
       key: "ipv4Cidr",
@@ -45,14 +34,6 @@ export default (view?: any) => {
     {
       key: "ipv6Cidr",
       formatter: (item) => (item.ipVersion === 6 ? item.networkCidr : noneText),
-    },
-    {
-      key: "ipRangeType",
-      render: (item) => <Text>{typeMap[item.ipRangeType as "Normal"]}</Text>,
-      filters: Object.entries(typeMap).map(([value, text]) => ({
-        value,
-        text,
-      })),
     },
     {
       key: "shareType",

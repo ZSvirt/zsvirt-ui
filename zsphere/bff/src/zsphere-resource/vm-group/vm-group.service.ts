@@ -40,9 +40,6 @@ export class VmGroupService extends ActionService {
     switch (type) {
       case VmGroupQueryType.Normal:
         break
-      case VmGroupQueryType.GetCandidateForCreateAutoScalingGroupVmTemplate:
-        _extraZqlConditions = await this.getCandidateForCreateAutoScalingGroupVmTemplate()
-        break
       default:
         break
     }
@@ -183,39 +180,6 @@ export class VmGroupService extends ActionService {
     return {
       list: vmGroups,
       total: total
-    }
-  }
-
-  async getCandidateForCreateAutoScalingGroupVmTemplate() {
-    const zqlObject = {
-      tableName: 'VmSchedulingRuleRef',
-      fields: ['vmGroupUuid'],
-      condition: {
-        vmSchedulingRuleUuid: {
-          [ZOp.in]: {
-            [ZOp.query]: {
-              tableName: 'VmSchedulingRule',
-              fields: ['uuid'],
-              condition: {
-                rule: 'ANTIAFFINITY',
-                mode: 'HARD'
-              }
-            }
-          }
-        },
-        hostGroupUuid: {
-          [ZOp.is]: null
-        }
-      }
-    }
-    const {
-      results: [{ inventories = [] }]
-    } = await this.zqlService.call(ZQL.stringify(zqlObject))
-    const vmGroupUuids = inventories?.map(it => it?.vmGroupUuid)
-    return {
-      uuid: {
-        [ZOp.notIn]: vmGroupUuids
-      }
     }
   }
 

@@ -13,7 +13,6 @@ fragment vmNicFields on VmNic {
     inboundBandwidth
     outboundBandwidth
   }
-  isBindPortMirrorSession
   resourceConfig {
     nicMultiQueueNum
   }
@@ -57,11 +56,6 @@ fragment vmNicFields on VmNic {
     uuid
     name
   }
-  eip {
-    name
-    uuid
-    vipIp
-  }
   createDate
 }
 
@@ -91,6 +85,9 @@ query queryVmNicList(
           networkType
           name
           uuid
+          portGroup {
+            uuid
+          }
           networkTypeName
           hypervisorType
           mtu
@@ -111,8 +108,13 @@ query queryVmNicList(
             ipv4TotalCapacity
           }
           l2Network {
+            name
             uuid
             vSwitchType
+          }
+          vSwitch {
+            name
+            uuid
           }
           networkServices {
             networkServiceType

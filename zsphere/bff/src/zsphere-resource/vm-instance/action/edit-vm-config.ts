@@ -107,6 +107,10 @@ import {
 } from '../../volume/action/delete-volume-qos'
 //云盘相关操作
 import {
+  ChangeVolumeEncryptionPayload,
+  ChangeVolumeEncryptionService
+} from '../../volume/action/change-volume-encryption'
+import {
   ResizeDataVolumePayload,
   ResizeDataVolumeService
 } from '../../volume/action/resize-data-volume'
@@ -280,6 +284,9 @@ export class CreateDataVolumeInEditVmPayload {
   @Field(() => [String], { nullable: true })
   systemTags?: string[]
 
+  @Field(() => Boolean, { nullable: true })
+  encrypted?: boolean
+
   @Field(() => Int, { nullable: true })
   readBandwidth?: number
 
@@ -436,6 +443,9 @@ export class EditVmInstanceConfigPayload {
   @Field(() => [SetVolumeQosPayload], { nullable: true })
   setVolumeQosPayload?: SetVolumeQosPayload[]
 
+  @Field(() => [ChangeVolumeEncryptionPayload], { nullable: true })
+  changeVolumeEncryptionPayload?: ChangeVolumeEncryptionPayload[]
+
   @Field(() => [AttachL3NetworkToVmNicInEditVmPayload], { nullable: true })
   attachL3NetworkToVmNicInEditVmPayload?: AttachL3NetworkToVmNicInEditVmPayload[]
 
@@ -558,6 +568,7 @@ export class EditVmInstanceConfigService extends ActionService {
   @Inject() resizeDataVolumeService: ResizeDataVolumeService
   @Inject() deleteVolumeQosService: DeleteVolumeQosService
   @Inject() setVolumeQosService: SetVolumeQosService
+  @Inject() changeVolumeEncryptionService: ChangeVolumeEncryptionService
   @Inject() attachL3NetworkToVmNicService: AttachL3NetworkToVmNicService
   @Inject() detachL3NetworkFromVmAction: DetachL3NetworkFromVmAction
   @Inject() setVmStaticIpService: SetVmStaticIpService
@@ -847,13 +858,15 @@ export class EditVmInstanceConfigService extends ActionService {
                     primaryStorageUuid: item.primaryStorageUuid,
                     hostUuid: item.hostUuid,
                     imageUuid: item.imageUuid,
-                    systemTags: item.systemTags
+                    systemTags: item.systemTags,
+                    encrypted: item.encrypted
                   }
                 : {
                     name: item.name,
                     primaryStorageUuid: item.primaryStorageUuid,
                     diskSize: item.diskSize,
-                    systemTags: item.systemTags
+                    systemTags: item.systemTags,
+                    encrypted: item.encrypted
                   }
               return service.call(_payload, { taskId, actionId }).then(resp => {
                 const volumeUuid = resp.inventory.uuid
@@ -1001,6 +1014,13 @@ export class EditVmInstanceConfigService extends ActionService {
           payload?.setVolumeQosPayload,
           this.setVolumeQosService.actionFn,
           this.setVolumeQosService
+        )
+
+        // 设置云盘加密
+        runServiceFun(
+          payload?.changeVolumeEncryptionPayload,
+          this.changeVolumeEncryptionService.actionFn,
+          this.changeVolumeEncryptionService
         )
         // *******网卡操作
         //绑定网卡

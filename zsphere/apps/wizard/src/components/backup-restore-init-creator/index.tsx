@@ -3,6 +3,7 @@ import { Button } from "@zstack/design";
 import { ZSVForm, ModalSelect, Form, Input } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction, useValidator } from "@zstack/zsphere-hooks";
+import { useInitializationBlocker } from "@zstack/zsphere-platform-store";
 import type { IQuery } from "@zstack/zsphere-types";
 import { Op } from "@zstack/zsphere-types";
 import type { BackupDataFormImageStorage } from "@zstack/zsphere-types/graphql";
@@ -55,6 +56,7 @@ const BackupRestoreInitCreator: FC<IBackupRestoreInitCreatorProps> = ({
   const { isRequired } = useValidator(intl);
   const doAction = useAction();
   const [recoverDbVisible, setRecoverDbVisible] = useState<boolean>(false);
+  useInitializationBlocker(visible || recoverDbVisible);
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>("disabled");
   const [backupStorageUrl, setBackupStorageUrl] = useState<string>("");
@@ -362,8 +364,7 @@ const BackupRestoreInitCreator: FC<IBackupRestoreInitCreatorProps> = ({
                 connectionStatus !== "success"
                   ? intl.formatMessage({
                       id: "please.test.connection.backup.storage.ip",
-                      defaultMessage:
-                        "To select a platform database backup, test connection to the backup storage first.",
+                      defaultMessage: "To select a platform database backup, test connection to the backup storage first.",
                     })
                   : undefined
               }

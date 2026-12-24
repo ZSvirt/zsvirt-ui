@@ -7,62 +7,88 @@ import React, { useMemo } from "react";
 import Text from "../a-cloud-old-components/text";
 import IconState from "../icon-state";
 
-import "../modal-tree-select/style.less";
+import "./style.less";
+import style from "./migration-style.module.less";
 
-interface IProps {
-  title: string | React.ReactNode;
-  itemKey: string;
-  level?: number;
-  isSelected?: boolean;
-  attr: any;
-  state?: string;
-  icon?: string;
+interface TreeNodeTitleProps {
+  attr?: Record<string, unknown>;
   disabled?: boolean;
+  extra?: React.ReactNode;
+  icon?: string;
+  itemKey: string;
+  state?: string;
+  title: React.ReactNode | string;
   tooltip?: string;
+  type?: "host" | "cluster";
 }
 
-const TreeNodeTitle: React.FC<IProps> = ({
-  itemKey,
+const TreeNodeTitle: React.FC<TreeNodeTitleProps> = ({
   attr,
-  state,
-  icon,
-  title,
   disabled,
+  extra,
+  icon,
+  itemKey,
+  state,
+  title,
   tooltip,
+  type,
 }) => {
-  //对应的资源状态
+  const renderState = useMemo(
+    () => (type === "cluster" ? "enable" : (state ?? attr?.state ?? "")),
+    [attr?.state, state, type],
+  );
+  const renderIconType = useMemo(() => {
+    if (icon) {
+      return icon;
+    }
+    if (type === "cluster") {
+      return "server-1";
+    }
+    if (type === "host") {
+      return "disk-2";
+    }
+    return undefined;
+  }, [icon, type]);
+  const shouldRenderStateIcon = type === "host" || Boolean(state);
 
-  const IconItem = useMemo(() => {
-    if (state)
-      return (
-        <IconState
-          state={state as any}
-          color={getNeutralColor("light", 400) as any}
-          resourceKey={icon as any}
-          size={16}
-        />
-      );
-    if (icon) return <Icon type={icon as any} />;
-  }, [icon, attr, state]);
-
-  const el = (
-    <div className="treeTitleContainer" data-key={itemKey}>
-      <div className="treeTitleContainer-titlePart">
+  const content = (
+    <div
+      className={style.treeTitleContainer}
+      data-key={itemKey}
+      data-type={type}
+    >
+      <div className={style.titlePart}>
         <div style={{ flex: "none" }} title="">
-          {IconItem}
+          {type === "cluster" && renderIconType ? (
+            <Icon size={16} type={renderIconType as never} />
+          ) : shouldRenderStateIcon ? (
+            <IconState
+              color={getNeutralColor("light", 400) as never}
+              resourceKey={renderIconType as never}
+              size={16}
+              state={renderState as never}
+            />
+          ) : renderIconType ? (
+            <Icon size={16} type={renderIconType as never} />
+          ) : null}
         </div>
-        <div className="treeTitleContainer-titlePart-title">
+        <div className={style.title}>
           {isString(title) ? (
-            <Text ellipsis={true} value={title} title={title} />
+            <Text ellipsis title={title} value={title} />
           ) : (
             title
           )}
         </div>
       </div>
+      {extra}
     </div>
   );
 
-  return disabled && tooltip ? <Tooltip title={tooltip}>{el}</Tooltip> : el;
+  return disabled && tooltip ? (
+    <Tooltip title={tooltip}>{content}</Tooltip>
+  ) : (
+    content
+  );
 };
 
 export default TreeNodeTitle;

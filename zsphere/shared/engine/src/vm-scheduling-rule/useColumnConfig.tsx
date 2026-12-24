@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'uuid' | 'type' | 'state' | 'excuteState' | 'vmGroup' | 'createDate' | '__action__'
 
@@ -218,11 +217,8 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'type', 'state', 'excuteState', 'vmGroup', 'createDate'],
-      'sub.host-group': ['name', 'type', 'state', 'excuteState', 'vmGroup', 'createDate'],
       'sub.virtualization.host-group': ['name', 'type', 'state', 'excuteState', 'vmGroup', 'createDate'],
       'sub.virtualization.vm-group': ['name', 'type', 'state', 'excuteState', 'vmGroup', 'createDate'],
-      'sub.vm-group': ['name', 'type', 'state', 'excuteState', 'vmGroup', 'createDate'],
       'virtualization.main': ['name', 'type', 'state', 'excuteState', 'vmGroup', 'createDate'],
     }
   }), [intl, getServerTime])

@@ -390,6 +390,17 @@ export class VmInstanceQueryService {
       }
     }
 
+    if (
+      type === VmQueryType.GetKeyProviderRelatedResource &&
+      vmResp.results[0].inventories?.length
+    ) {
+      await this.attachKeyProviderEncryptionTypes(
+        vmResp.results[0].inventories,
+        (conditionsToObject(param.extraConditions) as Record<string, string>)
+          ?.providerUuid,
+      )
+    }
+
     // 处理迁移网关虚拟机
     try {
       const gatewayVmResult = await this.getZMigrateGatewayVmInstancesAction.call({})
@@ -414,6 +425,82 @@ export class VmInstanceQueryService {
       list: vmResp.results[0].inventories,
       total: vmResp.results[0].total
     }
+  }
+
+  async attachKeyProviderEncryptionTypes(
+    vms: Array<{ uuid: string; keyProviderEncryptionTypes?: string[] }>,
+    providerUuid?: string,
+  ) {
+    if (!providerUuid || !vms.length) {
+      return
+    }
+
+    const vmUuids = vms.map(vm => vm.uuid)
+    const buildEncryptedResourceCondition = (resourceType: 'TpmVO' | 'VolumeVO') => ({
+      uuid: {
+        [ZOp.in]: {
+          [ZOp.query]: {
+            tableName: 'EncryptedResourceKeyRef',
+            fields: ['resourceUuid'],
+            condition: {
+              resourceType,
+              providerUuid
+            }
+          }
+        }
+      }
+    })
+    const [tpmResp, volumeResp] = await Promise.all([
+      this.zqlService.call(
+        ZQL.stringify({
+          tableName: 'Tpm',
+          fields: ['vmInstanceUuid'],
+          condition: {
+            vmInstanceUuid: {
+              [ZOp.in]: vmUuids
+            },
+            ...buildEncryptedResourceCondition('TpmVO')
+          }
+        })
+      ),
+      this.zqlService.call(
+        ZQL.stringify({
+          tableName: 'Volume',
+          fields: ['vmInstanceUuid'],
+          condition: {
+            encrypted: true,
+            vmInstanceUuid: {
+              [ZOp.in]: vmUuids
+            },
+            ...buildEncryptedResourceCondition('VolumeVO')
+          }
+        })
+      )
+    ])
+
+    const typeMap = new Map<string, Set<string>>()
+    const addType = (vmUuid: string, encryptionType: string) => {
+      if (!typeMap.has(vmUuid)) {
+        typeMap.set(vmUuid, new Set())
+      }
+      typeMap.get(vmUuid)?.add(encryptionType)
+    }
+
+    tpmResp.results?.[0]?.inventories?.forEach(item => {
+      if (item.vmInstanceUuid) {
+        addType(item.vmInstanceUuid, 'VTPM')
+      }
+    })
+
+    volumeResp.results?.[0]?.inventories?.forEach(item => {
+      if (item.vmInstanceUuid) {
+        addType(item.vmInstanceUuid, 'DISK')
+      }
+    })
+
+    vms.forEach(vm => {
+      vm.keyProviderEncryptionTypes = Array.from(typeMap.get(vm.uuid) ?? [])
+    })
   }
 
   getVmTemplate() {
@@ -1850,19 +1937,49 @@ export class VmInstanceQueryService {
   async getKeyProviderRelatedResource(extraConditions) {
     const conditionsMap = conditionsToObject(extraConditions) as Record<string, string>
     return {
-      uuid: {
-        [ZOp.in]: {
-          [ZOp.query]: {
-            tableName: 'Tpm',
-            fields: ['vmInstanceUuid'],
-            condition: {
-              uuid: {
-                [ZOp.in]: {
-                  [ZOp.query]: {
-                    tableName: 'EncryptedResourceKeyRef',
-                    fields: ['resourceUuid'],
-                    condition: {
-                      providerUuid: conditionsMap.providerUuid
+      [ZOp.or]: [
+        {
+          uuid: {
+            [ZOp.in]: {
+              [ZOp.query]: {
+                tableName: 'Tpm',
+                fields: ['vmInstanceUuid'],
+                condition: {
+                  uuid: {
+                    [ZOp.in]: {
+                      [ZOp.query]: {
+                        tableName: 'EncryptedResourceKeyRef',
+                        fields: ['resourceUuid'],
+                        condition: {
+                          resourceType: 'TpmVO',
+                          providerUuid: conditionsMap.providerUuid
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          uuid: {
+            [ZOp.in]: {
+              [ZOp.query]: {
+                tableName: 'Volume',
+                fields: ['vmInstanceUuid'],
+                condition: {
+                  encrypted: true,
+                  uuid: {
+                    [ZOp.in]: {
+                      [ZOp.query]: {
+                        tableName: 'EncryptedResourceKeyRef',
+                        fields: ['resourceUuid'],
+                        condition: {
+                          resourceType: 'VolumeVO',
+                          providerUuid: conditionsMap.providerUuid
+                        }
+                      }
                     }
                   }
                 }
@@ -1870,7 +1987,7 @@ export class VmInstanceQueryService {
             }
           }
         }
-      }
+      ]
     }
   }
 
@@ -2003,6 +2120,14 @@ export class VmInstanceQueryService {
             }
           }
         }
+      },
+      uuid: {
+        [ZOp.notIn]: {
+          [ZOp.query]: {
+            tableName: 'ScsiLunVmInstanceRef',
+            fields: ['vmInstanceUuid']
+          }
+        }
       }
     }
 
@@ -2081,11 +2206,8 @@ export class VmInstanceQueryService {
       uuid: {
         [ZOp.notIn]: {
           [ZOp.query]: {
-            tableName: 'CdpTaskResourceRef',
-            fields: ['resourceUuid'],
-            condition: {
-              resourceType: 'VmInstanceVO'
-            }
+            tableName: 'ScsiLunVmInstanceRef',
+            fields: ['vmInstanceUuid']
           }
         }
       }

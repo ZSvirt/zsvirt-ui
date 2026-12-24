@@ -1,7 +1,19 @@
 import { gql } from "@apollo/client";
-import { Button, Checkbox, Text, toast } from "@zstack/design";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  Button,
+  Checkbox,
   Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  Text,
+  toast,
+} from "@zstack/design";
+import { FieldStack, useDialogHookFormAdapter } from "@zstack/form";
+import {
   Icon,
   Table,
   Empty,
@@ -10,11 +22,7 @@ import {
 } from "@zstack/zsphere-components";
 import { Upload } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-import {
-  useAction,
-  useValidator,
-  IIsRequiredType,
-} from "@zstack/zsphere-hooks";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import {
   SecurityGroupRuleType,
@@ -35,6 +43,7 @@ import { ConfigProvider, message } from "antd";
 import GBK from "gbk.js";
 import _ from "lodash-es";
 import React from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
@@ -44,6 +53,10 @@ import {
   useValidIpOrPort,
   MaxRulesLimit,
 } from "../../utils";
+import {
+  createImportSecurityGroupRulesSchema,
+  type ImportSecurityGroupRulesFormValues,
+} from "../schema";
 
 import style from "./style.module.less";
 
@@ -383,10 +396,24 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
   selectedList,
 }) => {
   const intl = useIntl();
-  const { isRequired } = useValidator(intl);
   const doAction = useAction();
-  const [form] = Form.useForm();
   const { checkPort, checkPortRange, checkIp } = useValidIpOrPort();
+  const defaultValues = React.useMemo<ImportSecurityGroupRulesFormValues>(
+    () => ({
+      file: null,
+    }),
+    [],
+  );
+  const formSchema = React.useMemo(
+    () => createImportSecurityGroupRulesSchema(intl),
+    [intl],
+  );
+  const form = useForm<ImportSecurityGroupRulesFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
   const [dataSource, setDataSource] = React.useState<any[]>([]);
   const [allowPartialImport, setAllowPartialImport] = React.useState(false);
@@ -906,11 +933,12 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
     reader.readAsText(blob, agent?.includes("win") ? "UTF-8" : "GB2312");
   };
 
-  const onCancel = () => {
+  const onCancel = React.useCallback(() => {
     fileRef.current = null;
     setDataSource([]);
     setAllowPartialImport(false);
-  };
+    form.reset(defaultValues);
+  }, [defaultValues, form]);
 
   const invalidDataSourceCount = dataSource.length - validatedDataSource.length;
 
@@ -961,9 +989,9 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
     if (!visible) {
       onCancel();
     } else {
-      form.resetFields();
+      form.reset(defaultValues);
     }
-  }, [visible, form]);
+  }, [visible, form, defaultValues, onCancel]);
 
   const footerEle = React.useMemo<JSX.Element>(() => {
     return (
@@ -985,6 +1013,10 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
 
   const handleFileChange = (file: File | null) => {
     setAllowPartialImport(false);
+    form.setValue("file", file, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -1012,10 +1044,7 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
                 id: "add.rule",
                 defaultMessage: "Add Rule",
               })}
-              onChange={(file) => {
-                form.setFieldsValue({ file });
-                handleFileChange(file);
-              }}
+              onChange={handleFileChange}
             />
           ),
         },
@@ -1035,8 +1064,7 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
           message={intl.formatMessage(
             {
               id: "sg.import.rule.alert.message",
-              defaultMessage:
-                "{m} rules to be imported. {n} rules do not pass the verification. Modify and try again.",
+              defaultMessage: "{m} rules to be imported. {n} rules do not pass the verification. Modify and try again.",
             },
             { m: dataSource.length, n: invalidDataSourceCount },
           )}
@@ -1052,8 +1080,7 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
           message={intl.formatMessage(
             {
               id: "sg.import.rule.alert.message.partial.import",
-              defaultMessage:
-                "{m} rules in total. {n} rules failed to be imported. Modify these rules and try again or import only the validated rules.",
+              defaultMessage: "{m} rules in total. {n} rules failed to be imported. Modify these rules and try again or import only the validated rules.",
             },
             { m: dataSource.length, n: invalidDataSourceCount },
           )}
@@ -1080,7 +1107,7 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
     <DialogForm
       title={title}
       widthClassName="w-250"
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onCancel={onCancel}
@@ -1090,40 +1117,55 @@ const Action: React.FC<IActionWrapperProps<SecurityGroup>> = ({
         <ReactMarkdown>
           {intl.formatMessage({
             id: "securityGroup.import.securityGroupRule.alertMessage",
-            defaultMessage:
-              "1. Imported rules are disabled by default with priorities lower than all existing rules.\n2. You can manually reset the priorities and enable these rules after the import.\n3. Considering system compatibility, we recommend that you import a Microsoft Excel file that only be edited by using Microsoft Excel.",
+            defaultMessage: "1. Imported rules are disabled by default with priorities lower than all existing rules.\n2. You can manually reset the priorities and enable these rules after the import.\n3. Considering system compatibility, we recommend that you import a Microsoft Excel file that only be edited by using Microsoft Excel.",
           })}
         </ReactMarkdown>
       }
     >
-      <Form form={form}>
-        <Form.Item
-          name="file"
-          label={intl.formatMessage({
-            id: "security.group.import.field.rule",
-            defaultMessage: "Rule",
-          })}
-          rules={[isRequired(IIsRequiredType.select)]}
-          required
-        >
-          <Upload.Select
-            className="width-400"
-            accept=".csv"
-            onChange={handleFileChange}
+      <Form {...form}>
+        <FieldStack>
+          <FormField
+            control={form.control}
+            name="file"
+            render={({ field }) => (
+              <FormItem className="flex flex-row gap-2">
+                <FormLabel required className="mt-[5px] flex">
+                  {intl.formatMessage({
+                    id: "security.group.import.field.rule",
+                    defaultMessage: "Rule",
+                  })}
+                </FormLabel>
+                <div className="flex flex-col">
+                  <FormControl>
+                    <Upload.Select
+                      value={field.value}
+                      className="width-400"
+                      accept=".csv"
+                      onChange={handleFileChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </div>
+              </FormItem>
+            )}
           />
-        </Form.Item>
-        <Form.Item
-          label={intl.formatMessage({
-            id: "security.group.import.field.validation.result",
-            defaultMessage: "Rule Validation",
-          })}
-          className={style.validationResultField}
-        >
-          <ConfigProvider renderEmpty={renderTableEmpty}>
-            <Table columns={columns} dataSource={dataSource} />
-          </ConfigProvider>
-          {alertMessage}
-        </Form.Item>
+          <FormItem
+            className={`flex flex-row gap-2 ${style.validationResultField}`}
+          >
+            <FormLabel className="mt-[5px] flex">
+              {intl.formatMessage({
+                id: "security.group.import.field.validation.result",
+                defaultMessage: "Rule Validation",
+              })}
+            </FormLabel>
+            <div className="min-w-0 flex-1">
+              <ConfigProvider renderEmpty={renderTableEmpty}>
+                <Table columns={columns} dataSource={dataSource} />
+              </ConfigProvider>
+              {alertMessage}
+            </div>
+          </FormItem>
+        </FieldStack>
       </Form>
     </DialogForm>
   );

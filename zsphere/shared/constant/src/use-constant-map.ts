@@ -32,11 +32,6 @@ export enum ConstantEnum {
   Memory = 'Memory',
   BackupJob = 'BackupJob',
   OtherTasks = 'OtherTasks',
-  Linux = 'Linux',
-  Windows = 'Windows',
-  WindowsVirtio = 'WindowsVirtio',
-  Other = 'Other',
-  Paravirtualization = 'Paravirtualization',
   AffinityVm = 'AffinityVm',
   AntiAffinityVm = 'AntiAffinityVm',
   VmAffinityHost = 'VmAffinityHost',
@@ -59,6 +54,11 @@ export enum ConstantEnum {
   Error = 'Error',
   Unknown = 'Unknown',
   NoState = 'NoState',
+  Linux = 'Linux',
+  Windows = 'Windows',
+  WindowsVirtio = 'WindowsVirtio',
+  Other = 'Other',
+  Paravirtualization = 'Paravirtualization',
   Uninstall = 'Uninstall',
   IsRunning = 'IsRunning',
   Unsupport = 'Unsupport',
@@ -72,31 +72,8 @@ export enum ConstantEnum {
   CdpTask = 'CdpTask',
   Matched = 'Matched',
   Unmatched = 'Unmatched',
-  RootVolumeTemplate = 'RootVolumeTemplate',
-  DataVolumeTemplate = 'DataVolumeTemplate',
-  ISO = 'ISO',
-  qcow2 = 'qcow2',
-  iso = 'iso',
-  raw = 'raw',
-  vmtx = 'vmtx',
-  Downloading = 'Downloading',
-  IPv4 = 'IPv4',
-  IPv6 = 'IPv6',
-  public = 'public',
-  vpc = 'vpc',
-  flat = 'flat',
-  HadBind = 'HadBind',
-  NotBind = 'NotBind',
   Active = 'Active',
   Attached = 'Attached',
-  Connecting = 'Connecting',
-  Connected = 'Connected',
-  Disconnected = 'Disconnected',
-  Waiting = 'Waiting',
-  Suspended = 'Suspended',
-  Succeeded = 'Succeeded',
-  Canceling = 'Canceling',
-  Canceled = 'Canceled',
   Fault = 'Fault',
   Missing = 'Missing',
   Abnormal = 'Abnormal',
@@ -113,17 +90,12 @@ export enum ConstantEnum {
   fiberChannel = 'fiberChannel',
   iSCSI = 'iSCSI',
   NVMe = 'NVMe',
-  Exception = 'Exception',
-  Synced = 'Synced',
-  Unsynced = 'Unsynced',
   Ingress = 'Ingress',
   Egress = 'Egress',
   TCP = 'TCP',
   UDP = 'UDP',
   ICMP = 'ICMP',
   ALL = 'ALL',
-  Activated = 'Activated',
-  Unactivated = 'Unactivated',
   running = 'running',
   failed = 'failed',
   Completed = 'Completed',
@@ -132,28 +104,11 @@ export enum ConstantEnum {
   volumeBackup = 'volumeBackup',
   BackingUp = 'BackingUp',
   databaseBackup = 'databaseBackup',
-  StartVmInstanceJob = 'StartVmInstanceJob',
-  StopVmInstanceJob = 'StopVmInstanceJob',
-  RebootVmInstanceJob = 'RebootVmInstanceJob',
-  CreateVolumeSnapshotJob = 'CreateVolumeSnapshotJob',
-  CreateVmSnapshot = 'CreateVmSnapshot',
-  VMHA = 'VMHA',
-  UserStatic = 'UserStatic',
-  UserBlackHole = 'UserBlackHole',
-  Initial = 'Initial',
-  Deleting = 'Deleting',
-  Rollbacking = 'Rollbacking',
-  Rollbacked = 'Rollbacked',
-  Start = 'Start',
-  Finish = 'Finish',
-  RollbackStart = 'RollbackStart',
-  RollbackFinish = 'RollbackFinish',
-  RollbackFailed = 'RollbackFailed',
-  outDirection = 'outDirection',
-  inDirection = 'inDirection',
-  Degraged = 'Degraged',
-  Rebuild = 'Rebuild',
   Maintenance = 'Maintenance',
+  Deleting = 'Deleting',
+  Connecting = 'Connecting',
+  Connected = 'Connected',
+  Disconnected = 'Disconnected',
   LocalStorage = 'LocalStorage',
   VCenter = 'VCenter',
   NFS = 'NFS',
@@ -165,23 +120,13 @@ export enum ConstantEnum {
   AliyunNAS = 'AliyunNAS',
   BlockStorage = 'BlockStorage',
   Addon = 'Addon',
-  Inactive = 'Inactive',
-  Bidirection = 'Bidirection',
-  UnInstall = 'UnInstall',
-  UnSupport = 'UnSupport',
   Success = 'Success',
+  Exception = 'Exception',
+  Canceled = 'Canceled',
   Include = 'Include',
   NotInclude = 'NotInclude',
   Full = 'Full',
   Incremental = 'Incremental',
-  SLB = 'SLB',
-  Shared = 'Shared',
-  roundrobin = 'roundrobin',
-  leastconn = 'leastconn',
-  source = 'source',
-  weightroundrobin = 'weightroundrobin',
-  healthy = 'healthy',
-  unhealthy = 'unhealthy',
   L2NoVlanNetwork = 'L2NoVlanNetwork',
   L2VlanNetwork = 'L2VlanNetwork',
   VxlanNetwork = 'VxlanNetwork',
@@ -200,30 +145,15 @@ export enum ConstantEnum {
   KmsNotTrusted = 'KmsNotTrusted',
   KmsNotTrustedByKms = 'KmsNotTrustedByKms',
   KmsNotTrustedByMn = 'KmsNotTrustedByMn',
-  LeastVmPreferredHostAllocatorStrategy = 'LeastVmPreferredHostAllocatorStrategy',
-  MinimumCPUUsageHostAllocatorStrategy = 'MinimumCPUUsageHostAllocatorStrategy',
-  MinimumMemoryUsageHostAllocatorStrategy = 'MinimumMemoryUsageHostAllocatorStrategy',
-  MaxInstancePerHostHostAllocatorStrategy = 'MaxInstancePerHostHostAllocatorStrategy',
-  LastHostPreferredAllocatorStrategy = 'LastHostPreferredAllocatorStrategy',
-  DefaultHostAllocatorStrategy = 'DefaultHostAllocatorStrategy',
-  CRITICAL = 'CRITICAL',
-  WARN = 'WARN',
-  NORMAL = 'NORMAL',
-  FAILED = 'FAILED',
-  UP = 'UP',
-  DOWN = 'DOWN',
-  HEALTHY = 'HEALTHY',
-  UNHEALTHY = 'UNHEALTHY',
-  EXIST = 'EXIST',
-  NOTEXIST = 'NOTEXIST',
-  CONSISTENT = 'CONSISTENT',
-  INCONSISTENT = 'INCONSISTENT',
-  YES = 'YES',
-  NO = 'NO',
-  PLUGGED = 'PLUGGED',
-  UNPLUGGED = 'UNPLUGGED',
-  Public = 'Public',
-  None = 'None',
+  RootVolumeTemplate = 'RootVolumeTemplate',
+  DataVolumeTemplate = 'DataVolumeTemplate',
+  ISO = 'ISO',
+  qcow2 = 'qcow2',
+  iso = 'iso',
+  raw = 'raw',
+  vmtx = 'vmtx',
+  Downloading = 'Downloading',
+  SLB = 'SLB',
   vrouter = 'vrouter',
   Uploading = 'Uploading',
   downloadingOrUploading = 'downloadingOrUploading',
@@ -258,12 +188,6 @@ export enum ConstantEnum {
   Offline = 'Offline',
   ImageCache = 'ImageCache',
   BackupStorage = 'BackupStorage',
-  Protecting = 'Protecting',
-  Unprotected = 'Unprotected',
-  RecoveryPoint = 'RecoveryPoint',
-  ProtectedRecoveryPoint = 'ProtectedRecoveryPoint',
-  Converting = 'Converting',
-  Converted = 'Converted',
   Unprovisioned = 'Unprovisioned',
   Provisioning = 'Provisioning',
   Provisioned = 'Provisioned',
@@ -273,20 +197,15 @@ export enum ConstantEnum {
   Allocated = 'Allocated',
   PowerOn = 'PowerOn',
   PowerOff = 'PowerOff',
-  WrongBootMode = 'WrongBootMode',
-  WrongArchitecture = 'WrongArchitecture',
-  HardwareInfoUnknown = 'HardwareInfoUnknown',
-  IPxeBooting = 'IPxeBooting',
-  IPxeBootFailed = 'IPxeBootFailed',
-  BareMetalNodeAvailable = 'BareMetalNodeAvailable',
-  BareMetalNodeAllocated = 'BareMetalNodeAllocated',
-  Remote = 'Remote',
-  Local = 'Local',
-  Direct = 'Direct',
   ImageStoreBackupStorage = 'ImageStoreBackupStorage',
   SftpBackupStorage = 'SftpBackupStorage',
   Read = 'Read',
   Unread = 'Unread',
+  Local = 'Local',
+  OpenLdap = 'OpenLdap',
+  WindowsAD = 'WindowsAD',
+  CAS = 'CAS',
+  OAuth2 = 'OAuth2',
   REJECT = 'REJECT',
   ACCEPT = 'ACCEPT',
 }
@@ -300,85 +219,47 @@ export enum ConstantType {
   AlarmState = 'AlarmState',
   AlarmStatus = 'AlarmStatus',
   ZoneState = 'ZoneState',
-  VpcFirewallState = 'VpcFirewallState',
   VolumeState = 'VolumeState',
   VolumeStatus = 'VolumeStatus',
   VolumeType = 'VolumeType',
   VolumeBackupTaskType = 'VolumeBackupTaskType',
-  ImagePlatform = 'ImagePlatform',
   VmSchedulingRuleType = 'VmSchedulingRuleType',
   VmSchedulingExcuteState = 'VmSchedulingExcuteState',
   VmInstanceState = 'VmInstanceState',
+  ImagePlatform = 'ImagePlatform',
   GuestToolsState = 'GuestToolsState',
   VmCdpTaskStatus = 'VmCdpTaskStatus',
   VmBackupTaskType = 'VmBackupTaskType',
   VmSchedulingState = 'VmSchedulingState',
   VmQemuState = 'VmQemuState',
   BackupJobState = 'BackupJobState',
-  VirtualRouterOfferingState = 'VirtualRouterOfferingState',
-  ImageMediaType = 'ImageMediaType',
-  ImageFormat = 'ImageFormat',
-  ImageState = 'ImageState',
-  ImageStatus = 'ImageStatus',
   VipNetworkState = 'VipNetworkState',
-  VipNetworkIpVersion = 'VipNetworkIpVersion',
-  L3NetworkType = 'L3NetworkType',
-  BindServiceType = 'BindServiceType',
-  PciDeviceSpecState = 'PciDeviceSpecState',
   PciDeviceState = 'PciDeviceState',
   PciDeviceStatus = 'PciDeviceStatus',
-  ClusterState = 'ClusterState',
-  VCenterState = 'VCenterState',
-  VCenterStatus = 'VCenterStatus',
-  LongJobState = 'LongJobState',
-  V2VConversionHostState = 'V2VConversionHostState',
   UKeyStatus = 'UKeyStatus',
   SensorType = 'SensorType',
   SnapshotType = 'SnapshotType',
   RevertState = 'RevertState',
   MemorySnapshot = 'MemorySnapshot',
   LunSource = 'LunSource',
-  state = 'state',
-  asyncState = 'asyncState',
   SecurityGroupRuleType = 'SecurityGroupRuleType',
   SecurityGroupRuleState = 'SecurityGroupRuleState',
   SecurityGroupRuleProtocolType = 'SecurityGroupRuleProtocolType',
   SecurityGroupState = 'SecurityGroupState',
-  SecretServerStatus = 'SecretServerStatus',
-  SecretResourcePoolState = 'SecretResourcePoolState',
   MultiPathHealthState = 'MultiPathHealthState',
   SchedulerTriggerState = 'SchedulerTriggerState',
   SchedulerJobGroupType = 'SchedulerJobGroupType',
   SchedulerJobGroupStatus = 'SchedulerJobGroupStatus',
-  SchedulerJobState = 'SchedulerJobState',
-  SchedulerJobType = 'SchedulerJobType',
-  SchedTypes = 'SchedTypes',
-  VRouterRouteEntryType = 'VRouterRouteEntryType',
-  ResourceStackStatus = 'ResourceStackStatus',
-  StackEventStatus = 'StackEventStatus',
-  PacketsForwardType = 'PacketsForwardType',
-  RecoveryTaskState = 'RecoveryTaskState',
-  RaidLevelState = 'RaidLevelState',
   PrimaryStorageState = 'PrimaryStorageState',
   PrimaryStorageStatus = 'PrimaryStorageStatus',
   PrimaryStorageType = 'PrimaryStorageType',
   PreconfigurationTemplateState = 'PreconfigurationTemplateState',
-  PortMirrorSessionStatus = 'PortMirrorSessionStatus',
-  PortMirrorSessionType = 'PortMirrorSessionType',
-  PortMirrorState = 'PortMirrorState',
-  PortForwardingProtocolType = 'PortForwardingProtocolType',
-  PortForwardingState = 'PortForwardingState',
-  VmInstancePlugInStateType = 'VmInstancePlugInStateType',
   PciePassthroughState = 'PciePassthroughState',
   OperationLogState = 'OperationLogState',
-  MonitorGroupInstanceState = 'MonitorGroupInstanceState',
   BackupResourceVmBackupType = 'BackupResourceVmBackupType',
   BackupResourceFullBackupType = 'BackupResourceFullBackupType',
   BackupDataIsRemoteSynced = 'BackupDataIsRemoteSynced',
   BackupDataIsLocalSynced = 'BackupDataIsLocalSynced',
-  LoadbalancerType = 'LoadbalancerType',
-  BalancerAlgorithmType = 'BalancerAlgorithmType',
-  HealtyType = 'HealtyType',
   L2NetworkType = 'L2NetworkType',
   L2NetworkIsolated = 'L2NetworkIsolated',
   NkpBackupStatus = 'NkpBackupStatus',
@@ -387,16 +268,10 @@ export enum ConstantType {
   IscsiServerState = 'IscsiServerState',
   IPsecState = 'IPsecState',
   IPSecStatus = 'IPSecStatus',
-  InstanceOfferingAllocatorStrategy = 'InstanceOfferingAllocatorStrategy',
-  InstanceOfferingState = 'InstanceOfferingState',
-  InspectionSubTaskHealthState = 'InspectionSubTaskHealthState',
-  NicState = 'NicState',
-  HealthState = 'HealthState',
-  ECCWarning = 'ECCWarning',
-  NetMode = 'NetMode',
-  fullDuplexMode = 'fullDuplexMode',
-  NetPlugged = 'NetPlugged',
-  ShareType = 'ShareType',
+  ImageMediaType = 'ImageMediaType',
+  ImageFormat = 'ImageFormat',
+  ImageState = 'ImageState',
+  ImageStatus = 'ImageStatus',
   ImageUseFor = 'ImageUseFor',
   imageStatus = 'imageStatus',
   HostState = 'HostState',
@@ -408,29 +283,20 @@ export enum ConstantType {
   PciDeviceType = 'PciDeviceType',
   PciDeviceVirtStatus = 'PciDeviceVirtStatus',
   SNSApplicationPlatformState = 'SNSApplicationPlatformState',
-  EipState = 'EipState',
   DiskUsage = 'DiskUsage',
   DiskReadyState = 'DiskReadyState',
+  ClusterState = 'ClusterState',
   CephPrimaryStoragePoolType = 'CephPrimaryStoragePoolType',
-  CdpTaskStatus = 'CdpTaskStatus',
-  CdpTaskState = 'CdpTaskState',
-  CdpDataStatus = 'CdpDataStatus',
-  RecoveryPointType = 'RecoveryPointType',
-  BlockSnapshotState = 'BlockSnapshotState',
-  BareMetal2InstanceStatus = 'BareMetal2InstanceStatus',
   BaremetalPxeServerStatus = 'BaremetalPxeServerStatus',
   BaremetalInstanceState = 'BaremetalInstanceState',
   BaremetalInstanceStatus = 'BaremetalInstanceStatus',
   BaremetalChassisStatus = 'BaremetalChassisStatus',
   BaremetalChassisPowerStatus = 'BaremetalChassisPowerStatus',
-  Baremetal2ChassisStatus = 'Baremetal2ChassisStatus',
-  Baremetal2ChassisPowerStatus = 'Baremetal2ChassisPowerStatus',
-  Baremetal2ChassisProvisionType = 'Baremetal2ChassisProvisionType',
   BackupStorageType = 'BackupStorageType',
   BackupStorageState = 'BackupStorageState',
   BackupStorageStatus = 'BackupStorageStatus',
-  AutoScalingGroupState = 'AutoScalingGroupState',
   AlarmMessageConfirmState = 'AlarmMessageConfirmState',
+  AccountInformationSubAccountSource = 'AccountInformationSubAccountSource',
   AccessKeyState = 'AccessKeyState',
   AccessControlRuleType = 'AccessControlRuleType',
 }
@@ -522,21 +388,6 @@ export const useConstantMap = (intl: any) => {
     _map.set('OtherTasks', {
       i18nKey:'otherTasks', name: intl.formatMessage({ id: 'otherTasks', defaultMessage: 'Other' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('Linux', {
-      i18nKey:'Linux', name: intl.formatMessage({ id: 'Linux', defaultMessage: 'Linux' }),icon:"linux",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('Windows', {
-      i18nKey:'windows', name: intl.formatMessage({ id: 'windows', defaultMessage: 'Windows' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('WindowsVirtio', {
-      i18nKey:'windowsVirtio', name: intl.formatMessage({ id: 'windowsVirtio', defaultMessage: 'WindowsVirtio' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('Other', {
-      i18nKey:'Other', name: intl.formatMessage({ id: 'Other', defaultMessage: 'Other' }),icon:"file",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('Paravirtualization', {
-      i18nKey:'paravirtualization', name: intl.formatMessage({ id: 'paravirtualization', defaultMessage: 'Paravirtualization' }),icon:"paravirtualization",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
     _map.set('AffinityVm', {
       i18nKey:'vmSchedulingRuleType.affinityVm', name: intl.formatMessage({ id: 'vmSchedulingRuleType.affinityVm', defaultMessage: 'VM Affinitive to Each Other' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -603,6 +454,21 @@ export const useConstantMap = (intl: any) => {
     _map.set('NoState', {
       i18nKey:'noState', name: intl.formatMessage({ id: 'noState', defaultMessage: 'Fail to Obtain' }),icon:"question-mark-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
     })
+    _map.set('Linux', {
+      i18nKey:'linux', name: intl.formatMessage({ id: 'linux', defaultMessage: 'Linux' }),icon:"linux",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('Windows', {
+      i18nKey:'windows', name: intl.formatMessage({ id: 'windows', defaultMessage: 'Windows' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('WindowsVirtio', {
+      i18nKey:'windows.virtio', name: intl.formatMessage({ id: 'windows.virtio', defaultMessage: 'WindowsVirtio' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('Other', {
+      i18nKey:'Other', name: intl.formatMessage({ id: 'Other', defaultMessage: 'Other' }),icon:"file",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('Paravirtualization', {
+      i18nKey:'paravirtualization', name: intl.formatMessage({ id: 'paravirtualization', defaultMessage: 'Paravirtualization' }),icon:"paravirtualization",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
     _map.set('Uninstall', {
       i18nKey:'uninstall', name: intl.formatMessage({ id: 'uninstall', defaultMessage: 'Not installed' }),icon:"wrench-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
     })
@@ -642,81 +508,13 @@ export const useConstantMap = (intl: any) => {
     _map.set('Unmatched', {
       i18nKey:'vmQemuState.unmatched', name: intl.formatMessage({ id: 'vmQemuState.unmatched', defaultMessage: 'Need Update' }),color: { color: 'alert', number: 500 },prefix:"dot",
     })
-    _map.set('RootVolumeTemplate', {
-      i18nKey:'system.image', name: intl.formatMessage({ id: 'system.image', defaultMessage: 'System Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('DataVolumeTemplate', {
-      i18nKey:'volume.image', name: intl.formatMessage({ id: 'volume.image', defaultMessage: 'Disk Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ISO', {
-      i18nKey:'iso', name: intl.formatMessage({ id: 'iso', defaultMessage: 'ISO' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('qcow2', {
-      i18nKey:'qcow2', name: intl.formatMessage({ id: 'qcow2', defaultMessage: 'qcow2' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('iso', {
-      i18nKey:'ios', name: intl.formatMessage({ id: 'ios', defaultMessage: 'iso' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('raw', {
-      i18nKey:'raw', name: intl.formatMessage({ id: 'raw', defaultMessage: 'raw' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('vmtx', {
-      i18nKey:'vmtx', name: intl.formatMessage({ id: 'vmtx', defaultMessage: 'vmtx' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Downloading', {
-      i18nKey:'downloading', name: intl.formatMessage({ id: 'downloading', defaultMessage: 'Downloading' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('IPv4', {
-      i18nKey:'IPv4', name: intl.formatMessage({ id: 'IPv4', defaultMessage: 'IPv4' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('IPv6', {
-      i18nKey:'IPv6', name: intl.formatMessage({ id: 'IPv6', defaultMessage: 'IPv6' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('public', {
-      i18nKey:'public', name: intl.formatMessage({ id: 'public', defaultMessage: 'Public Network' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('vpc', {
-      i18nKey:'vpc', name: intl.formatMessage({ id: 'vpc', defaultMessage: 'VPC' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('flat', {
-      i18nKey:'flat', name: intl.formatMessage({ id: 'flat', defaultMessage: 'Flat Network' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('HadBind', {
-      i18nKey:'had.bind.service', name: intl.formatMessage({ id: 'had.bind.service', defaultMessage: 'Associated' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('NotBind', {
-      i18nKey:'not.bind.service', name: intl.formatMessage({ id: 'not.bind.service', defaultMessage: 'Not associated' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
     _map.set('Active', {
       i18nKey:'constant.Active', name: intl.formatMessage({ id: 'constant.Active', defaultMessage: 'Unattached' }),color: { color: 'neutral', number: 500 },prefix:"dot",
     })
     _map.set('Attached', {
       i18nKey:'constant.Attached', name: intl.formatMessage({ id: 'constant.Attached', defaultMessage: 'Attached' }),color: { color: 'positive', number: 500 },prefix:"dot",
     })
-    _map.set('Connecting', {
-      i18nKey:'connecting', name: intl.formatMessage({ id: 'connecting', defaultMessage: 'Connecting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('Connected', {
-      i18nKey:'connected', name: intl.formatMessage({ id: 'connected', defaultMessage: 'Connected' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('Disconnected', {
-      i18nKey:'disconnected', name: intl.formatMessage({ id: 'disconnected', defaultMessage: 'Disconnected' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('Waiting', {
-      i18nKey:'waiting', name: intl.formatMessage({ id: 'waiting', defaultMessage: 'Preparing' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('Suspended', {
-      i18nKey:'suspended', name: intl.formatMessage({ id: 'suspended', defaultMessage: 'Suspended' }),icon:"pause-circle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('Succeeded', {
-      i18nKey:'succeeded', name: intl.formatMessage({ id: 'succeeded', defaultMessage: 'Succeeded' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('Canceling', {
-      i18nKey:'canceling', name: intl.formatMessage({ id: 'canceling', defaultMessage: 'Canceling' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('Canceled', {
-      i18nKey:'canceled', name: intl.formatMessage({ id: 'canceled', defaultMessage: 'Canceled' }),icon:"close-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
-    })
+
     _map.set('Fault', {
       i18nKey:'usbKey.fault', name: intl.formatMessage({ id: 'usbKey.fault', defaultMessage: 'Fault' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
@@ -765,15 +563,6 @@ export const useConstantMap = (intl: any) => {
     _map.set('NVMe', {
       i18nKey:'nvme.storage', name: intl.formatMessage({ id: 'nvme.storage', defaultMessage: 'NVMe Storage' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('Exception', {
-      i18nKey:'Exception', name: intl.formatMessage({ id: 'Exception', defaultMessage: 'Abnormal' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('Synced', {
-      i18nKey:'Synced', name: intl.formatMessage({ id: 'Synced', defaultMessage: 'Synced' }),icon:"loader",color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('Unsynced', {
-      i18nKey:'Unsynced', name: intl.formatMessage({ id: 'Unsynced', defaultMessage: 'Not synced' }),icon:"loader",color: { color: 'danger', number: 500 },prefix:"dot",
-    })
     _map.set('Ingress', {
       i18nKey:'constant.Ingress', name: intl.formatMessage({ id: 'constant.Ingress', defaultMessage: 'Ingress' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -791,12 +580,6 @@ export const useConstantMap = (intl: any) => {
     })
     _map.set('ALL', {
       i18nKey:'constant.ALL', name: intl.formatMessage({ id: 'constant.ALL', defaultMessage: 'ALL' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Activated', {
-      i18nKey:'Activated', name: intl.formatMessage({ id: 'Activated', defaultMessage: 'Activated' }),icon:"loader",color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('Unactivated', {
-      i18nKey:'Unactivated', name: intl.formatMessage({ id: 'Unactivated', defaultMessage: 'Inactivated' }),icon:"loader",color: { color: 'danger', number: 500 },prefix:"dot",
     })
     _map.set('running', {
       i18nKey:'normal', name: intl.formatMessage({ id: 'normal', defaultMessage: 'Normal' }),color: { color: 'positive', number: 500 },prefix:"dot",
@@ -822,71 +605,20 @@ export const useConstantMap = (intl: any) => {
     _map.set('databaseBackup', {
       i18nKey:'platform.database', name: intl.formatMessage({ id: 'platform.database', defaultMessage: 'Platform Database' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('StartVmInstanceJob', {
-      i18nKey:'start.vm', name: intl.formatMessage({ id: 'start.vm', defaultMessage: 'Power On VM' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('StopVmInstanceJob', {
-      i18nKey:'stop.vm', name: intl.formatMessage({ id: 'stop.vm', defaultMessage: 'Shut Down VM' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('RebootVmInstanceJob', {
-      i18nKey:'rebootVm', name: intl.formatMessage({ id: 'rebootVm', defaultMessage: 'Reboot VM Instance' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('CreateVolumeSnapshotJob', {
-      i18nKey:'create.volumeSnapshot', name: intl.formatMessage({ id: 'create.volumeSnapshot', defaultMessage: 'Create Disk Snapshot' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('CreateVmSnapshot', {
-      i18nKey:'create.vmSnapshot', name: intl.formatMessage({ id: 'create.vmSnapshot', defaultMessage: 'Create VM Snapshot' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('VMHA', {
-      i18nKey:'VMHA', name: intl.formatMessage({ id: 'VMHA', defaultMessage: 'VM Recovery from HA' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('UserStatic', {
-      i18nKey:'static.routing', name: intl.formatMessage({ id: 'static.routing', defaultMessage: 'Static Routing' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('UserBlackHole', {
-      i18nKey:'black.hole.routing', name: intl.formatMessage({ id: 'black.hole.routing', defaultMessage: 'Black Hole Routing' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Initial', {
-      i18nKey:'constant.Initial', name: intl.formatMessage({ id: 'constant.Initial', defaultMessage: 'Initializing' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('Deleting', {
-      i18nKey:'constant.Deleting', name: intl.formatMessage({ id: 'constant.Deleting', defaultMessage: 'Deleting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('Rollbacking', {
-      i18nKey:'constant.Rollbacking', name: intl.formatMessage({ id: 'constant.Rollbacking', defaultMessage: 'Rollbacking' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('Rollbacked', {
-      i18nKey:'constant.Rollbacked', name: intl.formatMessage({ id: 'constant.Rollbacked', defaultMessage: 'Rollback succeeded' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('Start', {
-      i18nKey:'constant.Start', name: intl.formatMessage({ id: 'constant.Start', defaultMessage: 'Start' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('Finish', {
-      i18nKey:'constant.Finish', name: intl.formatMessage({ id: 'constant.Finish', defaultMessage: 'Finished' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('RollbackStart', {
-      i18nKey:'constant.RollbackStart', name: intl.formatMessage({ id: 'constant.RollbackStart', defaultMessage: 'Starting rollback' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('RollbackFinish', {
-      i18nKey:'constant.RollbackFinish', name: intl.formatMessage({ id: 'constant.RollbackFinish', defaultMessage: 'Rollback finished' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('RollbackFailed', {
-      i18nKey:'constant.RollbackFailed', name: intl.formatMessage({ id: 'constant.RollbackFailed', defaultMessage: 'Rollback failed' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('outDirection', {
-      i18nKey:'outDirection', name: intl.formatMessage({ id: 'outDirection', defaultMessage: 'Egress' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('inDirection', {
-      i18nKey:'inDirection', name: intl.formatMessage({ id: 'inDirection', defaultMessage: 'Ingress' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Degraged', {
-      i18nKey:'degraded', name: intl.formatMessage({ id: 'degraded', defaultMessage: 'Degrade' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('Rebuild', {
-      i18nKey:'rebuild', name: intl.formatMessage({ id: 'rebuild', defaultMessage: 'Rebuild' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
     _map.set('Maintenance', {
       i18nKey:'maintenance', name: intl.formatMessage({ id: 'maintenance', defaultMessage: 'Maintenance Mode' }),icon:"wrench-circle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
+    })
+    _map.set('Deleting', {
+      i18nKey:'deleting', name: intl.formatMessage({ id: 'deleting', defaultMessage: 'Deleting' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
+    })
+    _map.set('Connecting', {
+      i18nKey:'connecting', name: intl.formatMessage({ id: 'connecting', defaultMessage: 'Connecting' }),color: { color: 'info', number: 500 },prefix:"dot",
+    })
+    _map.set('Connected', {
+      i18nKey:'connected', name: intl.formatMessage({ id: 'connected', defaultMessage: 'Connected' }),color: { color: 'positive', number: 500 },prefix:"dot",
+    })
+    _map.set('Disconnected', {
+      i18nKey:'disconnected', name: intl.formatMessage({ id: 'disconnected', defaultMessage: '未连接' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
     _map.set('LocalStorage', {
       i18nKey:'virtualization.LocalStorage', name: intl.formatMessage({ id: 'virtualization.LocalStorage', defaultMessage: 'LocalStorage' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -921,20 +653,14 @@ export const useConstantMap = (intl: any) => {
     _map.set('Addon', {
       i18nKey:'Addon', name: intl.formatMessage({ id: 'Addon', defaultMessage: 'Addon' }),color: { color: 'neutral', number: 500 },contentType:"text"
     })
-    _map.set('Inactive', {
-      i18nKey:'unavailable', name: intl.formatMessage({ id: 'unavailable', defaultMessage: 'Unavailable' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('Bidirection', {
-      i18nKey:'bidirection', name: intl.formatMessage({ id: 'bidirection', defaultMessage: 'Bidirection' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('UnInstall', {
-      i18nKey:'UnInstall', name: intl.formatMessage({ id: 'UnInstall', defaultMessage: 'Not installed' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('UnSupport', {
-      i18nKey:'UnSupport', name: intl.formatMessage({ id: 'UnSupport', defaultMessage: 'Not supported' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
     _map.set('Success', {
       i18nKey:'success', name: intl.formatMessage({ id: 'success', defaultMessage: 'Succeeded' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
+    })
+    _map.set('Exception', {
+      i18nKey:'exception', name: intl.formatMessage({ id: 'exception', defaultMessage: 'Abnormal' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
+    })
+    _map.set('Canceled', {
+      i18nKey:'canceled', name: intl.formatMessage({ id: 'canceled', defaultMessage: 'Canceled' }),icon:"close-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
     })
     _map.set('Include', {
       i18nKey:'Include', name: intl.formatMessage({ id: 'Include', defaultMessage: 'Included' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -947,30 +673,6 @@ export const useConstantMap = (intl: any) => {
     })
     _map.set('Incremental', {
       i18nKey:'Incremental', name: intl.formatMessage({ id: 'Incremental', defaultMessage: 'Incremental' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SLB', {
-      i18nKey:'high.performance.instance.type', name: intl.formatMessage({ id: 'high.performance.instance.type', defaultMessage: 'Dedicated Performance' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Shared', {
-      i18nKey:'performance.sharing.type', name: intl.formatMessage({ id: 'performance.sharing.type', defaultMessage: 'Shared Performance' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('roundrobin', {
-      i18nKey:'constant.roundrobin', name: intl.formatMessage({ id: 'constant.roundrobin', defaultMessage: 'Round Robin' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('leastconn', {
-      i18nKey:'constant.leastconn', name: intl.formatMessage({ id: 'constant.leastconn', defaultMessage: 'Least Connections' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('source', {
-      i18nKey:'constant.source', name: intl.formatMessage({ id: 'constant.source', defaultMessage: 'Source Hashing Scheduling' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('weightroundrobin', {
-      i18nKey:'constant.weightroundrobin', name: intl.formatMessage({ id: 'constant.weightroundrobin', defaultMessage: 'Weighted Round Robin' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('healthy', {
-      i18nKey:'constant.healthy', name: intl.formatMessage({ id: 'constant.healthy', defaultMessage: 'Healthy' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('unhealthy', {
-      i18nKey:'constant.unhealthy', name: intl.formatMessage({ id: 'constant.unhealthy', defaultMessage: 'Unhealthy' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
     _map.set('L2NoVlanNetwork', {
       i18nKey:'L2NoVlanNetwork', name: intl.formatMessage({ id: 'L2NoVlanNetwork', defaultMessage: 'L2NoVlanNetwork' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -1026,77 +728,32 @@ export const useConstantMap = (intl: any) => {
     _map.set('KmsNotTrustedByMn', {
       i18nKey:'kms.not.trusted.by.mn', name: intl.formatMessage({ id: 'kms.not.trusted.by.mn', defaultMessage: 'KMS Untrusted' }),color: { color: 'alert', number: 500 },prefix:"dot",
     })
-    _map.set('LeastVmPreferredHostAllocatorStrategy', {
-      i18nKey:'least.vm.preferred.host.allocator.strategy', name: intl.formatMessage({ id: 'least.vm.preferred.host.allocator.strategy', defaultMessage: 'Minimum Concurrently Running VMs' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('RootVolumeTemplate', {
+      i18nKey:'system.image', name: intl.formatMessage({ id: 'system.image', defaultMessage: 'System Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('MinimumCPUUsageHostAllocatorStrategy', {
-      i18nKey:'minimum.cpu.usage.host.allocator.strategy', name: intl.formatMessage({ id: 'minimum.cpu.usage.host.allocator.strategy', defaultMessage: 'Minimum CPU Usage' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('DataVolumeTemplate', {
+      i18nKey:'volume.image', name: intl.formatMessage({ id: 'volume.image', defaultMessage: 'Disk Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('MinimumMemoryUsageHostAllocatorStrategy', {
-      i18nKey:'minimum.memory.usage.host.allocator.strategy', name: intl.formatMessage({ id: 'minimum.memory.usage.host.allocator.strategy', defaultMessage: 'Minimum Memory Utilization' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('ISO', {
+      i18nKey:'iso', name: intl.formatMessage({ id: 'iso', defaultMessage: 'ISO' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('MaxInstancePerHostHostAllocatorStrategy', {
-      i18nKey:'maxInstance.perhost.host.allocator.strategy', name: intl.formatMessage({ id: 'maxInstance.perhost.host.allocator.strategy', defaultMessage: 'Host with max. running VMs' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('qcow2', {
+      i18nKey:'qcow2', name: intl.formatMessage({ id: 'qcow2', defaultMessage: 'qcow2' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('LastHostPreferredAllocatorStrategy', {
-      i18nKey:'last.host.preferred.allocator.strategy', name: intl.formatMessage({ id: 'last.host.preferred.allocator.strategy', defaultMessage: 'Last Host' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('iso', {
+      i18nKey:'iso', name: intl.formatMessage({ id: 'iso', defaultMessage: 'iso' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('DefaultHostAllocatorStrategy', {
-      i18nKey:'default.host.allocator.strategy', name: intl.formatMessage({ id: 'default.host.allocator.strategy', defaultMessage: 'Random' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('raw', {
+      i18nKey:'raw', name: intl.formatMessage({ id: 'raw', defaultMessage: 'raw' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('CRITICAL', {
-      i18nKey:'inspection.critical', name: intl.formatMessage({ id: 'inspection.critical', defaultMessage: 'Fault' }),icon:"alert-triangle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
+    _map.set('vmtx', {
+      i18nKey:'vmtx', name: intl.formatMessage({ id: 'vmtx', defaultMessage: 'vmtx' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('WARN', {
-      i18nKey:'inspection.warn', name: intl.formatMessage({ id: 'inspection.warn', defaultMessage: 'Warning' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
+    _map.set('Downloading', {
+      i18nKey:'downloading', name: intl.formatMessage({ id: 'downloading', defaultMessage: 'Downloading' }),color: { color: 'info', number: 500 },prefix:"dot",
     })
-    _map.set('NORMAL', {
-      i18nKey:'inspection.normal', name: intl.formatMessage({ id: 'inspection.normal', defaultMessage: 'Normal' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('FAILED', {
-      i18nKey:'inspection.failed', name: intl.formatMessage({ id: 'inspection.failed', defaultMessage: 'Failed' }),icon:"alert-triangle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
-    })
-    _map.set('UP', {
-      i18nKey:'up', name: intl.formatMessage({ id: 'up', defaultMessage: 'UP' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('DOWN', {
-      i18nKey:'down', name: intl.formatMessage({ id: 'down', defaultMessage: 'DOWN' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('HEALTHY', {
-      i18nKey:'healthy', name: intl.formatMessage({ id: 'healthy', defaultMessage: 'Healthy' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('UNHEALTHY', {
-      i18nKey:'unhealthy', name: intl.formatMessage({ id: 'unhealthy', defaultMessage: 'Unhealthy' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('EXIST', {
-      i18nKey:'exist', name: intl.formatMessage({ id: 'exist', defaultMessage: 'Yes' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('NOTEXIST', {
-      i18nKey:'not.exist', name: intl.formatMessage({ id: 'not.exist', defaultMessage: 'Null' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('CONSISTENT', {
-      i18nKey:'consistent', name: intl.formatMessage({ id: 'consistent', defaultMessage: 'Consistent' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('INCONSISTENT', {
-      i18nKey:'inconsistent', name: intl.formatMessage({ id: 'inconsistent', defaultMessage: 'Inconsistent' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('YES', {
-      i18nKey:'yes', name: intl.formatMessage({ id: 'yes', defaultMessage: 'Yes' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('NO', {
-      i18nKey:'no', name: intl.formatMessage({ id: 'no', defaultMessage: 'No' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('PLUGGED', {
-      i18nKey:'plugged', name: intl.formatMessage({ id: 'plugged', defaultMessage: 'Yes' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('UNPLUGGED', {
-      i18nKey:'unplugged', name: intl.formatMessage({ id: 'unplugged', defaultMessage: 'No' }),icon:"alert-triangle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('Public', {
-      i18nKey:'share.type.public', name: intl.formatMessage({ id: 'share.type.public', defaultMessage: 'Share globally' }),icon:"people-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('None', {
-      i18nKey:'share.type.none', name: intl.formatMessage({ id: 'share.type.none', defaultMessage: 'Not share' }),icon:"person-fill",color: { color: 'neutral', number: 600 },prefix:"icon",
+    _map.set('SLB', {
+      i18nKey:'slb', name: intl.formatMessage({ id: 'slb', defaultMessage: 'Dedicated-Performance LB' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
     _map.set('vrouter', {
       i18nKey:'vpc.vRouter', name: intl.formatMessage({ id: 'vpc.vRouter', defaultMessage: 'VPC vRouter' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -1200,24 +857,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('BackupStorage', {
       i18nKey:'cephPrimaryStoragePoolType.backupStorage', name: intl.formatMessage({ id: 'cephPrimaryStoragePoolType.backupStorage', defaultMessage: 'Image Storage Pool' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('Protecting', {
-      i18nKey:'underProtection', name: intl.formatMessage({ id: 'underProtection', defaultMessage: 'Protected' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('Unprotected', {
-      i18nKey:'unprotected', name: intl.formatMessage({ id: 'unprotected', defaultMessage: 'Unprotected' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('RecoveryPoint', {
-      i18nKey:'recoveryPoint', name: intl.formatMessage({ id: 'recoveryPoint', defaultMessage: 'Recovery Point' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ProtectedRecoveryPoint', {
-      i18nKey:'protectedRecoveryPoint', name: intl.formatMessage({ id: 'protectedRecoveryPoint', defaultMessage: 'Protected Recovery Point' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('Converting', {
-      i18nKey:'converting', name: intl.formatMessage({ id: 'converting', defaultMessage: 'Converting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('Converted', {
-      i18nKey:'disconnected', name: intl.formatMessage({ id: 'disconnected', defaultMessage: 'Disconnected' }),color: { color: 'neutral', number: 600 },prefix:"dot",
-    })
+
     _map.set('Unprovisioned', {
       i18nKey:'unprovisioned', name: intl.formatMessage({ id: 'unprovisioned', defaultMessage: 'Unprovisioned' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
@@ -1245,36 +885,6 @@ export const useConstantMap = (intl: any) => {
     _map.set('PowerOff', {
       i18nKey:'power.off', name: intl.formatMessage({ id: 'power.off', defaultMessage: 'Power Off' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
-    _map.set('WrongBootMode', {
-      i18nKey:'WrongBootMode', name: intl.formatMessage({ id: 'WrongBootMode', defaultMessage: 'Wrong BIOS mode.' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('WrongArchitecture', {
-      i18nKey:'WrongArchitecture', name: intl.formatMessage({ id: 'WrongArchitecture', defaultMessage: 'Architecture mismatch' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('HardwareInfoUnknown', {
-      i18nKey:'hardwareInfo.unknown', name: intl.formatMessage({ id: 'hardwareInfo.unknown', defaultMessage: 'Unknown hardware info' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('IPxeBooting', {
-      i18nKey:'IPxeBooting', name: intl.formatMessage({ id: 'IPxeBooting', defaultMessage: 'PXE booting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('IPxeBootFailed', {
-      i18nKey:'IPxeBootFailed', name: intl.formatMessage({ id: 'IPxeBootFailed', defaultMessage: 'PXE boot failed.' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('BareMetalNodeAvailable', {
-      i18nKey:'bareMetalNode.constant.available', name: intl.formatMessage({ id: 'bareMetalNode.constant.available', defaultMessage: 'Assignable' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('BareMetalNodeAllocated', {
-      i18nKey:'bareMetalNode.constant.allocated', name: intl.formatMessage({ id: 'bareMetalNode.constant.allocated', defaultMessage: 'Allocated' }),color: { color: 'pending', number: 500 },prefix:"dot",
-    })
-    _map.set('Remote', {
-      i18nKey:'baremetal2ChassisProvisionType.remote', name: intl.formatMessage({ id: 'baremetal2ChassisProvisionType.remote', defaultMessage: 'Disk' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Local', {
-      i18nKey:'baremetal2ChassisProvisionType.local', name: intl.formatMessage({ id: 'baremetal2ChassisProvisionType.local', defaultMessage: 'Local Disk (Non-Takeover)' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Direct', {
-      i18nKey:'baremetal2ChassisProvisionType.direct', name: intl.formatMessage({ id: 'baremetal2ChassisProvisionType.direct', defaultMessage: 'Local Disk (Take-Over)' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
     _map.set('ImageStoreBackupStorage', {
       i18nKey:'BackupStorage.ImageStore', name: intl.formatMessage({ id: 'BackupStorage.ImageStore', defaultMessage: 'ImageStore' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -1286,6 +896,21 @@ export const useConstantMap = (intl: any) => {
     })
     _map.set('Unread', {
       i18nKey:'alarm.message.not.confirmed', name: intl.formatMessage({ id: 'alarm.message.not.confirmed', defaultMessage: 'No' }),color: { color: 'info', number: 500 },prefix:"dot",
+    })
+    _map.set('Local', {
+      i18nKey:'local', name: intl.formatMessage({ id: 'local', defaultMessage: '本地' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('OpenLdap', {
+      i18nKey:'ldap', name: intl.formatMessage({ id: 'ldap', defaultMessage: 'LDAP' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('WindowsAD', {
+      i18nKey:'ad', name: intl.formatMessage({ id: 'ad', defaultMessage: 'AD' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('CAS', {
+      i18nKey:'cas', name: intl.formatMessage({ id: 'cas', defaultMessage: 'CAS' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('OAuth2', {
+      i18nKey:'oauth2', name: intl.formatMessage({ id: 'oauth2', defaultMessage: 'OAuth2' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
     _map.set('REJECT', {
       i18nKey:'access.control.rule.type.reject', name: intl.formatMessage({ id: 'access.control.rule.type.reject', defaultMessage: 'BlockList' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -1364,12 +989,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('ZoneState-Disabled', {
       i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
     })
-    _map.set('VpcFirewallState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('VpcFirewallState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
+
     _map.set('VolumeState-Enabled', {
       i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
     })
@@ -1405,21 +1025,6 @@ export const useConstantMap = (intl: any) => {
     })
     _map.set('VolumeBackupTaskType-OtherTasks', {
       i18nKey:'otherTasks', name: intl.formatMessage({ id: 'otherTasks', defaultMessage: 'Other' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImagePlatform-Linux', {
-      i18nKey:'Linux', name: intl.formatMessage({ id: 'Linux', defaultMessage: 'Linux' }),icon:"linux",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('ImagePlatform-Windows', {
-      i18nKey:'windows', name: intl.formatMessage({ id: 'windows', defaultMessage: 'Windows' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('ImagePlatform-WindowsVirtio', {
-      i18nKey:'windowsVirtio', name: intl.formatMessage({ id: 'windowsVirtio', defaultMessage: 'WindowsVirtio' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('ImagePlatform-Other', {
-      i18nKey:'Other', name: intl.formatMessage({ id: 'Other', defaultMessage: 'Other' }),icon:"file",color: { color: 'neutral', number: 600 },prefix:"icon",
-    })
-    _map.set('ImagePlatform-Paravirtualization', {
-      i18nKey:'paravirtualization', name: intl.formatMessage({ id: 'paravirtualization', defaultMessage: 'Paravirtualization' }),icon:"paravirtualization",color: { color: 'neutral', number: 600 },prefix:"icon",
     })
     _map.set('VmSchedulingRuleType-AffinityVm', {
       i18nKey:'vmSchedulingRuleType.affinityVm', name: intl.formatMessage({ id: 'vmSchedulingRuleType.affinityVm', defaultMessage: 'VM Affinitive to Each Other' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -1499,6 +1104,21 @@ export const useConstantMap = (intl: any) => {
     _map.set('VmInstanceState-VolumeRecovering', {
       i18nKey:'cdpVolumeRecovering', name: intl.formatMessage({ id: 'cdpVolumeRecovering', defaultMessage: 'Restoring Data' }),icon:"hourglass",color: { color: 'positive', number: 500 },prefix:"icon",
     })
+    _map.set('ImagePlatform-Linux', {
+      i18nKey:'linux', name: intl.formatMessage({ id: 'linux', defaultMessage: 'Linux' }),icon:"linux",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('ImagePlatform-Windows', {
+      i18nKey:'windows', name: intl.formatMessage({ id: 'windows', defaultMessage: 'Windows' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('ImagePlatform-WindowsVirtio', {
+      i18nKey:'windows.virtio', name: intl.formatMessage({ id: 'windows.virtio', defaultMessage: 'WindowsVirtio' }),icon:"windows",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('ImagePlatform-Other', {
+      i18nKey:'Other', name: intl.formatMessage({ id: 'Other', defaultMessage: 'Other' }),icon:"file",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
+    _map.set('ImagePlatform-Paravirtualization', {
+      i18nKey:'paravirtualization', name: intl.formatMessage({ id: 'paravirtualization', defaultMessage: 'Paravirtualization' }),icon:"paravirtualization",color: { color: 'neutral', number: 600 },prefix:"icon",
+    })
     _map.set('GuestToolsState-Uninstall', {
       i18nKey:'uninstall', name: intl.formatMessage({ id: 'uninstall', defaultMessage: 'Not installed' }),icon:"wrench-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
     })
@@ -1568,96 +1188,14 @@ export const useConstantMap = (intl: any) => {
     _map.set('BackupJobState-Disabled', {
       i18nKey:'virtualization.disable.zsv', name: intl.formatMessage({ id: 'virtualization.disable.zsv', defaultMessage: 'Disable' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
-    _map.set('VirtualRouterOfferingState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('VirtualRouterOfferingState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('ImageMediaType-RootVolumeTemplate', {
-      i18nKey:'system.image', name: intl.formatMessage({ id: 'system.image', defaultMessage: 'System Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImageMediaType-DataVolumeTemplate', {
-      i18nKey:'volume.image', name: intl.formatMessage({ id: 'volume.image', defaultMessage: 'Disk Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImageMediaType-ISO', {
-      i18nKey:'iso', name: intl.formatMessage({ id: 'iso', defaultMessage: 'ISO' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImageFormat-qcow2', {
-      i18nKey:'qcow2', name: intl.formatMessage({ id: 'qcow2', defaultMessage: 'qcow2' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImageFormat-iso', {
-      i18nKey:'ios', name: intl.formatMessage({ id: 'ios', defaultMessage: 'iso' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImageFormat-raw', {
-      i18nKey:'raw', name: intl.formatMessage({ id: 'raw', defaultMessage: 'raw' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImageFormat-vmtx', {
-      i18nKey:'vmtx', name: intl.formatMessage({ id: 'vmtx', defaultMessage: 'vmtx' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ImageState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('ImageState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('ImageStatus-Creating', {
-      i18nKey:'creating', name: intl.formatMessage({ id: 'creating', defaultMessage: 'Creating' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ImageStatus-Downloading', {
-      i18nKey:'downloading', name: intl.formatMessage({ id: 'downloading', defaultMessage: 'Downloading' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ImageStatus-Ready', {
-      i18nKey:'ready', name: intl.formatMessage({ id: 'ready', defaultMessage: 'Ready' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('ImageStatus-Error', {
-      i18nKey:'error', name: intl.formatMessage({ id: 'error', defaultMessage: 'Error' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('ImageStatus-Deleted', {
-      i18nKey:'deleted', name: intl.formatMessage({ id: 'deleted', defaultMessage: 'Deleted' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('ImageStatus-Migrating', {
-      i18nKey:'migrating', name: intl.formatMessage({ id: 'migrating', defaultMessage: 'Migrating' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ImageStatus-Uploading', {
-      i18nKey:'uploading', name: intl.formatMessage({ id: 'uploading', defaultMessage: 'Uploading' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
+
     _map.set('VipNetworkState-Enabled', {
       i18nKey:'constant.Enabled', name: intl.formatMessage({ id: 'constant.Enabled', defaultMessage: 'Enabled' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
     _map.set('VipNetworkState-Running', {
       i18nKey:'constant.Running', name: intl.formatMessage({ id: 'constant.Running', defaultMessage: 'Preparing' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('VipNetworkState-Disabled', {
-      i18nKey:'Disabled', name: intl.formatMessage({ id: 'Disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('VipNetworkIpVersion-IPv4', {
-      i18nKey:'IPv4', name: intl.formatMessage({ id: 'IPv4', defaultMessage: 'IPv4' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('VipNetworkIpVersion-IPv6', {
-      i18nKey:'IPv6', name: intl.formatMessage({ id: 'IPv6', defaultMessage: 'IPv6' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('L3NetworkType-public', {
-      i18nKey:'public', name: intl.formatMessage({ id: 'public', defaultMessage: 'Public Network' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('L3NetworkType-vpc', {
-      i18nKey:'vpc', name: intl.formatMessage({ id: 'vpc', defaultMessage: 'VPC' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('L3NetworkType-flat', {
-      i18nKey:'flat', name: intl.formatMessage({ id: 'flat', defaultMessage: 'Flat Network' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('BindServiceType-HadBind', {
-      i18nKey:'had.bind.service', name: intl.formatMessage({ id: 'had.bind.service', defaultMessage: 'Associated' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('BindServiceType-NotBind', {
-      i18nKey:'not.bind.service', name: intl.formatMessage({ id: 'not.bind.service', defaultMessage: 'Not associated' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('PciDeviceSpecState-Enabled', {
-      i18nKey:'constant.Enabled', name: intl.formatMessage({ id: 'constant.Enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('PciDeviceSpecState-Disabled', {
-      i18nKey:'constant.Disabled', name: intl.formatMessage({ id: 'constant.Disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
+
     _map.set('PciDeviceState-Enabled', {
       i18nKey:'constant.Enabled', name: intl.formatMessage({ id: 'constant.Enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
     })
@@ -1673,54 +1211,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('PciDeviceStatus-System', {
       i18nKey:'constant.System', name: intl.formatMessage({ id: 'constant.System', defaultMessage: 'System' }),color: { color: 'pending', number: 500 },prefix:"dot",
     })
-    _map.set('ClusterState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('ClusterState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('VCenterState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('VCenterState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('VCenterStatus-Connecting', {
-      i18nKey:'connecting', name: intl.formatMessage({ id: 'connecting', defaultMessage: 'Connecting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('VCenterStatus-Connected', {
-      i18nKey:'connected', name: intl.formatMessage({ id: 'connected', defaultMessage: 'Connected' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('VCenterStatus-Disconnected', {
-      i18nKey:'disconnected', name: intl.formatMessage({ id: 'disconnected', defaultMessage: 'Disconnected' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('LongJobState-Waiting', {
-      i18nKey:'waiting', name: intl.formatMessage({ id: 'waiting', defaultMessage: 'Preparing' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('LongJobState-Suspended', {
-      i18nKey:'suspended', name: intl.formatMessage({ id: 'suspended', defaultMessage: 'Suspended' }),icon:"pause-circle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('LongJobState-Running', {
-      i18nKey:'running', name: intl.formatMessage({ id: 'running', defaultMessage: 'Running' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('LongJobState-Succeeded', {
-      i18nKey:'succeeded', name: intl.formatMessage({ id: 'succeeded', defaultMessage: 'Succeeded' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('LongJobState-Canceling', {
-      i18nKey:'canceling', name: intl.formatMessage({ id: 'canceling', defaultMessage: 'Canceling' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('LongJobState-Canceled', {
-      i18nKey:'canceled', name: intl.formatMessage({ id: 'canceled', defaultMessage: 'Canceled' }),icon:"close-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
-    })
-    _map.set('LongJobState-Failed', {
-      i18nKey:'failed', name: intl.formatMessage({ id: 'failed', defaultMessage: 'Failed' }),icon:"close-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('V2VConversionHostState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('V2VConversionHostState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
+
     _map.set('UKeyStatus-Ready', {
       i18nKey:'usbKey.ready', name: intl.formatMessage({ id: 'usbKey.ready', defaultMessage: 'Ready' }),color: { color: 'positive', number: 500 },prefix:"dot",
     })
@@ -1772,21 +1263,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('LunSource-NVMe', {
       i18nKey:'nvme.storage', name: intl.formatMessage({ id: 'nvme.storage', defaultMessage: 'NVMe Storage' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('state-Enabled', {
-      i18nKey:'Enabled', name: intl.formatMessage({ id: 'Enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('state-Disabled', {
-      i18nKey:'Disabled', name: intl.formatMessage({ id: 'Disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('state-Exception', {
-      i18nKey:'Exception', name: intl.formatMessage({ id: 'Exception', defaultMessage: 'Abnormal' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('asyncState-Synced', {
-      i18nKey:'Synced', name: intl.formatMessage({ id: 'Synced', defaultMessage: 'Synced' }),icon:"loader",color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('asyncState-Unsynced', {
-      i18nKey:'Unsynced', name: intl.formatMessage({ id: 'Unsynced', defaultMessage: 'Not synced' }),icon:"loader",color: { color: 'danger', number: 500 },prefix:"dot",
-    })
+
     _map.set('SecurityGroupRuleType-Ingress', {
       i18nKey:'constant.Ingress', name: intl.formatMessage({ id: 'constant.Ingress', defaultMessage: 'Ingress' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -1817,18 +1294,6 @@ export const useConstantMap = (intl: any) => {
     _map.set('SecurityGroupState-Disabled', {
       i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
     })
-    _map.set('SecretServerStatus-Connected', {
-      i18nKey:'constant.healthy', name: intl.formatMessage({ id: 'constant.healthy', defaultMessage: 'Healthy' }),icon:"loader",color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('SecretServerStatus-Disconnected', {
-      i18nKey:'exception', name: intl.formatMessage({ id: 'exception', defaultMessage: 'Abnormal' }),icon:"loader",color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('SecretResourcePoolState-Activated', {
-      i18nKey:'Activated', name: intl.formatMessage({ id: 'Activated', defaultMessage: 'Activated' }),icon:"loader",color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('SecretResourcePoolState-Unactivated', {
-      i18nKey:'Unactivated', name: intl.formatMessage({ id: 'Unactivated', defaultMessage: 'Inactivated' }),icon:"loader",color: { color: 'danger', number: 500 },prefix:"dot",
-    })
     _map.set('MultiPathHealthState-running', {
       i18nKey:'normal', name: intl.formatMessage({ id: 'normal', defaultMessage: 'Normal' }),color: { color: 'positive', number: 500 },prefix:"dot",
     })
@@ -1856,120 +1321,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('SchedulerJobGroupStatus-BackingUp', {
       i18nKey:'backupInProgress', name: intl.formatMessage({ id: 'backupInProgress', defaultMessage: 'Backing up' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
     })
-    _map.set('SchedulerJobState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SchedulerJobState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SchedulerJobType-StartVmInstanceJob', {
-      i18nKey:'start.vm', name: intl.formatMessage({ id: 'start.vm', defaultMessage: 'Power On VM' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SchedulerJobType-StopVmInstanceJob', {
-      i18nKey:'stop.vm', name: intl.formatMessage({ id: 'stop.vm', defaultMessage: 'Shut Down VM' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SchedulerJobType-RebootVmInstanceJob', {
-      i18nKey:'rebootVm', name: intl.formatMessage({ id: 'rebootVm', defaultMessage: 'Reboot VM Instance' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SchedulerJobType-CreateVolumeSnapshotJob', {
-      i18nKey:'create.volumeSnapshot', name: intl.formatMessage({ id: 'create.volumeSnapshot', defaultMessage: 'Create Disk Snapshot' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SchedulerJobType-CreateVmSnapshot', {
-      i18nKey:'create.vmSnapshot', name: intl.formatMessage({ id: 'create.vmSnapshot', defaultMessage: 'Create VM Snapshot' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('SchedTypes-VMHA', {
-      i18nKey:'VMHA', name: intl.formatMessage({ id: 'VMHA', defaultMessage: 'VM Recovery from HA' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('VRouterRouteEntryType-UserStatic', {
-      i18nKey:'static.routing', name: intl.formatMessage({ id: 'static.routing', defaultMessage: 'Static Routing' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('VRouterRouteEntryType-UserBlackHole', {
-      i18nKey:'black.hole.routing', name: intl.formatMessage({ id: 'black.hole.routing', defaultMessage: 'Black Hole Routing' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('ResourceStackStatus-Initial', {
-      i18nKey:'constant.Initial', name: intl.formatMessage({ id: 'constant.Initial', defaultMessage: 'Initializing' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ResourceStackStatus-Created', {
-      i18nKey:'constant.Created', name: intl.formatMessage({ id: 'constant.Created', defaultMessage: 'Created' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('ResourceStackStatus-Failed', {
-      i18nKey:'constant.Failed', name: intl.formatMessage({ id: 'constant.Failed', defaultMessage: 'Failed' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('ResourceStackStatus-Creating', {
-      i18nKey:'constant.Creating', name: intl.formatMessage({ id: 'constant.Creating', defaultMessage: 'Creating' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ResourceStackStatus-Deleting', {
-      i18nKey:'constant.Deleting', name: intl.formatMessage({ id: 'constant.Deleting', defaultMessage: 'Deleting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ResourceStackStatus-Deleted', {
-      i18nKey:'constant.Deleted', name: intl.formatMessage({ id: 'constant.Deleted', defaultMessage: 'Deleted' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('ResourceStackStatus-Rollbacking', {
-      i18nKey:'constant.Rollbacking', name: intl.formatMessage({ id: 'constant.Rollbacking', defaultMessage: 'Rollbacking' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('ResourceStackStatus-Rollbacked', {
-      i18nKey:'constant.Rollbacked', name: intl.formatMessage({ id: 'constant.Rollbacked', defaultMessage: 'Rollback succeeded' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('StackEventStatus-Start', {
-      i18nKey:'constant.Start', name: intl.formatMessage({ id: 'constant.Start', defaultMessage: 'Start' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('StackEventStatus-Finish', {
-      i18nKey:'constant.Finish', name: intl.formatMessage({ id: 'constant.Finish', defaultMessage: 'Finished' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('StackEventStatus-Failed', {
-      i18nKey:'constant.Failed', name: intl.formatMessage({ id: 'constant.Failed', defaultMessage: 'Failed' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('StackEventStatus-RollbackStart', {
-      i18nKey:'constant.RollbackStart', name: intl.formatMessage({ id: 'constant.RollbackStart', defaultMessage: 'Starting rollback' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('StackEventStatus-RollbackFinish', {
-      i18nKey:'constant.RollbackFinish', name: intl.formatMessage({ id: 'constant.RollbackFinish', defaultMessage: 'Rollback finished' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('StackEventStatus-RollbackFailed', {
-      i18nKey:'constant.RollbackFailed', name: intl.formatMessage({ id: 'constant.RollbackFailed', defaultMessage: 'Rollback failed' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('PacketsForwardType-outDirection', {
-      i18nKey:'outDirection', name: intl.formatMessage({ id: 'outDirection', defaultMessage: 'Egress' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('PacketsForwardType-inDirection', {
-      i18nKey:'inDirection', name: intl.formatMessage({ id: 'inDirection', defaultMessage: 'Ingress' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('RecoveryTaskState-Waiting', {
-      i18nKey:'Waiting', name: intl.formatMessage({ id: 'Waiting', defaultMessage: 'Waiting' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('RecoveryTaskState-Suspended', {
-      i18nKey:'Suspended', name: intl.formatMessage({ id: 'Suspended', defaultMessage: 'Suspended' }),icon:"pause-circle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('RecoveryTaskState-Running', {
-      i18nKey:'Recovering', name: intl.formatMessage({ id: 'Recovering', defaultMessage: 'Recovering' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('RecoveryTaskState-Succeeded', {
-      i18nKey:'Succeeded', name: intl.formatMessage({ id: 'Succeeded', defaultMessage: 'Succeeded' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('RecoveryTaskState-Canceling', {
-      i18nKey:'Canceling', name: intl.formatMessage({ id: 'Canceling', defaultMessage: 'Canceling' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('RecoveryTaskState-Canceled', {
-      i18nKey:'Canceled', name: intl.formatMessage({ id: 'Canceled', defaultMessage: 'Canceled' }),icon:"close-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
-    })
-    _map.set('RecoveryTaskState-Failed', {
-      i18nKey:'Failed', name: intl.formatMessage({ id: 'Failed', defaultMessage: 'Failed' }),icon:"close-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('RaidLevelState-Normal', {
-      i18nKey:'normal', name: intl.formatMessage({ id: 'normal', defaultMessage: 'Normal' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('RaidLevelState-Degraged', {
-      i18nKey:'degraded', name: intl.formatMessage({ id: 'degraded', defaultMessage: 'Degrade' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('RaidLevelState-Rebuild', {
-      i18nKey:'rebuild', name: intl.formatMessage({ id: 'rebuild', defaultMessage: 'Rebuild' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('RaidLevelState-Abnormal', {
-      i18nKey:'unknown', name: intl.formatMessage({ id: 'unknown', defaultMessage: 'Unknown' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('RaidLevelState-Unknown', {
-      i18nKey:'unknown', name: intl.formatMessage({ id: 'unknown', defaultMessage: 'Unknown' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
+
     _map.set('PrimaryStorageState-Enabled', {
       i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
     })
@@ -2030,54 +1382,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('PreconfigurationTemplateState-Disabled', {
       i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
     })
-    _map.set('PortMirrorSessionStatus-Created', {
-      i18nKey:'created', name: intl.formatMessage({ id: 'created', defaultMessage: 'Created' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('PortMirrorSessionStatus-Active', {
-      i18nKey:'available', name: intl.formatMessage({ id: 'available', defaultMessage: 'Available ' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('PortMirrorSessionStatus-Inactive', {
-      i18nKey:'unavailable', name: intl.formatMessage({ id: 'unavailable', defaultMessage: 'Unavailable' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('PortMirrorSessionType-Ingress', {
-      i18nKey:'ingress', name: intl.formatMessage({ id: 'ingress', defaultMessage: 'Ingress' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('PortMirrorSessionType-Egress', {
-      i18nKey:'egress', name: intl.formatMessage({ id: 'egress', defaultMessage: 'Egress' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('PortMirrorSessionType-Bidirection', {
-      i18nKey:'bidirection', name: intl.formatMessage({ id: 'bidirection', defaultMessage: 'Bidirection' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('PortMirrorState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('PortMirrorState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('PortForwardingProtocolType-TCP', {
-      i18nKey:'tcp', name: intl.formatMessage({ id: 'tcp', defaultMessage: 'TCP' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('PortForwardingProtocolType-UDP', {
-      i18nKey:'udp', name: intl.formatMessage({ id: 'udp', defaultMessage: 'UDP' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('PortForwardingState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('PortForwardingState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('VmInstancePlugInStateType-Stopped', {
-      i18nKey:'Stopped', name: intl.formatMessage({ id: 'Stopped', defaultMessage: 'Stopped' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('VmInstancePlugInStateType-IsRunning', {
-      i18nKey:'IsRunning', name: intl.formatMessage({ id: 'IsRunning', defaultMessage: 'Running' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('VmInstancePlugInStateType-UnInstall', {
-      i18nKey:'UnInstall', name: intl.formatMessage({ id: 'UnInstall', defaultMessage: 'Not installed' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('VmInstancePlugInStateType-UnSupport', {
-      i18nKey:'UnSupport', name: intl.formatMessage({ id: 'UnSupport', defaultMessage: 'Not supported' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
+
     _map.set('PciePassthroughState-Available', {
       i18nKey:'configurable', name: intl.formatMessage({ id: 'configurable', defaultMessage: 'Configurable' }),color: { color: 'neutral', number: 500 },prefix:"dot",
     })
@@ -2102,12 +1407,6 @@ export const useConstantMap = (intl: any) => {
     _map.set('OperationLogState-Canceled', {
       i18nKey:'canceled', name: intl.formatMessage({ id: 'canceled', defaultMessage: 'Canceled' }),icon:"close-circle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
     })
-    _map.set('MonitorGroupInstanceState-OK', {
-      i18nKey:'healthy', name: intl.formatMessage({ id: 'healthy', defaultMessage: 'Healthy' }),color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('MonitorGroupInstanceState-Alarm', {
-      i18nKey:'unhealthy', name: intl.formatMessage({ id: 'unhealthy', defaultMessage: 'Unhealthy' }),color: { color: 'danger', number: 500 },prefix:"icon",
-    })
     _map.set('BackupResourceVmBackupType-Include', {
       i18nKey:'Include', name: intl.formatMessage({ id: 'Include', defaultMessage: 'Included' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -2131,30 +1430,6 @@ export const useConstantMap = (intl: any) => {
     })
     _map.set('BackupDataIsLocalSynced-No', {
       i18nKey:'No', name: intl.formatMessage({ id: 'No', defaultMessage: 'No' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('LoadbalancerType-SLB', {
-      i18nKey:'high.performance.instance.type', name: intl.formatMessage({ id: 'high.performance.instance.type', defaultMessage: 'Dedicated Performance' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('LoadbalancerType-Shared', {
-      i18nKey:'performance.sharing.type', name: intl.formatMessage({ id: 'performance.sharing.type', defaultMessage: 'Shared Performance' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('BalancerAlgorithmType-roundrobin', {
-      i18nKey:'constant.roundrobin', name: intl.formatMessage({ id: 'constant.roundrobin', defaultMessage: 'Round Robin' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('BalancerAlgorithmType-leastconn', {
-      i18nKey:'constant.leastconn', name: intl.formatMessage({ id: 'constant.leastconn', defaultMessage: 'Least Connections' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('BalancerAlgorithmType-source', {
-      i18nKey:'constant.source', name: intl.formatMessage({ id: 'constant.source', defaultMessage: 'Source Hashing Scheduling' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('BalancerAlgorithmType-weightroundrobin', {
-      i18nKey:'constant.weightroundrobin', name: intl.formatMessage({ id: 'constant.weightroundrobin', defaultMessage: 'Weighted Round Robin' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('HealtyType-healthy', {
-      i18nKey:'constant.healthy', name: intl.formatMessage({ id: 'constant.healthy', defaultMessage: 'Healthy' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('HealtyType-unhealthy', {
-      i18nKey:'constant.unhealthy', name: intl.formatMessage({ id: 'constant.unhealthy', defaultMessage: 'Unhealthy' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
     _map.set('L2NetworkType-L2NoVlanNetwork', {
       i18nKey:'L2NoVlanNetwork', name: intl.formatMessage({ id: 'L2NoVlanNetwork', defaultMessage: 'L2NoVlanNetwork' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -2228,86 +1503,53 @@ export const useConstantMap = (intl: any) => {
     _map.set('IPSecStatus-Ready', {
       i18nKey:'ready', name: intl.formatMessage({ id: 'ready', defaultMessage: 'Ready' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingAllocatorStrategy-LeastVmPreferredHostAllocatorStrategy', {
-      i18nKey:'least.vm.preferred.host.allocator.strategy', name: intl.formatMessage({ id: 'least.vm.preferred.host.allocator.strategy', defaultMessage: 'Minimum Concurrently Running VMs' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('ImageMediaType-RootVolumeTemplate', {
+      i18nKey:'system.image', name: intl.formatMessage({ id: 'system.image', defaultMessage: 'System Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingAllocatorStrategy-MinimumCPUUsageHostAllocatorStrategy', {
-      i18nKey:'minimum.cpu.usage.host.allocator.strategy', name: intl.formatMessage({ id: 'minimum.cpu.usage.host.allocator.strategy', defaultMessage: 'Minimum CPU Usage' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('ImageMediaType-DataVolumeTemplate', {
+      i18nKey:'volume.image', name: intl.formatMessage({ id: 'volume.image', defaultMessage: 'Disk Image' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingAllocatorStrategy-MinimumMemoryUsageHostAllocatorStrategy', {
-      i18nKey:'minimum.memory.usage.host.allocator.strategy', name: intl.formatMessage({ id: 'minimum.memory.usage.host.allocator.strategy', defaultMessage: 'Minimum Memory Utilization' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('ImageMediaType-ISO', {
+      i18nKey:'iso', name: intl.formatMessage({ id: 'iso', defaultMessage: 'ISO' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingAllocatorStrategy-MaxInstancePerHostHostAllocatorStrategy', {
-      i18nKey:'maxInstance.perhost.host.allocator.strategy', name: intl.formatMessage({ id: 'maxInstance.perhost.host.allocator.strategy', defaultMessage: 'Host with max. running VMs' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('ImageFormat-qcow2', {
+      i18nKey:'qcow2', name: intl.formatMessage({ id: 'qcow2', defaultMessage: 'qcow2' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingAllocatorStrategy-LastHostPreferredAllocatorStrategy', {
-      i18nKey:'last.host.preferred.allocator.strategy', name: intl.formatMessage({ id: 'last.host.preferred.allocator.strategy', defaultMessage: 'Last Host' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('ImageFormat-iso', {
+      i18nKey:'iso', name: intl.formatMessage({ id: 'iso', defaultMessage: 'iso' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingAllocatorStrategy-DefaultHostAllocatorStrategy', {
-      i18nKey:'default.host.allocator.strategy', name: intl.formatMessage({ id: 'default.host.allocator.strategy', defaultMessage: 'Random' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    _map.set('ImageFormat-raw', {
+      i18nKey:'raw', name: intl.formatMessage({ id: 'raw', defaultMessage: 'raw' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
+    _map.set('ImageFormat-vmtx', {
+      i18nKey:'vmtx', name: intl.formatMessage({ id: 'vmtx', defaultMessage: 'vmtx' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('InstanceOfferingState-Enabled', {
+    _map.set('ImageState-Enabled', {
       i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
     })
-    _map.set('InspectionSubTaskHealthState-CRITICAL', {
-      i18nKey:'inspection.critical', name: intl.formatMessage({ id: 'inspection.critical', defaultMessage: 'Fault' }),icon:"alert-triangle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
+    _map.set('ImageState-Disabled', {
+      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: '停用' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
     })
-    _map.set('InspectionSubTaskHealthState-WARN', {
-      i18nKey:'inspection.warn', name: intl.formatMessage({ id: 'inspection.warn', defaultMessage: 'Warning' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
+    _map.set('ImageStatus-Creating', {
+      i18nKey:'creating', name: intl.formatMessage({ id: 'creating', defaultMessage: 'Creating' }),color: { color: 'info', number: 500 },prefix:"dot",
     })
-    _map.set('InspectionSubTaskHealthState-NORMAL', {
-      i18nKey:'inspection.normal', name: intl.formatMessage({ id: 'inspection.normal', defaultMessage: 'Normal' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
+    _map.set('ImageStatus-Downloading', {
+      i18nKey:'downloading', name: intl.formatMessage({ id: 'downloading', defaultMessage: 'Downloading' }),color: { color: 'info', number: 500 },prefix:"dot",
     })
-    _map.set('InspectionSubTaskHealthState-FAILED', {
-      i18nKey:'inspection.failed', name: intl.formatMessage({ id: 'inspection.failed', defaultMessage: 'Failed' }),icon:"alert-triangle-fill",color: { color: 'neutral', number: 500 },prefix:"icon",
+    _map.set('ImageStatus-Ready', {
+      i18nKey:'ready', name: intl.formatMessage({ id: 'ready', defaultMessage: 'Ready' }),color: { color: 'positive', number: 500 },prefix:"dot",
     })
-    _map.set('NicState-UP', {
-      i18nKey:'up', name: intl.formatMessage({ id: 'up', defaultMessage: 'UP' }),color: { color: 'positive', number: 500 },prefix:"dot",
+    _map.set('ImageStatus-Error', {
+      i18nKey:'error', name: intl.formatMessage({ id: 'error', defaultMessage: 'Error' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
-    _map.set('NicState-DOWN', {
-      i18nKey:'down', name: intl.formatMessage({ id: 'down', defaultMessage: 'DOWN' }),color: { color: 'danger', number: 500 },prefix:"dot",
+    _map.set('ImageStatus-Deleted', {
+      i18nKey:'deleted', name: intl.formatMessage({ id: 'deleted', defaultMessage: 'Deleted' }),color: { color: 'neutral', number: 500 },prefix:"dot",
     })
-    _map.set('HealthState-HEALTHY', {
-      i18nKey:'healthy', name: intl.formatMessage({ id: 'healthy', defaultMessage: 'Healthy' }),color: { color: 'positive', number: 500 },prefix:"dot",
+    _map.set('ImageStatus-Migrating', {
+      i18nKey:'migrating', name: intl.formatMessage({ id: 'migrating', defaultMessage: 'Migrating' }),color: { color: 'info', number: 500 },prefix:"dot",
     })
-    _map.set('HealthState-UNHEALTHY', {
-      i18nKey:'unhealthy', name: intl.formatMessage({ id: 'unhealthy', defaultMessage: 'Unhealthy' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('ECCWarning-EXIST', {
-      i18nKey:'exist', name: intl.formatMessage({ id: 'exist', defaultMessage: 'Yes' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('ECCWarning-NOTEXIST', {
-      i18nKey:'not.exist', name: intl.formatMessage({ id: 'not.exist', defaultMessage: 'Null' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('NetMode-CONSISTENT', {
-      i18nKey:'consistent', name: intl.formatMessage({ id: 'consistent', defaultMessage: 'Consistent' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('NetMode-INCONSISTENT', {
-      i18nKey:'inconsistent', name: intl.formatMessage({ id: 'inconsistent', defaultMessage: 'Inconsistent' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('fullDuplexMode-YES', {
-      i18nKey:'yes', name: intl.formatMessage({ id: 'yes', defaultMessage: 'Yes' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('fullDuplexMode-NO', {
-      i18nKey:'no', name: intl.formatMessage({ id: 'no', defaultMessage: 'No' }),icon:"alert-triangle-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('NetPlugged-PLUGGED', {
-      i18nKey:'plugged', name: intl.formatMessage({ id: 'plugged', defaultMessage: 'Yes' }),icon:"checkmark-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('NetPlugged-UNPLUGGED', {
-      i18nKey:'unplugged', name: intl.formatMessage({ id: 'unplugged', defaultMessage: 'No' }),icon:"alert-triangle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('ShareType-Public', {
-      i18nKey:'share.type.public', name: intl.formatMessage({ id: 'share.type.public', defaultMessage: 'Share globally' }),icon:"people-fill",color: { color: 'alert', number: 500 },prefix:"icon",
-    })
-    _map.set('ShareType-Group', {
-      i18nKey:'share.type.group', name: intl.formatMessage({ id: 'share.type.group', defaultMessage: 'Share With Users/User Groups' }),icon:"people-fill",color: { color: 'info', number: 500 },prefix:"icon",
-    })
-    _map.set('ShareType-None', {
-      i18nKey:'share.type.none', name: intl.formatMessage({ id: 'share.type.none', defaultMessage: 'Not share' }),icon:"person-fill",color: { color: 'neutral', number: 600 },prefix:"icon",
+    _map.set('ImageStatus-Uploading', {
+      i18nKey:'uploading', name: intl.formatMessage({ id: 'uploading', defaultMessage: 'Uploading' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
     _map.set('ImageUseFor-SLB', {
       i18nKey:'slb', name: intl.formatMessage({ id: 'slb', defaultMessage: 'Dedicated-Performance LB' }),color: { color: 'neutral', number: 600 },contentType:"text"
@@ -2423,12 +1665,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('SNSApplicationPlatformState-Disabled', {
       i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
     })
-    _map.set('EipState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('EipState-Stopped', {
-      i18nKey:'stopped', name: intl.formatMessage({ id: 'stopped', defaultMessage: 'Stopped' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
+
     _map.set('DiskUsage-SystemDisk', {
       i18nKey:'system.disk', name: intl.formatMessage({ id: 'system.disk', defaultMessage: 'System Disk' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -2453,6 +1690,12 @@ export const useConstantMap = (intl: any) => {
     _map.set('DiskReadyState-Offline', {
       i18nKey:'offline', name: intl.formatMessage({ id: 'offline', defaultMessage: 'Offline' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
+    _map.set('ClusterState-Enabled', {
+      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
+    })
+    _map.set('ClusterState-Disabled', {
+      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: '停用' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
+    })
     _map.set('CephPrimaryStoragePoolType-Root', {
       i18nKey:'cephPrimaryStoragePoolType.root', name: intl.formatMessage({ id: 'cephPrimaryStoragePoolType.root', defaultMessage: 'Root Disk Pool' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -2465,66 +1708,7 @@ export const useConstantMap = (intl: any) => {
     _map.set('CephPrimaryStoragePoolType-BackupStorage', {
       i18nKey:'cephPrimaryStoragePoolType.backupStorage', name: intl.formatMessage({ id: 'cephPrimaryStoragePoolType.backupStorage', defaultMessage: 'Image Storage Pool' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
-    _map.set('CdpTaskStatus-Starting', {
-      i18nKey:'cdpTaskStatus.starting', name: intl.formatMessage({ id: 'cdpTaskStatus.starting', defaultMessage: 'Starting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpTaskStatus-Created', {
-      i18nKey:'cdpTaskStatus.created', name: intl.formatMessage({ id: 'cdpTaskStatus.created', defaultMessage: 'Stopped' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpTaskStatus-Running', {
-      i18nKey:'cdpTaskStatus.running', name: intl.formatMessage({ id: 'cdpTaskStatus.running', defaultMessage: 'Running' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpTaskStatus-DataMerging', {
-      i18nKey:'cdpTaskStatus.dataMerging', name: intl.formatMessage({ id: 'cdpTaskStatus.dataMerging', defaultMessage: 'Data Merging' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpTaskStatus-Stopped', {
-      i18nKey:'cdpTaskStatus.stopped', name: intl.formatMessage({ id: 'cdpTaskStatus.stopped', defaultMessage: 'Stopped' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpTaskStatus-Unknown', {
-      i18nKey:'cdpTaskStatus.unknown', name: intl.formatMessage({ id: 'cdpTaskStatus.unknown', defaultMessage: 'Unknown' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpTaskStatus-Failed', {
-      i18nKey:'cdpTaskStatus.failed', name: intl.formatMessage({ id: 'cdpTaskStatus.failed', defaultMessage: 'Failed' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpTaskState-Enabled', {
-      i18nKey:'enabled', name: intl.formatMessage({ id: 'enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('CdpTaskState-Disabled', {
-      i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('CdpDataStatus-Protecting', {
-      i18nKey:'underProtection', name: intl.formatMessage({ id: 'underProtection', defaultMessage: 'Protected' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('CdpDataStatus-Unprotected', {
-      i18nKey:'unprotected', name: intl.formatMessage({ id: 'unprotected', defaultMessage: 'Unprotected' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('RecoveryPointType-RecoveryPoint', {
-      i18nKey:'recoveryPoint', name: intl.formatMessage({ id: 'recoveryPoint', defaultMessage: 'Recovery Point' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('RecoveryPointType-ProtectedRecoveryPoint', {
-      i18nKey:'protectedRecoveryPoint', name: intl.formatMessage({ id: 'protectedRecoveryPoint', defaultMessage: 'Protected Recovery Point' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('BlockSnapshotState-Enabled', {
-      i18nKey:'block.snpashot.state.enabled', name: intl.formatMessage({ id: 'block.snpashot.state.enabled', defaultMessage: 'Healthy' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('BlockSnapshotState-Disabled', {
-      i18nKey:'block.snpashot.status.disabled', name: intl.formatMessage({ id: 'block.snpashot.status.disabled', defaultMessage: 'Error' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('BareMetal2InstanceStatus-Connecting', {
-      i18nKey:'connecting', name: intl.formatMessage({ id: 'connecting', defaultMessage: 'Connecting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('BareMetal2InstanceStatus-Connected', {
-      i18nKey:'connected', name: intl.formatMessage({ id: 'connected', defaultMessage: 'Connected' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('BareMetal2InstanceStatus-Disconnected', {
-      i18nKey:'disconnected', name: intl.formatMessage({ id: 'disconnected', defaultMessage: 'Disconnected' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('BareMetal2InstanceStatus-Converting', {
-      i18nKey:'converting', name: intl.formatMessage({ id: 'converting', defaultMessage: 'Converting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('BareMetal2InstanceStatus-Converted', {
-      i18nKey:'disconnected', name: intl.formatMessage({ id: 'disconnected', defaultMessage: 'Disconnected' }),color: { color: 'neutral', number: 600 },prefix:"dot",
-    })
+
     _map.set('BaremetalPxeServerStatus-Connecting', {
       i18nKey:'baremetal.pxe.server.status.connecting', name: intl.formatMessage({ id: 'baremetal.pxe.server.status.connecting', defaultMessage: 'Connecting' }),color: { color: 'info', number: 500 },prefix:"dot",
     })
@@ -2594,45 +1778,6 @@ export const useConstantMap = (intl: any) => {
     _map.set('BaremetalChassisPowerStatus-Rebooting', {
       i18nKey:'rebooting', name: intl.formatMessage({ id: 'rebooting', defaultMessage: 'Rebooting' }),color: { color: 'info', number: 500 },prefix:"dot",
     })
-    _map.set('Baremetal2ChassisStatus-WrongBootMode', {
-      i18nKey:'WrongBootMode', name: intl.formatMessage({ id: 'WrongBootMode', defaultMessage: 'Wrong BIOS mode.' }),color: { color: 'alert', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisStatus-WrongArchitecture', {
-      i18nKey:'WrongArchitecture', name: intl.formatMessage({ id: 'WrongArchitecture', defaultMessage: 'Architecture mismatch' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisStatus-HardwareInfoUnknown', {
-      i18nKey:'hardwareInfo.unknown', name: intl.formatMessage({ id: 'hardwareInfo.unknown', defaultMessage: 'Unknown hardware info' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisStatus-IPxeBooting', {
-      i18nKey:'IPxeBooting', name: intl.formatMessage({ id: 'IPxeBooting', defaultMessage: 'PXE booting' }),color: { color: 'info', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisStatus-IPxeBootFailed', {
-      i18nKey:'IPxeBootFailed', name: intl.formatMessage({ id: 'IPxeBootFailed', defaultMessage: 'PXE boot failed.' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisStatus-BareMetalNodeAvailable', {
-      i18nKey:'bareMetalNode.constant.available', name: intl.formatMessage({ id: 'bareMetalNode.constant.available', defaultMessage: 'Assignable' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisStatus-BareMetalNodeAllocated', {
-      i18nKey:'bareMetalNode.constant.allocated', name: intl.formatMessage({ id: 'bareMetalNode.constant.allocated', defaultMessage: 'Allocated' }),color: { color: 'pending', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisPowerStatus-POWER_ON', {
-      i18nKey:'BareMetal2ChassisPowerStatus.POWER_ON', name: intl.formatMessage({ id: 'BareMetal2ChassisPowerStatus.POWER_ON', defaultMessage: 'Power On' }),color: { color: 'positive', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisPowerStatus-POWER_OFF', {
-      i18nKey:'BareMetal2ChassisPowerStatus.POWER_OFF', name: intl.formatMessage({ id: 'BareMetal2ChassisPowerStatus.POWER_OFF', defaultMessage: 'Powered Off' }),color: { color: 'danger', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisPowerStatus-POWER_UNKNOWN', {
-      i18nKey:'BareMetal2ChassisPowerStatus.POWER_UNKNOWN', name: intl.formatMessage({ id: 'BareMetal2ChassisPowerStatus.POWER_UNKNOWN', defaultMessage: 'Unknown' }),color: { color: 'neutral', number: 500 },prefix:"dot",
-    })
-    _map.set('Baremetal2ChassisProvisionType-Remote', {
-      i18nKey:'baremetal2ChassisProvisionType.remote', name: intl.formatMessage({ id: 'baremetal2ChassisProvisionType.remote', defaultMessage: 'Disk' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Baremetal2ChassisProvisionType-Local', {
-      i18nKey:'baremetal2ChassisProvisionType.local', name: intl.formatMessage({ id: 'baremetal2ChassisProvisionType.local', defaultMessage: 'Local Disk (Non-Takeover)' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
-    _map.set('Baremetal2ChassisProvisionType-Direct', {
-      i18nKey:'baremetal2ChassisProvisionType.direct', name: intl.formatMessage({ id: 'baremetal2ChassisProvisionType.direct', defaultMessage: 'Local Disk (Take-Over)' }),color: { color: 'neutral', number: 600 },contentType:"text"
-    })
     _map.set('BackupStorageType-ImageStoreBackupStorage', {
       i18nKey:'BackupStorage.ImageStore', name: intl.formatMessage({ id: 'BackupStorage.ImageStore', defaultMessage: 'ImageStore' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
@@ -2660,15 +1805,6 @@ export const useConstantMap = (intl: any) => {
     _map.set('BackupStorageStatus-Disconnected', {
       i18nKey:'disconnected', name: intl.formatMessage({ id: 'disconnected', defaultMessage: 'Disconnected' }),color: { color: 'danger', number: 500 },prefix:"dot",
     })
-    _map.set('AutoScalingGroupState-Enabled', {
-      i18nKey:'constant.Enabled', name: intl.formatMessage({ id: 'constant.Enabled', defaultMessage: 'Enabled' }),icon:"play-circle-fill",color: { color: 'positive', number: 500 },prefix:"icon",
-    })
-    _map.set('AutoScalingGroupState-Disabled', {
-      i18nKey:'constant.Disabled', name: intl.formatMessage({ id: 'constant.Disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",
-    })
-    _map.set('AutoScalingGroupState-Deleting', {
-      i18nKey:'constant.Deleting', name: intl.formatMessage({ id: 'constant.Deleting', defaultMessage: 'Deleting' }),icon:"loader",color: { color: 'info', number: 500 },prefix:"icon",
-    })
     _map.set('AlarmMessageConfirmState-true', {
       i18nKey:'alarm.message.comfirmed', name: intl.formatMessage({ id: 'alarm.message.comfirmed', defaultMessage: 'Yes' }),color: { color: 'positive', number: 500 },prefix:"dot",
     })
@@ -2680,6 +1816,21 @@ export const useConstantMap = (intl: any) => {
     })
     _map.set('AlarmMessageConfirmState-Unread', {
       i18nKey:'alarm.message.not.confirmed', name: intl.formatMessage({ id: 'alarm.message.not.confirmed', defaultMessage: 'No' }),color: { color: 'info', number: 500 },prefix:"dot",
+    })
+    _map.set('AccountInformationSubAccountSource-Local', {
+      i18nKey:'local', name: intl.formatMessage({ id: 'local', defaultMessage: '本地' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('AccountInformationSubAccountSource-OpenLdap', {
+      i18nKey:'ldap', name: intl.formatMessage({ id: 'ldap', defaultMessage: 'LDAP' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('AccountInformationSubAccountSource-WindowsAD', {
+      i18nKey:'ad', name: intl.formatMessage({ id: 'ad', defaultMessage: 'AD' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('AccountInformationSubAccountSource-CAS', {
+      i18nKey:'cas', name: intl.formatMessage({ id: 'cas', defaultMessage: 'CAS' }),color: { color: 'neutral', number: 600 },contentType:"text"
+    })
+    _map.set('AccountInformationSubAccountSource-OAuth2', {
+      i18nKey:'oauth2', name: intl.formatMessage({ id: 'oauth2', defaultMessage: 'OAuth2' }),color: { color: 'neutral', number: 600 },contentType:"text"
     })
     _map.set('AccessKeyState-Disabled', {
       i18nKey:'disabled', name: intl.formatMessage({ id: 'disabled', defaultMessage: 'Disabled' }),icon:"stop-circle-fill",color: { color: 'danger', number: 500 },prefix:"icon",

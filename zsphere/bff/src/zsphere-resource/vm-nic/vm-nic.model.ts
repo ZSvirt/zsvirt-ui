@@ -180,9 +180,6 @@ export class VmNic {
   @Field(() => L3Network, { nullable: true })
   l3Network?: L3Network
 
-  @Field(() => Boolean, { nullable: true })
-  snat?: boolean
-
   @Field(() => VmInstanceBase, { nullable: true })
   vmInstance?: VmInstanceBase
 
@@ -191,9 +188,6 @@ export class VmNic {
 
   @Field(() => [Eip], { nullable: true })
   eip?: Eip[]
-
-  @Field(() => Boolean, { nullable: true })
-  isBindPortMirrorSession?: boolean
 
   @Field(() => [SecurityGroup], { nullable: true })
   securityGroup?: SecurityGroup[]

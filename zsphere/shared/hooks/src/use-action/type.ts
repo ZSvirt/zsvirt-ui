@@ -26,6 +26,8 @@ export interface ITaskResult {
 }
 
 export interface IActionParams<T = any> {
+  /** A caller-generated ID when the action is also tracked outside this hook. */
+  actionId?: string;
   mutation: DocumentNode;
   name?: string;
   total: number;
@@ -44,6 +46,8 @@ export interface IActionParams<T = any> {
   onProgress?: (result: ITaskResult) => void;
   onFinish?: (result: IActionResult) => void;
   silent?: boolean;
+  /** Listener retention for long-running actions. Defaults to 10 minutes. */
+  listenerTimeoutMs?: number;
 }
 
 export enum MiddleState {

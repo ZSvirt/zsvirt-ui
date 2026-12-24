@@ -23,14 +23,6 @@ function getCustomActionAuth(intl: any) {
         id: "vm.group.remove.vm",
         defaultMessage: "Remove Virtual Machine",
       }),
-      "backup.task.enable": intl.formatMessage({
-        id: "backup.task.enable",
-        defaultMessage: "Enable",
-      }),
-      "backup.task.disable": intl.formatMessage({
-        id: "backup.task.disable",
-        defaultMessage: "Disable",
-      }),
       "vm.bind.in.sub.sshKey": intl.formatMessage({
         id: "bind",
         defaultMessage: "Associate",
@@ -146,10 +138,6 @@ function getCustomActionAuth(intl: any) {
         id: "enter.web.terminal",
         defaultMessage: "Enter Web Terminal",
       }),
-      "add.bond": intl.formatMessage({
-        id: "add.AggPort",
-        defaultMessage: "Add Bond",
-      }),
       "attach.tag": intl.formatMessage({ id: "add.tag", defaultMessage: "" }),
       "detach.tag": intl.formatMessage({
         id: "remove.tag",
@@ -188,14 +176,6 @@ function getCustomActionAuth(intl: any) {
         id: "virtual.ungenerate",
         defaultMessage: "Virtualization Restoration",
       }),
-      "host.pcidevice.enable": intl.formatMessage({
-        id: "enable",
-        defaultMessage: "Enable ",
-      }),
-      "host.pcidevice.disable": intl.formatMessage({
-        id: "disable",
-        defaultMessage: "Disable",
-      }),
       "edit.physicalNic": intl.formatMessage({
         id: "edit.description",
         defaultMessage: "Edit Description",
@@ -227,14 +207,6 @@ function getCustomActionAuth(intl: any) {
       "config.sriov": intl.formatMessage({
         id: "config.sriov",
         defaultMessage: "Configure SR-IOV",
-      }),
-      "host.scsi.lun.attach.vm": intl.formatMessage({
-        id: "attach.vm",
-        defaultMessage: "Attach Virtual Machine",
-      }),
-      "host.scsi.lun.detach.vm": intl.formatMessage({
-        id: "detach.vm",
-        defaultMessage: "Detach Virtual Machine",
       }),
       "host.usb.rename": intl.formatMessage({
         id: "update.usb",

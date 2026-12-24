@@ -27,8 +27,6 @@ export default defineConfig({
       "@zstack/design",
       "@zstack/utils",
       "@apollo/client",
-      "@zstack/zsphere-types",
-      "@zstack/zsphere-utils",
       "lodash-es",
     ],
     filename: {

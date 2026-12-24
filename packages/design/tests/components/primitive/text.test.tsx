@@ -177,6 +177,54 @@ describe("Text 组件", () => {
     }
   });
 
+  it("溢出时应优先使用显式tooltipTitle", () => {
+    const cleanup = mockElementOverflow(true);
+
+    const ResourceName = ({ value }: { value: string }) => (
+      <span className="ant-typography">{value}</span>
+    );
+
+    try {
+      render(
+        <Text data-testid="text" tooltipTitle={"vm3-加密\nvm1-share"}>
+          <ResourceName value="vm3-加密" />
+          <ResourceName value="vm1-share" />
+        </Text>,
+      );
+
+      const text = screen.getByTestId("text");
+      fireEvent.mouseEnter(text);
+
+      const tooltip = screen.getByTestId("tooltip");
+      expect(tooltip.getAttribute("data-title")).toBe("vm3-加密\nvm1-share");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("无法提取纯文本时不应把自定义组件原样渲染进tooltip", () => {
+    const cleanup = mockElementOverflow(true);
+
+    const ResourceName = ({ value }: { value: string }) => (
+      <span className="ant-typography">{value}</span>
+    );
+
+    try {
+      render(
+        <Text data-testid="text">
+          <ResourceName value="vm3-加密" />
+        </Text>,
+      );
+
+      const text = screen.getByTestId("text");
+      fireEvent.mouseEnter(text);
+
+      expect(screen.queryByTestId("tooltip")).toBeNull();
+    } finally {
+      cleanup();
+    }
+  });
+
   it("当文本不溢出时不应显示tooltip", () => {
     // 模拟元素不溢出
     const cleanup = mockElementOverflow(false);

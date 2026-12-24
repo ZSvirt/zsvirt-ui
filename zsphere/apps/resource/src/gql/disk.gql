@@ -19,6 +19,7 @@ fragment diskFieldsForEditVM on Volume {
   isHaveSnapshot
   lastOpDate
   isShareable
+  encrypted
   volumeQos
   backupTaskType
   backupStatus
@@ -30,6 +31,7 @@ fragment diskFieldsForEditVM on Volume {
     uuid
     name
     type
+    defaultProtocol
     availableCapacity
     storageCapacityForLocalStorage {
       reservedPhysicalCapacity
@@ -66,6 +68,9 @@ fragment diskFieldsForEditVM on Volume {
     uuid
     state
     type
+    encrypted
+    hasEncryptionResource
+    keyLastOpDate
     zoneUuid
     hypervisorType
     clusterUuid
@@ -137,42 +142,6 @@ query volumeListForEditVM(
     list {
       ...diskFieldsForEditVM
     }
-  }
-}
-
-fragment diskFields on Disk {
-  uuid
-  slotNumber
-  diskType
-  diskUsage
-  size
-  readyState
-  ssdRemainingLife
-  temperature
-  locateStatus
-  driveType
-  model
-  rotateSpeed
-}
-
-query diskList(
-  $start: Int
-  $limit: Int
-  $sortBy: String
-  $sortDirection: SortDirectionValidValues
-  $conditions: [Condition!]
-) {
-  diskList(
-    start: $start
-    limit: $limit
-    sortBy: $sortBy
-    sortDirection: $sortDirection
-    conditions: $conditions
-  ) {
-    list {
-      ...diskFields
-    }
-    total
   }
 }
 

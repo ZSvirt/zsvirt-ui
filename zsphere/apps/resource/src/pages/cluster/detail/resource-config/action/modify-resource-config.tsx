@@ -1,20 +1,25 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { ResourceCapacity } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
-import type {
-  Cluster as ICluster,
-  ClusterResourceConfig,
-} from "@zstack/zsphere-types/graphql";
-import { getModifedValues, formatResourceName } from "@zstack/zsphere-utils";
-import { usePersistFn } from "ahooks";
-import _ from "lodash-es";
+import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
+import { formatResourceName } from "@zstack/zsphere-utils";
 import type { FC } from "react";
 import React, { useMemo, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import {
+  buildClusterResourceConfigList,
+  createClusterConfigSchema,
+  createClusterConfigValuesFromResource,
+  getChangedClusterResourceFields,
+  type ClusterConfigFormValues,
+} from "../../../action/schema";
 import ResourceConfig from "../../../create/advanced-config/resource-config";
 
 import style from "./style.module.less";
@@ -34,15 +39,12 @@ export interface IProps {
 
 const Action: FC<IActionWrapperProps<ICluster> & IProps> = ({
   title: _title,
-  width,
   visible,
   setVisible,
   selectedList,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
-
   const current = useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
 
   const title =
@@ -54,73 +56,56 @@ const Action: FC<IActionWrapperProps<ICluster> & IProps> = ({
       defaultMessage: "Cluster Overcommit",
     })}`;
 
-  const initialValues = useMemo(() => {
-    const resourceConfigValue = current?.resourceConfigValue;
-    if (resourceConfigValue) {
-      const { hostCpuOverProvisioningRatio, mevocoOverProvisioningMemory } =
-        resourceConfigValue;
-      return {
-        "host-cpu.overProvisioning.ratio": hostCpuOverProvisioningRatio,
-        "mevoco-overProvisioning.memory": mevocoOverProvisioningMemory,
-      };
-    }
-    return {} as any;
-  }, [current]);
+  const defaultValues = useMemo(
+    () => createClusterConfigValuesFromResource(current),
+    [current],
+  );
+  const formSchema = useMemo(
+    () =>
+      createClusterConfigSchema(intl, {
+        originName: current.name,
+        validateNetwork: false,
+        validateReservedMemory: false,
+      }),
+    [current.name, intl],
+  );
+  const form = useForm<ClusterConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
   useEffect(() => {
     if (visible) {
-      form.setFields(
-        _.keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
+      form.reset(defaultValues);
     }
-  }, [form, initialValues, visible]);
+  }, [defaultValues, form, visible]);
 
-  const buildParams = usePersistFn((data: any) => {
-    const modifiedData = getModifedValues(initialValues, data);
-
-    // collect resource config
-    const keys = Object.keys(modifiedData).filter((key) => key.includes("-"));
-
-    const resourceConfigs: ClusterResourceConfig[] = [];
-
-    keys.forEach((key) => {
-      const [category, name] = key.split("-");
-
-      const value = data[key]?.number ?? data[key];
-
-      if (!_.isNil(value)) {
-        resourceConfigs.push({
-          category,
-          name,
-          value: String(value),
-        });
-      }
-    });
-
-    // remove resource config from modifiedData
-    const _data: any = _.omit(modifiedData, keys);
-
-    return {
-      ..._data,
-      clusterUuid: current.uuid,
-      resourceConfigList: resourceConfigs,
-    };
-  });
-
-  const submitHandle = usePersistFn(async (data: any) => {
-    const params = buildParams(data);
+  const submitHandle = async (values: ClusterConfigFormValues) => {
+    const changedFields = getChangedClusterResourceFields(
+      values,
+      defaultValues,
+    ).filter((field) =>
+      ["hostCpuOverProvisioningRatio", "memoryOverProvisioning"].includes(
+        field,
+      ),
+    );
 
     doAction({
       mutation: modifyClusterConfig,
-      payload: params,
+      payload: {
+        clusterUuid: current.uuid,
+        resourceConfigList: buildClusterResourceConfigList(
+          values,
+          changedFields,
+        ),
+      },
       name: title,
       total: 1,
       type: "Cluster",
     });
-  });
+  };
 
   const alertMessage = useMemo(() => {
     return (
@@ -139,7 +124,7 @@ const Action: FC<IActionWrapperProps<ICluster> & IProps> = ({
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       title={title}
@@ -151,8 +136,10 @@ const Action: FC<IActionWrapperProps<ICluster> & IProps> = ({
       alertMessage={alertMessage}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form form={form} className={style.form}>
-        <ResourceConfig />
+      <Form {...form}>
+        <div className={style.form}>
+          <ResourceConfig form={form} />
+        </div>
       </Form>
     </DialogForm>
   );

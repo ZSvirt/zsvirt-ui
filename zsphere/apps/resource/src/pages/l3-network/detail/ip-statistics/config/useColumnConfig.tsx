@@ -208,6 +208,10 @@ export default (source?: L3Network) => {
           }),
           value: "KernelInterface",
         },
+        {
+          text: intl.formatMessage({ id: "DHCP", defaultMessage: "DHCP" }),
+          value: "DHCP",
+        },
       ],
     },
     {

@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'uuid' | 'messageContent' | 'alertLevel' | 'confirmState' | 'dataSource' | 'alertTime' | '__action__'
 
@@ -189,8 +188,6 @@ function useColumnConfig<T extends Item>(
       'footer': ['messageContent', 'alertLevel', 'confirmState', 'dataSource', 'alertTime'],
       'main': ['messageContent', 'alertLevel', 'confirmState', 'dataSource', 'alertTime'],
       'main.unread': ['messageContent', 'alertLevel', 'confirmState', 'dataSource', 'alertTime'],
-      'select': ['messageContent', 'alertLevel', 'dataSource', 'alertTime'],
-      'sub': ['messageContent', 'alertLevel', 'dataSource', 'alertTime'],
     }
   }), [intl, getServerTime])
 

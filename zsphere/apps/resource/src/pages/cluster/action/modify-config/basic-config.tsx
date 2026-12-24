@@ -1,22 +1,21 @@
-import { useValidator } from "@zstack/zsphere-hooks";
-import { ResourceQueryType } from "@zstack/zsphere-types";
+import { FieldStack } from "@zstack/form";
 import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
-import type { FormInstance } from "antd/es/form";
 import React from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import { Title, BasicInfo } from "../../components";
+import type { ClusterConfigFormValues } from "../schema";
 
 import style from "./style.module.less";
 
 export interface IProps {
-  form: FormInstance;
+  form: UseFormReturn<ClusterConfigFormValues>;
   selectedList?: ICluster[];
 }
 
-const BasicConfig: React.FC<IProps> = ({ selectedList }) => {
+const BasicConfig: React.FC<IProps> = ({ form }) => {
   const intl = useIntl();
-  const { validatorUniqName } = useValidator(intl);
 
   return (
     <div className={style.card}>
@@ -26,19 +25,9 @@ const BasicConfig: React.FC<IProps> = ({ selectedList }) => {
           defaultMessage: "Basic Info",
         })}
       />
-      <BasicInfo
-        nameRules={[
-          validatorUniqName(
-            ResourceQueryType.Cluster,
-            selectedList?.[0]?.name,
-            intl.formatMessage({
-              id: "cluster.field.name.validator.duplicate",
-              defaultMessage: "This name is already in use. Enter a different name.",
-            }),
-            true,
-          ),
-        ]}
-      />
+      <FieldStack>
+        <BasicInfo form={form} />
+      </FieldStack>
     </div>
   );
 };

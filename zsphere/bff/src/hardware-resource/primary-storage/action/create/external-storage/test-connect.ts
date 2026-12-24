@@ -6,6 +6,8 @@ import { ActionService } from '@/base/action-service'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
 import { genUuid } from '@/utils'
 
+import { callExternalPrimaryStorageActionWithEncryptedRecord } from '../../external-primary-storage-request-record'
+
 @InputType()
 export class TestConnectExternalPrimaryStoragePayload {
   @Field(() => String, { nullable: true, description: '存储标识（厂商名）' })
@@ -42,11 +44,16 @@ export class TestConnectExternalPrimaryStorageService extends ActionService {
       'ExternalPrimaryStorage',
       async (payload: TestConnectExternalPrimaryStoragePayload, taskId: string) => {
         try {
-          await this.testConnectExternalPrimaryStorageAction.call(payload, {
-            actionId,
-            taskId,
-            apiId
-          })
+          await callExternalPrimaryStorageActionWithEncryptedRecord(
+            this.testConnectExternalPrimaryStorageAction,
+            TestConnectExternalPrimaryStorageAction.name,
+            payload,
+            {
+              actionId,
+              taskId,
+              apiId
+            }
+          )
 
           return {
             id: actionId,
@@ -54,14 +61,7 @@ export class TestConnectExternalPrimaryStorageService extends ActionService {
               success: true
             }
           }
-        } catch (e) {
-          await this.testConnectExternalPrimaryStorageAction.recordFailed(
-            { success: false },
-            {
-              apiId
-            }
-          )
-
+        } catch {
           throw {
             name: 'apiError',
             reason: {

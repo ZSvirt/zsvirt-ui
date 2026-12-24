@@ -81,9 +81,11 @@ const Network: React.FC<IProps> = ({ current }) => {
     variables: l2DefaultQuery,
   });
 
-  const [getL3Count, { data: l3Data }] = useLazyQuery(l3NetworkCount, {
-    variables: l3DefaultQuery,
-  });
+  const [getL3Count, { data: l3Data, error: l3CountError }] = useLazyQuery(
+    l3NetworkCount,
+    { variables: l3DefaultQuery },
+  );
+  const l3Total = l3Data?.getL3NetworkCount?.total;
 
   useMount(() => {
     getL2Count();
@@ -160,13 +162,25 @@ const Network: React.FC<IProps> = ({ current }) => {
                   ? [
                       {
                         value: "l3",
-                        label: intl.formatMessage(
-                          {
-                            id: "virtualization.zone.detail.l3.tab.n",
-                            defaultMessage: "Distributed Port Group ({n})",
-                          },
-                          { n: l3Data?.getL3NetworkCount?.total ?? 0 },
-                        ),
+                        label: l3CountError
+                          ? intl.formatMessage({
+                              id: "virtualization.zone.detail.l3.tab.countError",
+                              defaultMessage:
+                                "Distributed Port Group (Count query failed)",
+                            })
+                          : l3Total == null
+                            ? intl.formatMessage({
+                                id: "virtualization.l3.network",
+                                defaultMessage: "Distributed Port Group",
+                              })
+                            : intl.formatMessage(
+                                {
+                                  id: "virtualization.zone.detail.l3.tab.n",
+                                  defaultMessage:
+                                    "Distributed Port Group ({n})",
+                                },
+                                { n: l3Total },
+                              ),
                       },
                     ]
                   : []),

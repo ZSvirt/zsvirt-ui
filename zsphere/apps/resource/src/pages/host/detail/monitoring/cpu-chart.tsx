@@ -4,11 +4,95 @@ import type { FC } from "react";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
+import {
+  buildMonitoringMetricQuery,
+  type MonitoringResource,
+} from "./metric-config";
+
 const { MonitorChart, MonitorTitle } = BusinessMonitor;
 
 interface IProps extends IBusinessMonitorProps {
   monitorKey: string;
 }
+
+interface ICPUReadyChartProps extends IProps {
+  contractResource: MonitoringResource;
+}
+
+export const CPUReadyChart: FC<ICPUReadyChartProps> = ({
+  contractResource,
+  monitorKey,
+  labels,
+  isEmpty,
+  ...props
+}) => {
+  const intl = useIntl();
+  const query = buildMonitoringMetricQuery(
+    contractResource,
+    monitorKey,
+    labels,
+  );
+  const metricNameMap = new Map([
+    [
+      "CPUReadyTimeMilliseconds",
+      intl.formatMessage({
+        id: "CPUReadyTimeMilliseconds",
+        defaultMessage: "CPU 就绪时间",
+      }),
+    ],
+    [
+      "CPUReadyTimeMillisecondsByCPU",
+      intl.formatMessage({
+        id: "CPUReadyTimeMillisecondsByCPU",
+        defaultMessage: "各 CPU 就绪时间",
+      }),
+    ],
+    [
+      "CPUReadinessPercent",
+      intl.formatMessage({
+        id: "CPUReadinessPercent",
+        defaultMessage: "CPU 就绪率",
+      }),
+    ],
+    [
+      "VCPUReadyTimeMilliseconds",
+      intl.formatMessage({
+        id: "VCPUReadyTimeMilliseconds",
+        defaultMessage: "vCPU 就绪时间",
+      }),
+    ],
+    [
+      "VCPUReadinessPercent",
+      intl.formatMessage({
+        id: "VCPUReadinessPercent",
+        defaultMessage: "vCPU 就绪率",
+      }),
+    ],
+  ]);
+  const title = metricNameMap.get(monitorKey) ?? "";
+
+  return (
+    <MonitorChart
+      title={<MonitorTitle title={title} />}
+      valueType={query.valueType}
+      labelName={query.labelName}
+      labels={query.labels}
+      metricNameMap={metricNameMap}
+      metricNames={query.metricNames}
+      metricNamesWithoutLabel={query.metricNamesWithoutLabel}
+      isEmpty={isEmpty || query.isEmpty}
+      tooltipExtra={() =>
+        contractResource === "vm"
+          ? intl.formatMessage({
+              id: "tooltip.basic.monitor",
+              defaultMessage: "（基础监控）",
+            })
+          : ""
+      }
+      {...props}
+    />
+  );
+};
 
 const CPUChart: FC<IProps> = ({
   monitorKey,

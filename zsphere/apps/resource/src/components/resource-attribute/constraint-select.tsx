@@ -44,6 +44,7 @@ export default function ConstraintSelect({
       mode={disableCreation ? "multiple" : "tags"}
       options={options}
       getPopupContainer={() => document.body}
+      popupClassName="!z-[1200]"
     />
   );
 }

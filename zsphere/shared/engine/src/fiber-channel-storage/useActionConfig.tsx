@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'add.data.storage' | 'refresh.fiber.channel.storage'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.data.storage',
@@ -42,18 +41,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/toolbar': {
-        extraKeys: ['refresh.fiber.channel.storage'],
-        activeKeys: [],
-      },
       'sub.virtualization.data.storage/header': {
         extraKeys: [],
         activeKeys: ['add.data.storage'],
@@ -62,29 +49,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['refresh.fiber.channel.storage'],
         activeKeys: [],
       },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('fiber-channel-storage', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

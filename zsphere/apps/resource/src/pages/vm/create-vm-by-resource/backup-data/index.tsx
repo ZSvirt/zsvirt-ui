@@ -43,6 +43,10 @@ const instanceBasicInfo = gql`
       list {
         uuid
         name
+        vmEncryption
+        encrypted
+        hasEncryptionResource
+        keyLastOpDate
         architecture
         crashStrategy
         cpuNum
@@ -135,27 +139,41 @@ const BackupCreateInstance: React.FC<IActionWrapperProps<any>> = ({
   const doAction = useAction();
   const realSource =
     selectedList.length !== 0 ? selectedList[0] : (source as any);
+  const sourceVmUuid =
+    realSource?.vmInstance?.uuid ?? realSource?.vmInstanceUuid;
 
   const { data } = useQuery(instanceBasicInfo, {
+    skip: !sourceVmUuid || !visible,
     fetchPolicy: "no-cache",
     variables: {
-      conditions: [{ key: "uuid", value: realSource?.vmInstance?.uuid ?? "" }],
+      conditions: [{ key: "uuid", value: sourceVmUuid ?? "" }],
     },
   });
+  const sourceVm = data?.vmInstanceList?.list?.[0];
+  const sourceForCreate = useMemo(
+    () => ({
+      ...realSource,
+      vmEncryption:
+        sourceVm?.vmEncryption ??
+        realSource?.vmEncryption ??
+        realSource?.vmInstance?.vmEncryption,
+    }),
+    [realSource, sourceVm?.vmEncryption],
+  );
 
   const { setRealSource } = useContext(CreateInstanceContext);
 
   const zoneUuid = useMemo(() => {
-    return getZoneUuidBySource(realSource);
-  }, [realSource]);
+    return getZoneUuidBySource(sourceForCreate);
+  }, [sourceForCreate]);
 
   useEffect(() => {
     setRealSource?.((pre: any) => ({
       ...pre,
       zoneUuid,
-      realSource,
+      realSource: sourceForCreate,
     }));
-  }, [realSource, zoneUuid, setRealSource, data]);
+  }, [sourceForCreate, zoneUuid, setRealSource]);
 
   useEffect(() => {
     if (visible) {
@@ -163,7 +181,7 @@ const BackupCreateInstance: React.FC<IActionWrapperProps<any>> = ({
       // 因为原虚拟机可能已被删除，此时 instanceBasicInfo 查询会返回空。
       // 仅在备份数据缺少对应字段时，才退回使用查询到的 VmInstance 数据。
       // 修复 ZSV-11961: 基于备份新建虚拟机没有带入原虚拟机计算规格
-      const liveVm = data?.vmInstanceList?.list?.[0];
+      const liveVm = sourceVm;
       const platform =
         realSource?.vmInstance?.platform ??
         realSource?.platform ??
@@ -204,7 +222,7 @@ const BackupCreateInstance: React.FC<IActionWrapperProps<any>> = ({
     } else {
       form.resetFields();
     }
-  }, [form, visible, data, realSource]);
+  }, [form, visible, realSource, sourceVm]);
 
   // 只处理默认
   const initValues = useMemo(() => {
@@ -245,7 +263,7 @@ const BackupCreateInstance: React.FC<IActionWrapperProps<any>> = ({
       const createInstancePayload = transformParams(
         params,
         zoneUuid,
-        realSource,
+        sourceForCreate,
       );
 
       // console.log('createInstancePayload', createInstancePayload)
@@ -281,14 +299,14 @@ const BackupCreateInstance: React.FC<IActionWrapperProps<any>> = ({
 
       setVisible(false);
     },
-    [doAction, intl],
+    [doAction, intl, sourceForCreate, zoneUuid, setVisible],
   );
 
   return (
     <CreateInstanceContext.Provider
       value={{
         zoneUuid,
-        realSource,
+        realSource: sourceForCreate,
       }}
     >
       <ModalZSV
@@ -308,8 +326,8 @@ const BackupCreateInstance: React.FC<IActionWrapperProps<any>> = ({
         getContainer={document.body}
       >
         <Form form={form} className={styles.form} initialValues={initValues}>
-          <BackupInfoCard form={form} source={realSource} />
-          <BasicCard form={form} source={realSource} />
+          <BackupInfoCard form={form} source={sourceForCreate} />
+          <BasicCard form={form} source={sourceForCreate} />
           <ZSVForm.Card
             className={styles["hardware-card"]}
             indented={false}

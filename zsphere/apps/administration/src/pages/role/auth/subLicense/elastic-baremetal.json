@@ -54,7 +54,6 @@
   "baremetal2.gateway||action||update.password": "hidden",
   "baremetal2.gateway||view||detail": "hidden",
   "baremetal2.gateway||view||list": "hidden",
-  "baremetal2.instance||action||attach.in.baremetal2.instance": "hidden",
   "baremetal2.instance||action||attach.in.volume": "hidden",
   "baremetal2.instance||action||attach.resource.tag": "hidden",
   "baremetal2.instance||action||attach.tag": "hidden",
@@ -63,7 +62,6 @@
   "baremetal2.instance||action||create.image": "hidden",
   "baremetal2.instance||action||create.snapshot": "hidden",
   "baremetal2.instance||action||delete": "hidden",
-  "baremetal2.instance||action||detach.in.baremetal2.instance": "hidden",
   "baremetal2.instance||action||detach.in.volume": "hidden",
   "baremetal2.instance||action||detach.tag": "hidden",
   "baremetal2.instance||action||detach.tag.in.tag.detail": "hidden",
@@ -76,7 +74,6 @@
   "baremetal2.instance||action||reconnect.baremetal2.instance": "hidden",
   "baremetal2.instance||action||recover": "hidden",
   "baremetal2.instance||action||replace.system": "hidden",
-  "baremetal2.instance||action||set.default.nic": "hidden",
   "baremetal2.instance||action||start": "hidden",
   "baremetal2.instance||action||stop": "hidden",
   "baremetal2.instance||action||update.system.password": "hidden",
@@ -99,8 +96,6 @@
   "baremetal2.wizard||view||detail": "hidden",
   "baremetal2.wizard||view||list": "hidden",
   "image||block||baremetal2.image": "hidden",
-  "iscsi.server||action||baremetal2cluster.attach.iscsiStorage": "hidden",
-  "iscsi.server||action||baremetal2cluster.detach.iscsiStorage": "hidden",
   "l2.network||action||attach.in.baremetal2.cluster": "hidden",
   "l2.network||action||detach.in.baremetal2.cluster": "hidden",
   "primary.storage||action||attach.in.baremetal2.cluster": "hidden",
@@ -113,9 +108,5 @@
   "provision.network||view||detail": "hidden",
   "provision.network||view||list": "hidden",
   "snapshot||block||baremetal2Instance": "hidden",
-  "tag||block||baremetal2Instance": "hidden",
-  "volume||action||baremetal2Instance.attach.volume": "hidden",
-  "volume||action||baremetal2Instance.create.volume": "hidden",
-  "volume||action||baremetal2Instance.detach.volume": "hidden",
-  "volume||action||resize.baremetal2.instance.data.volume": "hidden"
+  "tag||block||baremetal2Instance": "hidden"
 }

@@ -1,10 +1,8 @@
 import { Injectable, Inject } from '@nestjs/common'
-import { Mutation, Args } from '@nestjs/graphql'
 
 import { Op } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
 import { ChangeHostStateAction } from '@/api/zstack/ChangeHostStateAction'
-import { CheckKVMHostConfigFileAction } from '@/api/zstack/CheckKVMHostConfigFileAction'
 import { DeleteHostAction } from '@/api/zstack/DeleteHostAction'
 import { GetHostAllocatorStrategiesAction } from '@/api/zstack/GetHostAllocatorStrategiesAction'
 import { GetHostWebSshUrlAction } from '@/api/zstack/GetHostWebSshUrlAction'
@@ -17,7 +15,6 @@ import { UpdateHostIommuStateAction } from '@/api/zstack/UpdateHostIommuStateAct
 import { UpdateKVMHostAction } from '@/api/zstack/UpdateKVMHostAction'
 import { ActionService } from '@/base/action-service'
 import { MetricDataService } from '@/common/metric-data/metric-data.service'
-import { ActionSendResp } from '@/common/model/action-send-resp.model'
 import ZQL, { ZOp, ZQLAction, ZQLFn } from '@/common/zql/index'
 import { HostQueryService } from '@/hardware-resource/host/query/host-query.service'
 import { VGpuDeviceService } from '@/hardware-resource/vgpu-device/vgpu-device.service'
@@ -45,8 +42,6 @@ export class HostService extends ActionService {
   updateHostIommuStateAction: UpdateHostIommuStateAction
   @Inject()
   getHypervisorTypesAction: GetHypervisorTypesAction
-  @Inject()
-  checkKVMHostConfigFileAction: CheckKVMHostConfigFileAction
   @Inject()
   getHostAllocatorStrategiesAction: GetHostAllocatorStrategiesAction
   @Inject()
@@ -449,16 +444,6 @@ export class HostService extends ActionService {
       cpu,
       power,
       storageAdapter
-    }
-  }
-
-  @Mutation(() => ActionSendResp)
-  async checkKVMHostConfigFileWithoutDoAction(@Args('hostInfo') hostInfo: string) {
-    try {
-      await this.checkKVMHostConfigFileAction.call({ hostInfo })
-      return { success: true }
-    } catch (error) {
-      return { error: error?.message ?? error, success: false }
     }
   }
 

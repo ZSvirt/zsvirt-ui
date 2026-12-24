@@ -224,6 +224,9 @@ class CreateVMFromTemplatePayload {
 
   @Field(() => Boolean, { nullable: true })
   resetTpm?: boolean
+
+  @Field(() => Boolean, { nullable: true })
+  vmEncryption?: boolean
 }
 
 @InputType()
@@ -599,6 +602,10 @@ export class CreateVmFromVMTemplateService extends ActionService {
 
     if (actionParam?.resetTpm != null) {
       param.resetTpm = actionParam.resetTpm
+    }
+
+    if (typeof actionParam.vmEncryption === 'boolean') {
+      param.vmEncryption = actionParam.vmEncryption
     }
 
     // 处理系统标签

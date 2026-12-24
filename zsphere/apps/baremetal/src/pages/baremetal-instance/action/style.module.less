@@ -99,19 +99,63 @@
       }
     }
   }
+}
 
-  .action {
-    display: flex;
-    gap: 12px;
-    color: @neutral-600;
+.batchNetworkDevice {
+  margin-bottom: 0 !important;
+}
 
-    span {
-      cursor: pointer;
+.networkDeviceTable {
+  max-width: 480px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid @neutral-300;
+  border-radius: 2px;
+}
 
-      &:hover {
-        color: var(--color-600);
-      }
+.networkDeviceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 64px;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: @neutral-700;
+  overflow-wrap: anywhere;
+
+  .itemList {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  & + & {
+    border-top: 1px solid @neutral-300;
+  }
+}
+
+.networkDeviceHeader {
+  color: @neutral-600;
+}
+
+.action {
+  display: flex;
+  gap: 12px;
+  color: @neutral-600;
+
+  span {
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-600);
     }
+  }
+}
+
+.networkDeviceRow .action {
+  align-items: center;
+
+  span {
+    display: inline-flex;
   }
 }
 

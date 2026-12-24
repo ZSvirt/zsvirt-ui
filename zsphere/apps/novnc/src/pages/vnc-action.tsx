@@ -1,5 +1,9 @@
-import type { ApolloError } from "@apollo/client";
-import { gql, useLazyQuery, useSubscription } from "@apollo/client";
+import {
+  gql,
+  useApolloClient,
+  useLazyQuery,
+  useSubscription,
+} from "@apollo/client";
 import { Text } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { Progress } from "@zstack/zsphere-components";
@@ -24,9 +28,8 @@ import { produce } from "immer";
 import { keys as _keys, isEqual } from "lodash-es";
 import React, { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import apollo from "zsv-core-shell/src/utils/apollo";
 
-import style from "zsv-core-shell/src/layouts/footer/style.module.less";
+import style from "./vnc-action.module.less";
 
 const LISTEN_ACTION_RESP = gql`
   subscription listenActionResp($sessionId: String!) {
@@ -83,6 +86,7 @@ interface IMessageShow {
 
 export const VNCAction = () => {
   const intl = useIntl();
+  const apollo = useApolloClient();
   const [actionMap, setActionMap] = useState<IActionMap>({});
   const [intervalTime, setIntervalTime] = useState<number>();
   const [logList, setLoglist] = useState<{
@@ -103,14 +107,10 @@ export const VNCAction = () => {
     onCompleted(data) {
       if (data) {
         setLoglist(data);
-        try {
-          apollo.writeQuery({
-            query: OPERATION_LOG_LIST,
-            data,
-          });
-        } catch (__e) {
-          console.log("******fecth", e);
-        }
+        apollo.writeQuery({
+          query: OPERATION_LOG_LIST,
+          data,
+        });
       }
     },
   });
@@ -496,50 +496,19 @@ export const VNCAction = () => {
 
       //更新缓存
       if (inventory && fields) {
-        try {
-          // 更新 cache
-          apollo.writeFragment({
-            id: apollo.cache.identify({
-              __typename: type,
-              uuid: id,
-            }),
-            fragment: gql`
-              fragment ${type}Fragment on ${type} {
-                ${fields}
-              }
-            `,
-            data: JSON.parse(inventory as string),
-            broadcast: false, // 只更新需要修改的字段,其余字段不通过fetchPolicy更新
-          });
-        } catch (__e) {
-          console.log(e);
-
-          if (isDev) {
-            const msg = (e as ApolloError)?.message;
-            if (msg?.startsWith("Missing field")) {
-              const regExp = new RegExp("(?<=Missing field ')w+?'", "gi");
-              const keys = [...msg.matchAll(regExp)];
-
-              if (!keys.length) {
-                message.error(
-                  "Apollo 缓存更新失败，可能 fields 中定义的字段未出现在 inventory 中",
-                );
-              } else {
-                message.error(
-                  `Apollo 缓存更新失败，fields 中定义的 ${keys.join(
-                    "  ",
-                  )} 字段未出现在 inventory 中`,
-                );
-              }
-            } else if (msg?.startsWith("Could not identify object")) {
-              message.error(
-                `Apollo 缓存更新失败，可能 ${type} 未定义在缓存配置中`,
-              );
-            } else {
-              message.error("Apollo 缓存更新失败，通过控制台可以看到详细信息");
+        apollo.writeFragment({
+          id: apollo.cache.identify({
+            __typename: type,
+            uuid: id,
+          }),
+          fragment: gql`
+            fragment ${type}Fragment on ${type} {
+              ${fields}
             }
-          }
-        }
+          `,
+          data: JSON.parse(inventory as string),
+          broadcast: false,
+        });
       }
 
       // 防止多开网页操作报错
@@ -656,7 +625,7 @@ export const VNCAction = () => {
         // })
       }
     }
-  }, [data]);
+  }, [data, apollo]);
 
   useUpdateEffect(() => {
     const timer = setInterval(() => {

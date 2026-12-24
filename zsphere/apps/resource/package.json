@@ -12,10 +12,10 @@
     "test": "vitest run",
     "format": "oxfmt --write src/",
     "lint": "pnpm run lint:ox",
-    "lint:ox": "oxlint -c ../../../../../.oxlintrc.json src",
-    "lint:ox:fix": "oxlint -c ../../../../../.oxlintrc.json src --fix",
+    "lint:ox": "oxlint -c ../../../.oxlintrc.json src",
+    "lint:ox:fix": "oxlint -c ../../../.oxlintrc.json src --fix",
     "lint:json": "pnpm run lint:json:ox",
-    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
+    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
   },
   "dependencies": {
     "@ant-design/charts": "^1.4.3",
@@ -39,6 +39,8 @@
     "@zstack/icon": "workspace:*",
     "@zstack/qiankun": "file:../../../vendor/@zstack/qiankun/qiankun-2.6.3-beta-1.tgz",
     "@zstack/unifie": "workspace:*",
+    "@zstack/utils": "workspace:*",
+    "@zstack/zsphere-appearance": "workspace:*",
     "@zstack/zsphere-components": "workspace:*",
     "@zstack/zsphere-config": "workspace:*",
     "@zstack/zsphere-constant": "workspace:*",
@@ -95,5 +97,9 @@
       "scope:zsv",
       "product:zsv"
     ]
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.2.0",
+    "vite-plugin-graphql-loader": "^3.0.1"
   }
 }

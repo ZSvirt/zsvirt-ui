@@ -1,67 +1,10 @@
 import { Input } from "@zstack/design";
 import { Form } from "@zstack/zsphere-components";
 import { useValidator } from "@zstack/zsphere-hooks";
-import { Op } from "@zstack/zsphere-types";
-import type { Host } from "@zstack/zsphere-types/graphql";
-import React, { useMemo } from "react";
+import React from "react";
 import { useIntl } from "react-intl";
 
-import { PciDeviceVirtStatus } from "../../physical-nic/constant";
-
 const { Item } = Form;
-
-export const useDefaultQueryNicForBond = (
-  source?: Host,
-  conditions?: any[],
-) => {
-  const defaultQuery = useMemo(() => {
-    const defaultConditions = [
-      {
-        key: "hostUuid",
-        value: source?.uuid,
-      },
-      {
-        key: "ipAddresses",
-        op: Op.notLike,
-        value: source?.managementIp,
-      },
-      {
-        key: "bondingUuid",
-        op: Op.is,
-        value: null as any,
-      },
-      {
-        key: "pciDevice.virtStatus",
-        op: Op.notIn,
-        values: [
-          PciDeviceVirtStatus.SRIOV_VIRTUALIZED,
-          PciDeviceVirtStatus.VFIO_MDEV_VIRTUALIZED,
-          PciDeviceVirtStatus.VIRTUALIZED_BYPASS_ZSTACK,
-        ],
-      },
-      {
-        key: "interfaceType",
-        op: Op.ne,
-        value: "bridgeSlave",
-      },
-    ];
-
-    if (source?.callBackIp && source.callBackIp !== source.managementIp) {
-      defaultConditions.push({
-        key: "ipAddresses",
-        op: Op.notLike,
-        value: source?.callBackIp,
-      });
-    }
-
-    return {
-      conditions: [...defaultConditions, ...(conditions || [])],
-      sortBy: "interfaceName",
-    };
-  }, [source, conditions]);
-
-  return defaultQuery;
-};
 
 export const BondNameItem = ({
   required,

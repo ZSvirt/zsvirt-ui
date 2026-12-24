@@ -58,6 +58,7 @@ const volumeList = gql`
         actualSize
         state
         status
+        encrypted
         diskOfferingUuid
         rootImageUuid
         isHaveMemorySnapshot
@@ -77,6 +78,7 @@ const volumeList = gql`
           uuid
           name
           type
+          defaultProtocol
           availableCapacity
           primaryStorageCapacity {
             availablePhysicalCapacity
@@ -118,6 +120,9 @@ const volumeList = gql`
           uuid
           state
           type
+          encrypted
+          hasEncryptionResource
+          keyLastOpDate
           zoneUuid
           hypervisorType
           clusterUuid

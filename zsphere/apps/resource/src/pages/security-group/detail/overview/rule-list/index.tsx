@@ -85,7 +85,7 @@ const Overview: React.FC<IProps> = ({ detail }) => {
             sortDirection: "asc",
           }}
           ruleType={SecurityGroupRuleType.Ingress}
-          key={ruleKey}
+          key={`${ruleKey}-${tabType}`}
         />
       )}
       {tabType === "egress" && (
@@ -106,7 +106,7 @@ const Overview: React.FC<IProps> = ({ detail }) => {
             sortDirection: "asc",
           }}
           ruleType={SecurityGroupRuleType.Egress}
-          key={ruleKey}
+          key={`${ruleKey}-${tabType}`}
         />
       )}
     </div>

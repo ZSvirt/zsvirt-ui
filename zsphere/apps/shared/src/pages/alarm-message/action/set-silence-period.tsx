@@ -1,12 +1,28 @@
 import { gql } from "@apollo/client";
-import { Input, Select } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  Input,
+  Select,
+} from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { AlarmHistories } from "@zstack/zsphere-types/graphql";
-import React, { useState } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useIntl } from "react-intl";
+
+import {
+  createSetSilencePeriodSchema,
+  type SetSilencePeriodFormValues,
+} from "./schema";
 
 const ackAlarmData = gql`
   mutation ackAlarmData($input: AckAlarmDataInput!) {
@@ -15,8 +31,6 @@ const ackAlarmData = gql`
     }
   }
 `;
-
-const { Item } = Form;
 
 const ONE_MINUTE = 60;
 const ONE_HOUR = 60 * ONE_MINUTE;
@@ -28,8 +42,24 @@ const UpdateModal: React.FC<IActionWrapperProps<AlarmHistories>> = ({
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
-  const [timeUnit, setTimeUnit] = useState(String(ONE_MINUTE));
+  const defaultValues = useMemo<SetSilencePeriodFormValues>(
+    () => ({
+      periodTime: "",
+      timeUnit: String(ONE_MINUTE),
+    }),
+    [],
+  );
+  const formSchema = useMemo(() => createSetSilencePeriodSchema(intl), [intl]);
+  const form = useForm<SetSilencePeriodFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+  const timeUnit = useWatch({
+    control: form.control,
+    name: "timeUnit",
+  });
 
   const timeOptions = [
     {
@@ -42,48 +72,14 @@ const UpdateModal: React.FC<IActionWrapperProps<AlarmHistories>> = ({
     },
   ];
 
-  const cantBeEmptyRule = {
-    required: true,
-    message: intl.formatMessage({
-      id: "cant.be.empty",
-      defaultMessage: "This field is required.",
-    }),
-  };
-  const checknumberRule = {
-    validator: (__: any, value: string) => checknumber(value),
-  };
-  const checknumber = (value: string) => {
-    const num = Number(value);
-    if (Number.isNaN(num)) {
-      return Promise.reject(
-        intl.formatMessage({
-          id: "please.input.number",
-          defaultMessage: "Enter a number.",
-        }),
-      );
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
     }
-    if (!Number.isInteger(num)) {
-      return Promise.reject(
-        intl.formatMessage({
-          id: "please.input.int.number",
-          defaultMessage: "Enter an integer.",
-        }),
-      );
-    }
-    if (!(Number.isSafeInteger(Number(value)) && Number(value) >= 0)) {
-      return Promise.reject(
-        intl.formatMessage({
-          id: "please.input.positive.int.number",
-          defaultMessage: "Enter a positive integer.",
-        }),
-      );
-    }
-    return Promise.resolve();
-  };
+  }, [defaultValues, form, visible]);
 
-  const onOk = async (values: any) => {
-    const { period_time } = values;
-    const ackPeriodSec = parseInt(period_time, 10) * Number(timeUnit);
+  const onOk = (values: SetSilencePeriodFormValues) => {
+    const ackPeriodSec = parseInt(values.periodTime, 10) * Number(timeUnit);
 
     const { dataUuid, type, resourceUuid, alarmUuid, subscriptionUuid } =
       selectedList?.[0] ?? {};
@@ -112,57 +108,58 @@ const UpdateModal: React.FC<IActionWrapperProps<AlarmHistories>> = ({
         id: "set.silencePeriod",
         defaultMessage: "Set Silence Period",
       })}
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={onOk}
       bodyClassName="!pb-4"
     >
-      <Form form={form}>
-        <Item
-          label={intl.formatMessage({
-            id: "silencePeriod",
-            defaultMessage: "Muted for",
-          })}
-          required
-        >
-          <div style={{ display: "flex", gap: "8px" }}>
-            <Item
-              style={{ width: "160px", marginBottom: 0 }}
-              name="period_time"
-              validateFirst
-              rules={[
-                cantBeEmptyRule,
-                checknumberRule,
-                () => ({
-                  validator(__: any, value: string) {
-                    const num = (Number(value) * Number(timeUnit)) / 60;
-                    const maxDateTime = 365 * 24 * 60;
-                    if (num > maxDateTime) {
-                      return Promise.reject(
-                        intl.formatMessage({
-                          id: "please.input.number.max",
-                          defaultMessage: "The duration cannot be longer than 1 year.",
-                        }),
-                      );
-                    }
-                    return Promise.resolve();
-                  },
-                }),
-              ]}
-              validateTrigger="onChange"
-            >
-              <Input />
-            </Item>
-            <div style={{ width: "90px" }}>
-              <Select
-                options={timeOptions}
-                value={timeUnit}
-                onValueChange={setTimeUnit}
-              />
-            </div>
-          </div>
-        </Item>
+      <Form {...form}>
+        <FormField
+          control={form.control}
+          name="periodTime"
+          render={({ field }) => (
+            <FormItem className="flex flex-row gap-2">
+              <FormLabel required className="mt-[5px] flex">
+                {intl.formatMessage({
+                  id: "silencePeriod",
+                  defaultMessage: "沉默周期",
+                })}
+              </FormLabel>
+              <div className="flex flex-col">
+                <div className="inline-flex gap-2">
+                  <FormControl>
+                    <Input
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ""}
+                      onBlur={field.onBlur}
+                      onChange={(event) => field.onChange(event.target.value)}
+                      style={{ width: 160 }}
+                    />
+                  </FormControl>
+                  <FormField
+                    control={form.control}
+                    name="timeUnit"
+                    render={({ field: timeUnitField }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Select
+                            style={{ width: 90 }}
+                            options={timeOptions}
+                            value={timeUnitField.value}
+                            onValueChange={timeUnitField.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormMessage />
+              </div>
+            </FormItem>
+          )}
+        />
       </Form>
     </DialogForm>
   );

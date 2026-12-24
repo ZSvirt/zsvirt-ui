@@ -53,7 +53,9 @@ export default function VmSpecForm() {
       <Form.Item
         noStyle
         shouldUpdate={(prev, curr) =>
-          prev.vmTemplate !== curr.vmTemplate || prev.guest !== curr.guest
+          prev.vmTemplate !== curr.vmTemplate ||
+          prev.guest !== curr.guest ||
+          prev.vmSpecType !== curr.vmSpecType
         }
       >
         {({ getFieldValue }) => {
@@ -63,6 +65,7 @@ export default function VmSpecForm() {
             (vmTemplate.toolsState !== GuestToolsState.Installed ||
               isVmToolsOutdated(vmTemplate));
           const guest = getFieldValue("guest");
+          const vmSpecType = getFieldValue("vmSpecType");
 
           return (
             <Form.Item
@@ -72,6 +75,17 @@ export default function VmSpecForm() {
                 defaultMessage: "OS Attribute",
               })}
               initialValue={VmSpecType.none}
+              description={
+                guest === "Windows" &&
+                (vmSpecType === VmSpecType.preset ||
+                  vmSpecType === VmSpecType.manual)
+                  ? intl.formatMessage({
+                      id: "vm.create.by.template.field.spec.type.windows.vmtools.description",
+                      defaultMessage:
+                        "To apply an existing specification or manually configure a specification for a Windows VM, make sure all VMTools components are installed in the template you use.",
+                    })
+                  : null
+              }
             >
               <Select className="width-240" disabled={guest === "Other"}>
                 <Select.Option value={VmSpecType.none}>

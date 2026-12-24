@@ -7,6 +7,7 @@ import { QueryVpcRouterAction } from '@/api/zstack/QueryVpcRouterAction'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 import ZQL, { ZOp, QueryConditionTranslator } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
+import { publicL3NetworkUuidCondition } from '@/network-resource/zns-network-projection/network-visibility'
 
 import { ResourceAndRelationByTypeQuery, NetworkTopologyRelationQuery } from '../network.model'
 
@@ -130,7 +131,7 @@ export class NetworkTopologyQueryService {
       const networkCondition = this.addNetworkCondition(zqlCondition)
       const zqlObject = {
         tableName: 'L3Network',
-        condition: networkCondition,
+        condition: { [ZOp.and]: [networkCondition, { uuid: publicL3NetworkUuidCondition }] },
         returnWith: {
           total: true
         }
@@ -154,7 +155,15 @@ export class NetworkTopologyQueryService {
     const { list, total } = await this.zqlQueryByTableName(
       'VmInstance',
       {
-        ['vmNics.l3NetworkUuid']: uuid,
+        'vmNics.l3NetworkUuid': {
+          [ZOp.in]: {
+            [ZOp.query]: {
+              tableName: 'L3Network',
+              fields: ['uuid'],
+              condition: { [ZOp.and]: [{ uuid }, { uuid: publicL3NetworkUuidCondition }] }
+            }
+          }
+        },
         type: {
           [ZOp.in]: ['UserVm', 'baremetal2']
         },
@@ -169,10 +178,27 @@ export class NetworkTopologyQueryService {
   }
 
   async queryResourceAndRelationByType({
-    uuids,
+    uuids = [],
     type,
     needInfo = false
   }: ResourceAndRelationByTypeQuery) {
+    if (['Flat', 'Vpc', 'Public'].includes(type)) {
+      if (!uuids.length) return { resourceList: [], relationList: [], total: 0 }
+
+      const { results } = await this.zqlService.call(
+        ZQL.stringify({
+          tableName: 'L3Network',
+          fields: ['uuid'],
+          condition: {
+            [ZOp.and]: [{ uuid: { [ZOp.in]: uuids } }, { uuid: publicL3NetworkUuidCondition }]
+          },
+          limit: uuids.length
+        })
+      )
+      uuids = (results[0]?.inventories ?? []).map(({ uuid }) => uuid)
+      if (!uuids.length) return { resourceList: [], relationList: [], total: 0 }
+    }
+
     let nicZqlCondition, vmZqlCondition, l3ZqlCondition, nic2ZqlCondition // 额外查询路由器与网络的关系
 
     // 网络和直连云主机的关系
@@ -407,6 +433,8 @@ export class NetworkTopologyQueryService {
       ;({ list: networkList, total: networkTotal } = await this.zqlQueryByTableName(
         'L3Network',
         l3ZqlCondition
+          ? { [ZOp.and]: [l3ZqlCondition, { uuid: publicL3NetworkUuidCondition }] }
+          : { uuid: publicL3NetworkUuidCondition }
       ))
       resourceList = vmList.concat(networkList)
     }
@@ -421,6 +449,8 @@ export class NetworkTopologyQueryService {
     const zqlObject = {
       tableName: 'VmNic',
       condition: nicCondition
+        ? { [ZOp.and]: [nicCondition, { l3NetworkUuid: publicL3NetworkUuidCondition }] }
+        : { l3NetworkUuid: publicL3NetworkUuidCondition }
     }
 
     const zql = ZQL.stringify(zqlObject)
@@ -454,7 +484,8 @@ export class NetworkTopologyQueryService {
         }
       ],
       ['vmInstance.uuid']: VmUuidNotInVCenter,
-      ['l3Network.system']: false
+      ['l3Network.system']: false,
+      l3NetworkUuid: publicL3NetworkUuidCondition
     }
 
     if (vmUuids) {
@@ -503,7 +534,8 @@ export class NetworkTopologyQueryService {
         ...VmUuidInVpcRouter,
         ...VmUuidNotInVCenter
       },
-      ['l3Network.system']: false
+      ['l3Network.system']: false,
+      l3NetworkUuid: publicL3NetworkUuidCondition
     }
   }
 

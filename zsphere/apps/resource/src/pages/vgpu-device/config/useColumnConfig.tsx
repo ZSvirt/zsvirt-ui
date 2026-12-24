@@ -51,13 +51,6 @@ export default () => {
       },
     },
     {
-      key: "host",
-      linkResource: {
-        microAppName: "hardware",
-        path: "host",
-      },
-    },
-    {
       key: "vmInstance",
       render: ({ vmInstanceUuid, vmInstance, templatedVmInstance }) => {
         if (templatedVmInstance) {

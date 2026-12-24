@@ -2,6 +2,10 @@ const initBasicConfigValues = {
   name: "",
   group: "-2",
   strategy: true,
+  vmEncryption: false,
+  disk: {
+    encrypted: false,
+  },
   description: "",
   tags: [],
   // os: 'Windows 8',

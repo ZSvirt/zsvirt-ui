@@ -8,7 +8,11 @@ import { defineConfig } from "@rslib/core";
 export default defineConfig({
   source: {
     entry: {
-      index: ["./src/**", "!src/**/*.less"],
+      index: [
+        "./src/**",
+        "!src/**/*.less",
+        "!src/**/*.{test,spec}.{ts,tsx}",
+      ],
     },
   },
   lib: [

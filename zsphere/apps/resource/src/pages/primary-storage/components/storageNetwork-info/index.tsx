@@ -23,6 +23,8 @@ interface IProps {
   diskUuidList?: ICandidateSharedBlock[];
 }
 
+const storageNetworklessLunSources = ["fc", "fiberChannel", "nvme", "NVMe"];
+
 const StorageNetworkInfo: React.FC<IProps> = ({ diskUuidList = [] }) => {
   const intl = useIntl();
   const { isRequired } = useValidator(intl);
@@ -33,15 +35,10 @@ const StorageNetworkInfo: React.FC<IProps> = ({ diskUuidList = [] }) => {
   const storageNetwork: boolean = useMemo(() => {
     // 如果全是 FcLun 或者 NvmeLun 则隐藏
 
-    const allFcLun: boolean =
+    const allStorageNetworklessLun: boolean =
       diskUuidList?.length > 0 &&
       _every(diskUuidList || [], (v: ICandidateSharedBlock) =>
-        _includes(["fc"], v?.source),
-      );
-    const allNvmeLun: boolean =
-      diskUuidList?.length > 0 &&
-      _every(diskUuidList || [], (v: ICandidateSharedBlock) =>
-        _includes(["nvme"], v?.source),
+        _includes(storageNetworklessLunSources, v?.source),
       );
 
     const validTypes = [
@@ -54,7 +51,7 @@ const StorageNetworkInfo: React.FC<IProps> = ({ diskUuidList = [] }) => {
       _includes(
         validTypes,
         getPrimaryStorageType(primaryStorageType, subPrimaryStorageType),
-      ) && !(allFcLun || allNvmeLun)
+      ) && !allStorageNetworklessLun
     );
   }, [diskUuidList, primaryStorageType, subPrimaryStorageType]);
 

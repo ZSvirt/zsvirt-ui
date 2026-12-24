@@ -1,11 +1,14 @@
-import { Tooltip } from "@zstack/design";
-import { TextArea } from "@zstack/zsphere-components";
+import { Textarea, Tooltip } from "@zstack/design";
 import { useCallback } from "react";
+import type { ChangeEvent, TextareaHTMLAttributes } from "react";
 import { useIntl } from "react-intl";
 
 import style from "../style.module.less";
 
-export interface IpRuleTextAreaProps {
+export interface IpRuleTextAreaProps extends Omit<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  "value" | "onChange"
+> {
   value?: string[];
   onChange?: (value: string[]) => void;
 }
@@ -19,7 +22,7 @@ export default function IpRuleTextArea({
 }: IpRuleTextAreaProps) {
   const intl = useIntl();
   const handleChange = useCallback(
-    (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    (event: ChangeEvent<HTMLTextAreaElement>) => {
       onChange?.(event.target.value.split(","));
     },
     [onChange],
@@ -36,7 +39,8 @@ export default function IpRuleTextArea({
         </span>
       }
     >
-      <TextArea
+      <Textarea
+        showCount={false}
         className={style["width-320"]}
         value={value?.join(",")}
         onChange={handleChange}

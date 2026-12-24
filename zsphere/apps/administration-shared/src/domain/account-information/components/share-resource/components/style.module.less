@@ -13,59 +13,60 @@
       }
     }
   }
-  .modalContainer {
-    padding: 24px 24px 40px;
+}
 
-    .tree-body-container {
-      display: flex;
-      flex-direction: column;
-      border: 1px solid @neutral-300;
-      max-height: 320px;
-      overflow-y: auto;
-      border-radius: 2px;
+.modalContainer {
+  padding: 24px 24px 40px;
 
-      .spin {
-        top: 50%;
-      }
+  .tree-body-container {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid @neutral-300;
+    max-height: 320px;
+    overflow-y: auto;
+    border-radius: 2px;
 
-      :global {
-        .ant-spin-nested-loading {
+    .spin {
+      top: 50%;
+    }
+
+    :global {
+      .ant-spin-nested-loading {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+
+        .ant-spin-container {
           flex-grow: 1;
           display: flex;
           flex-direction: column;
           min-height: 0;
-
-          .ant-spin-container {
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-          }
         }
       }
+    }
 
-      .noResultContainer {
-        margin-top: 8px;
-        padding-top: 80px;
-        display: flex;
-        align-items: center;
-        flex-direction: column;
-        gap: 8px;
+    .noResultContainer {
+      margin-top: 8px;
+      padding: 80px 0;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      gap: 8px;
 
-        .noResultIcon {
-          width: 60px;
-          height: 60px;
-          border-radius: 999px;
-          background-color: @neutral-100;
-          color: @neutral-300;
-          display: grid;
-          place-content: center;
-        }
+      .noResultIcon {
+        width: 60px;
+        height: 60px;
+        border-radius: 999px;
+        background-color: @neutral-100;
+        color: @neutral-300;
+        display: grid;
+        place-content: center;
+      }
 
-        .noResultText {
-          color: @neutral-500;
-          font-size: 12px;
-        }
+      .noResultText {
+        color: @neutral-500;
+        font-size: 12px;
       }
     }
   }
@@ -76,6 +77,11 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
+
+  button > span {
+    display: inline-flex;
+    align-items: center;
+  }
 
   :global {
     .ant-form-item-control {
@@ -167,8 +173,9 @@
   display: inline-flex !important;
   align-items: center !important;
 
-  span {
-    margin-left: 4px;
+  > span {
+    display: inline-flex;
+    align-items: center;
   }
 }
 

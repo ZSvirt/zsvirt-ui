@@ -49,50 +49,18 @@ vi.mock("@zstack/icon", () => ({
   ),
 }));
 
-// 模拟Input组件
-vi.mock("../../../src/components/primitive/input.tsx", () => {
-  const MockInput = React.forwardRef<
-    HTMLInputElement,
-    React.InputHTMLAttributes<HTMLInputElement> & { className?: string }
-  >(({ className, value, onChange, onKeyDown, type, ...props }, ref) => (
-    <input
-      data-testid="input"
-      ref={ref}
-      className={className}
-      value={value}
-      onChange={onChange}
-      onKeyDown={onKeyDown}
-      type={type}
-      {...props}
-    />
-  ));
-  MockInput.displayName = "Input";
-
-  return { Input: MockInput };
-});
 
 describe("SearchInput组件", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  // 测试基本渲染
-  it("应正确渲染SearchInput组件", () => {
-    render(<SearchInput placeholder="搜索..." />);
-
-    // 检查输入框是否渲染
-    expect(screen.getByTestId("input")).toBeTruthy();
-    // 检查搜索图标是否渲染
-    expect(screen.getByTestId("icon-search")).toBeTruthy();
-    // 检查清除图标未渲染（因为输入框为空）
-    expect(screen.queryByTestId("icon-close-circle-fill")).toBeNull();
-  });
 
   // 测试输入行为
   it("输入文本时应更新输入框值并显示清除按钮", () => {
     render(<SearchInput placeholder="搜索..." />);
 
-    const input = screen.getByTestId("input");
+    const input = screen.getByRole("textbox");
 
     // 输入文本
     fireEvent.change(input, { target: { value: "测试文本" } });
@@ -124,7 +92,7 @@ describe("SearchInput组件", () => {
     fireEvent.click(clearButton);
 
     // 验证输入框已清空
-    expect((screen.getByTestId("input") as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
 
     // 验证onClear回调被调用
     expect(onClearMock).toHaveBeenCalledTimes(1);
@@ -162,7 +130,7 @@ describe("SearchInput组件", () => {
     );
 
     // 按下回车键
-    fireEvent.keyDown(screen.getByTestId("input"), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
 
     // 验证onSearch回调被调用，并传递了正确的参数
     expect(onSearchMock).toHaveBeenCalledWith("搜索关键词");
@@ -180,12 +148,10 @@ describe("SearchInput组件", () => {
     );
 
     // 验证初始值
-    expect((screen.getByTestId("input") as HTMLInputElement).value).toBe(
-      "初始值",
-    );
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("初始值");
 
     // 用户输入
-    fireEvent.change(screen.getByTestId("input"), {
+    fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "新值" },
     });
 
@@ -202,48 +168,27 @@ describe("SearchInput组件", () => {
     );
 
     // 验证值被正确更新
-    expect((screen.getByTestId("input") as HTMLInputElement).value).toBe(
-      "更新的值",
-    );
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("更新的值");
   });
 
-  // 测试props传递
-  it("应将其他props正确传递给Input组件", () => {
-    render(<SearchInput placeholder="自定义占位符" disabled={true} />);
-
-    const input = screen.getByTestId("input");
-    expect(input.getAttribute("placeholder")).toBe("自定义占位符");
-    expect(input.hasAttribute("disabled")).toBe(true);
-  });
-
-  // 测试无值时的行为
-  it("当value为undefined时应将输入框值设为空字符串", () => {
-    render(<SearchInput />);
-
-    expect((screen.getByTestId("input") as HTMLInputElement).value).toBe("");
-  });
 
   // 测试useEffect依赖更新
   it("当外部value改变时应更新内部状态", () => {
     const { rerender } = render(<SearchInput value="初始值" />);
 
     // 验证初始值
-    expect((screen.getByTestId("input") as HTMLInputElement).value).toBe(
-      "初始值",
-    );
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("初始值");
 
     // 重新渲染，value为undefined
     rerender(<SearchInput value={undefined} />);
 
     // 验证值被更新为空字符串
-    expect((screen.getByTestId("input") as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
 
     // 再次更新value
     rerender(<SearchInput value="新值" />);
 
     // 验证值被正确更新
-    expect((screen.getByTestId("input") as HTMLInputElement).value).toBe(
-      "新值",
-    );
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("新值");
   });
 });

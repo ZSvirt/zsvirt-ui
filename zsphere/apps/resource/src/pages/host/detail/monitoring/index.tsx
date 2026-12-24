@@ -16,12 +16,12 @@ import type { FC } from "react";
 import React, { useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
-import CPUCard from "./cpu-card";
+import CPUCard, { CPUReadyCard } from "./cpu-card";
 import DiskCapacityCard from "./disk-capacity-card";
-import DiskCard from "./disk-card";
+import DiskCard, { DiskLatencyCard } from "./disk-card";
 import BlockDeviceCard from "./lun-card";
 import MemoryCard from "./memory-card";
-import NetworkCard from "./network-card";
+import NetworkCard, { NetworkDroppedPacketsCard } from "./network-card";
 
 import style from "./style.module.less";
 
@@ -135,6 +135,38 @@ const Monitoring: FC<IProps> = ({ uuid }) => {
       },
       {
         label: intl.formatMessage({
+          id: "cpu.ready",
+          defaultMessage: "CPU 就绪",
+        }),
+        value: "cpu.ready",
+        options: [
+          {
+            label: intl.formatMessage({
+              id: "CPUReadyTimeMilliseconds",
+              defaultMessage: "CPU 就绪时间",
+            }),
+            value: "CPUReadyTimeMilliseconds",
+          },
+        ],
+      },
+      {
+        label: intl.formatMessage({
+          id: "CPUReadinessPercent",
+          defaultMessage: "CPU 就绪率",
+        }),
+        value: "cpu.readiness",
+        options: [
+          {
+            label: intl.formatMessage({
+              id: "CPUReadinessPercent",
+              defaultMessage: "CPU 就绪率",
+            }),
+            value: "CPUReadinessPercent",
+          },
+        ],
+      },
+      {
+        label: intl.formatMessage({
           id: "disk.monitor",
           defaultMessage: "Disk Monitoring",
         }),
@@ -202,6 +234,22 @@ const Monitoring: FC<IProps> = ({ uuid }) => {
       },
       {
         label: intl.formatMessage({
+          id: "disk.latency",
+          defaultMessage: "IO 延迟",
+        }),
+        value: "disk.latency",
+        options: [
+          {
+            label: intl.formatMessage({
+              id: "disk.latency",
+              defaultMessage: "IO 延迟",
+            }),
+            value: "DiskReadLatencyMilliseconds",
+          },
+        ],
+      },
+      {
+        label: intl.formatMessage({
           id: "block.device.monitor",
           defaultMessage: "LUN Monitoring",
         }),
@@ -260,6 +308,22 @@ const Monitoring: FC<IProps> = ({ uuid }) => {
           },
         ],
       },
+      {
+        label: intl.formatMessage({
+          id: "network.dropped.packets",
+          defaultMessage: "网卡丢包数",
+        }),
+        value: "network.dropped.packets",
+        options: [
+          {
+            label: intl.formatMessage({
+              id: "network.dropped.packets",
+              defaultMessage: "网卡丢包数",
+            }),
+            value: "NetworkReceiveDroppedPackets",
+          },
+        ],
+      },
     ],
     [intl],
   );
@@ -295,14 +359,36 @@ const Monitoring: FC<IProps> = ({ uuid }) => {
                   return <CPUCard {...resourceProps} />;
                 case "memory":
                   return <MemoryCard {...resourceProps} />;
+                case "cpu.ready":
+                  return (
+                    <CPUReadyCard contractResource="host" {...resourceProps} />
+                  );
+                case "cpu.readiness":
+                  return (
+                    <CPUReadyCard contractResource="host" {...resourceProps} />
+                  );
                 case "disk":
                   return <DiskCard {...resourceProps} />;
+                case "disk.latency":
+                  return (
+                    <DiskLatencyCard
+                      contractResource="host"
+                      {...resourceProps}
+                    />
+                  );
                 case "diskCapacity":
                   return <DiskCapacityCard {...resourceProps} />;
                 case "lun":
                   return <BlockDeviceCard {...cardProps} uuid={uuid} />;
                 case "network":
                   return <NetworkCard {...resourceProps} />;
+                case "network.dropped.packets":
+                  return (
+                    <NetworkDroppedPacketsCard
+                      contractResource="host"
+                      {...resourceProps}
+                    />
+                  );
                 default:
                   return <></>;
               }

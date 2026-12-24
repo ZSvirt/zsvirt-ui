@@ -11,17 +11,8 @@ export default ({
   let filteredKeys: string[] | undefined;
 
   if (view) {
-    if (["select.server-group", "sub.sg", "select.sg"].includes(view)) {
+    if (["sub.sg", "select.sg"].includes(view)) {
       filteredKeys = ["vmName", "ipv4", "ipv6"];
-    }
-    if (["sub"].includes(view)) {
-      filteredKeys = ["name", "mac", "ipv4", "ipv6"];
-    }
-    if (["sub.node"].includes(view)) {
-      filteredKeys = ["name", "mac", "ipv4"];
-    }
-    if (["sub.vcenter"].includes(view)) {
-      filteredKeys = ["name", "vmName", "ipv4", "mac", "nicName"];
     }
   }
 

@@ -120,7 +120,7 @@ const isIPV4IP = (str: string): boolean => {
  * @returns boolean
  */
 const isIPV6IP = (str: string): boolean => {
-  if (str.charAt(str.length - 1) === ":") return false;
+  if (str.endsWith(":") && !str.endsWith("::")) return false;
   return /:/.test(str) && str.match(/:/g)!.length < 8 && /::/.test(str)
     ? str.match(/::/g)!.length === 1 &&
         /^::$|^(::)?([\da-f]{1,4}(:|::))*[\da-f]{1,4}(:|::)?$/i.test(str)
@@ -264,13 +264,9 @@ function isPortRange(portRange: string, connector: string = "-") {
 }
 
 function IpToLong(strIP: string) {
-  const ip = strIP.split(".") as any[];
-  const value =
-    Number(ip[0] << 24) +
-    Number(ip[1] << 16) +
-    Number(ip[2] << 8) +
-    Number(ip[3]);
-  return value;
+  return strIP
+    .split(".")
+    .reduce((value, octet) => value * 256 + Number(octet), 0);
 }
 
 function isLegalIPRange(ipRange: string) {

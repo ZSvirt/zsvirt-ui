@@ -18,6 +18,9 @@ class MigrateVmPayload {
   @Field(() => String, { nullable: true })
   strategy?: string
 
+  @Field(() => Boolean, { nullable: true, defaultValue: false })
+  enableMigrationTls?: boolean
+
   @Field(() => [String], { nullable: true })
   backupTaskLongJobUuids?: string[]
 }
@@ -40,51 +43,55 @@ export class MigrateVmService extends ActionService {
   async migrateVm(@Args('input') input: MigrateVmInput) {
     const actionId = input.action.actionId
 
-    this.actionHelper(input, 'VmInstance', async (payload: MigrateVmPayload, taskId: string) => {
-      const jobData = JSON.stringify(input.payload)
+    this.actionHelper(
+      input,
+      'VmInstance',
+      async (payload: MigrateVmPayload, taskId: string) => {
+        const jobData = JSON.stringify(input.payload)
 
-      if (!!input.payload?.backupTaskLongJobUuids?.length) {
-        await Promise.all(
-          input.payload?.backupTaskLongJobUuids?.map(longjobUuid =>
-            this.cancelLongjobHelperService.call(
-              {
-                longjobUuid
-              },
-              {
-                actionId,
-                taskId
-              }
+        if (input.payload?.backupTaskLongJobUuids?.length) {
+          await Promise.all(
+            input.payload?.backupTaskLongJobUuids?.map(longjobUuid =>
+              this.cancelLongjobHelperService.call(
+                {
+                  longjobUuid
+                },
+                {
+                  actionId,
+                  taskId
+                }
+              )
             )
           )
+        }
+
+        await this.doLongjobAction.call(
+          {
+            actionName: input.action.name,
+            jobName: 'APIMigrateVmMsg',
+            jobData,
+            resourceType: 'VmInstance',
+            targetResourceUuid: payload.vmInstanceUuid
+          },
+          { actionId, taskId }
         )
-      }
 
-      await this.doLongjobAction.call(
-        {
-          actionName: input.action.name,
-          jobName: 'APIMigrateVmMsg',
-          jobData,
-          resourceType: 'VmInstance',
-          targetResourceUuid: payload.vmInstanceUuid
-        },
-        { actionId, taskId }
-      )
+        // await this.longJobService.call(
+        //   input.action.name,
+        //   'APIMigrateVmMsg',
+        //   jobData,
+        //   actionId,
+        //   'VmInstance'
+        // )
 
-      // await this.longJobService.call(
-      //   input.action.name,
-      //   'APIMigrateVmMsg',
-      //   jobData,
-      //   actionId,
-      //   'VmInstance'
-      // )
-
-      return {
-        id: payload.vmInstanceUuid,
-        inventory: {
-          uuid: payload.vmInstanceUuid
+        return {
+          id: payload.vmInstanceUuid,
+          inventory: {
+            uuid: payload.vmInstanceUuid
+          }
         }
       }
-    })
+    )
 
     return { actionId }
   }

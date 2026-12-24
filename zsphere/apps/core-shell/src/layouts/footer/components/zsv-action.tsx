@@ -4,7 +4,7 @@ import { Drawer, DrawerHeader, DrawerBody } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import type { IActionResult, ITaskResult } from "@zstack/zsphere-hooks";
 import type { IQuery } from "@zstack/zsphere-types";
-import { ActionTaskState, Op } from "@zstack/zsphere-types";
+import { Op } from "@zstack/zsphere-types";
 import type {
   ActionTaskResult,
   QueryOperationLogResp,
@@ -24,6 +24,11 @@ import { useIntl } from "react-intl";
 import OperationDetail from "zsv_shared/operation-log/detail";
 
 import apollo from "../../../utils/apollo";
+import {
+  applyActionTaskState,
+  getTerminalOperationLogActionIds,
+  isTerminalActionTaskState,
+} from "./zsv-action-utils";
 
 import style from "../style.module.less";
 
@@ -43,6 +48,10 @@ const shallowEqual = (a: unknown[], b: unknown[]): boolean => {
     }
   }
   return true;
+};
+
+const getStringObjectKeys = <T extends object>(obj: T): string[] => {
+  return getObjectKeys(obj).map(String);
 };
 
 const LISTEN_ACTION_RESP = gql`
@@ -162,6 +171,41 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
   // 缓存早到的 WebSocket 消息，等 action 被添加后再处理
   const pendingMessagesRef = useRef<Map<string, ActionTaskResult[]>>(new Map());
   const syncedOperationLogIdsRef = useRef<Set<string>>(new Set());
+  // 日志终态只结束展示；回调仍须等待 WS 的完整 inventory/error。
+  const awaitingCompletionRef = useRef<IActionMap>({});
+  const completedActionIdsRef = useRef<Set<string>>(new Set());
+
+  const retirePolledActions = (actionIds: string[]) => {
+    const removingActionIds = actionIds.filter(
+      (actionId) => actionMapRef.current[actionId],
+    );
+    if (!removingActionIds.length) {
+      return;
+    }
+
+    removingActionIds.forEach((actionId) => {
+      message.destroy(actionId);
+      awaitingCompletionRef.current[actionId] = actionMapRef.current[actionId];
+      delete actionMapRef.current[actionId];
+      syncedOperationLogIdsRef.current.delete(actionId);
+    });
+    setActionMap((prevActionMap) =>
+      produce(prevActionMap, (draft) => {
+        removingActionIds.forEach((actionId) => {
+          delete draft[actionId];
+        });
+      }),
+    );
+    refetch();
+
+    if (getObjectKeys(actionMapRef.current).length === 0) {
+      apollo.cache.evict({
+        id: "ROOT_QUERY",
+        fieldName: "operationLogList",
+      });
+      apollo.cache.gc();
+    }
+  };
 
   const { data } = useSubscription<{ listenActionResp: ActionTaskResult }>(
     LISTEN_ACTION_RESP,
@@ -195,6 +239,12 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
           });
           bus.emit("operationLogProgress");
         }
+        retirePolledActions(
+          getTerminalOperationLogActionIds(
+            getStringObjectKeys(actionMapRef.current),
+            _data.operationLogList?.list,
+          ),
+        );
         try {
           apollo.writeQuery({
             query: QUERY_OPERATION_LOG_LIST,
@@ -209,7 +259,7 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
 
   useInterval(
     usePersistFn(() => {
-      const newActionIds = getObjectKeys(actionMap);
+      const newActionIds = getStringObjectKeys(actionMap);
       queryLog({
         variables: {
           conditions: [
@@ -225,7 +275,7 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
     intervalTime,
   );
 
-  const actionIdsRef = useRef<string[]>(getObjectKeys(actionMap));
+  const actionIdsRef = useRef<string[]>(getStringObjectKeys(actionMap));
 
   const refreshTaskCount = () => {
     refetch();
@@ -235,7 +285,7 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
   const queryTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
   useUpdateEffect(() => {
-    const newActionIds = getObjectKeys(actionMap);
+    const newActionIds = getStringObjectKeys(actionMap);
     const equal = shallowEqual(actionIdsRef.current, newActionIds);
     if (newActionIds.length) {
       if (equal) {
@@ -256,7 +306,7 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
         setIntervalTime(1 * 1000);
         // 延迟查询使用 actionMapRef 读取最新 actionIds，避免闭包陷阱
         queryTimerRef.current = setTimeout(() => {
-          const latestActionIds = getObjectKeys(actionMapRef.current);
+          const latestActionIds = getStringObjectKeys(actionMapRef.current);
           if (latestActionIds.length) {
             queryLog({
               variables: {
@@ -468,16 +518,12 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
 
   // 处理单条 WebSocket 消息的核心逻辑
   const processActionResp = usePersistFn((respData: ActionTaskResult) => {
-    const {
-      actionId,
-      state,
-      type,
-      listenerType,
-      id,
-      fields,
-      inventory,
-      error,
-    } = respData;
+    const { actionId, state, type, id, fields, inventory, error } = respData;
+    if (completedActionIdsRef.current.has(actionId)) {
+      return;
+    }
+    const currentAction =
+      actionMapRef.current[actionId] ?? awaitingCompletionRef.current[actionId];
 
     // 更新缓存
     if (inventory && fields) {
@@ -527,7 +573,7 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
     }
 
     // 使用 ref 检查，避免 state 异步更新导致的竞态问题
-    if (!actionMapRef.current[actionId]) {
+    if (!currentAction) {
       // 没有ID就只更新下action面板数据,同步下进行中的任务
       refreshTaskCount();
       // 在断点续传的情况下，用户刷新页面后，仍旧可以触发刷新前上传任务的状态变更，需要推送
@@ -536,39 +582,27 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
         type: "progress",
         isCurrentWindow: false,
       });
-      actionRespSubject.next({
-        data: respData,
-        type: "finish",
-        isCurrentWindow: false,
-      });
+      if (isTerminalActionTaskState(state)) {
+        actionRespSubject.next({
+          data: respData,
+          type: "finish",
+          isCurrentWindow: false,
+        });
+      }
       return;
     }
 
-    const needUpdateActionMap = !(
-      ([ActionTaskState.suspended, ActionTaskState.running].indexOf(state) !==
-        -1 &&
-        type === "Image") ||
-      (state === ActionTaskState.running &&
-        listenerType === "RevertVmFromSnapshotGroupWithMemory")
-    );
+    const isActionFinished = applyActionTaskState(currentAction, state);
 
-    // 同步更新 ref
-    if (needUpdateActionMap) {
-      actionMapRef.current[actionId][state] += 1;
-      actionMapRef.current[actionId].current += 1;
+    if (isTerminalActionTaskState(state)) {
+      setActionMap((prevActionMap) =>
+        produce(prevActionMap, (draft) => {
+          if (draft[actionId]) {
+            applyActionTaskState(draft[actionId], state);
+          }
+        }),
+      );
     }
-
-    const currentAction = actionMapRef.current[actionId];
-
-    // 异步更新 state
-    setActionMap((prevActionMap) =>
-      produce(prevActionMap, (draft) => {
-        if (needUpdateActionMap && draft[actionId]) {
-          draft[actionId][state] += 1;
-          draft[actionId].current += 1;
-        }
-      }),
-    );
 
     // 安全解析 JSON，处理 null/undefined 情况
     let parsedInventory = null;
@@ -590,7 +624,7 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
       error: parsedError,
     };
 
-    // action子任务完成
+    // 广播运行进度或子任务终态；current 只统计已完成的子任务
     console.log("[ActionPanel] progress emit", {
       actionId,
       current: currentAction.current,
@@ -607,7 +641,8 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
     });
 
     // 所有任务完成
-    if (currentAction.current === currentAction.total) {
+    if (isActionFinished) {
+      completedActionIdsRef.current.add(actionId);
       if (currentAction.success === currentAction.total) {
         // 全部成功
         messageShow({
@@ -660,6 +695,7 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
       refreshTaskCount();
       // 更新 ref 和 state（先更新，再判断是否可以清缓存）
       delete actionMapRef.current[actionId];
+      delete awaitingCompletionRef.current[actionId];
       syncedOperationLogIdsRef.current.delete(actionId);
       setActionMap((prevActionMap) =>
         produce(prevActionMap, (draft) => {
@@ -811,7 +847,13 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
       const { actionId } = respData;
 
       // 使用 ref 检查 action 是否已注册，避免 state 异步更新导致的竞态问题
-      if (!actionMapRef.current[actionId]) {
+      if (completedActionIdsRef.current.has(actionId)) {
+        return;
+      }
+      if (
+        !actionMapRef.current[actionId] &&
+        !awaitingCompletionRef.current[actionId]
+      ) {
         // 检查是否是当前窗口发起的操作（通过检查是否有 pending 消息或者稍后会添加的 action）
         // 如果 actionId 不在 ref 中，可能是：
         // 1. 其他窗口的操作 - 直接处理
@@ -827,7 +869,9 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
           if (
             pendingMessages &&
             pendingMessages.length > 0 &&
-            !actionMapRef.current[actionId]
+            !actionMapRef.current[actionId] &&
+            !awaitingCompletionRef.current[actionId] &&
+            !completedActionIdsRef.current.has(actionId)
           ) {
             // action 仍未被添加，说明是其他窗口的操作，直接处理
             pendingMessagesRef.current.delete(actionId);
@@ -840,11 +884,13 @@ export const ZSVAction = ({ refetch }: { refetch: () => void }) => {
                 type: "progress",
                 isCurrentWindow: false,
               });
-              actionRespSubject.next({
-                data: msg,
-                type: "finish",
-                isCurrentWindow: false,
-              });
+              if (isTerminalActionTaskState(msg.state)) {
+                actionRespSubject.next({
+                  data: msg,
+                  type: "finish",
+                  isCurrentWindow: false,
+                });
+              }
             });
           }
         }, 100); // 100ms 的缓冲时间，足够 React 完成状态更新

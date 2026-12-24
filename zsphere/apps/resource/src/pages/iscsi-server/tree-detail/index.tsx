@@ -18,10 +18,15 @@ const OVERVIEW_CONTAINER_STYLE = { marginTop: 8 } as const;
 
 interface IProps {
   uuid: string;
+  zoneUuid: string;
   setVisible: Function;
 }
 
-const IscsiServerDetail: React.FC<IProps> = ({ setVisible, uuid }) => {
+const IscsiServerDetail: React.FC<IProps> = ({
+  setVisible,
+  uuid,
+  zoneUuid,
+}) => {
   const intl = useIntl();
 
   const { loading, data, refetch } = useQuery(iscsiServerList, {
@@ -95,7 +100,7 @@ const IscsiServerDetail: React.FC<IProps> = ({ setVisible, uuid }) => {
               })}
               key="cluster"
             >
-              <Cluster current={current} />
+              <Cluster current={current} zoneUuid={zoneUuid} />
             </TabPane>
             <TabPane
               tab={intl.formatMessage({ id: "audit", defaultMessage: "Event" })}

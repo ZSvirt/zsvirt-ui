@@ -1,13 +1,31 @@
 import { gql, useLazyQuery } from "@apollo/client";
-import { Button } from "@zstack/design";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Button,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  Steps,
+  Text,
+} from "@zstack/design";
+import { FieldStack, InputPasswordField } from "@zstack/form";
 import { useTime } from "@zstack/hooks";
 import { Icon } from "@zstack/icon";
-import { Form, Input, Steps, Upload, Text } from "@zstack/zsphere-components";
+import { Upload } from "@zstack/zsphere-components";
 import { DialogBase } from "@zstack/zsphere-design-biz";
-import { useAction, useValidator } from "@zstack/zsphere-hooks";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps, Item } from "@zstack/zsphere-types";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
+
+import {
+  createRecoverKmsProviderSchema,
+  type RecoverKmsProviderValues,
+} from "./schema";
 
 import style from "../style.module.less";
 
@@ -32,32 +50,45 @@ const restoreNkp = gql`
   }
 `;
 
-const { Step } = Steps;
-
 const Recover: React.FC<IActionWrapperProps<Item>> = ({
   visible,
   setVisible,
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const { lengthRange } = useValidator(intl);
   const [queryParseNkpRestore, { data: parsedData }] =
     useLazyQuery(parseNkpRestore);
-  const [form] = Form.useForm();
   const { getServerTime } = useTime();
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const contentRef = useRef("");
+  const defaultValues = useMemo<RecoverKmsProviderValues>(
+    () => ({
+      backupFile: undefined as unknown as File,
+      password: "",
+    }),
+    [],
+  );
+  const formSchema = useMemo(
+    () => createRecoverKmsProviderSchema(intl),
+    [intl],
+  );
+  const form = useForm<RecoverKmsProviderValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
 
   useEffect(() => {
     if (visible) {
       setLoading(false);
       setCurrentStep(0);
-      form.resetFields();
+      form.reset(defaultValues);
+      contentRef.current = "";
     }
-  }, [form, visible]);
+  }, [defaultValues, form, visible]);
 
-  const readFile = () => {
+  const readFile = (file: File) => {
     return new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
@@ -66,23 +97,27 @@ const Recover: React.FC<IActionWrapperProps<Item>> = ({
       reader.onerror = () => {
         reject(reader.error);
       };
-      reader.readAsText(form.getFieldValue("backupFile"));
+      reader.readAsText(file);
     });
   };
 
   const onNext = async () => {
-    await form.validateFields();
+    const isValid = await form.trigger();
+    if (!isValid) {
+      return;
+    }
+
     let code = "";
     setLoading(true);
     try {
-      const text = await readFile();
+      const values = form.getValues();
+      const text = await readFile(values.backupFile);
       contentRef.current = text;
       const payload: Record<string, string> = {
         contentBase64: text,
       };
-      const password = form.getFieldValue("password");
-      if (password) {
-        payload.password = password;
+      if (values.password) {
+        payload.password = values.password;
       }
       const result = await queryParseNkpRestore({
         variables: payload,
@@ -95,49 +130,34 @@ const Recover: React.FC<IActionWrapperProps<Item>> = ({
     setLoading(false);
     if (code === "KP.1000") {
       setCurrentStep(1);
-      form.setFields([
-        { name: "backupFile", errors: [] },
-        { name: "password", errors: [] },
-      ]);
+      form.clearErrors(["backupFile", "password"]);
     } else if (code === "KP.1604") {
-      form.setFields([
-        {
-          name: "password",
-          errors: [
-            intl.formatMessage({
-              id: "restore.nkp.validator.wrong.password",
-              defaultMessage: "Password verification failed.",
-            }),
-          ],
-        },
-        { name: "backupFile", errors: [] },
-      ]);
+      form.setError("password", {
+        type: "server",
+        message: intl.formatMessage({
+          id: "restore.nkp.validator.wrong.password",
+          defaultMessage: "Password verification failed.",
+        }),
+      });
+      form.clearErrors("backupFile");
     } else if (code === "KP.1900") {
-      form.setFields([
-        {
-          name: "backupFile",
-          errors: [
-            intl.formatMessage({
-              id: "restore.nkp.validator.name.duplicate",
-              defaultMessage: "A key provider with the same name already exists on the platform.",
-            }),
-          ],
-        },
-        { name: "password", errors: [] },
-      ]);
+      form.setError("backupFile", {
+        type: "server",
+        message: intl.formatMessage({
+          id: "restore.nkp.validator.name.duplicate",
+          defaultMessage: "A key provider with the same name already exists on the platform.",
+        }),
+      });
+      form.clearErrors("password");
     } else {
-      form.setFields([
-        {
-          name: "backupFile",
-          errors: [
-            intl.formatMessage({
-              id: "restore.nkp.validator.parse.error",
-              defaultMessage: "The selected file cannot be parsed.",
-            }),
-          ],
-        },
-        { name: "password", errors: [] },
-      ]);
+      form.setError("backupFile", {
+        type: "server",
+        message: intl.formatMessage({
+          id: "restore.nkp.validator.parse.error",
+          defaultMessage: "The selected file cannot be parsed.",
+        }),
+      });
+      form.clearErrors("password");
     }
   };
 
@@ -146,7 +166,7 @@ const Recover: React.FC<IActionWrapperProps<Item>> = ({
     const payload: Record<string, string> = {
       contentBase64: contentRef.current,
     };
-    const password = form.getFieldValue("password");
+    const { password } = form.getValues();
     if (password) {
       payload.password = password;
     }
@@ -207,84 +227,99 @@ const Recover: React.FC<IActionWrapperProps<Item>> = ({
     >
       <>
         <div className={style.stepsWrapper}>
-          <Steps current={currentStep} progressDot direction="horizontal">
-            <Step
-              title={intl.formatMessage({
-                id: "recover.upload.step",
-                defaultMessage: "Upload Backup File",
-              })}
-            />
-            <Step
-              title={intl.formatMessage({
-                id: "recover.confirm.step",
-                defaultMessage: "Restore",
-              })}
-            />
-          </Steps>
+          <Steps
+            current={currentStep}
+            progressDot
+            direction="horizontal"
+            items={[
+              {
+                title: intl.formatMessage({
+                  id: "recover.upload.step",
+                  defaultMessage: "Upload Backup File",
+                }),
+              },
+              {
+                title: intl.formatMessage({
+                  id: "recover.confirm.step",
+                  defaultMessage: "Restore",
+                }),
+              },
+            ]}
+          />
         </div>
-        <Form form={form} className={style.formSection}>
-          <div style={{ display: currentStep === 0 ? "block" : "none" }}>
-            <Form.Item
-              name="backupFile"
-              label={intl.formatMessage({
-                id: "upload.file",
-                defaultMessage: "Upload File",
-              })}
-              required
-              rules={[
-                {
-                  required: true,
-                  message: intl.formatMessage({
-                    id: "restore.nkp.validator.file.required",
-                    defaultMessage: "Upload a file to restore the key provider from.",
-                  }),
-                },
-              ]}
-            >
-              <Upload.Select className="width-320" accept=".bak" />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label={intl.formatMessage({
-                id: "password",
-                defaultMessage: "Password",
-              })}
-              description={intl.formatMessage({
-                id: "restore.nkp.field.password.description",
-                defaultMessage:
-                  "If the backup file is password-protected, enter the password. Incorrect password will cause restoration to fail.",
-              })}
-              rules={[lengthRange(0, 255)]}
-            >
-              <Input.Password className="width-320" />
-            </Form.Item>
-          </div>
-          <div style={{ display: currentStep === 1 ? "block" : "none" }}>
-            <Form.Item
-              label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-            >
-              <Text
-                value={parsedData?.parseNkpRestore?.restoreInfo?.name || "-"}
-              />
-            </Form.Item>
-            <Form.Item
-              label={intl.formatMessage({
-                id: "nkp.backup.time",
-                defaultMessage: "Backup Time",
-              })}
-            >
-              <Text
-                value={
-                  parsedData?.parseNkpRestore?.restoreInfo?.backupTime
-                    ? getServerTime(
-                        parsedData.parseNkpRestore.restoreInfo.backupTime,
-                      ).format("YYYY-MM-DD HH:mm:ss")
-                    : "-"
-                }
-              />
-            </Form.Item>
-          </div>
-        </Form>
+        <div className={style.formSection}>
+          <Form {...form}>
+            <div style={{ display: currentStep === 0 ? "block" : "none" }}>
+              <FieldStack>
+                <FormField
+                  control={form.control}
+                  name="backupFile"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row gap-2">
+                      <FormLabel required className="mt-[5px] flex">
+                        {intl.formatMessage({
+                          id: "upload.file",
+                          defaultMessage: "Upload File",
+                        })}
+                      </FormLabel>
+                      <div className="flex flex-col">
+                        <FormControl>
+                          <Upload.Select
+                            value={field.value}
+                            onChange={field.onChange}
+                            className="width-320"
+                            accept=".bak"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+                <InputPasswordField
+                  form={form}
+                  name="password"
+                  label={intl.formatMessage({
+                    id: "password",
+                    defaultMessage: "Password",
+                  })}
+                  hint={intl.formatMessage({
+                    id: "restore.nkp.field.password.description",
+                    defaultMessage: "If the backup file is password-protected, enter the password. Incorrect password will cause restoration to fail.",
+                  })}
+                  size="m"
+                />
+              </FieldStack>
+            </div>
+            <div style={{ display: currentStep === 1 ? "block" : "none" }}>
+              <FieldStack>
+                <FormItem className="flex flex-row gap-2">
+                  <FormLabel className="mt-[5px] flex">
+                    {intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+                  </FormLabel>
+                  <Text>
+                    {parsedData?.parseNkpRestore?.restoreInfo?.name || "-"}
+                  </Text>
+                </FormItem>
+                <FormItem className="flex flex-row gap-2">
+                  <FormLabel className="mt-[5px] flex">
+                    {intl.formatMessage({
+                      id: "nkp.backup.time",
+                      defaultMessage: "Backup Time",
+                    })}
+                  </FormLabel>
+                  <Text>
+                    {parsedData?.parseNkpRestore?.restoreInfo?.backupTime
+                      ? getServerTime(
+                          parsedData.parseNkpRestore.restoreInfo.backupTime,
+                        ).format("YYYY-MM-DD HH:mm:ss")
+                      : "-"}
+                  </Text>
+                </FormItem>
+              </FieldStack>
+            </div>
+          </Form>
+        </div>
       </>
     </DialogBase>
   );

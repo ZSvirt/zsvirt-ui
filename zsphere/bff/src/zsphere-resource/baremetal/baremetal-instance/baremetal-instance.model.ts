@@ -1,4 +1,4 @@
-import { Field, ObjectType, Int } from '@nestjs/graphql'
+import { Field, Float, Int, ObjectType } from '@nestjs/graphql'
 
 import { BaremetalInstanceState, BaremetalInstanceStatus, ImagePlatform } from '@/common/enum'
 import { QueryCommonResponse } from '@/common/model/action-query.model'
@@ -74,7 +74,7 @@ export class HardwareInfo {
   @Field(() => Int, { nullable: true })
   cpuNum?: number
 
-  @Field(() => Int, { nullable: true })
+  @Field(() => Float, { nullable: true })
   memory?: number
 
   @Field(() => String, { nullable: true })

@@ -1,12 +1,12 @@
 import { Inject } from '@nestjs/common'
 import { Args, Query, Parent, Resolver, ResolveField } from '@nestjs/graphql'
 
-import { BackupMode } from '@/common/enum'
 import { VmInstanceDataloader } from '@/zsphere-resource/vm-instance/vm-instance.dataloader'
 import { VolumeDataloader } from '@/zsphere-resource/volume/volume.dataloader'
 
 import { SchedulerJobHistoryGroupByFireInstanceIdQueryService } from './scheduler-job-history-group-by-fire-instance-id-query/scheduler-job-history-group-by-fire-instance-id-query.service'
 import { SchedulerJobHistoryQueryService } from './scheduler-job-history-query/scheduler-job-history-query.service'
+import { getSchedulerJobHistoryMode } from './scheduler-job-history.mapper'
 import {
   QuerySchedulerJobHistoryArgs,
   QuerySchedulerJobHistoryGroupByFireInstanceIdArgs,
@@ -139,23 +139,7 @@ export class SchedulerJobHistoryGroupByFireInstanceIdResolver {
 
   @ResolveField()
   async mode(@Parent() schedulerJobHistory: SchedulerJobHistoryGroupByFireInstanceId) {
-    // 数据库
-    if (schedulerJobHistory?.targetResourceUuid === '7ae6456c0b01324dae6d4bef358a5772') {
-      return BackupMode.full
-    }
-
-    let resultDump: any
-    try {
-      resultDump = JSON.parse(String(schedulerJobHistory?.resultDump))
-    } catch (error) {
-      console.log(error)
-      return BackupMode.incremental
-    }
-    if (resultDump?.inventories?.[0]?.mode === 'full') {
-      return BackupMode.full
-    } else {
-      return BackupMode.incremental
-    }
+    return getSchedulerJobHistoryMode(schedulerJobHistory)
   }
 
   @ResolveField()

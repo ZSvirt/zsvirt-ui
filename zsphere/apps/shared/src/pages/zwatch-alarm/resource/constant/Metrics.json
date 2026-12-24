@@ -379,6 +379,126 @@
       "labelNames": ["VMUuid"],
       "tags": ["range::optional"],
       "unit": "percent"
+    },
+    "CPUReadyTimeMilliseconds": {
+      "namespace": "ZStack/VM",
+      "name": "CPUReadyTimeMilliseconds",
+      "labelNames": ["VMUuid"],
+      "tags": ["range::multiple"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 60000,
+        "units": { "ms": 1, "s": 1000 }
+      }
+    },
+    "VCPUReadyTimeMilliseconds": {
+      "namespace": "ZStack/VM",
+      "name": "VCPUReadyTimeMilliseconds",
+      "labelNames": ["VMUuid", "VCPUId"],
+      "tags": ["range::optional"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 60000,
+        "units": { "ms": 1, "s": 1000 }
+      }
+    },
+    "CPUReadinessPercent": {
+      "namespace": "ZStack/VM",
+      "name": "CPUReadinessPercent",
+      "labelNames": ["VMUuid"],
+      "tags": ["range::multiple"],
+      "unit": "percent",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 100,
+        "units": { "%": 1 }
+      }
+    },
+    "VCPUReadinessPercent": {
+      "namespace": "ZStack/VM",
+      "name": "VCPUReadinessPercent",
+      "labelNames": ["VMUuid", "VCPUId"],
+      "tags": ["range::optional"],
+      "unit": "percent",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 100,
+        "units": { "%": 1 }
+      }
+    },
+    "DiskAverageReadLatencyMilliseconds": {
+      "namespace": "ZStack/VM",
+      "name": "DiskAverageReadLatencyMilliseconds",
+      "labelNames": ["VMUuid"],
+      "tags": ["range::multiple"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 1000,
+        "units": { "ms": 1 }
+      }
+    },
+    "DiskAverageWriteLatencyMilliseconds": {
+      "namespace": "ZStack/VM",
+      "name": "DiskAverageWriteLatencyMilliseconds",
+      "labelNames": ["VMUuid"],
+      "tags": ["range::multiple"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 1000,
+        "units": { "ms": 1 }
+      }
+    },
+    "DiskReadLatencyMilliseconds": {
+      "namespace": "ZStack/VM",
+      "name": "DiskReadLatencyMilliseconds",
+      "labelNames": ["VMUuid", "DiskName"],
+      "tags": ["range::optional"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 1000,
+        "units": { "ms": 1 }
+      }
+    },
+    "DiskWriteLatencyMilliseconds": {
+      "namespace": "ZStack/VM",
+      "name": "DiskWriteLatencyMilliseconds",
+      "labelNames": ["VMUuid", "DiskName"],
+      "tags": ["range::optional"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 1000,
+        "units": { "ms": 1 }
+      }
+    },
+    "NetworkReceiveDroppedPackets": {
+      "namespace": "ZStack/VM",
+      "name": "NetworkReceiveDroppedPackets",
+      "labelNames": ["VMUuid", "NicName"],
+      "tags": ["range::optional"],
+      "unit": "count",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 100,
+        "units": { "count": 1 }
+      }
+    },
+    "NetworkTransmitDroppedPackets": {
+      "namespace": "ZStack/VM",
+      "name": "NetworkTransmitDroppedPackets",
+      "labelNames": ["VMUuid", "NicName"],
+      "tags": ["range::optional"],
+      "unit": "count",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 100,
+        "units": { "count": 1 }
+      }
     }
   },
   "ZStack/Image": {
@@ -1144,6 +1264,90 @@
       "labelNames": ["HostUuid"],
       "tags": [],
       "unit": "count"
+    },
+    "CPUReadyTimeMilliseconds": {
+      "namespace": "ZStack/Host",
+      "name": "CPUReadyTimeMilliseconds",
+      "labelNames": ["HostUuid"],
+      "tags": ["range::multiple"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 60000,
+        "units": { "ms": 1, "s": 1000 }
+      }
+    },
+    "CPUReadyTimeMillisecondsByCPU": {
+      "namespace": "ZStack/Host",
+      "name": "CPUReadyTimeMillisecondsByCPU",
+      "labelNames": ["HostUuid", "CPUNum"],
+      "tags": ["range::optional"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 60000,
+        "units": { "ms": 1, "s": 1000 }
+      }
+    },
+    "CPUReadinessPercent": {
+      "namespace": "ZStack/Host",
+      "name": "CPUReadinessPercent",
+      "labelNames": ["HostUuid"],
+      "tags": ["range::multiple"],
+      "unit": "percent",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 100,
+        "units": { "%": 1 }
+      }
+    },
+    "DiskReadLatencyMilliseconds": {
+      "namespace": "ZStack/Host",
+      "name": "DiskReadLatencyMilliseconds",
+      "labelNames": ["HostUuid", "DiskName"],
+      "tags": ["range::optional"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 1000,
+        "units": { "ms": 1 }
+      }
+    },
+    "DiskWriteLatencyMilliseconds": {
+      "namespace": "ZStack/Host",
+      "name": "DiskWriteLatencyMilliseconds",
+      "labelNames": ["HostUuid", "DiskName"],
+      "tags": ["range::optional"],
+      "unit": "ms",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 1000,
+        "units": { "ms": 1 }
+      }
+    },
+    "NetworkReceiveDroppedPackets": {
+      "namespace": "ZStack/Host",
+      "name": "NetworkReceiveDroppedPackets",
+      "labelNames": ["HostUuid", "NicName"],
+      "tags": ["range::optional"],
+      "unit": "count",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 100,
+        "units": { "count": 1 }
+      }
+    },
+    "NetworkTransmitDroppedPackets": {
+      "namespace": "ZStack/Host",
+      "name": "NetworkTransmitDroppedPackets",
+      "labelNames": ["HostUuid", "NicName"],
+      "tags": ["range::optional"],
+      "unit": "count",
+      "alarmThreshold": {
+        "min": 1,
+        "max": 100,
+        "units": { "count": 1 }
+      }
     }
   },
   "ZStack/L3Network": {

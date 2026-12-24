@@ -3,6 +3,7 @@ import { Text, Spin, RadioGroup } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { Input, Select } from "@zstack/zsphere-components";
 import { ActionWrapper, Empty } from "@zstack/zsphere-components";
+import { ResourceEncryptionStatusIcon } from "@zstack/zsphere-design-biz";
 import type { Condition, IQuery } from "@zstack/zsphere-types";
 import { Op, VmInstanceState } from "@zstack/zsphere-types";
 import type { ZSVBackupStorage as IZSVBackupStorage } from "@zstack/zsphere-types/graphql";
@@ -164,11 +165,13 @@ const BackupDataTree: React.FC<IProps> = ({
         backupData?.backupResourceDataList?.list ?? []
       ).concat(
         (backupData?.vmInstanceList?.list ?? []).map((vmInstance: any) => ({
+          ...vmInstance,
           uuid: vmInstance.uuid,
           count: 0,
           size: 0,
           name: vmInstance.name,
           state: vmInstance.state,
+          vmInstance,
         })),
       );
       const backupDataMap = groupBy(
@@ -188,6 +191,7 @@ const BackupDataTree: React.FC<IProps> = ({
               key: item.uuid,
               title: "", // 清除浏览器自带的 tooltip
               titleNode: item.name,
+              encryptionResource: item.vmInstance,
             };
             if (node.key === prevSelectedNode?.key) {
               selectedNode = node;
@@ -229,6 +233,7 @@ const BackupDataTree: React.FC<IProps> = ({
             type: "vm",
             title: "", // 清除浏览器自带的 tooltip
             titleNode,
+            encryptionResource: resourceData.vmInstance ?? resourceData,
             key: resourceData.uuid,
           };
           if (node.key === prevSelectedNode?.key) {
@@ -372,7 +377,14 @@ const BackupDataTree: React.FC<IProps> = ({
         data-type="backupData"
         data-key={nodeData.key}
       >
-        <Text>{nodeData.titleNode}</Text>
+        <div className={style.backupDataTitle}>
+          <Text>{nodeData.titleNode}</Text>
+          <ResourceEncryptionStatusIcon
+            className={style.encryptionIcon}
+            resource={nodeData.encryptionResource}
+            size={16}
+          />
+        </div>
         {nodeData.index === 0 && (
           <div className={style.tag}>
             {intl.formatMessage({ id: "latest", defaultMessage: "Latest" })}

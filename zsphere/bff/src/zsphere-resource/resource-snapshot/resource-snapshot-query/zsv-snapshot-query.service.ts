@@ -1,10 +1,19 @@
-import { Inject, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  Injectable,
+  Inject,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException
+} from '@nestjs/common'
 import { assign as _assign, isEmpty as _isEmpty, reduce } from 'lodash'
 
 import { extractAndRemoveExtraCondition, Op } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
+import { GetVolumeSnapshotGroupTreeAction } from '@/api/zstack/GetVolumeSnapshotGroupTreeAction'
 import { GetVolumeSnapshotSizeAction } from '@/api/zstack/GetVolumeSnapshotSizeAction'
 import { QueryVolumeSnapshotTreeAction } from '@/api/zstack/QueryVolumeSnapshotTreeAction'
+import type { VolumeSnapshotGroupTreeInventory } from '@/api/zstack/types'
 import {
   Condition as ICondition,
   QueryAction as IQueryAction
@@ -12,13 +21,34 @@ import {
 import ZQL, { QueryConditionTranslator, ZOp, ZQLAction } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
 
-import { SnapshotQueryType } from '../resource-snapshot.model'
+import type { VmInstance } from '../../vm-instance/vm-instance.model'
+import {
+  mapVolumeSnapshotGroupTree,
+  VolumeSnapshotGroupTreeResponseContractError
+} from '../resource-snapshot.mapper'
+import type { SnapshotGroupByVolumeList } from '../resource-snapshot.model'
+
+interface SnapshotGroupCountRow {
+  vmInstanceUuid: string
+  count: number
+}
+
+interface SnapshotGroupVmRow {
+  volumeUuid?: string
+  count: number
+  size: number
+  vm: VmInstance
+}
 
 @Injectable()
 export class ZSVResourceSnapshotQueryService {
+  private readonly logger = new Logger(ZSVResourceSnapshotQueryService.name)
+
   @Inject() private readonly zqlService: ZQLService
   @Inject()
   private readonly getVolumeSnapshotSizeAction: GetVolumeSnapshotSizeAction
+  @Inject()
+  private readonly getVolumeSnapshotGroupTreeAction: GetVolumeSnapshotGroupTreeAction
   @Inject() private readonly queryTreeAction: QueryVolumeSnapshotTreeAction
 
   private readonly SNAPSHOT_TYPE = {
@@ -26,99 +56,254 @@ export class ZSVResourceSnapshotQueryService {
     MEMORY: 'Memory'
   }
 
-  async queryListGroupByVolume(param: IQueryAction) {
-    const queryConditions = this.buildVmConditions(param)
-    return this.getGroupedSnapshotByVolume({
-      ...param,
-      conditions: [...param.conditions, ...queryConditions]
-    })
+  async getVolumeSnapshotGroupTree(vmInstanceUuid: string) {
+    if (typeof vmInstanceUuid !== 'string' || vmInstanceUuid.trim().length === 0) {
+      throw new BadRequestException('vmInstanceUuid must be a non-empty string')
+    }
+
+    const normalizedVmInstanceUuid = vmInstanceUuid.trim()
+
+    try {
+      const result = await this.getVolumeSnapshotGroupTreeAction.call({
+        vmInstanceUuid: normalizedVmInstanceUuid
+      })
+      return mapVolumeSnapshotGroupTree(result.inventories)
+    } catch (error) {
+      if (error instanceof VolumeSnapshotGroupTreeResponseContractError) {
+        this.logger.error(
+          JSON.stringify({
+            event: 'volumeSnapshotGroupTree.responseContractViolation',
+            vmInstanceUuid: normalizedVmInstanceUuid,
+            reason: error.message
+          })
+        )
+        throw new InternalServerErrorException('Invalid volume snapshot group tree response')
+      }
+
+      throw error
+    }
   }
 
-  private buildVmConditions(param: IQueryAction): ICondition[] {
-    const { type = SnapshotQueryType.VM } = param
-    switch (type) {
-      case SnapshotQueryType.VM:
-        return [
-          { key: 'volumeType', op: Op.eq, value: 'Root' },
-          { key: 'volume.vmInstance.hypervisorType', op: Op.eq, value: 'KVM' }
-        ]
-      default:
+  async queryListGroupByVolume(param: IQueryAction): Promise<SnapshotGroupByVolumeList> {
+    const sortBy = param.sortBy === 'count' ? 'count' : 'size'
+    const orderDirection = param.sortDirection === 'asc' ? 'asc' : 'desc'
+    const { vmCondition, groupCondition, groupFilterCondition } =
+      this.buildSnapshotGroupVmConditions(param.conditions ?? [])
+    const groupCountQuery = this.buildSnapshotGroupCountQuery(
+      groupCondition,
+      sortBy,
+      orderDirection,
+      param
+    )
+    const totalQuery = this.buildSnapshotGroupVmTotalQuery(vmCondition, groupFilterCondition)
+    const { results } = await this.zqlService.call(ZQL.multStringify([groupCountQuery, totalQuery]))
+    const groupRows = this.parseSnapshotGroupCountRows(results?.[0]?.inventoryCounts)
+    const total = results?.[1]?.total ?? 0
+
+    if (groupRows.length === 0) {
+      return { list: [], total }
+    }
+
+    const vmInstanceUuids = [...new Set(groupRows.map(row => row.vmInstanceUuid))]
+    const vmByUuid = await this.querySnapshotGroupVms(vmInstanceUuids)
+    const rootVolumeUuids = [
+      ...new Set(
+        groupRows
+          .map(row => vmByUuid.get(row.vmInstanceUuid)?.rootVolumeUuid)
+          .filter((uuid): uuid is string => Boolean(uuid))
+      )
+    ]
+    const sizeByRootVolumeUuid = await this.querySnapshotGroupRootSizes(rootVolumeUuids)
+    const rows = groupRows.flatMap<SnapshotGroupVmRow>(row => {
+      const vm = vmByUuid.get(row.vmInstanceUuid)
+      if (!vm) {
         return []
-    }
-  }
-
-  private async getGroupedSnapshotByVolume(param: IQueryAction) {
-    const [mainQuery, countQuery] = await Promise.all([
-      this.buildMainZqlObject(param),
-      this.buildCountZqlObject(param.conditions)
-    ])
-
-    const zql = ZQL.multStringify([mainQuery, countQuery])
-    const { results } = await this.zqlService.call(zql)
-
-    return this.processGroupedResults(results, param.sortBy)
-  }
-
-  private async buildMainZqlObject(param: IQueryAction): Promise<ZqlObject> {
-    const zqlCondition = await this.buildZqlCondition(param.conditions)
-    const baseConfig = {
-      tableName: 'volumeSnapshot',
-      condition: zqlCondition,
-      orderDirection: param.sortDirection,
-      limit: param.limit,
-      offset: param.start
-    }
-
-    return param.sortBy === 'count'
-      ? {
-          ...baseConfig,
-          action: ZQLAction.COUNT,
-          groupBy: 'volumeUuid',
-          orderBy: 'groupCount'
+      }
+      const volumeUuid = vm.rootVolumeUuid
+      return [
+        {
+          volumeUuid,
+          count: row.count,
+          size: volumeUuid ? (sizeByRootVolumeUuid.get(volumeUuid) ?? 0) : 0,
+          vm
         }
-      : {
-          ...baseConfig,
-          action: ZQLAction.SUM,
-          sumBy: 'volumeUuid',
-          fields: ['size'],
-          orderBy: 'size'
-        }
-  }
+      ]
+    })
 
-  private async buildCountZqlObject(conditions: ICondition[]): Promise<ZqlObject> {
-    const zqlCondition = await this.buildZqlCondition(conditions)
+    const sortedRows =
+      sortBy === 'size'
+        ? rows
+            .map((row, index) => ({ row, index }))
+            .sort(
+              (left, right) =>
+                (left.row.size - right.row.size) * (orderDirection === 'asc' ? 1 : -1) ||
+                left.index - right.index
+            )
+            .map(item => item.row)
+        : rows
+
     return {
-      action: ZQLAction.COUNT,
-      tableName: 'volume',
-      condition: {
+      list: sortBy === 'size' ? this.pageSnapshotGroupRows(sortedRows, param) : sortedRows,
+      total
+    }
+  }
+
+  private buildSnapshotGroupVmConditions(conditions: ICondition[]) {
+    const [groupConditions, extraMap] = extractAndRemoveExtraCondition(
+      [...conditions],
+      ['__search__']
+    )
+    const vmCondition = this.buildSnapshotGroupVmCondition(extraMap.__search__?.value)
+    const groupFilterCondition = QueryConditionTranslator.translate(groupConditions)
+    const groupCondition = QueryConditionTranslator.translate(groupConditions, {
+      vmInstanceUuid: {
+        [ZOp.in]: {
+          [ZOp.query]: {
+            tableName: 'vmInstance',
+            fields: ['uuid'],
+            condition: vmCondition
+          }
+        }
+      }
+    })
+
+    return { vmCondition, groupCondition, groupFilterCondition }
+  }
+
+  private buildSnapshotGroupVmCondition(searchValue: unknown) {
+    const conditions: Record<string, unknown>[] = [
+      { hypervisorType: 'KVM' },
+      {
         uuid: {
-          [ZOp.in]: {
+          [ZOp.notIn]: {
             [ZOp.query]: {
-              tableName: 'volumeSnapshot',
-              fields: ['volumeUuid'],
-              condition: zqlCondition
+              tableName: 'templatedVmInstance',
+              fields: ['uuid']
+            }
+          }
+        }
+      },
+      {
+        uuid: {
+          [ZOp.notIn]: {
+            [ZOp.query]: {
+              tableName: 'templatedVmInstanceCache',
+              fields: ['cacheVmInstanceUuid']
             }
           }
         }
       }
+    ]
+    if (typeof searchValue === 'string' && searchValue.length > 0) {
+      conditions.push({
+        [ZOp.or]: [{ name: { [ZOp.like]: searchValue } }, { uuid: searchValue }]
+      })
+    }
+    return { [ZOp.and]: conditions }
+  }
+
+  private buildSnapshotGroupCountQuery(
+    condition: ZqlObject['condition'],
+    sortBy: 'count' | 'size',
+    orderDirection: 'asc' | 'desc',
+    param: IQueryAction
+  ): ZqlObject {
+    return {
+      action: ZQLAction.COUNT,
+      tableName: 'volumeSnapshotGroup',
+      condition,
+      groupBy: 'vmInstanceUuid',
+      orderBy: 'groupCount',
+      orderDirection,
+      limit: sortBy === 'count' ? param.limit : undefined,
+      offset: sortBy === 'count' ? param.start : undefined
     }
   }
 
-  private processGroupedResults(results: any[], sortBy?: string) {
-    const [resultData = {}, { total = 0 } = {}] = results || []
-    const inventoryKey = sortBy === 'count' ? 'inventoryCounts' : 'inventories'
-    const inventories = resultData[inventoryKey] ?? []
-
-    // 统一映射逻辑，通过动态属性名消除重复代码
-    const mapInventoryItem = (item: any) => {
-      const [volumeUuid, value] = sortBy === 'count' ? [item[0]?.volumeUuid, item[1]] : item
-      return { volumeUuid, [sortBy === 'count' ? 'count' : 'size']: value }
-    }
-
+  private buildSnapshotGroupVmTotalQuery(
+    vmCondition: ZqlObject['condition'],
+    groupFilterCondition: ZqlObject['condition']
+  ): ZqlObject {
     return {
-      list: inventories.map(mapInventoryItem),
-      total
+      action: ZQLAction.COUNT,
+      tableName: 'vmInstance',
+      condition: {
+        [ZOp.and]: [
+          ...(vmCondition?.[ZOp.and] ?? []),
+          {
+            uuid: {
+              [ZOp.in]: {
+                [ZOp.query]: {
+                  tableName: 'volumeSnapshotGroup',
+                  fields: ['vmInstanceUuid'],
+                  condition: groupFilterCondition
+                }
+              }
+            }
+          }
+        ]
+      }
     }
+  }
+
+  private parseSnapshotGroupCountRows(inventoryCounts: unknown): SnapshotGroupCountRow[] {
+    if (!Array.isArray(inventoryCounts)) {
+      return []
+    }
+    return inventoryCounts.flatMap(item => {
+      if (!Array.isArray(item)) {
+        return []
+      }
+      const [group, count] = item as [{ vmInstanceUuid?: unknown }, unknown]
+      if (typeof group?.vmInstanceUuid !== 'string' || typeof count !== 'number') {
+        return []
+      }
+      return [{ vmInstanceUuid: group.vmInstanceUuid, count }]
+    })
+  }
+
+  private async querySnapshotGroupVms(vmInstanceUuids: string[]) {
+    const query: ZqlObject = {
+      tableName: 'vmInstance',
+      condition: {
+        uuid: { [ZOp.in]: vmInstanceUuids }
+      }
+    }
+    const { results } = await this.zqlService.call(ZQL.stringify(query))
+    const inventories: VmInstance[] = results?.[0]?.inventories ?? []
+    return new Map(inventories.map(vm => [vm.uuid, vm]))
+  }
+
+  private async querySnapshotGroupRootSizes(rootVolumeUuids: string[]) {
+    if (rootVolumeUuids.length === 0) {
+      return new Map<string, number>()
+    }
+    const query: ZqlObject = {
+      action: ZQLAction.SUM,
+      tableName: 'volumeSnapshot',
+      fields: ['size'],
+      sumBy: 'volumeUuid',
+      condition: {
+        [ZOp.and]: [
+          { volumeType: 'Root' },
+          { 'group.uuid': { [ZOp.not]: null } },
+          { volumeUuid: { [ZOp.in]: rootVolumeUuids } }
+        ]
+      }
+    }
+    const { results } = await this.zqlService.call(ZQL.stringify(query))
+    const inventories: unknown[] = results?.[0]?.inventories ?? []
+    return inventories.reduce<Map<string, number>>((sizes, item) => {
+      if (Array.isArray(item) && typeof item[0] === 'string' && typeof item[1] === 'number') {
+        sizes.set(item[0], item[1])
+      }
+      return sizes
+    }, new Map<string, number>())
+  }
+
+  private pageSnapshotGroupRows(rows: SnapshotGroupVmRow[], param: IQueryAction) {
+    const start = param.start ?? 0
+    return param.limit === undefined ? rows.slice(start) : rows.slice(start, start + param.limit)
   }
 
   private handleExtraConditions(baseCondition: any, extraMap: Record<string, any>) {
@@ -294,6 +479,57 @@ export class ZSVResourceSnapshotQueryService {
   async getActualSize(uuid: string) {
     const result = await this.getVolumeSnapshotSizeAction.call({ uuid })
     return result.actualSize
+  }
+
+  async queryGroupDetail(uuid: string, vmInstanceUuid?: string | null) {
+    const conditions = [{ key: 'uuid', value: uuid }]
+    const vmUuid = vmInstanceUuid?.trim()
+    if (vmUuid) {
+      conditions.push({ key: 'vmInstanceUuid', value: vmUuid })
+    }
+
+    const {
+      list: [group]
+    } = await this.queryGroupList({ conditions })
+    if (group) {
+      return group
+    }
+
+    // A VM share can authorize its snapshot tree without making the snapshot group
+    // independently visible to ZQL. Read that tree with the caller's session.
+    if (vmUuid) {
+      const { inventories } = await this.getVolumeSnapshotGroupTreeAction.call({
+        vmInstanceUuid: vmUuid
+      })
+      const pending = [...(inventories ?? [])]
+      let node: VolumeSnapshotGroupTreeInventory | undefined
+
+      while ((node = pending.pop())) {
+        if (node.uuid === uuid && (!node.vmInstanceUuid || node.vmInstanceUuid === vmUuid)) {
+          const refs = node.refs ?? []
+          return {
+            uuid,
+            vmInstanceUuid: vmUuid,
+            name: node.name,
+            description: node.description,
+            createDate: node.createDate,
+            lastOpDate: node.lastOpDate,
+            incomplete: node.incomplete,
+            snapshotCount: String(refs.length),
+            volumeSnapshotRefs: refs,
+            totalSize: refs.reduce(
+              (size, ref) => size + (ref.snapshotDeleted ? 0 : (ref.snapshot?.size ?? 0)),
+              0
+            )
+          }
+        }
+        for (const child of node.children ?? []) {
+          pending.push(child)
+        }
+      }
+    }
+
+    throw new NotFoundException('Snapshot group is unavailable')
   }
 
   async queryGroupList(param: IQueryAction) {

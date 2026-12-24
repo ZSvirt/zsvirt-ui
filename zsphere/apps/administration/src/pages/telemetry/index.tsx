@@ -69,6 +69,7 @@ const TelemetryPage = () => {
       <main className={style.banner}>
         <IllusIconExperienceUpgradeProgramObj
           className={style.illustration}
+          data-telemetry-illustration
           aria-hidden
         />
         <div className={style.details}>

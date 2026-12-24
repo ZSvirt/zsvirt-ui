@@ -9,8 +9,7 @@ import {
 } from '@nestjs/graphql'
 
 import { AlarmStatus, AlarmState, EmergencyLevel } from '@/common/enum'
-import { QueryCommonResponse } from '@/common/model/action-query.model'
-import { QueryAction } from '@/common/model/action-query.model'
+import { QueryAction, QueryCommonResponse } from '@/common/model/action-query.model'
 import { ActionError } from '@/common/model/action-resp.model'
 import { BasicOwner } from '@/zsphere-administration/owner/owner.model'
 import { UserTag } from '@/zsphere-administration/tag/tag.model'
@@ -129,7 +128,7 @@ export class ZWatchAlarmVO extends Alarm {
 
   @Field(() => Int, {
     nullable: true,
-    description: '报警器关联的虚拟机 ，过滤模板虚拟机/模板缓存/已删除状态的虚拟机后的数量'
+    description: '报警器关联的有效虚拟机或裸金属主机数量，虚拟机不含模板、模板缓存及已删除实例'
   })
   filteredAlarmResourceCount?: number
 }
@@ -197,6 +196,15 @@ export class MetricLabel {
 
   @Field(() => String, { nullable: true })
   CPUNum?: string
+
+  @Field(() => String, { nullable: true })
+  VCPUId?: string
+
+  @Field(() => String, { nullable: true })
+  DiskName?: string
+
+  @Field(() => String, { nullable: true })
+  NicName?: string
 
   @Field(() => String, { nullable: true })
   DiskDeviceLetter?: string

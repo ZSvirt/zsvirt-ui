@@ -10,7 +10,9 @@ import { useActionConfig as _useActionConfig } from "@zstack/zsphere-engine/src/
 import type { IOption } from "@zstack/zsphere-engine/src/image/useActionConfig";
 import { useAction } from "@zstack/zsphere-hooks";
 import { useHandleHttpsDownload } from "@zstack/zsphere-hooks";
+import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type {
+  BackupStorage as IBackupStorage,
   Image as IImage,
   RecoverImagePayload as IRecoverImagePayload,
 } from "@zstack/zsphere-types/graphql";
@@ -44,6 +46,28 @@ import CreateModal from "../create";
 interface IProps {
   source?: any;
 }
+
+const AddImageAction = ({
+  source,
+  visible,
+  setVisible,
+}: IActionWrapperProps<IImage>) => {
+  const selectedList = useMemo(
+    () => (source ? [source as IBackupStorage] : []),
+    [source],
+  );
+
+  return (
+    <CreateModal
+      // Keep drafts on refresh, but recreate the form and file refs for another storage.
+      key={source?.uuid}
+      selectedList={selectedList}
+      visible={visible}
+      setVisible={setVisible}
+      from="image"
+    />
+  );
+};
 
 const GLOBAL_CONFIG = gql`
   query globalConfig($category: String!, $name: String!) {
@@ -153,18 +177,7 @@ function useActionConfig(props?: IProps) {
         key: "add.image",
         autoInjectPreValidator: false,
         disabled: !(status === "Connected" && state === "Enabled"),
-        ActionWrapper: (_props) => {
-          const { visible, setVisible } = _props;
-          const memoizedSelectedList = useMemo(() => [props?.source], []);
-          return (
-            <CreateModal
-              selectedList={memoizedSelectedList}
-              visible={visible}
-              setVisible={setVisible}
-              from="image"
-            />
-          );
-        },
+        ActionWrapper: AddImageAction,
       },
       {
         key: "modify.config",

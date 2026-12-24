@@ -7,7 +7,6 @@ import { useIntl } from "react-intl";
 import TagAction from "zsv_resource/vm/action/tag";
 
 import { SetResourceAttribute } from "../../../components/resource-attribute";
-import { baremetalInstanceList } from "../../../gql/baremetal-instance.gql";
 import { useEnableDisableBtnStyle } from "../../baremetal-chassis/config/useActionConfig";
 import AttachAlarmModal from "../action/attach-alarm-modal";
 import DeleteModal from "../action/delete-modal";
@@ -28,6 +27,84 @@ import {
   verifyOpenConsole,
 } from "../action/validator";
 import CreateBaremetalInstance from "../create";
+
+const BAREMETAL_INSTANCE_LIST = gql`
+  fragment baremetalInstanceFields on BaremetalInstance {
+    name
+    description
+    uuid
+    state
+    status
+    platform
+    chassisUuid
+    cluster {
+      uuid
+      name
+    }
+    managementIp
+    port
+    hardwareInfo {
+      cpuNum
+      cpuModel
+      memory
+    }
+    tag {
+      ownerUuid
+      name
+      uuid
+      color
+    }
+    resourceAttributeValues {
+      keyUuid
+      value
+    }
+    owner {
+      uuid
+      name
+    }
+    image {
+      uuid
+      name
+    }
+    baremetalPxeServer {
+      uuid
+      attachedClusterUuids
+    }
+    baremetalChassis {
+      name
+      uuid
+    }
+    zone {
+      uuid
+      name
+    }
+    createDate
+  }
+
+  query baremetalInstanceList(
+    $conditions: [Condition!]
+    $extraConditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalInstanceList(
+      conditions: $conditions
+      extraConditions: $extraConditions
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      list {
+        ...baremetalInstanceFields
+      }
+      total
+    }
+  }
+`;
 
 const updateAlarmLabel = gql`
   mutation updateAlarmLabel($input: UpdateAlarmLabelInput!) {
@@ -158,6 +235,6 @@ export default () => {
         ActionWrapper: SetResourceAttribute,
       },
     ]),
-    gql: baremetalInstanceList,
+    gql: BAREMETAL_INSTANCE_LIST,
   };
 };

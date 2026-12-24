@@ -1,6 +1,8 @@
 import { gql, useLazyQuery } from "@apollo/client";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { resourceConfigList } from "@zstack/virtualization-resource/src/gql/resource-config.gql";
-import { Form } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -13,11 +15,16 @@ import {
   getModifedValues,
   parseNumber,
 } from "@zstack/zsphere-utils";
-import type { FormInstance } from "antd/es/form";
 import { assign, cloneDeep, pick } from "lodash-es";
-import React, { useCallback, useMemo, useEffect } from "react";
+import React, { useCallback, useMemo, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import { useValidator as useBSValidator } from "../../utils";
+import {
+  createBackupStorageModifyConfigSchema,
+  type BackupStorageModifyConfigValues,
+} from "../schema";
 import AdvanceSettings from "./advance-config";
 import BasicCard from "./basic-config";
 import ConfigCard from "./config-info";
@@ -44,9 +51,93 @@ const CreatBackupStorage: React.FC<
 > = ({ refetch, visible, setVisible, selectedList = [] }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
   const current = selectedList?.[0];
-  const formRef = React.createRef<FormInstance>();
+  const { validatorBSHostname } = useBSValidator();
+
+  const defaultValues = useMemo<BackupStorageModifyConfigValues>(() => {
+    const _value: BackupStorageModifyConfigValues = {
+      zoneUuid: "",
+      name: "",
+      description: "",
+      type: BackupStorageType.ImageStoreBackupStorage,
+      hostname: "",
+      url: "",
+      importImages: false,
+      sshPort: 22,
+      username: "root",
+      sshPassword: "",
+      poolName: "",
+      mons: [],
+      dataNetwork: "",
+      syncImageNetwork: "",
+      systemTags: [],
+      reservedCapacity: { number: 1, unit: "GB" },
+      blobUploadConcurrency: "",
+      blobDownloadConcurrency: "",
+    };
+
+    if (current) {
+      _value.name = current?.name || "";
+      _value.description = current?.description || "";
+      _value.type =
+        (current?.type as BackupStorageType) ||
+        BackupStorageType.ImageStoreBackupStorage;
+      _value.hostname = current?.hostname || "";
+      _value.url = current?.url || "";
+      _value.sshPort = current?.sshPort || 22;
+      _value.username = current?.username || "root";
+      _value.poolName = current?.poolName || "";
+      _value.mons =
+        current?.mons?.map((mon) => {
+          const {
+            sshPassword = "",
+            sshUsername = "",
+            sshPort,
+            hostname = "",
+          } = mon;
+          return { sshPassword, sshUsername, sshPort, hostname };
+        }) || [];
+      _value.dataNetwork = current?.dataNetwork || "";
+      _value.syncImageNetwork = current?.syncImageNetwork || "";
+    }
+    return _value;
+  }, [current]);
+  const [initialValues, setInitialValues] =
+    useState<BackupStorageModifyConfigValues>(defaultValues);
+  const maxSettingCapacity = useMemo(() => {
+    const {
+      type,
+      poolAvailableCapacity = 0,
+      poolUsedCapacity = 0,
+      totalCapacity = 0,
+    } = current || {};
+
+    return type === BackupStorageType.Ceph
+      ? poolAvailableCapacity + poolUsedCapacity
+      : totalCapacity;
+  }, [current]);
+  const formSchema = useMemo(
+    () =>
+      createBackupStorageModifyConfigSchema(intl, {
+        currentHostname: current?.hostname ?? "",
+        hostnameValidator: validatorBSHostname,
+        maxSettingCapacity,
+        zoneUuid: current?.zone?.uuid ?? "",
+      }),
+    [
+      current?.hostname,
+      current?.zone?.uuid,
+      intl,
+      maxSettingCapacity,
+      validatorBSHostname,
+    ],
+  );
+  const form = useForm<BackupStorageModifyConfigValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
 
   // 查询高级设置
   const [getResourceConfigList, { data: _data }] = useLazyQuery(
@@ -104,86 +195,44 @@ const CreatBackupStorage: React.FC<
             /[^0-9]/gi,
             "",
           );
-          const reservedCapacityUnit = reservedCapacity?.split(
-            reservedCapacityNumber,
-          )?.[1];
+          const reservedCapacityUnit = reservedCapacity
+            ?.split(reservedCapacityNumber)?.[1]
+            ?.trim()
+            .toUpperCase();
           reservedCapacity = {
             number: Number(reservedCapacityNumber),
-            unit: reservedCapacityUnit?.toLocaleUpperCase(),
+            unit: reservedCapacityUnit?.replace(/^([KMGT])$/, "$1B"),
           };
         }
-        form.setFieldsValue({
+        const nextValues = assign({}, defaultValues, {
           reservedCapacity,
           blobUploadConcurrency,
           blobDownloadConcurrency,
         });
-        assign(initialBasicValues, {
-          reservedCapacity,
-          blobUploadConcurrency,
-          blobDownloadConcurrency,
+        form.resetField("reservedCapacity", {
+          defaultValue: nextValues.reservedCapacity,
         });
+        form.resetField("blobUploadConcurrency", {
+          defaultValue: nextValues.blobUploadConcurrency,
+        });
+        form.resetField("blobDownloadConcurrency", {
+          defaultValue: nextValues.blobDownloadConcurrency,
+        });
+        setInitialValues(nextValues);
       },
     },
   );
-  // 初始赋值
-  const initialBasicValues = useMemo(() => {
-    const _value = {
-      zoneUuid: "",
-      name: "",
-      description: "",
-      type: BackupStorageType.ImageStoreBackupStorage,
-      hostname: "",
-      url: "",
-      importImages: false,
-      sshPort: 22,
-      username: "root",
-      sshPassword: "",
-      poolName: "",
-      mons: [] as any,
-      dataNetwork: "",
-      syncImageNetwork: "",
-      systemTags: [],
-      reservedCapacity: { number: 1, unit: "GB" },
-      blobUploadConcurrency: "",
-      blobDownloadConcurrency: "",
-    };
-
-    if (current) {
-      _value.name = current?.name || "";
-      _value.description = current?.description || "";
-      _value.type =
-        (current?.type as BackupStorageType) ||
-        BackupStorageType.ImageStoreBackupStorage;
-      _value.hostname = current?.hostname || "";
-      _value.url = current?.url || "";
-      _value.sshPort = current?.sshPort || 22;
-      _value.username = current?.username || "root";
-      _value.poolName = current?.poolName || "";
-      _value.mons =
-        current?.mons?.map((mon) => {
-          const {
-            sshPassword = "",
-            sshUsername = "",
-            sshPort,
-            hostname = "",
-          } = mon;
-          return { sshPassword, sshUsername, sshPort, hostname };
-        }) || [];
-      _value.dataNetwork = current?.dataNetwork || "";
-      _value.syncImageNetwork = current?.syncImageNetwork || "";
-    }
-    return _value;
-  }, [current]);
 
   useEffect(() => {
     if (visible) {
-      form.setFieldsValue(initialBasicValues);
+      form.reset(defaultValues);
+      setInitialValues(defaultValues);
       getResourceConfigList();
     }
-  }, [visible, initialBasicValues]);
+  }, [defaultValues, form, getResourceConfigList, visible]);
 
   const submitHandle = useCallback(
-    async (e: any) => {
+    async (e: BackupStorageModifyConfigValues) => {
       const params = cloneDeep(e);
       let payload;
       const systemTags = [];
@@ -256,7 +305,7 @@ const CreatBackupStorage: React.FC<
 
       if (params?.type === "Ceph") {
         fn = updateCephBackupStorage;
-        const currentPayload = getModifedValues(initialBasicValues, {
+        const currentPayload = getModifedValues(initialValues, {
           ...payload,
           systemTags,
           preSystemTags: current?.systemTag || [],
@@ -288,7 +337,7 @@ const CreatBackupStorage: React.FC<
         };
       } else {
         fn = updateImageStoreBackupStorage;
-        finalPayload = getModifedValues(initialBasicValues, {
+        finalPayload = getModifedValues(initialValues, {
           ...payload,
           systemTags,
           preSystemTags: current?.systemTag || [],
@@ -319,7 +368,7 @@ const CreatBackupStorage: React.FC<
         },
       });
     },
-    [current, doAction, intl, refetch, initialBasicValues, form],
+    [current, doAction, intl, refetch, initialValues],
   );
 
   return (
@@ -328,7 +377,7 @@ const CreatBackupStorage: React.FC<
         id: "backupStorage.modify.config",
         defaultMessage: "Modify Configuration",
       })}
-      form={form}
+      form={dialogForm}
       widthClassName="w-150"
       visible={visible}
       setVisible={setVisible}
@@ -336,7 +385,7 @@ const CreatBackupStorage: React.FC<
       onCancel={() => setVisible(false)}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form form={form} ref={formRef} initialValues={initialBasicValues}>
+      <Form {...form}>
         <BasicCard form={form} current={current} />
         <ConfigCard form={form} current={current} />
         <AdvanceSettings form={form} current={current} />

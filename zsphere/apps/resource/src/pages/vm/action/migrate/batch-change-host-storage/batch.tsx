@@ -81,7 +81,9 @@ import { DialogForm } from "@zstack/zsphere-design-biz";
 import React, { useMemo, useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 
+import { isVmEncryptionEnabled } from "../../../create/encryption-ui";
 import ClearOriginDataField from "../components/ClearOriginDataField";
+import MigrationEncryptionField from "../components/MigrationEncryptionField";
 import TableInForm from "../components/table-in-form";
 import {
   getMigrateAlertMessage,
@@ -187,6 +189,11 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
     return !!selectedList?.some((vm) => isRootAndDataVolumePsTypeDifferent(vm));
   }, [selectedList]);
 
+  const hasEncryptedVm = useMemo(
+    () => selectedList.some((vm) => isVmEncryptionEnabled(vm)),
+    [selectedList],
+  );
+
   useEffect(() => {
     setDataInBatchTable(selectedList);
     if (selectedList.length > 0) {
@@ -203,6 +210,22 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
       });
     }
   }, [selectedList]);
+
+  useEffect(() => {
+    if (visible) {
+      form.setFieldsValue({
+        migrationEncrypt: hasEncryptedVm,
+      });
+    }
+  }, [visible, form, hasEncryptedVm]);
+
+  useEffect(() => {
+    if (visible && hasEncryptedVm) {
+      form.setFieldsValue({
+        migrationEncrypt: true,
+      });
+    }
+  }, [visible, form, hasEncryptedVm]);
 
   const currentVmSnapShotCount = useMemo(() => {
     return currentVmSnapshotList?.volumeSnapshotList?.total;
@@ -602,9 +625,13 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
     //先不管bandwidth
     const bandwidth = value.bandWidth;
     const strategy = value.autoconvergencePolicy;
+    const enableMigrationTls = Boolean(
+      hasEncryptedVm || value.migrationEncrypt,
+    );
     delete value.autoconvergencePolicy;
     delete value.migrateDisk;
     delete value.bandWidth;
+    delete value.migrationEncrypt;
 
     //过滤掉未选中的vm
     const selectedVmList = filter(selectedList, (vm: IVM) =>
@@ -655,6 +682,7 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
           vmInstanceUuid: vm?.uuid,
           hostUuid: dstHostUuid,
           strategy: strategy ? "auto-converge" : undefined,
+          enableMigrationTls,
         };
       }
 
@@ -669,6 +697,7 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
         strategy: strategy ? "auto-converge" : undefined,
         withSnapshots: vm?.state !== VmInstanceState.Running,
         bandwidth: Number(bandwidth),
+        enableMigrationTls,
         systemTags,
       };
     });
@@ -983,6 +1012,10 @@ Specify the data transmission rate in a VM storage migration. Default: Unlimited
             <Form.Item noStyle name="primaryStorageTrashWarning">
               <ClearOriginDataField />
             </Form.Item>
+            <MigrationEncryptionField
+              disabled={hasEncryptedVm}
+              alignWithCardTitle
+            />
           </ZSVForm.Card>
           {renderAdvanceConfig}
         </Form>

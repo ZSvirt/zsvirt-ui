@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'vSwitchType' | 'uuid' | 'physicalInterface' | 'type' | 'vni' | 'isolated' | 'virtualization.vni' | 'networkAccelerationMode' | 'owner' | 'shareType' | 'createDate' | '__action__'
+type IKey = 'name' | 'vSwitchType' | 'uuid' | 'physicalInterface' | 'isolated' | 'virtualization.vni' | 'owner' | 'shareType' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -136,60 +135,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'type', defaultMessage: 'Type' }),
-        i18nKey: 'type',
-        key: 'type',
-        width: 200,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('type', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('type', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'vni', defaultMessage: 'VLAN ID/VNI' }),
-        i18nKey: 'vni',
-        key: 'vni',
-        width: 200,sorter: true,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('vni', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('vni', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'l2network.isolated', defaultMessage: 'Isolated VLAN' }),
         i18nKey: 'l2network.isolated',
         key: 'isolated',
@@ -227,33 +172,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('virtualization.vni', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'networkAccelerationMode', defaultMessage: 'Network Acceleration Mode' }),
-        i18nKey: 'networkAccelerationMode',
-        key: 'networkAccelerationMode',
-        width: 200,filters: [],
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('networkAccelerationMode', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('networkAccelerationMode', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -354,12 +272,9 @@ function useColumnConfig<T extends Item>(
     ],
     viewMap: {
       'custom': ['name', 'physicalInterface', 'owner', 'shareType', 'createDate'],
-      'main': ['name', 'physicalInterface', 'type', 'vni', 'networkAccelerationMode', 'owner', 'shareType', 'createDate'],
-      'main.share': ['name', 'type', 'vni', 'createDate'],
       'select': ['name', 'physicalInterface', 'owner', 'createDate'],
       'select.baremetal.cluster.attach': ['name', 'physicalInterface', 'owner', 'shareType', 'createDate'],
       'select.virtualization.l3': ['name', 'physicalInterface', 'owner', 'createDate'],
-      'sub': ['name', 'physicalInterface', 'type', 'vni', 'owner', 'createDate'],
       'sub.baremetal.cluster': ['name', 'physicalInterface', 'owner', 'shareType', 'createDate'],
       'sub.virtualization.cluster': ['name', 'physicalInterface', 'owner', 'shareType', 'createDate'],
       'sub.virtualization.zone': ['name', 'physicalInterface', 'owner', 'shareType', 'createDate'],

@@ -16,6 +16,10 @@ fragment vmInstanceFields on VmInstance {
   memorySize
   createDate
   lastOpDate
+  vmEncryption
+  encrypted
+  hasEncryptionResource
+  keyLastOpDate
   description
   state
   clusterUuid
@@ -110,6 +114,9 @@ fragment vmInstanceFields on VmInstance {
         name
         uuid
         l2NetworkUuid
+        portGroup {
+          uuid
+        }
         l2Network {
           uuid
           vSwitchType
@@ -138,6 +145,7 @@ fragment vmInstanceFields on VmInstance {
     size
     actualSize
     isShareable
+    encrypted
     type
     installPath
     primaryStorage {
@@ -319,6 +327,7 @@ query vmInstance($uuid: String!) {
       size
       actualSize
       isShareable
+      encrypted
       type
       installPath
       relatedResource {
@@ -390,6 +399,7 @@ query templatedVmInstance($uuid: String!) {
       size
       actualSize
       isShareable
+      encrypted
       type
       installPath
       relatedResource {
@@ -570,6 +580,9 @@ query ovfExportList(
               name
               uuid
               l2NetworkUuid
+              portGroup {
+                uuid
+              }
               l2Network {
                 uuid
                 vSwitchType
@@ -586,6 +599,7 @@ query ovfExportList(
           size
           actualSize
           isShareable
+          encrypted
           type
           installPath
           primaryStorage {

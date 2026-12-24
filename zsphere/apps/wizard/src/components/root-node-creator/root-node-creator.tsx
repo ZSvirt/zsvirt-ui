@@ -1,16 +1,23 @@
 import { gql } from "@apollo/client";
-import { Input } from "@zstack/design";
-import { TextArea, Form } from "@zstack/zsphere-components";
-import { useAction, useValidator } from "@zstack/zsphere-hooks";
-import { ResourceQueryType } from "@zstack/zsphere-types";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { FieldStack, InputField, TextareaField } from "@zstack/form";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { ForwardRefRenderFunction } from "react";
-import React, { forwardRef, useImperativeHandle } from "react";
+import React, {
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+} from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import type {
   IWizardFormHandler,
   IWizardFormProps,
 } from "../../../src/components/interface";
+import { createRootNodeSchema, type RootNodeFormValues } from "./schema";
 
 const CREATE_ZONE = gql`
   mutation createZone($input: CreateZoneInput!) {
@@ -22,10 +29,9 @@ const CREATE_ZONE = gql`
 
 interface IRootNodeCreatorProps extends IWizardFormProps {}
 
-interface IRootNodeFormValues {
-  name: string;
-  description: string;
-}
+const defaultValues: RootNodeFormValues = {
+  name: "Datacenter-1",
+};
 
 const RootNodeCreator: ForwardRefRenderFunction<
   IWizardFormHandler,
@@ -33,71 +39,69 @@ const RootNodeCreator: ForwardRefRenderFunction<
 > = (props, ref) => {
   const { handleTaskFinished } = props;
   const intl = useIntl();
-  const [form] = Form.useForm();
+  const schema = useMemo(() => createRootNodeSchema(intl), [intl]);
+  const form = useForm<RootNodeFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues,
+    mode: "onBlur",
+  });
   const doAction = useAction();
-  const { commonNameRules, commonDescriptionRules, validatorUniqName } =
-    useValidator(intl);
 
-  const submit = async () => {
-    await form.validateFields();
-    form.submit();
-  };
+  const handleFinish = useCallback(
+    (values: RootNodeFormValues) => {
+      doAction({
+        mutation: CREATE_ZONE,
+        payload: values,
+        name: intl.formatMessage({
+          id: "create.zone",
+          defaultMessage: "New Data Center",
+        }),
+        total: 1,
+        type: "Zone",
+        onFinish: handleTaskFinished,
+      });
+    },
+    [doAction, handleTaskFinished, intl],
+  );
+
+  const submit = useCallback(async () => {
+    let hasError = false;
+
+    await form.handleSubmit(handleFinish, () => {
+      hasError = true;
+    })();
+
+    if (hasError) {
+      throw new Error("Form validation failed");
+    }
+  }, [form, handleFinish]);
 
   useImperativeHandle(ref, () => ({
     submit,
   }));
-  const handleFinish = (values: IRootNodeFormValues) => {
-    console.log("values", values);
-    doAction({
-      mutation: CREATE_ZONE,
-      payload: {
-        ...values,
-      },
-      name: intl.formatMessage({
-        id: "create.zone",
-        defaultMessage: "New Data Center",
-      }),
-      total: 1,
-      type: "Zone",
-      onFinish: handleTaskFinished,
-    });
-  };
-
-  const initialValues = {
-    name: "Datacenter-1",
-  };
 
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
-      <Form form={form} onFinish={handleFinish} initialValues={initialValues}>
-        <Form.Item
-          name="name"
-          label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-          validateTrigger="onBlur"
-          rules={[
-            ...commonNameRules,
-            validatorUniqName(
-              ResourceQueryType.Zone,
-              undefined,
-              intl.formatMessage({
-                id: "zone.name.by.used",
-                defaultMessage: "The name is already used by another data center. Enter another name.",
-              }),
-            ),
-          ]}
-        >
-          <Input className="width-320" />
-        </Form.Item>
-        <Form.Item
-          name="description"
-          rules={commonDescriptionRules}
-          label={intl.formatMessage({
-            id: "description",
-            defaultMessage: "Description",
-          })}
-        >
-          <TextArea className="width-320" isShowLimit limit={256} />
-        </Form.Item>
+      <Form {...form}>
+        <FieldStack>
+          <InputField
+            form={form}
+            name="name"
+            label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+            required
+            size="m"
+          />
+          <TextareaField
+            form={form}
+            name="description"
+            label={intl.formatMessage({
+              id: "description",
+              defaultMessage: "Description",
+            })}
+            limit={256}
+            size="m"
+          />
+        </FieldStack>
       </Form>
     </div>
   );

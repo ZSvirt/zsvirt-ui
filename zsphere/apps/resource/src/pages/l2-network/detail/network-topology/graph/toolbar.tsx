@@ -78,7 +78,7 @@ const Toolbar = ({
                   <div className={style["network-topo-toolbar-btn-text"]}>
                     {intl.formatMessage({
                       id: "default.position",
-                      defaultMessage: "Default Location",
+                      defaultMessage: "Reset View",
                     })}
                   </div>
                 </div>

@@ -3,18 +3,21 @@ import DataLoader from 'dataloader'
 import * as _ from 'lodash'
 
 import { AddSharedBlockToSharedBlockGroupAction } from '@/api/zstack/AddSharedBlockToSharedBlockGroupAction'
-import { conditionsToObject } from '@/api/zstack/base/query-base'
+import { conditionsToObject, Op } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
 import { DiscoverStrangePrimaryStorageAction } from '@/api/zstack/DiscoverStrangePrimaryStorageAction'
 import { GetSharedBlockCandidateAction } from '@/api/zstack/GetSharedBlockCandidateAction'
 import { QuerySharedBlockAction } from '@/api/zstack/QuerySharedBlockAction'
 import { RefreshSharedblockDeviceCapacityAction } from '@/api/zstack/RefreshSharedblockDeviceCapacityAction'
+import type { SharedBlockGroupPrimaryStorageInventory } from '@/api/zstack/types'
 import { ActionService } from '@/base/action-service'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 import ZQL, { ZOp } from '@/common/zql/index'
+import type { ZqlObject } from '@/common/zql/zqlBuilder'
 
 import {
   CandidateSharedBlock as ICandidateSharedBlock,
+  DiscoveredSharedBlock as IDiscoveredSharedBlock,
   SharedBlockGroupLunsResponse
 } from './shared-block.model'
 
@@ -50,156 +53,141 @@ export class SharedBlockService extends ActionService {
   }
 
   async candidateSharedBlockList(queryArg: IQueryAction) {
+    const statusConditions = (queryArg.conditions ?? []).filter(
+      condition => condition.key === 'managementStatus'
+    )
+    const statusCondition = statusConditions[0]
+    if (
+      statusConditions.length > 1 ||
+      (statusCondition &&
+        ((statusCondition.op ?? Op.eq) !== Op.eq ||
+          !['managed', 'unmanaged'].includes(statusCondition.value) ||
+          (statusCondition.values?.length ?? 0) > 0))
+    ) {
+      throw new Error('managementStatus requires a single eq condition with managed or unmanaged')
+    }
     const {
       wwid: filterWwids = [],
       clusterUuid = '',
       __IscsiServerUuids__,
       __FiberChannelStorageUuids__,
       __NvmeTargetUuids__
-    } = conditionsToObject(queryArg.conditions) as {
+    } = conditionsToObject(queryArg.conditions ?? []) as {
       wwid?: string[]
       clusterUuid: string
       __IscsiServerUuids__?: string | string[]
       __FiberChannelStorageUuids__?: string | string[]
       __NvmeTargetUuids__?: string | string[]
     }
-
-    const _resultResp = await this.getSharedBlockCandidateAction.call({
-      clusterUuid
-    } as GetSharedBlockCandidateActionParam)
-
-    let wwidsResult = _.filter(
-      _resultResp?.results,
-      sb => !_.includes(filterWwids, sb?.wwid) && !!sb?.source
-    )
-
-    const targetIdentifiers = _.compact(_.map(wwidsResult, result => result?.targetIdentifier))
-
-    try {
-      if (__IscsiServerUuids__) {
-        const iscsiServerUuids = _.compact(_.flatten([__IscsiServerUuids__]))
-
-        const zqlObject = {
-          tableName: 'IscsiServer',
-          condition: {
-            uuid: {
-              [ZOp.in]: iscsiServerUuids
-            }
-          }
-        }
-
-        const zql = ZQL.stringify(zqlObject)
-        const { results } = await this.zqlService.call(zql)
-        const iscsiServers = _.get(results, ['0', 'inventories'], [])
-        const _targetIdentifiers = []
-
-        for (const iscsiServer of iscsiServers) {
-          const iscsiTargets = _.get(iscsiServer, 'iscsiTargets', [])
-          for (const iscsiTarget of iscsiTargets) {
-            _targetIdentifiers.push(iscsiTarget?.iqn)
-          }
-        }
-
-        const _wwidsResult = _.reduce(
-          wwidsResult || [],
-          (arr, it) => {
-            if (_.includes(_targetIdentifiers, it.targetIdentifier)) {
-              arr.push(it)
-            }
-            return arr
-          },
-          []
-        )
-
-        wwidsResult = _wwidsResult
-      }
-
-      if (__FiberChannelStorageUuids__) {
-        const fiberChannelStorageUuids = _.compact(_.flatten([__FiberChannelStorageUuids__]))
-
-        const zqlObject = {
-          tableName: 'FiberChannelStorage',
-          fields: ['wwnn'],
-          condition: {
-            uuid: {
-              [ZOp.in]: fiberChannelStorageUuids
-            },
-            wwnn: {
-              [ZOp.in]: targetIdentifiers
-            }
-          }
-        }
-
-        const zql = ZQL.stringify(zqlObject)
-        const { results } = await this.zqlService.call(zql)
-        const fiberChannelStorages = _.get(results, ['0', 'inventories'], [])
-        const wwnns = _.compact(_.map(fiberChannelStorages || [], it => it?.wwnn))
-
-        const _wwidsResult = _.reduce(
-          wwidsResult || [],
-          (arr, it) => {
-            if (_.includes(wwnns, it.targetIdentifier)) {
-              arr.push(it)
-            }
-            return arr
-          },
-          []
-        )
-
-        wwidsResult = _wwidsResult
-      }
-
-      if (__NvmeTargetUuids__) {
-        const nvmeTargetUuids = _.compact(_.flatten([__NvmeTargetUuids__]))
-
-        const zqlObject = {
-          tableName: 'NvmeTarget',
-          fields: ['nqn'],
-          condition: {
-            uuid: {
-              [ZOp.in]: nvmeTargetUuids
-            },
-            nqn: {
-              [ZOp.in]: targetIdentifiers
-            }
-          }
-        }
-
-        const zql = ZQL.stringify(zqlObject)
-        const { results } = await this.zqlService.call(zql)
-        const fiberChannelStorages = _.get(results, ['0', 'inventories'], [])
-        const nqns = _.compact(_.map(fiberChannelStorages || [], it => it?.nqn))
-
-        const _wwidsResult = _.reduce(
-          wwidsResult || [],
-          (arr, it) => {
-            if (_.includes(nqns, it.targetIdentifier)) {
-              arr.push(it)
-            }
-            return arr
-          },
-          []
-        )
-
-        wwidsResult = _wwidsResult
-      }
-    } catch (error) {
-      console.log(error)
+    const response = await this.getSharedBlockCandidateAction.call({ clusterUuid })
+    let candidates = (response.results ?? []).filter(
+      (candidate: ICandidateSharedBlock) => !filterWwids.includes(candidate.wwid)
+    ) as ICandidateSharedBlock[]
+    if (candidates.length === 0) {
+      return { list: [], total: 0 }
     }
 
-    const canSharedBlockList = _.chunk(wwidsResult, queryArg.limit)
-    // 当前页数据
-    let pageList = canSharedBlockList[queryArg.start / queryArg.limit] as ICandidateSharedBlock[]
-    // 处理当前页数据相关字段
-    pageList = pageList?.map(item => {
-      item.uuid = item.name = item.wwid
-      return item
-    })
+    // Keep the existing source-entry target restrictions, independently of management status.
+    const targetFilters = [
+      { uuids: __IscsiServerUuids__, tableName: 'IscsiServer' },
+      { uuids: __FiberChannelStorageUuids__, tableName: 'FiberChannelStorage' },
+      { uuids: __NvmeTargetUuids__, tableName: 'NvmeTarget' }
+    ]
+    for (const { uuids, tableName } of targetFilters) {
+      if (!uuids) continue
+      const [targets] = await this.querySanInventories<{
+        iscsiTargets?: { iqn?: string }[]
+        wwnn?: string
+        nqn?: string
+      }>([
+        {
+          tableName,
+          condition: { uuid: { [ZOp.in]: _.compact(_.flatten([uuids])) } }
+        }
+      ])
+      const identifiers = new Set(
+        targets
+          .flatMap(target =>
+            tableName === 'IscsiServer'
+              ? (target.iscsiTargets ?? []).map(item => item.iqn)
+              : [tableName === 'FiberChannelStorage' ? target.wwnn : target.nqn]
+          )
+          .filter(Boolean)
+      )
+      candidates = candidates.filter(candidate => identifiers.has(candidate.targetIdentifier))
+    }
+    if (candidates.length === 0) {
+      return { list: [], total: 0 }
+    }
 
+    const managedByWwid = new Map<string, string>()
+    const disabledWwids = new Set<string>()
+    const lunTypes = [
+      { tableName: 'IscsiLun', targetField: 'iscsiTargetUuid', targetTable: 'IscsiTarget' },
+      {
+        tableName: 'FiberChannelLun',
+        targetField: 'fiberChannelStorageUuid',
+        targetTable: 'FiberChannelStorage'
+      },
+      { tableName: 'NvmeLun', targetField: 'nvmeTargetUuid', targetTable: 'NvmeTarget' }
+    ]
+    // ZQL uses a GET URL; follow the domain's 50-WWID batching to bound encoded query size.
+    // Do not set a result limit: every matching inventory, including Disabled, is required.
+    for (const wwids of _.chunk(_.uniq(candidates.map(candidate => candidate.wwid)), 50)) {
+      const inventories = await this.querySanInventories<{
+        uuid: string
+        wwid: string
+        state?: string
+      }>(
+        lunTypes.map(({ tableName, targetField, targetTable }) => ({
+          tableName,
+          fields: ['uuid', 'wwid', 'state'],
+          condition: {
+            wwid: { [ZOp.in]: wwids },
+            [targetField]: {
+              [ZOp.in]: { [ZOp.query]: { tableName: targetTable, fields: ['uuid'] } }
+            }
+          }
+        }))
+      )
+      for (const luns of inventories) {
+        for (const lun of luns) {
+          managedByWwid.set(lun.wwid, lun.uuid)
+          // Do not filter state in ZQL: a disabled managed device must never become unmanaged.
+          if (lun.state === 'Disabled') disabledWwids.add(lun.wwid)
+        }
+      }
+    }
+
+    const classified = candidates
+      .filter(candidate => !disabledWwids.has(candidate.wwid))
+      .map(candidate => ({
+        ...candidate,
+        uuid: candidate.wwid,
+        name: candidate.wwid,
+        managementStatus: managedByWwid.has(candidate.wwid)
+          ? ('managed' as const)
+          : ('unmanaged' as const),
+        managedLunUuid: managedByWwid.get(candidate.wwid) ?? null
+      }))
+      .filter(candidate => !statusCondition || candidate.managementStatus === statusCondition.value)
+    const start = queryArg.start ?? 0
     return {
-      list: pageList ?? [],
-      total: wwidsResult?.length ?? 0
+      list: classified.slice(start, queryArg.limit == null ? undefined : start + queryArg.limit),
+      total: classified.length
     }
+  }
+
+  private async querySanInventories<T>(queries: ZqlObject[]): Promise<T[][]> {
+    const { results } = await this.zqlService.call(ZQL.multStringify(queries))
+    if (
+      !Array.isArray(results) ||
+      results.length !== queries.length ||
+      results.some(result => !Array.isArray(result?.inventories))
+    ) {
+      throw new Error('SAN inventory query returned an incomplete response')
+    }
+    return results.map(result => result.inventories)
   }
 
   /**
@@ -216,14 +204,43 @@ export class SharedBlockService extends ActionService {
       clusterUuid
     })
 
-    const inventories = resp.inventories || []
+    const inventories: SharedBlockGroupPrimaryStorageInventory[] = []
+    for (const inv of resp.inventories || []) {
+      const diskUuids: string[] = _.map(inv.sharedBlocks || [], 'diskUuid')
+      if (diskUuids.some(uuid => typeof uuid !== 'string' || !uuid.trim())) {
+        throw new Error('Discovered SharedBlock storage contains an invalid disk UUID')
+      }
+      if (diskUuids.length > 0) {
+        // 卸载集群不会删除磁盘归属；按 WWID 判重，保留同 VG UUID 的克隆磁盘。
+        const { total } = await this.querySharedBlockAction.call({
+          count: true,
+          conditions: [{ key: 'diskUuid', op: Op.in, values: diskUuids }]
+        })
+        if (typeof total !== 'number' || !Number.isInteger(total) || total < 0) {
+          throw new Error('SharedBlock ownership query returned an invalid count')
+        }
+        if (total > 0) {
+          continue
+        }
+      }
+      inventories.push(inv)
+    }
+    const resetVgUuidRequiredUuids = _.filter(resp.resetVgUuidRequiredUuids, _.isString)
+    const diskUuids = _.uniq(
+      _.compact(_.flatMap(inventories, inv => _.map(inv.sharedBlocks || [], 'diskUuid')))
+    )
+    const sources = diskUuids.length > 0 ? await this._getLunSource(diskUuids) : []
+    const sourceByDiskUuid = _.zipObject(diskUuids, sources)
     const lunInfos = inventories.map((inv: any) => ({
       vgUuid: inv.uuid,
-      sharedBlocks: inv.sharedBlocks || [],
+      sharedBlocks: (inv.sharedBlocks || []).map((block: IDiscoveredSharedBlock) => ({
+        ...block,
+        source: _.get(sourceByDiskUuid, block.diskUuid, null)
+      })),
       status: inv.status
     }))
 
-    return { lunInfos }
+    return { lunInfos, resetVgUuidRequiredUuids }
   }
 
   getSource(wwid: string) {

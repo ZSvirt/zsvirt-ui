@@ -1,18 +1,29 @@
 import { RadioGroup } from "@zstack/design";
 import { ImageType } from "@zstack/virtualization-resource/src/pages/image/type/image-type";
-import { Upload } from "@zstack/zsphere-components";
-import { AuthHander, Form, Input, useAuth } from "@zstack/zsphere-components";
+import {
+  AuthHander,
+  Form,
+  Input,
+  RecoverableFilePicker,
+  useAuth,
+} from "@zstack/zsphere-components";
+import {
+  saveUploadFileHandle,
+  type UploadFileHandle,
+} from "@zstack/zsphere-hooks";
 import type { BackupStorage as IBackupStorage } from "@zstack/zsphere-types/graphql";
-import { isUrl } from "@zstack/zsphere-utils";
+import { isUrl, simpleHash } from "@zstack/zsphere-utils";
 import type { FormInstance } from "antd/es/form";
 import { compact as _compact } from "lodash-es";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
 import style from "../basic-config/style.module.less";
 
 const { Item } = Form;
+const LOCAL_IMAGE_ACCEPT_EXTENSIONS = [".qcow2", ".iso", ".vmdk", ".raw"];
+const LOCAL_IMAGE_ACCEPT = LOCAL_IMAGE_ACCEPT_EXTENSIONS.join(",");
 
 interface IProps {
   form: FormInstance;
@@ -42,13 +53,29 @@ const BasicPart: React.FC<IProps> = ({
   };
 
   const [fileList, setFileList] = useState<Array<any>>([]);
+
+  const handleRecoverableFileSelected = useCallback(
+    async (file: File, handle: UploadFileHandle) => {
+      fileName.current = `upload://${file.name}`;
+      handleFile(file);
+
+      try {
+        const hash = await simpleHash(file);
+        await saveUploadFileHandle(hash, handle, file);
+      } catch {
+        // Handle persistence is only used by refresh recovery.
+      }
+    },
+    [fileName, handleFile],
+  );
+
   const props = {
     name: "file",
     multiple: false,
     onRemove() {
       setFileList([]);
     },
-    beforeUpload: async (file: File) => {
+    beforeUpload: (file: File) => {
       fileName.current = `upload://${file.name}`;
       handleFile(file);
       setFileList([
@@ -59,7 +86,7 @@ const BasicPart: React.FC<IProps> = ({
           errorMessage: "",
         },
       ]);
-      throw undefined;
+      return Promise.reject();
     },
   };
 
@@ -99,31 +126,23 @@ const BasicPart: React.FC<IProps> = ({
       0,
       128,
     );
-    // 当前name输入框的值
-    const currentName = form?.getFieldValue("name");
-    // 用户自定义输入则不用自动填入
-    if (
-      currentName &&
-      nameByUrl !== currentName &&
-      nameByDrag !== currentName
-    ) {
-      return;
-    }
-    // 如果用户已手动选择过镜像格式，则不要再被 autoInputName 覆盖（避免校验/提交时回滚）
-    const hasTouchedFormat =
-      typeof (form as any)?.isFieldTouched === "function"
-        ? (form as any).isFieldTouched("format")
-        : false;
-    const currentFormat = form?.getFieldValue("format");
+    const hasTouchedFormat = form.isFieldTouched("format");
     const nextFormat =
       ["qcow2", "iso"].includes(ext) && imageType === ImageType.system
         ? ext
         : "qcow2";
-    // 非用户自定义输入则使用自动填入
-    form.setFieldsValue({
-      name: autoName,
-      ...(hasTouchedFormat || currentFormat ? {} : { format: nextFormat }),
-    });
+    if (!hasTouchedFormat) {
+      // 程序识别不应把格式标为用户已修改，否则更换文件后无法继续识别。
+      form.setFields([{ name: "format", value: nextFormat, touched: false }]);
+    }
+    const currentName = form.getFieldValue("name");
+    if (
+      !currentName ||
+      nameByUrl === currentName ||
+      nameByDrag === currentName
+    ) {
+      form.setFieldsValue({ name: autoName });
+    }
   };
 
   return (
@@ -251,6 +270,8 @@ const BasicPart: React.FC<IProps> = ({
             <Item
               name="url"
               label="URL"
+              // Reserve 32px input + 36px error space so blur cannot move the radio mid-click.
+              className="min-h-17"
               validateTrigger={["onBlur", "onChange"]}
               rules={[
                 {
@@ -315,7 +336,7 @@ const BasicPart: React.FC<IProps> = ({
                 () => ({
                   validator() {
                     const fileValue = getFieldValue("dragger");
-                    if (fileValue.fileList.length === 0) {
+                    if (!fileValue?.fileList?.length) {
                       form.resetFields(["name"]);
                       return Promise.reject(
                         intl.formatMessage({
@@ -334,11 +355,12 @@ const BasicPart: React.FC<IProps> = ({
               ]}
               required
             >
-              <Upload
-                multipleSelect={false}
+              <RecoverableFilePicker
                 {...props}
-                accept=".qcow2,.iso,.vmdk,.raw"
+                accept={LOCAL_IMAGE_ACCEPT}
+                acceptExtensions={LOCAL_IMAGE_ACCEPT_EXTENSIONS}
                 fileList={fileList}
+                onFileSelected={handleRecoverableFileSelected}
               />
             </Item>
           )

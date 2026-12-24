@@ -73,7 +73,7 @@ const Legend = ({
               }}
               placeholder={intl.formatMessage({
                 id: "topology.resource.search.placeholder",
-                defaultMessage: "Resource Name / UUID",
+                defaultMessage: "Search by name or UUID",
               })}
               onSelect={onSelect}
             />

@@ -1,13 +1,14 @@
-import { Checkbox } from "@zstack/design";
+import { Checkbox, Tooltip } from "@zstack/design";
 import {
   InputNumber,
   ZSVForm,
   InputDebounce,
+  Switch,
 } from "@zstack/zsphere-components";
 import { Form } from "@zstack/zsphere-components";
 import { useValidator } from "@zstack/zsphere-hooks";
 import { ResourceQueryType } from "@zstack/zsphere-types";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 
 const FormCheckbox = React.forwardRef<
@@ -44,6 +45,14 @@ const FormCheckbox = React.forwardRef<
 import Os from "../../bussiness-components/os";
 import RunInPosition from "../../bussiness-components/run-position";
 import ConfigProvider from "../../context";
+import {
+  enableDiskEncryptionForCurrentDisks,
+  isVmEncryptionEnabled,
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_INHERITED_FIELD,
+  VM_ENCRYPTION_FIELD,
+} from "../../encryption-ui";
 import { getZoneUuidBySource } from "../../utils";
 
 import styles from "./style.module.less";
@@ -59,6 +68,15 @@ export const fieldsNeedsValidateInBasic = ["name", "count"];
 
 const BasicPart: React.FC<IProps> = ({ form, source }) => {
   const intl = useIntl();
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
+  const isForcedEncryption = isVmEncryptionEnabled(source);
+  const vmEncryptionDisabled = isForcedEncryption || !hasDefaultKeyProvider;
+  const vmEncryptionDisabledReason = isForcedEncryption
+    ? encryptionText.snapshotVmInherited
+    : !hasDefaultKeyProvider
+      ? encryptionText.defaultKeyProviderUnavailable
+      : undefined;
 
   const { isRequired, numberRange, commonNameRules, validatorUniqName } =
     useValidator(intl);
@@ -66,6 +84,17 @@ const BasicPart: React.FC<IProps> = ({ form, source }) => {
   const zoneUuid = useMemo(() => {
     return getZoneUuidBySource(source);
   }, [source]);
+
+  useEffect(() => {
+    if (isForcedEncryption) {
+      form.setFieldsValue({
+        [VM_ENCRYPTION_FIELD]: true,
+        [VM_ENCRYPTION_INHERITED_FIELD]: true,
+      });
+    } else {
+      form.setFieldsValue({ [VM_ENCRYPTION_INHERITED_FIELD]: false });
+    }
+  }, [form, isForcedEncryption]);
 
   return (
     <ZSVForm.Card
@@ -116,6 +145,34 @@ const BasicPart: React.FC<IProps> = ({ form, source }) => {
       <ConfigProvider disabled>
         <Os form={form} source={source} />
       </ConfigProvider>
+
+      <Item
+        label={intl.formatMessage({
+          id: "vm.encryption",
+          defaultMessage: "虚拟机加密",
+        })}
+        icon="info"
+        iconTooltip={encryptionText.vmTooltip}
+        tooltip={vmEncryptionDisabledReason}
+      >
+        <Tooltip title={vmEncryptionDisabledReason}>
+          <span style={{ display: "inline-block" }}>
+            <Item name={VM_ENCRYPTION_FIELD} valuePropName="checked" noStyle>
+              <Switch
+                disabled={vmEncryptionDisabled}
+                onChange={(checked: boolean) => {
+                  if (checked) {
+                    form.setFieldsValue({
+                      [VM_ENCRYPTION_INHERITED_FIELD]: false,
+                    });
+                    enableDiskEncryptionForCurrentDisks(form);
+                  }
+                }}
+              />
+            </Item>
+          </span>
+        </Tooltip>
+      </Item>
 
       <Item
         label={intl.formatMessage({

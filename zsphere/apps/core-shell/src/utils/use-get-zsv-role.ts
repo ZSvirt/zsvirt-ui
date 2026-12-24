@@ -1,14 +1,9 @@
-import { gql, useApolloClient } from "@apollo/client";
+import { gql, useApolloClient, type ApolloClient } from "@apollo/client";
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
 
-export const useGetRole = () => {
-  // 分开订阅，避免订阅整个 store
-  const setCurrentUser = usePlatformStore((state) => state.setCurrentUser);
-  const apolloClient = useApolloClient();
-
-  const getRole = async () => {
-    const { data } = await apolloClient.query({
-      query: gql`
+export async function fetchCurrentUserRoles(apolloClient: ApolloClient<object>) {
+  const { data } = await apolloClient.query({
+    query: gql`
         query zsvUiPrivileges {
           zsvUiPrivileges {
             systemRoles {
@@ -23,22 +18,20 @@ export const useGetRole = () => {
           }
         }
       `,
-    });
+    fetchPolicy: "no-cache",
+    context: { queryDeduplication: false },
+  });
+  const { systemRoles, customRoles, customUIPrivilege } = data?.zsvUiPrivileges || {};
+  return { systemRoles, customRoles, customUIPrivilege };
+}
 
-    const { systemRoles, customRoles, customUIPrivilege } =
-      data?.zsvUiPrivileges || {};
-    setCurrentUser((v) => {
-      return {
-        ...v,
-        IAM1: {
-          systemRoles,
-          customRoles,
-          customUIPrivilege,
-        },
-      };
-    });
+export const useGetRole = () => {
+  const setCurrentUser = usePlatformStore((state) => state.setCurrentUser);
+  const apolloClient = useApolloClient();
+
+  const getRole = async () => {
+    const IAM1 = await fetchCurrentUserRoles(apolloClient);
+    setCurrentUser((user) => ({ ...user, IAM1 }));
   };
-  return {
-    getRole,
-  };
+  return { getRole };
 };

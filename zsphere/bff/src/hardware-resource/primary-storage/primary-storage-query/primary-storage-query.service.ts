@@ -36,6 +36,7 @@ import ZQL, { QueryConditionTranslator, ZOp, ZQLAction } from '@/common/zql/inde
 import { ZqlObject } from '@/common/zql/zqlBuilder'
 import { convertSizeToBytes } from '@/utils'
 import { extractResourceAttributeCondition } from '@/zsphere-monitoring-om/resource-attribute/util'
+import { PlatformServiceQueryService } from '@/zsphere-platform-service/query/platform-service-query.service'
 
 import { AddonPs, getAvailablePsTypes } from '../helper'
 import {
@@ -76,6 +77,8 @@ export class PrimaryStorageQueryService {
   getPrimaryStorageCandidatesForVolumeMigrationAction: GetPrimaryStorageCandidatesForVolumeMigrationAction
   @Inject()
   queryBackupStorageAction: QueryBackupStorageAction
+  @Inject()
+  platformServiceQueryService: PlatformServiceQueryService
 
   @Inject()
   zqlService: ZQLService
@@ -180,7 +183,7 @@ export class PrimaryStorageQueryService {
       specialCondition.push(resourceAttributeZqlCondition)
     }
 
-    const zqlCondition = this.buildZqlCondition(
+    const zqlCondition = await this.buildZqlCondition(
       params.conditions.concat(finalConditions),
       _.compact(specialCondition.concat(_extrazqlConditions))
     )
@@ -266,14 +269,15 @@ export class PrimaryStorageQueryService {
     }
   }
 
-  buildZqlCondition(conditions: ICondition[], extrazqlConditions: ZqlObject['condition']) {
+  async buildZqlCondition(conditions: ICondition[], extrazqlConditions: ZqlObject['condition']) {
     const [_conditions = [], _extraConditionMap] = extractAndRemoveExtraCondition(conditions, [
       '__IscsiServerUuids__',
       '__IscsiTargetUuids__',
       '__FiberChannelStorageUuids__',
       '__NvmeTargetUuids__',
       '__NvmeServerUuids__',
-      '__PrimaryStorageType__'
+      '__PrimaryStorageType__',
+      '__PlatformServicePackageUuid__'
     ])
 
     const specicalCondition = []
@@ -473,6 +477,32 @@ export class PrimaryStorageQueryService {
       )
 
       specicalCondition.push(this.buildAddonPrimaryStorageCondition(psTypeList))
+    }
+
+    if (_extraConditionMap['__PlatformServicePackageUuid__']) {
+      const packageUuid = _extraConditionMap['__PlatformServicePackageUuid__']?.value
+      if (typeof packageUuid === 'string' && packageUuid) {
+        const storageContext =
+          await this.platformServiceQueryService.getPackageStorageContext(packageUuid)
+
+        if (storageContext?.backupStorageFsid) {
+          specicalCondition.push({
+            uuid: {
+              [ZOp.in]: {
+                [ZOp.query]: {
+                  tableName: 'CephPrimaryStorage',
+                  fields: ['uuid'],
+                  condition: {
+                    fsid: {
+                      [ZOp.eq]: storageContext.backupStorageFsid
+                    }
+                  }
+                }
+              }
+            }
+          })
+        }
+      }
     }
 
     const zqlCondition = QueryConditionTranslator.translate(

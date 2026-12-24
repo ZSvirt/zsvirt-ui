@@ -1,0 +1,23 @@
+.dialog {
+  height: auto !important;
+}
+
+.container {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+}
+
+.content {
+  min-width: 0;
+}
+
+.warning {
+  margin: 0;
+}
+
+.dialog .content :global(.ant-table-content) {
+  min-height: 0 !important;
+  max-height: calc(var(--spacing) * 64);
+}

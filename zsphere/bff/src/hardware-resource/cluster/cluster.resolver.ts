@@ -36,7 +36,6 @@ import {
 } from './cluster.model'
 import { ClusterService } from './cluster.service'
 import { HostDataloader2 } from './query/host.dataloader'
-import { ResourceConfigNetworkHpDataloader } from './query/resource-config.dataloader'
 
 @Resolver(() => Cluster)
 export class ClusterResolver {
@@ -46,8 +45,6 @@ export class ClusterResolver {
   @Inject() queryVmInstanceAction: QueryVmInstanceAction
   @Inject() vxlanPoolDataLoader: VxlanPoolDataloader
 
-  @Inject()
-  resourceConfigNetworkHpDataloader: ResourceConfigNetworkHpDataloader
   @Inject() queryL3NetworkService: QueryL3NetworkService
   @Inject() capacityCalculationQueryService: CapacityCalculationQueryService
 
@@ -302,11 +299,6 @@ export class ClusterResolver {
   @ResolveField('baremetal2GatewayNum', () => Int)
   async baremetal2GatewayNum(@Parent() cluster: Cluster) {
     return await this.clusterService.getBaremetal2GatewayNum(cluster.uuid)
-  }
-
-  @ResolveField(() => Boolean)
-  async networkHp(@Parent() cluster: Cluster) {
-    return (await this.resourceConfigNetworkHpDataloader.query(cluster?.uuid)) === 'true'
   }
 
   @ResolveField(() => String, { nullable: true })

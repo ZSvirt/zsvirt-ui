@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'edit.physicalNic' | 'edit.ip.address' | 'cluster.phynic.sriov.generate' | 'cluster.phynic.sriov.ungenerate' | 'host.phynic.sriov.generate' | 'host.phynic.sriov.ungenerate' | 'set.physicalNetwork.type' | 'edit.lldpMode' | 'batche.modify.lldpMode' | 'add.physical.nic' | 'remove.physical.nic' | 'modify.lldpMode' | 'config.sriov'
+type IKey = 'edit.physicalNic' | 'edit.ip.address' | 'host.phynic.sriov.generate' | 'host.phynic.sriov.ungenerate' | 'set.physicalNetwork.type' | 'edit.lldpMode' | 'batche.modify.lldpMode' | 'add.physical.nic' | 'remove.physical.nic' | 'modify.lldpMode' | 'config.sriov'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'edit.physicalNic',
@@ -36,24 +35,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         auth: {
           authKey: 'edit.ip.address',
           resource: 'host',
-          type: 'action'
-        },
-      },
-      {
-        key: 'cluster.phynic.sriov.generate',
-        name: intl.formatMessage({ id: 'sriovGenerate', defaultMessage: 'SR-IOV' }),
-        auth: {
-          authKey: 'cluster.phynic.sriov.generate',
-          resource: 'cluster',
-          type: 'action'
-        },
-      },
-      {
-        key: 'cluster.phynic.sriov.ungenerate',
-        name: intl.formatMessage({ id: 'sriovUngenerate', defaultMessage: 'SR-IOV Ungenerate' }),
-        auth: {
-          authKey: 'cluster.phynic.sriov.ungenerate',
-          resource: 'cluster',
           type: 'action'
         },
       },
@@ -144,44 +125,12 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
       'sub.bond.physicalNic/row': {
         extraKeys: [],
         activeKeys: ['edit.physicalNic', 'edit.ip.address', 'host.phynic.sriov.generate', 'host.phynic.sriov.ungenerate'],
       },
       'sub.bond.physicalNic/toolbar': {
         extraKeys: ['add.physical.nic', 'remove.physical.nic'],
-        activeKeys: [],
-      },
-      'sub.cluster/row': {
-        extraKeys: [],
-        activeKeys: ['cluster.phynic.sriov.generate', 'cluster.phynic.sriov.ungenerate'],
-      },
-      'sub.cluster/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.host.hyperconverged/row': {
-        extraKeys: [],
-        activeKeys: ['edit.physicalNic', 'edit.ip.address', 'host.phynic.sriov.generate', 'host.phynic.sriov.ungenerate'],
-      },
-      'sub.host.hyperconverged/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.host.lldp/header': {
-        extraKeys: ['edit.lldpMode'],
         activeKeys: [],
       },
       'sub.host.virtualization/row': {
@@ -204,37 +153,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: [],
         activeKeys: [],
       },
-      'sub.physicalNetwork/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.physicalNetwork/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('physical-nic', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

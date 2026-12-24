@@ -75,6 +75,9 @@ export default function Edit({
     if (visible) {
       form.reset(defaultValues);
     }
+    if (!visible) {
+      setConfirmModalVisible(false);
+    }
   }, [visible, defaultValues, form]);
 
   return (
@@ -87,6 +90,7 @@ export default function Edit({
         defaultMessage: "Modify Configuration",
       })}
       onOk={() => setConfirmModalVisible(true)}
+      closeOnOk={false}
       onCancel={() => setVisible(false)}
       resourceName={current?.name}
       alertType="danger"

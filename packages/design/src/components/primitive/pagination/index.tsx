@@ -26,13 +26,14 @@ import {
 } from "./pagination";
 
 interface IPaginationProps {
+  testId?: string;
   pagination: PaginationState;
   setPagination: OnChangeFn<PaginationState>;
   count: number;
 }
 
 export const Pagination = (props: IPaginationProps) => {
-  const { pagination, setPagination, count } = props;
+  const { pagination, setPagination, count, testId } = props;
   const intl = useIntl();
   const viewPort = 5;
   const pageCount = Math.ceil(count / pagination.pageSize);
@@ -94,6 +95,7 @@ export const Pagination = (props: IPaginationProps) => {
             if (item === "previous") {
               return (
                 <PaginationPrevious
+                  data-testid={testId ? `${testId}.previous` : undefined}
                   onClick={() => {
                     setPagination({
                       ...pagination,
@@ -108,6 +110,7 @@ export const Pagination = (props: IPaginationProps) => {
             if (item === "next") {
               return (
                 <PaginationNext
+                  data-testid={testId ? `${testId}.next` : undefined}
                   onClick={() => {
                     setPagination({
                       ...pagination,
@@ -122,6 +125,7 @@ export const Pagination = (props: IPaginationProps) => {
             if (item === "right-jump") {
               return (
                 <PaginationEllipsis
+                  data-testid={testId ? `${testId}.jump-next` : undefined}
                   direction="right"
                   onClick={() => {
                     setPagination({
@@ -139,6 +143,7 @@ export const Pagination = (props: IPaginationProps) => {
             if (item === "left-jump") {
               return (
                 <PaginationEllipsis
+                  data-testid={testId ? `${testId}.jump-previous` : undefined}
                   direction="left"
                   onClick={() => {
                     setPagination({
@@ -152,6 +157,9 @@ export const Pagination = (props: IPaginationProps) => {
             }
             return (
               <PaginationLink
+                data-testid={
+                  testId ? `${testId}.page.${Number(item) + 1}` : undefined
+                }
                 isActive={item === pagination.pageIndex}
                 onClick={() => {
                   setPagination({
@@ -181,10 +189,14 @@ export const Pagination = (props: IPaginationProps) => {
             });
           }}
         >
-          <SelectTrigger className="h-8 w-auto text-nowrap">
+          <SelectTrigger
+            data-testid={testId ? `${testId}.page-size.trigger` : undefined}
+            className="h-8 w-auto text-nowrap"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent
+            testId={testId ? `${testId}.page-size` : undefined}
             selectPortalProps={{
               container: document.getElementById(
                 `pagination-select-container-${id}`,
@@ -192,7 +204,13 @@ export const Pagination = (props: IPaginationProps) => {
             }}
           >
             <SelectGroup>
-              <SelectItem value="10" className="px-2 py-1.5">
+              <SelectItem
+                data-testid={
+                  testId ? `${testId}.page-size.option.10` : undefined
+                }
+                value="10"
+                className="px-2 py-1.5"
+              >
                 <div>
                   10&nbsp;
                   {intl.formatMessage({
@@ -201,7 +219,13 @@ export const Pagination = (props: IPaginationProps) => {
                   })}
                 </div>
               </SelectItem>
-              <SelectItem value="20" className="px-2 py-1.5">
+              <SelectItem
+                data-testid={
+                  testId ? `${testId}.page-size.option.20` : undefined
+                }
+                value="20"
+                className="px-2 py-1.5"
+              >
                 <div>
                   20&nbsp;
                   {intl.formatMessage({
@@ -210,7 +234,13 @@ export const Pagination = (props: IPaginationProps) => {
                   })}
                 </div>
               </SelectItem>
-              <SelectItem value="50" className="px-2 py-1.5">
+              <SelectItem
+                data-testid={
+                  testId ? `${testId}.page-size.option.50` : undefined
+                }
+                value="50"
+                className="px-2 py-1.5"
+              >
                 <div>
                   50&nbsp;
                   {intl.formatMessage({
@@ -219,7 +249,13 @@ export const Pagination = (props: IPaginationProps) => {
                   })}
                 </div>
               </SelectItem>
-              <SelectItem value="100" className="px-2 py-1.5">
+              <SelectItem
+                data-testid={
+                  testId ? `${testId}.page-size.option.100` : undefined
+                }
+                value="100"
+                className="px-2 py-1.5"
+              >
                 <div>
                   100&nbsp;
                   {intl.formatMessage({
@@ -240,6 +276,7 @@ export const Pagination = (props: IPaginationProps) => {
             })}
           </div>
           <InputNumber
+            testId={testId ? `${testId}.jump` : undefined}
             className="h-8 w-20"
             value={pageValue}
             controls={false}

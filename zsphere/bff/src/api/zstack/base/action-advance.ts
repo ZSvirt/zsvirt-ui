@@ -34,8 +34,12 @@ export class ActionAdvance extends ActionBase {
   ): Promise<T> {
     const apiId = _info?.apiId;
     // 注册 webhook 回调，使用 apiId 作为 key
-    const returnPromise = new Promise((resolve, rejects) => {
-      this.webhookCallbackService.set(apiId, resolve, rejects);
+    const returnPromise = new Promise((resolve) => {
+      this.webhookCallbackService.set(
+        apiId,
+        (value) => resolve({ callbackState: "fulfilled", value }),
+        (error) => resolve({ callbackState: "rejected", error }),
+      );
     });
     const rt = await httpRequestPromise;
     let { apiTimeout } = rt.data;
@@ -60,7 +64,14 @@ export class ActionAdvance extends ActionBase {
         });
         // 等待 webhook 回调或超时
         // webhook 回调时应该使用 x-job-uuid header，值应该等于 apiId
-        const resp = await Promise.race([returnPromise, pro]);
+        const callbackResult = await Promise.race([returnPromise, pro]);
+        if ((callbackResult as any)?.callbackState === "rejected") {
+          throw (callbackResult as any).error;
+        }
+        const resp =
+          (callbackResult as any)?.callbackState === "fulfilled"
+            ? (callbackResult as any).value
+            : callbackResult;
         if (needRecord) {
           this.recordSuccess(resp, apiRecord, _info);
         }

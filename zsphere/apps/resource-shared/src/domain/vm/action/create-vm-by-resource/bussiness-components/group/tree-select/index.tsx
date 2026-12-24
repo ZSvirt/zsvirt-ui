@@ -60,6 +60,12 @@ const DirectoryTreeSelect: React.FC<IProps> = ({
   ...props
 }) => {
   const intl = useIntl();
+  const dropdownStyle = {
+    width: 400,
+    maxHeight: 400,
+    zIndex: 1200,
+    ...dropdownStyles,
+  };
   //自渲染树节点
   const directoryItem = (nodeData: any) => {
     const { title, level, key, groupName, vmCount } = nodeData;
@@ -85,13 +91,9 @@ const DirectoryTreeSelect: React.FC<IProps> = ({
       onChange={props?.onTreeNodeSelect}
       style={{ width, display: "block" }}
       value={selectedKeys}
-      dropdownStyle={
-        dropdownStyles ?? {
-          width: 400,
-          maxHeight: 400,
-        }
-      }
+      dropdownStyle={dropdownStyle}
       dropdownMatchSelectWidth={false}
+      getPopupContainer={() => document.body}
       open={open}
       onDropdownVisibleChange={props?.onDropdownVisibleChange}
       dropdownRender={() => {

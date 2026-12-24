@@ -392,7 +392,7 @@ const Rule: FC<IRuleProps> = ({ showCPU, showMemory, showStorage }) => {
                 </span>
                 <span className="card-formula-value">
                   {intl.formatMessage({
-                    id: " storage.overallocation.calculation.formula.value",
+                    id: "storage.overallocation.calculation.formula.value",
                     defaultMessage:
                       "(Total Physical Storage - Reserved Capacity = Overcommittable Storage) x Overcommit Ratio = Total Allocatable Storage",
                   })}

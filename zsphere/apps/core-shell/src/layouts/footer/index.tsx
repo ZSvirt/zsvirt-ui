@@ -134,7 +134,7 @@ export default memo(function Footer() {
             platformAlarmMessageDefaultQuery={platformAlarmMessageDefaultQuery}
             controllerRefs={controllerRefs}
             onTabChange={setCurrentTabAndFilter}
-            onExpand={() => updateResizable("up")}
+            onExpand={(targetTab) => updateResizable("up", targetTab)}
             resizing={resizing}
           />
         </ResizableLayout>

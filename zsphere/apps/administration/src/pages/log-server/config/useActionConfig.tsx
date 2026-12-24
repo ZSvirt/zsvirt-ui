@@ -1,3 +1,4 @@
+import { Button } from "@zstack/design";
 import { useActionConfig } from "@zstack/zsphere-engine/src/log-server";
 import { useAction } from "@zstack/zsphere-hooks";
 import type {
@@ -11,7 +12,10 @@ import {
   buildTestLogServerConfiguration,
   parseLogServerLabelValue,
 } from "../action/schema";
+import { LogServerTestConnectionInfoIcon } from "../action/test-connection-info-icon";
 import { verifyMulti, verifySingle } from "../action/validator";
+
+import styles from "../action/style.module.less";
 
 const TEST_CONNECTION_SYSTEM_TAGS = ["ephemeral::validationOnly"];
 
@@ -37,6 +41,42 @@ export default () => {
     },
     {
       key: "test",
+      name: intl.formatMessage({
+        id: "test.connect",
+        defaultMessage: "Network Connection Test",
+      }),
+      extraRender: ({ disabled, onClick, position }) => {
+        const label = (
+          <>
+            <span>
+              {intl.formatMessage({
+                id: "test.connect",
+                defaultMessage: "Network Connection Test",
+              })}
+            </span>
+            <LogServerTestConnectionInfoIcon />
+          </>
+        );
+
+        if (position === "header") {
+          return (
+            <Button disabled={disabled} onClick={() => onClick?.()}>
+              {label}
+            </Button>
+          );
+        }
+
+        return (
+          <button
+            className={styles["test-connection-menu-button"]}
+            disabled={disabled}
+            onClick={() => onClick?.()}
+            type="button"
+          >
+            {label}
+          </button>
+        );
+      },
       onClick: ({ selectedList, setSelectedList }) => {
         const payload: TestLogServerPayload[] = selectedList.map((t) => {
           const values = {

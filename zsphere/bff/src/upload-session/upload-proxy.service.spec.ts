@@ -1,3 +1,7 @@
+jest.mock('./upload-session.service', () => ({
+  UploadSessionService: class UploadSessionService {}
+}))
+
 import { BadRequestException, HttpException } from '@nestjs/common'
 
 import {

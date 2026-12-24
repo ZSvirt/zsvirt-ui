@@ -4,6 +4,7 @@ import { Action } from "@zstack/zsphere-components";
 import type { IPosition } from "@zstack/zsphere-components/lib/action/type";
 import type { IQuery } from "@zstack/zsphere-types";
 import { BackupResourceType, Op } from "@zstack/zsphere-types";
+import { ResourceEncryptionStatusIcon } from "@zstack/zsphere-design-biz";
 import { bus } from "@zstack/zsphere-utils";
 import type { FC } from "react";
 import { useContext, useMemo, useEffect } from "react";
@@ -23,8 +24,14 @@ const queryVmInstance = gql`
       uuid
       name
       state
+      hasEncryptionResource
+      keyLastOpDate
       zoneUuid
       rootVolumeUuid
+      allVolumes {
+        uuid
+        encrypted
+      }
       haveScsiLun
       attachedShareableVolumeUuidList
       backupTaskType
@@ -190,26 +197,41 @@ const BackupDataDetails: FC<IProps> = ({ onClickName }) => {
 
   const renderDetailTitle = useMemo(() => {
     if (store?.type === "vm") {
-      return `${store?.name}${
-        store?.state === "Destroyed"
-          ? intl.formatMessage({
-              id: "backup.data.details.destroyed",
-              defaultMessage: "(Deleted)",
-            })
-          : ""
-      }`;
+      return (
+        <div className={styles.titleContent}>
+          <span>
+            {store?.name}
+            {store?.state === "Destroyed"
+              ? intl.formatMessage({
+                  id: "backup.data.details.destroyed",
+                  defaultMessage: "(Deleted)",
+                })
+              : ""}
+          </span>
+          <ResourceEncryptionStatusIcon
+            className={styles.encryptionIcon}
+            resource={vm ?? store}
+            size={16}
+          />
+        </div>
+      );
     }
     return (
-      <>
+      <div className={styles.titleContent}>
         <span>{store?.name}</span>
         {store?.index === 0 && (
           <div className={styles.tag}>
             {intl.formatMessage({ id: "latest", defaultMessage: "Latest" })}
           </div>
         )}
-      </>
+        <ResourceEncryptionStatusIcon
+          className={styles.encryptionIcon}
+          resource={backupData ?? store}
+          size={16}
+        />
+      </div>
     );
-  }, [store, intl]);
+  }, [backupData, intl, store, vm]);
 
   const renderBackupDataListInfo = useMemo(() => {
     if (store?.type === "vm") {
@@ -278,8 +300,7 @@ const BackupDataDetails: FC<IProps> = ({ onClickName }) => {
           <Alert style={{ marginBottom: 12 }} variant="info" closable>
             {intl.formatMessage({
               id: "backup.data.not.yet.generated.alert.info",
-              defaultMessage:
-                "The VM has been associated with a backup plan. According to the scheduled time, the backup data has not yet been generated. Please check again later.",
+              defaultMessage: "The VM has been associated with a backup plan. According to the scheduled time, the backup data has not yet been generated. Please check again later.",
             })}
           </Alert>
         )}

@@ -308,17 +308,12 @@ const ConfigPart: React.FC<IProps> = ({ form }) => {
   const renderConfigState = useCallback(
     (isConfigured: boolean) => {
       const type = isConfigured ? "success" : "error";
-      const messageId = isConfigured
-        ? "config.info.success"
-        : "config.info.error";
-      const defaultMessage = isConfigured ? "Configured" : "Not Configured";
+      const message = isConfigured
+        ? { id: "config.info.success", defaultMessage: "Configured" }
+        : { id: "config.info.error", defaultMessage: "Not Configured" };
 
       return (
-        <State
-          type={type}
-          name={intl.formatMessage({ id: messageId, defaultMessage })}
-          prefix="dot"
-        />
+        <State type={type} name={intl.formatMessage(message)} prefix="dot" />
       );
     },
     [intl],

@@ -39,9 +39,6 @@ export default (source: any) => {
       key: "name",
     },
     {
-      key: "managementNode.ip",
-    },
-    {
       key: "size",
       formatter: (value: IBackupDatabase) => formatBytesToSize(value?.size),
     },
@@ -113,10 +110,6 @@ export default (source: any) => {
           </Text>
         );
       },
-    },
-    {
-      key: "backup.url",
-      render: (_value: IBackupDatabase) => "/zsv_bs",
     },
   ]);
 };

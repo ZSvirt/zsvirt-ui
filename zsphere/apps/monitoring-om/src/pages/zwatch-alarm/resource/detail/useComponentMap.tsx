@@ -5,7 +5,6 @@ import type { AlarmLabels as IAlarmLabels } from "@zstack/zsphere-types/graphql"
 import React from "react";
 import { useIntl } from "react-intl";
 import BackupStorageList from "zsv_resource/backup-storage/list";
-import BareMetalInstanceList from "zsv_resource/baremetal-instance/list";
 import CephPrimaryStoragePoolList from "zsv_resource/ceph-primary-storage-pool/list";
 import HostList from "zsv_resource/host/list";
 import L3NetworkList from "zsv_resource/l3-network/list";
@@ -13,6 +12,10 @@ import PrimaryStorageList from "zsv_resource/primary-storage/list";
 import VmList from "zsv_resource/vm/list";
 
 import style from "./style.module.less";
+
+const BareMetalInstanceList = React.lazy(
+  () => import("zsv_baremetal/baremetal-instance/list"),
+);
 
 const vmInstanceList = gql`
   query vmInstanceList(
@@ -966,6 +969,29 @@ const useComponentMap = () => {
         );
       },
     },
+    "ZStack/DisasterRecoveryStorage": {
+      getQuery: () => backupStorageList,
+      getList: () => BackupStorageList,
+      getComponent: (current, uuids: string[] = []) => {
+        return (
+          <>
+            <h2 className={style.h2}>
+              {intl.formatMessage({
+                id: "disaster.recovery.storage",
+                defaultMessage: "备份存储",
+              })}
+            </h2>
+            <BackupStorageList
+              view="sub.alarm"
+              source={current}
+              defaultQuery={{
+                conditions: [{ key: "uuid", op: Op.in, values: uuids }],
+              }}
+            />
+          </>
+        );
+      },
+    },
     "ZStack/Host": {
       getQuery: () => hostList,
       getList: () => HostList,
@@ -1077,7 +1103,14 @@ const useComponentMap = () => {
     "ZStack/BaremetalVM": {
       getQuery: () => baremetalInstanceList,
       getList: () => BareMetalInstanceList,
-      getComponent: (current, uuids: string[] = []) => {
+      getComponent: (current) => {
+        const label: IAlarmLabels | undefined = current.labels?.find(
+          (item: IAlarmLabels) => item.key === "BaremetalVMUuid",
+        );
+        const uuids = (label?.value ?? "")
+          .split("|")
+          .map((uuid) => uuid.trim())
+          .filter((uuid) => /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(uuid));
         return (
           <>
             <h2 className={style.h2}>
@@ -1088,9 +1121,16 @@ const useComponentMap = () => {
             </h2>
             <BareMetalInstanceList
               view="sub.alarm"
-              source={current}
+              source={{
+                ...current,
+                labels: label ? [{ ...label, value: uuids.join("|") }] : [],
+              }}
               defaultQuery={{
-                conditions: [{ key: "uuid", op: Op.in, values: uuids }],
+                conditions: [
+                  uuids.length
+                    ? { key: "uuid", op: Op.in, values: uuids }
+                    : { key: "uuid", op: Op.is },
+                ],
               }}
             />
           </>

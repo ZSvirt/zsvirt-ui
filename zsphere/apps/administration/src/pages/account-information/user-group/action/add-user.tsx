@@ -105,7 +105,7 @@ const Action: React.FC<IActionWrapperProps<IUserGroup>> = ({
       selectType="checkbox"
       resourceName={resourceName}
     >
-      <UserList view="select" defaultQuery={defaultQuery} />
+      <UserList view="select" defaultQuery={defaultQuery} disableTypeFilter />
     </ModalSelect>
   );
 };

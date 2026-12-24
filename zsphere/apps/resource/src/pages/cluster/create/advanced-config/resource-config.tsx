@@ -1,29 +1,29 @@
-import { Form, Input } from "@zstack/zsphere-components";
-import { useValidator, IIsRequiredType } from "@zstack/zsphere-hooks";
-import React from "react";
+import { FieldStack, InputNumberField } from "@zstack/form";
+import type { FC } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import { validCpuOverProvision, validMemoryOverProvision } from "./utils";
+import type { ClusterConfigFormValues } from "../../action/schema";
 
-import style from "./style.module.less";
+interface IProps {
+  form: UseFormReturn<ClusterConfigFormValues>;
+}
 
-export interface IProps {}
-
-const ResourceConfig: React.FC<IProps> = () => {
+const ResourceConfig: FC<IProps> = ({ form }) => {
   const intl = useIntl();
-
-  const { isRequired } = useValidator(intl);
+  const ratioSuffix = <span className="leading-8">: 1</span>;
 
   return (
-    <>
-      <Form.Item
+    <FieldStack>
+      <InputNumberField
+        form={form}
+        name="hostCpuOverProvisioningRatio"
         label={intl.formatMessage({
           id: "cpu.overProvisioning.ratio",
           defaultMessage: "CPU Overcommit Ratio",
         })}
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "cluster.field.cpu.overProvisioning.ratio.tooltip",
@@ -34,30 +34,19 @@ Controls the number of virtual CPUs allocated to virtual machines. The calculati
           </ReactMarkdown>
         }
         required
-      >
-        <Form.Item
-          noStyle
-          name="host-cpu.overProvisioning.ratio"
-          rules={[
-            isRequired(IIsRequiredType.input),
-            {
-              validator: (rule, value) => {
-                return validCpuOverProvision(rule, value, intl);
-              },
-            },
-          ]}
-        >
-          <Input className={style["width-80"]} />
-        </Form.Item>
-        <Form.Item noStyle> : 1</Form.Item>
-      </Form.Item>
-      <Form.Item
+        valueMode="string"
+        controls={false}
+        className="w-20"
+        suffix={ratioSuffix}
+      />
+      <InputNumberField
+        form={form}
+        name="memoryOverProvisioning"
         label={intl.formatMessage({
           id: "overProvisioning.memory",
           defaultMessage: "Memory Overcommit Ratio",
         })}
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "cluster.field.overProvisioning.memory.tooltip",
@@ -68,24 +57,12 @@ Controls the amount of virtual memory capacity allocated to a virtual machine. T
           </ReactMarkdown>
         }
         required
-      >
-        <Form.Item
-          noStyle
-          name="mevoco-overProvisioning.memory"
-          rules={[
-            isRequired(IIsRequiredType.input),
-            {
-              validator: (rule, value) => {
-                return validMemoryOverProvision(rule, value, intl);
-              },
-            },
-          ]}
-        >
-          <Input className={style["width-80"]} />
-        </Form.Item>
-        <Form.Item noStyle> : 1</Form.Item>
-      </Form.Item>
-    </>
+        valueMode="string"
+        controls={false}
+        className="w-20"
+        suffix={ratioSuffix}
+      />
+    </FieldStack>
   );
 };
 

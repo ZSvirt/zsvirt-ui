@@ -14,6 +14,19 @@ export function useDefaultResourceAttributeConfig() {
         authKey: "resource.attribute",
       },
       width: 200,
+      gqlKey: "resourceAttributeValues",
+      exportToCSVRender: (
+        current: { resourceAttributeValues?: ResourceAttributeValue[] },
+        currentKey: ResourceAttributeKey,
+      ) => {
+        const currentValue = current?.resourceAttributeValues?.find(
+          ({ keyUuid }) => keyUuid === currentKey.uuid,
+        )?.value;
+        if (!currentValue) {
+          return "";
+        }
+        return currentValue;
+      },
       render: (
         current: { resourceAttributeValues?: ResourceAttributeValue[] },
         currentKey: ResourceAttributeKey,

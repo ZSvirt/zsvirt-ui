@@ -21,10 +21,6 @@ import {
 import { ZQLService } from '@/api/zstack/base/zql-query'
 import { GetBareMetal2SupportedBootModeAction } from '@/api/zstack/GetBareMetal2SupportedBootModeAction'
 import { GetImageQgaAction } from '@/api/zstack/GetImageQgaAction'
-import {
-  GetInterdependentL3NetworksImagesAction,
-  GetInterdependentL3NetworksImagesActionParam as IGetInterdependentL3NetworksImagesActionParam
-} from '@/api/zstack/GetInterdependentL3NetworksImagesAction'
 import { GetManagementNodeArchAction } from '@/api/zstack/GetManagementNodeArchAction'
 import { GetResourceAccountAction } from '@/api/zstack/GetResourceAccountAction'
 import { QueryBackupStorageAction } from '@/api/zstack/QueryBackupStorageAction'
@@ -56,8 +52,6 @@ export class ImageQueryService {
   @Inject() zqlService: ZQLService
   @Inject() getResourceAccountAction: GetResourceAccountAction
   @Inject() queryImageAction: QueryImageAction
-  @Inject()
-  getInterdependentL3NetworksImagesAction: GetInterdependentL3NetworksImagesAction
   @Inject() getImageQgaAction: GetImageQgaAction
   @Inject() sharedResourceQueryService: SharedResourceQueryService
   @Inject() zsvSharedResourceQueryService: ZsvSharedResourceQueryService
@@ -127,19 +121,6 @@ export class ImageQueryService {
       // GetImageCandidatesForVmToChange
       case ImageQueryType.GET_IMAGE_CANDIDATES_FOR_VM_TO_CHANGE:
         _extrazqlConditions = await this.getImageCandidatesForVmToChange(params.extraConditions)
-        break
-      case ImageQueryType.GET_IMAGE_CANDIDATES_FOR_AUTO_SCALING_GROUP:
-        const extraConditions = JSON.parse(JSON.stringify(params.extraConditions)) || []
-        params.extraConditions?.map(({ key, value }) => {
-          if (key === 'l3NetworkUuid') {
-            extraConditions.push({
-              key: 'l3NetworkUuids',
-              values: [value],
-              op: Op.in
-            })
-          }
-        })
-        finalConditions = await this.getImageCandidatesForAutoScalingGroup(extraConditions)
         break
       case ImageQueryType.SHARED_RESOURCE:
         _extrazqlConditions = await this.sharedResourceQueryService.getSharedResourceList(
@@ -453,30 +434,6 @@ export class ImageQueryService {
     }
 
     return params?.primaryStorageUuid ? zqlCondition : undefined
-  }
-
-  async getImageCandidatesForAutoScalingGroup(extraConditions) {
-    const conditions: ICondition[] = []
-    const conditionsMap = conditionsToObject(extraConditions)
-    const candidateKeys = ['zoneUuid', 'l3NetworkUuids']
-    const param = _pick(
-      conditionsMap,
-      candidateKeys
-    ) as IGetInterdependentL3NetworksImagesActionParam
-    let candidateResp
-    try {
-      candidateResp = await this.getInterdependentL3NetworksImagesAction.call(param)
-    } catch (e) {
-      console.log('getInterdependentL3NetworksImagesAction failed:::', e)
-    }
-    const imageUuidList = candidateResp?.inventories?.map(it => it.uuid) || []
-    conditions.push({
-      key: 'uuid',
-      op: Op.in,
-      values: _uniq(imageUuidList)
-    })
-
-    return conditions
   }
 
   async getImageCandidatesForVmToChange(extraConditions) {

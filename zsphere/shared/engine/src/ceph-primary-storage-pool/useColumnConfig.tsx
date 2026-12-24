@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'poolName' | 'primaryStorage' | 'aliasName' | 'virtualCapacityAllocationRatio' | 'capacityUtilization' | 'usedCapacity' | 'availableCapacity' | 'securityPolicy' | 'type' | 'createDate' | '__action__'
+type IKey = 'poolName' | 'primaryStorage' | 'aliasName' | 'virtualCapacityAllocationRatio' | 'capacityUtilization' | 'securityPolicy' | 'type' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -158,60 +156,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'usedCapacity', defaultMessage: 'Capacity Used' }),
-        i18nKey: 'usedCapacity',
-        key: 'usedCapacity',
-        width: 140,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('usedCapacity', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('usedCapacity', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'availableCapacity', defaultMessage: 'Physical Available' }),
-        i18nKey: 'availableCapacity',
-        key: 'availableCapacity',
-        width: 140,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('availableCapacity', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('availableCapacity', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'securityPolicy', defaultMessage: 'Data Security Type' }),
         i18nKey: 'securityPolicy',
         key: 'securityPolicy',
@@ -294,12 +238,8 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': [],
       'select': ['poolName', 'aliasName', 'virtualCapacityAllocationRatio', 'createDate'],
-      'select.alarm': ['poolName', 'primaryStorage', 'virtualCapacityAllocationRatio', 'capacityUtilization', 'securityPolicy', 'type', 'createDate'],
-      'sub': ['poolName', 'aliasName', 'virtualCapacityAllocationRatio', 'capacityUtilization', 'usedCapacity', 'availableCapacity', 'securityPolicy', 'type', 'createDate'],
       'sub.alarm': ['poolName', 'primaryStorage', 'virtualCapacityAllocationRatio', 'capacityUtilization', 'securityPolicy', 'type', 'createDate'],
-      'sub.primary.storage': ['poolName', 'aliasName', 'virtualCapacityAllocationRatio', 'capacityUtilization', 'securityPolicy', 'type', 'createDate'],
       'sub.virtualization.primary.storage': ['poolName', 'aliasName', 'virtualCapacityAllocationRatio', 'capacityUtilization', 'securityPolicy', 'type', 'createDate'],
     }
   }), [intl, getServerTime])

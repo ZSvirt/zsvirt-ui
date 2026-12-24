@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { Text } from "@zstack/design";
 import { ResourceName, TableList } from "@zstack/zsphere-components";
 import {
@@ -9,7 +10,32 @@ import { LeftNavType } from "@zstack/zsphere-types";
 import type { BaremetalNic as IBaremetalNic } from "@zstack/zsphere-types/graphql";
 import React from "react";
 
-import { baremetalNicList } from "../../../../gql/baremetal-instance.gql";
+const BAREMETAL_NIC_LIST = gql`
+  query baremetalNicList($conditions: [Condition!], $start: Int, $limit: Int) {
+    baremetalNicList(
+      conditions: $conditions
+      start: $start
+      limit: $limit
+      replyWithCount: true
+    ) {
+      list {
+        uuid
+        ip
+        mac
+        netmask
+        pxe
+        gateway
+        l3Network {
+          name
+          uuid
+          networkType
+        }
+        createDate
+      }
+      total
+    }
+  }
+`;
 
 const NicList: React.FC<IListProps<IBaremetalNic>> = (props) => {
   const queryConfig = useQueryConfig();
@@ -49,7 +75,7 @@ const NicList: React.FC<IListProps<IBaremetalNic>> = (props) => {
       toolbar={["refresh"]}
       columnConfig={columnConfig}
       queryConfig={queryConfig}
-      gql={baremetalNicList}
+      gql={BAREMETAL_NIC_LIST}
       rowSelection={false}
       type="BaremetalNic"
       {...props}

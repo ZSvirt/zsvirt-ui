@@ -4,20 +4,34 @@ import { Text } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { Form, ModalSelect } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-
-type IValues = Record<string, any>;
-
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { Op } from "@zstack/zsphere-types";
 import type { CandidateSharedBlock as ICandidateSharedBlock } from "@zstack/zsphere-types/graphql";
 import { map } from "lodash-es";
-import React from "react";
+import React, { useState } from "react";
 import { useIntl } from "react-intl";
 
-import SelectList from "../../shared-block-candidate/list";
+import SelectList from "../select-list/list";
 
+import lunSelectStyles from "../select-list/style.module.less";
 import style from "./style.module.less";
+
+interface IValues {
+  lunDeviceList: ICandidateSharedBlock[];
+  forceWipe?: boolean;
+}
+
+const candidateColumnKeys: Array<keyof ICandidateSharedBlock> = [
+  "wwid",
+  "size",
+  "vendor",
+  "model",
+  "wwn",
+  "hctl",
+  "type",
+  "path",
+];
 
 const FormCheckbox = React.forwardRef<
   HTMLButtonElement,
@@ -71,6 +85,7 @@ const AddSharedBlock: React.FC<IActionWrapperProps<ICandidateSharedBlock>> = ({
   const intl = useIntl();
   const doAction = useAction();
   const [form] = Form.useForm();
+  const [lunSelectVisible, setLunSelectVisible] = useState(false);
 
   const primaryStorageUuid = source?.uuid;
 
@@ -159,7 +174,11 @@ const AddSharedBlock: React.FC<IActionWrapperProps<ICandidateSharedBlock>> = ({
           }
         >
           <ModalSelect
+            visible={lunSelectVisible}
+            setVisible={setLunSelectVisible}
             className={style.lunDeviceSelect}
+            bodyClassName="p-4"
+            wrapClassName={lunSelectStyles.dialog}
             label={intl.formatMessage({
               id: "add.blockDevice",
               defaultMessage: "Add LUN",
@@ -174,7 +193,9 @@ const AddSharedBlock: React.FC<IActionWrapperProps<ICandidateSharedBlock>> = ({
             )}
           >
             <SelectList
+              key={String(lunSelectVisible)}
               view="select"
+              columnKeys={candidateColumnKeys}
               defaultQuery={{
                 conditions: [
                   {

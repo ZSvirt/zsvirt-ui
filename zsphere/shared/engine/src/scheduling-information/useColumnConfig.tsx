@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'advice.migration.vm' | 'current.host' | 'advice.target.host' | 'reason' | 'executeStatus' | 'adviceCreateTime' | '__action__'
 
@@ -202,8 +201,6 @@ function useColumnConfig<T extends Item>(
     ],
     viewMap: {
       'main': ['advice.migration.vm', 'current.host', 'advice.target.host', 'reason', 'executeStatus', 'adviceCreateTime'],
-      'select': [],
-      'sub': [],
     }
   }), [intl, getServerTime])
 

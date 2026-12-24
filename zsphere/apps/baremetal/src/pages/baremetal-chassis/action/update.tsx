@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@zstack/design";
 import {
@@ -19,11 +20,18 @@ import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import { updateBaremetalChassis } from "../../../gql/baremetal-chassis.gql";
 import {
   createBaremetalChassisUpdateSchema,
   type BaremetalChassisUpdateFormValues,
 } from "./schema";
+
+const UPDATE_BAREMETAL_CHASSIS = gql`
+  mutation updateBaremetalChassis($input: UpdateBaremetalChassisInput!) {
+    updateBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
 
 interface IFormPorps {
   updateData: Omit<IUpdateBaremetalChassisInput["payload"][number], "uuid">;
@@ -56,7 +64,7 @@ const UpdateAction: React.FC<
     const values = data as BaremetalChassisUpdateFormValues;
 
     doAction({
-      mutation: updateBaremetalChassis,
+      mutation: UPDATE_BAREMETAL_CHASSIS,
       payload: [
         {
           ...values,

@@ -190,34 +190,6 @@ Displays the storage capacity and usage in the cluster.
             filterOptions: ClusterState,
           },
           {
-            key: "networkHp",
-            auth: {
-              type: "block",
-              authKey: "cluster",
-              resource: "network.hp",
-            },
-            formatter: (current) =>
-              current.networkHp
-                ? intl.formatMessage({ id: "open", defaultMessage: "Enabled" })
-                : intl.formatMessage({ id: "closed", defaultMessage: "Disabled" }),
-            filters: [
-              {
-                text: intl.formatMessage({
-                  id: "open",
-                  defaultMessage: "Enabled",
-                }),
-                value: "on",
-              },
-              {
-                text: intl.formatMessage({
-                  id: "closed",
-                  defaultMessage: "Disabled",
-                }),
-                value: "off",
-              },
-            ],
-          },
-          {
             key: "drsState",
             render: (row: ICluster) => {
               return isOpenOrClosed(row.isShowDrsTab);

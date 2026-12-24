@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,7 +7,6 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
 type IKey = 'name' | 'group.user.count' | 'role' | 'createDate' | 'uuid' | '__action__'
 
@@ -161,7 +160,6 @@ function useColumnConfig<T extends Item>(
     viewMap: {
       'select': ['name', 'group.user.count', 'createDate'],
       'virtualization.main': ['name', 'group.user.count', 'createDate'],
-      'virtualization.select': ['name', 'group.user.count', 'createDate'],
       'virtualization.sub.role': ['name', 'group.user.count', 'role', 'createDate'],
       'virtualization.sub.shareAuth': ['name', 'group.user.count', 'role', 'createDate'],
       'virtualization.sub.user': ['name', 'group.user.count', 'role', 'createDate'],

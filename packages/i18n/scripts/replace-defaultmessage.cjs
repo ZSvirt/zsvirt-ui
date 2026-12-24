@@ -2,83 +2,84 @@
 /**
  * replace-defaultmessage.cjs
  *
- * 替换 ZSV 的 formatMessage/MessageDescriptor 的 defaultMessage
- * 使用 i18n JSON (en-US.json) 中的英文值。
+ * 替换 ZSV apps 中的 formatMessage/MessageDescriptor 的 defaultMessage
+ * 使用指定 i18n JSON 中的目标语言值。
  *
  * 用法:
- *   node packages/i18n/scripts/replace-defaultmessage.cjs [zsv] [appsDir] [--dry-run]
+ *   node packages/i18n/scripts/replace-defaultmessage.cjs [product] [appsDir] [--locale=en-US] [--dry-run]
  *
  * 参数:
- *   zsv       - 可选，兼容已有调用
+ *   product   - 可选，仅支持 zsv
  *   appsDir   - apps 目录路径 (默认: 从项目根目录推导)
+ *   --locale  - 目标语言（默认: en-US）
  *   --dry-run - 仅打印不修改文件
+ *   --menu-source-only - ZSV 仅迁移菜单维护源，随后使用已有 derive 更新 list.json
  *
  * 环境变量:
  *   ZSV_APP_DIR     - 覆盖 apps 目录
- *   ZSV_SHARED_DIR  - 覆盖 shared 目录（仅在同时设置 ZSV_APP_DIR 时生效）
+ *   ZSV_SHARED_DIR  - 覆盖 shared 目录（ZSV 可独立设置）
  *   ZSV_SCAN_DIRS   - 覆盖扫描目录，多个目录用系统 path delimiter 分隔
- *   I18N_PRODUCT    - 兼容已有调用，仅支持 zsv
+ *   I18N_PRODUCT    - 覆盖产品名
+ *   I18N_TARGET_LOCALE - 覆盖目标语言
  */
 
 const fs = require("fs");
 const path = require("path");
-const ts = require("typescript");
-
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
-const CONFIG_EXTENSIONS = new Set([".json"]);
-const SKIPPED_DIRECTORIES = new Set([
-  "node_modules",
-  ".next",
-  "dist",
-  "build",
-  "coverage",
-  ".nx",
-  "target",
-  ".turbo",
-  "graphify-out",
-  "__pycache__",
-]);
+const parser = require("@babel/parser");
+const traverse = require("@babel/traverse").default;
 
 // ========== 配置解析 ==========
 
 function getConfig() {
   const args = process.argv.slice(2);
 
+  // 从环境变量读取（优先级最高，来自 BFF）
+  let product = process.env.I18N_PRODUCT || "zsv";
+  let targetLocale = process.env.I18N_TARGET_LOCALE || "en-US";
+  let appsDir = process.env.ZSV_APP_DIR || null;
   let dryRun = false;
+  let menuSourceOnly = false;
   const positionalArgs = [];
 
   // 解析命令行参数
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--dry-run") {
       dryRun = true;
+    } else if (args[i] === "--menu-source-only") {
+      menuSourceOnly = true;
+    } else if (args[i].startsWith("--locale=")) {
+      targetLocale = args[i].slice("--locale=".length);
     } else if (!args[i].startsWith("--")) {
       positionalArgs.push(args[i]);
     }
   }
 
-  const product = positionalArgs[0] || process.env.I18N_PRODUCT || "zsv";
+  if (positionalArgs[0]) {
+    product = positionalArgs[0];
+  }
+
+  // 推导项目根目录和 apps 路径
+  const projectRoot = findProjectRoot();
   if (product !== "zsv") {
     throw new Error(`Unsupported i18n product: ${product}. Expected zsv.`);
   }
-
-  const projectRoot = findProjectRoot();
-  const productDir = getZsvDir(projectRoot);
-  const appsDir =
-    process.env.ZSV_APP_DIR || positionalArgs[1] || getDefaultAppsDir(projectRoot);
-
-  const scanDirs = getScanDirs({
-    projectRoot,
-    appsDir,
-    productDir,
-    sharedDir: process.env.ZSV_SHARED_DIR || null,
-    hasAppDirOverride: Boolean(process.env.ZSV_APP_DIR || positionalArgs[1]),
-  });
+  const productDir = path.join(projectRoot, "zsphere");
+  const appsDirOverride = appsDir || positionalArgs[1];
+  appsDir = appsDirOverride || path.join(productDir, "apps");
+  const sharedDir = process.env.ZSV_SHARED_DIR ||
+    (!appsDirOverride && !process.env.ZSV_SCAN_DIRS ? path.join(productDir, "shared") : null);
+  const scanDirs = process.env.ZSV_SCAN_DIRS
+    ? process.env.ZSV_SCAN_DIRS.split(path.delimiter).filter(Boolean)
+    : [appsDir, sharedDir].filter((dir) => dir && fs.existsSync(dir));
 
   return {
     product,
+    targetLocale,
     appsDir,
     scanDirs,
     dryRun,
+    sharedDir,
+    menuSourceOnly,
     projectRoot,
     i18nPath: path.join(
       projectRoot,
@@ -92,79 +93,17 @@ function getConfig() {
   };
 }
 
-function toAbsolutePath(projectRoot, dir) {
-  return path.isAbsolute(dir) ? dir : path.join(projectRoot, dir);
-}
-
-function uniqueExistingDirs(dirs) {
-  return [...new Set(dirs)].filter((dir) => fs.existsSync(dir));
-}
-
-function getZsvDir(projectRoot) {
-  return path.join(projectRoot, "packages", "products", "zsv");
-}
-
-function getDefaultAppsDir(projectRoot) {
-  const zsphereAppsDir = path.join(projectRoot, "zsphere", "apps");
-  if (fs.existsSync(zsphereAppsDir)) {
-    return zsphereAppsDir;
-  }
-
-  return path.join(getZsvDir(projectRoot), "apps");
-}
-
-function getDefaultScanDirs({ projectRoot, productDir }) {
-  return uniqueExistingDirs([
-    path.join(projectRoot, "zsphere", "apps"),
-    path.join(projectRoot, "zsphere", "shared"),
-    path.join(projectRoot, "zsphere", "bff", "src", "ui-config"),
-    path.join(productDir, "apps"),
-    path.join(productDir, "shared"),
-  ]);
-}
-
-function getScanDirs({
-  projectRoot,
-  appsDir,
-  productDir,
-  sharedDir,
-  hasAppDirOverride,
-}) {
-  if (process.env.ZSV_SCAN_DIRS) {
-    return uniqueExistingDirs(
-      process.env.ZSV_SCAN_DIRS.split(path.delimiter)
-        .filter(Boolean)
-        .map((dir) => toAbsolutePath(projectRoot, dir)),
-    );
-  }
-
-  if (hasAppDirOverride) {
-    return uniqueExistingDirs(
-      [appsDir, sharedDir]
-        .filter(Boolean)
-        .map((dir) => toAbsolutePath(projectRoot, dir)),
-    );
-  }
-
-  return getDefaultScanDirs({ projectRoot, productDir });
-}
-
-function findProjectRoot(startDir = __dirname) {
-  let current = startDir;
-  const root = path.parse(current).root;
-  while (current !== root) {
+function findProjectRoot() {
+  let current = __dirname;
+  while (current !== "/") {
     if (fs.existsSync(path.join(current, "package.json"))) {
       const pkg = JSON.parse(
         fs.readFileSync(path.join(current, "package.json"), "utf-8"),
       );
-      if (pkg.name === "@zstack/ui-next" || pkg.name === "@zsphere/ui") {
-        return current;
-      }
+      if (pkg.name === "@zstack/ui-next" || pkg.name === "@zsphere/ui") return current;
     }
     const parent = path.dirname(current);
-    if (parent === current) {
-      break;
-    }
+    if (parent === current) break;
     current = parent;
   }
   throw new Error("Cannot find project root");
@@ -172,15 +111,14 @@ function findProjectRoot(startDir = __dirname) {
 
 // ========== i18n JSON 解析 ==========
 
-function loadEnglishDict(i18nPath) {
-  const enPath = path.join(i18nPath, "en-US.json");
+function loadLocaleDict(i18nPath, targetLocale) {
+  const localePath = path.join(i18nPath, `${targetLocale}.json`);
 
-  if (!fs.existsSync(enPath)) {
-    console.error(`❌ English locale not found: ${enPath}`);
-    process.exit(1);
+  if (!fs.existsSync(localePath)) {
+    throw new Error(`Target locale not found: ${localePath}`);
   }
 
-  const content = fs.readFileSync(enPath, "utf-8");
+  const content = fs.readFileSync(localePath, "utf-8");
   return JSON.parse(content);
 }
 
@@ -192,167 +130,275 @@ function isChineseText(text) {
   return cjkPattern.test(text);
 }
 
-function getEnglishValue(englishDict, msgId) {
-  let englishValue = englishDict[msgId];
-  if (!englishValue && msgId.includes(".")) {
-    const normalized = msgId.replace(/^\.*/, "").replace(/\.$/, "");
-    englishValue = englishDict[normalized] || englishDict[`.${normalized}`];
-  }
-
-  return typeof englishValue === "string" ? englishValue : undefined;
-}
-
 // ========== TypeScript 文件解析和替换 ==========
 
-function extractTsAndReplace(content, englishDict, filePath) {
-  const sourceFile = ts.createSourceFile(
-    filePath,
-    content,
-    ts.ScriptTarget.Latest,
-    true,
-    filePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
-  const edits = [];
+/**
+ * Translate static descriptor literals in either direction without regenerating
+ * source. `chineseOnly` preserves the legacy ZLR/ZMigration CLI policy.
+ * Consumers must reject `unmapped`; `dynamic` records unresolved runtime forms.
+ * Replacement ranges are UTF-16 offsets into the original input for source maps.
+ */
+function extractAndReplace(content, targetDict, options = {}) {
+  const replacements = [];
+  const unmapped = [];
+  const dynamic = [];
+  const ast = parser.parse(content, {
+    sourceType: "unambiguous",
+    plugins: ["typescript", "jsx", "decorators-legacy", "importAttributes"],
+  });
+
+  traverse(ast, {
+    ObjectExpression(objectPath) {
+      const node = objectPath.node;
+      const defaultProperty = getObjectProperty(node, "defaultMessage");
+      if (!defaultProperty) return;
+      const idProperty = getObjectProperty(node, "id");
+      const message = getStaticMessage(defaultProperty.value);
+      const id = idProperty && getStaticMessage(idProperty.value);
+
+      // Other products retain their existing Chinese-only migration policy.
+      if (
+        options.chineseOnly &&
+        (!idProperty ||
+          idProperty.value.type !== "StringLiteral" ||
+          !["StringLiteral", "TemplateLiteral"].includes(
+            defaultProperty.value.type,
+          ) ||
+          !message ||
+          !isChineseText(message.value))
+      )
+        return;
+
+      if (
+        !message ||
+        (idProperty && !id) ||
+        (!options.chineseOnly &&
+          node.properties.some((property) => property.type === "SpreadElement"))
+      ) {
+        dynamic.push({
+          id:
+            id?.value ??
+            (idProperty
+              ? content.slice(idProperty.value.start, idProperty.value.end)
+              : ""),
+          message:
+            message?.value ??
+            content.slice(
+              defaultProperty.value.start,
+              defaultProperty.value.end,
+            ),
+          line: defaultProperty.loc.start.line,
+          reason: !message
+            ? "dynamic defaultMessage"
+            : !id
+              ? "dynamic id"
+              : "spread descriptor",
+        });
+        return;
+      }
+
+      const msgId = options.chineseOnly ? id.value.trim() : (id?.value ?? "");
+      const targetValue = getTargetValue(
+        targetDict,
+        msgId,
+        options.chineseOnly,
+      );
+      if (!id || !msgId || targetValue === undefined) {
+        unmapped.push({ id: msgId, message: message.value });
+        return;
+      }
+      if (message.value === targetValue) return;
+      replacements.push({
+        id: msgId,
+        original: message.value,
+        replacement: targetValue,
+        start: message.node.start,
+        end: message.node.end,
+        newText: serializeMessageLiteral(content, message.node, targetValue),
+      });
+    },
+  });
+
+  return { ...applyReplacements(content, replacements, unmapped), dynamic };
+}
+
+function applyReplacements(content, replacements, unmapped) {
+  let processed = content;
+  for (const { start, end, newText } of [...replacements].sort(
+    (a, b) => b.start - a.start,
+  )) {
+    processed = processed.slice(0, start) + newText + processed.slice(end);
+  }
+  return {
+    content: processed,
+    modified: replacements.length > 0,
+    replacements,
+    unmapped,
+  };
+}
+
+// Validate as JSON first; AST ranges preserve formatting and every unrelated byte.
+// Only menu children/tabs are traversed, never arbitrary metadata/name objects.
+function transformMenu(content, targetDict) {
+  JSON.parse(content);
+  const root = parser.parseExpression(content);
   const replacements = [];
   const unmapped = [];
 
   function visit(node) {
-    if (!ts.isObjectLiteralExpression(node)) {
-      ts.forEachChild(node, visit);
+    if (node.type === "ArrayExpression") {
+      node.elements.forEach(visit);
       return;
     }
-
-    let idNode = null;
-    let defaultMessageNode = null;
-
-    for (const property of node.properties) {
-      if (!ts.isPropertyAssignment(property)) {
-        continue;
-      }
-
-      const propertyName = getPropertyNameText(property.name);
-      if (propertyName === "id") {
-        idNode = property.initializer;
-      } else if (propertyName === "defaultMessage") {
-        defaultMessageNode = property.initializer;
-      }
+    if (node.type !== "ObjectExpression") return;
+    const source = getObjectProperty(node, "source")?.value;
+    if (source && source.value !== "system") return;
+    const name = getObjectProperty(node, "name")?.value;
+    const i18nKey = getObjectProperty(node, "i18nKey")?.value;
+    if (i18nKey && i18nKey.type !== "StringLiteral") {
+      throw new Error("Invalid menu translation: i18nKey must be a string");
     }
+    let id = i18nKey?.type === "StringLiteral" ? i18nKey.value : undefined;
+    let messageNode = name;
 
     if (
-      idNode &&
-      defaultMessageNode &&
-      isStaticStringNode(idNode) &&
-      isStaticStringNode(defaultMessageNode)
+      name?.type === "ObjectExpression" &&
+      getObjectProperty(node, "key") &&
+      getObjectProperty(node, "menuKey")
     ) {
-      const msgId = idNode.text.trim();
-      const msgText = defaultMessageNode.text.trim();
-
-      if (msgId && msgText && isChineseText(msgText)) {
-        const englishValue = getEnglishValue(englishDict, msgId);
-
-        if (englishValue) {
-          edits.push({
-            start: defaultMessageNode.getStart(sourceFile),
-            end: defaultMessageNode.getEnd(),
-            text: toStringLiteral(defaultMessageNode, englishValue, sourceFile),
-          });
-          replacements.push({
-            id: msgId,
-            original: msgText,
-            replacement: englishValue,
-          });
-        } else {
-          unmapped.push({ id: msgId, original: msgText });
-        }
+      const nameId = getObjectProperty(name, "id")?.value;
+      if (nameId?.type !== "StringLiteral" || !nameId.value) {
+        throw new Error(
+          "Invalid menu translation: maintenance name.id must be a nonempty string",
+        );
+      }
+      id = nameId.value;
+      messageNode = getObjectProperty(name, "name")?.value;
+    }
+    if (id && messageNode?.type !== "StringLiteral") {
+      throw new Error(
+        `Invalid menu translation: name for "${id}" must be a string`,
+      );
+    }
+    if (typeof id === "string" && id && messageNode?.type === "StringLiteral") {
+      const targetValue = getTargetValue(targetDict, id);
+      if (targetValue === undefined) {
+        unmapped.push({ id, message: messageNode.value });
+      } else if (targetValue !== messageNode.value) {
+        replacements.push({
+          id,
+          original: messageNode.value,
+          replacement: targetValue,
+          start: messageNode.start,
+          end: messageNode.end,
+          newText: JSON.stringify(targetValue),
+        });
       }
     }
-
-    ts.forEachChild(node, visit);
+    for (const key of ["children", "tabs"]) {
+      const children = getObjectProperty(node, key)?.value;
+      if (children?.type === "ArrayExpression") visit(children);
+    }
   }
-
-  visit(sourceFile);
-
-  return {
-    content: applyTextEdits(content, edits),
-    modified: edits.length > 0,
-    replacements,
-    unmapped,
-  };
+  visit(root);
+  return applyReplacements(content, replacements, unmapped);
 }
 
-function extractJsonAndReplace(content, englishDict) {
+function transformJson(content, targetDict) {
   const data = JSON.parse(content);
-  let modified = false;
   const replacements = [];
   const unmapped = [];
 
   function visit(value) {
-    if (!value || typeof value !== "object") {
-      return;
-    }
-
-    if (Array.isArray(value)) {
-      value.forEach(visit);
-      return;
-    }
-
-    const msgId =
-      typeof value.id === "string"
-        ? value.id
-        : typeof value.i18nKey === "string"
-          ? value.i18nKey
-          : "";
-    const msgText =
-      typeof value.defaultMessage === "string" ? value.defaultMessage : "";
-
-    if (msgId && msgText && isChineseText(msgText)) {
-      const englishValue = getEnglishValue(englishDict, msgId);
-
-      if (englishValue) {
-        value.defaultMessage = englishValue;
-        replacements.push({
-          id: msgId,
-          original: msgText,
-          replacement: englishValue,
-        });
-        modified = true;
-      } else {
-        unmapped.push({ id: msgId, original: msgText });
+    if (!value || typeof value !== "object") return;
+    const id = typeof value.id === "string" ? value.id : value.i18nKey;
+    const message = value.defaultMessage;
+    if (typeof id === "string" && id && typeof message === "string" && isChineseText(message)) {
+      const replacement = getTargetValue(targetDict, id, true);
+      if (replacement === undefined) {
+        unmapped.push({ id, message });
+      } else if (replacement !== message) {
+        value.defaultMessage = replacement;
+        replacements.push({ id, original: message, replacement });
       }
     }
-
     Object.values(value).forEach(visit);
   }
 
   visit(data);
-
-  return {
-    content: modified ? `${JSON.stringify(data, null, 2)}\n` : content,
-    modified,
-    replacements,
-    unmapped,
-  };
+  const modified = replacements.length > 0;
+  return { content: modified ? `${JSON.stringify(data, null, 2)}\n` : content, modified, replacements, unmapped };
 }
 
-function extractAndReplace(content, englishDict, filePath) {
-  const ext = path.extname(filePath);
-  if (CONFIG_EXTENSIONS.has(ext)) {
-    return extractJsonAndReplace(content, englishDict);
+function getObjectProperty(objectExpression, name) {
+  return objectExpression.properties.find((property) => {
+    if (property.type !== "ObjectProperty") return false;
+    if (!property.computed && property.key.type === "Identifier")
+      return property.key.name === name;
+    return property.key.type === "StringLiteral" && property.key.value === name;
+  });
+}
+
+function getStaticMessage(valueNode) {
+  while (
+    [
+      "TSAsExpression",
+      "TSSatisfiesExpression",
+      "TSNonNullExpression",
+      "TypeCastExpression",
+    ].includes(valueNode.type)
+  ) {
+    valueNode = valueNode.expression;
+  }
+  if (valueNode.type === "StringLiteral") {
+    return { value: valueNode.value, node: valueNode };
   }
 
-  return extractTsAndReplace(content, englishDict, filePath);
-}
-
-function getPropertyNameText(name) {
-  if (ts.isIdentifier(name) || ts.isStringLiteral(name)) {
-    return name.text;
+  if (valueNode.type === "BinaryExpression" && valueNode.operator === "+") {
+    const left = getStaticMessage(valueNode.left);
+    const right = getStaticMessage(valueNode.right);
+    if (left && right) {
+      return { value: left.value + right.value, node: valueNode };
+    }
   }
 
-  return;
+  if (
+    valueNode.type === "TemplateLiteral" &&
+    valueNode.expressions.length === 0
+  ) {
+    return {
+      value:
+        valueNode.quasis[0]?.value.cooked ?? valueNode.quasis[0]?.value.raw,
+      node: valueNode,
+    };
+  }
+
+  return undefined;
 }
 
-function isStaticStringNode(node) {
-  return ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
+function getTargetValue(targetDict, msgId, legacy = false) {
+  const ownValue = (key) =>
+    Object.prototype.hasOwnProperty.call(targetDict, key)
+      ? targetDict[key]
+      : undefined;
+  let targetValue = ownValue(msgId);
+  if (legacy && !targetValue && msgId.includes(".")) {
+    const normalized = msgId.replace(/^\.*/, "").replace(/\.$/, "");
+    targetValue = ownValue(normalized) || ownValue("." + normalized);
+  }
+  return typeof targetValue === "string" && (!legacy || targetValue.length > 0)
+    ? targetValue
+    : undefined;
+}
+
+function serializeMessageLiteral(content, valueNode, targetValue) {
+  if (valueNode.type === "TemplateLiteral") {
+    return `\`${escapeTemplateLiteralValue(targetValue)}\``;
+  }
+
+  const originalLiteral = content.slice(valueNode.start, valueNode.end);
+  const quote = originalLiteral.startsWith("'") ? "'" : '"';
+  return `${quote}${escapeStringLiteralValue(targetValue, quote)}${quote}`;
 }
 
 function escapeRegex(string) {
@@ -363,32 +409,22 @@ function escapeStringLiteralValue(value, quote) {
   return value
     .replace(/\\/g, "\\\\")
     .replace(new RegExp(escapeRegex(quote), "g"), `\\${quote}`)
-    .replace(/\r?\n/g, "\\n");
+    .replace(/\r/g, "\\r")
+    .replace(/\n/g, "\\n")
+    .replace(/\t/g, "\\t")
+    .replace(
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2028\u2029]/g,
+      (character) =>
+        `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
 }
 
 function escapeTemplateLiteralValue(value) {
-  return value.replace(/\\/g, "\\\\").replace(/`/g, "\\`");
-}
-
-function toStringLiteral(node, value, sourceFile) {
-  const original = node.getText(sourceFile);
-  const quote = original[0] === "'" ? "'" : original[0] === "`" ? "`" : '"';
-
-  if (quote === "`") {
-    return `\`${escapeTemplateLiteralValue(value)}\``;
-  }
-
-  return `${quote}${escapeStringLiteralValue(value, quote)}${quote}`;
-}
-
-function applyTextEdits(content, edits) {
-  return edits
-    .sort((a, b) => b.start - a.start)
-    .reduce(
-      (result, edit) =>
-        result.slice(0, edit.start) + edit.text + result.slice(edit.end),
-      content,
-    );
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/`/g, "\\`")
+    .replace(/\$\{/g, "\\${")
+    .replace(/\r/g, "\\r");
 }
 
 // ========== 文件扫描和批量替换 ==========
@@ -397,9 +433,7 @@ function scanFiles(scanDirs) {
   const files = [];
 
   function walk(dir) {
-    if (!fs.existsSync(dir)) {
-      return;
-    }
+    if (!fs.existsSync(dir)) return;
 
     const entries = fs.readdirSync(dir);
     for (const entry of entries) {
@@ -407,22 +441,24 @@ function scanFiles(scanDirs) {
       const stat = fs.statSync(fullPath);
 
       if (stat.isDirectory()) {
-        if (SKIPPED_DIRECTORIES.has(entry)) {
+        // Skip node_modules and build artifacts
+        if (
+          entry === "node_modules" ||
+          entry === ".next" ||
+          entry === "dist" ||
+          entry === "__pycache__"
+        )
           continue;
-        }
         walk(fullPath);
-      } else if (
-        SOURCE_EXTENSIONS.has(path.extname(entry)) ||
-        CONFIG_EXTENSIONS.has(path.extname(entry))
-      ) {
+      } else if (/\.(tsx?|json)$/.test(entry)) {
         files.push(fullPath);
       }
     }
   }
 
   const dirs = Array.isArray(scanDirs) ? scanDirs : [scanDirs];
-  dirs.forEach((dir) => walk(dir));
-  return files;
+  dirs.forEach((dir) => walk(path.resolve(dir)));
+  return [...new Set(files)].sort();
 }
 
 function getRelativePath(filePath, scanDirs) {
@@ -436,131 +472,91 @@ function getRelativePath(filePath, scanDirs) {
 
 function main() {
   const config = getConfig();
+  console.log("ZSV/i18n defaultMessage locale replacement");
+  console.log(`Product:    ${config.product}`);
+  console.log("Scan dirs:");
+  config.scanDirs.forEach((dir) => console.log(`  - ${dir}`));
+  console.log(`I18N path:  ${config.i18nPath}`);
+  console.log(`Locale:     ${config.targetLocale}`);
+  if (config.dryRun) console.log("Mode:       DRY RUN (no files modified)");
 
-  console.info("🔍 ZSV/i18n defaultMessage English replacement");
-  console.info("=".repeat(60));
-  console.info(`Product:    ${config.product}`);
-  console.info("Scan dirs:");
-  config.scanDirs.forEach((dir) => console.info(`  - ${dir}`));
-  console.info(`I18N path:  ${config.i18nPath}`);
-  if (config.dryRun) {
-    console.info("Mode:       DRY RUN (no files modified)");
-  }
-  console.info();
-
-  // Load English dictionary
-  const englishDict = loadEnglishDict(config.i18nPath);
-  const totalKeys = Object.keys(englishDict).length;
-  console.info(
-    `📖 Loaded ${totalKeys.toLocaleString()} i18n keys from en-US.json`,
-  );
-  console.info();
-
-  // Scan files
+  const targetDict = loadLocaleDict(config.i18nPath, config.targetLocale);
   const files = scanFiles(config.scanDirs);
-  console.info(`📁 Found ${files.length} .ts/.tsx/.json files to scan`);
-  console.info();
-
-  // Process each file
+  const menuFiles =
+    config.sharedDir
+      ? (config.menuSourceOnly ? ["menu.json"] : ["menu.json", "list.json"])
+          .map((name) =>
+            path.resolve(config.sharedDir, "config", "src", "menu", name),
+          )
+          .filter((file) => fs.existsSync(file))
+      : [];
+  console.log(`Found ${files.length} source and JSON files to scan`);
+  const pending = [];
+  let failures = 0;
   let totalReplacements = 0;
-  let modifiedFileCount = 0;
-  const statsByApp = {};
-  const unmappedWarningSet = new Set();
+  let dynamicCount = 0;
 
-  for (const filePath of files) {
+  // Plan every edit before writing, so missing mappings or parse errors cannot
+  // leave a partially migrated tree. Dry-run exercises this identical path.
+  for (const filePath of new Set([...files, ...menuFiles].map((file) => path.resolve(file)))) {
     try {
       const content = fs.readFileSync(filePath, "utf-8");
-
-      // Quick check if file has any defaultMessage reference with Chinese
-      if (!/defaultMessage/.test(content)) {
-        continue;
+      const isMenu = menuFiles.includes(filePath);
+      if (!isMenu && !content.includes("defaultMessage")) continue;
+      const result = isMenu
+        ? transformMenu(content, targetDict)
+        : filePath.endsWith(".json")
+          ? transformJson(content, targetDict)
+          : extractAndReplace(content, targetDict);
+      const relative = getRelativePath(filePath, config.scanDirs);
+      for (const { id, message } of result.unmapped) {
+        failures++;
+        console.error(
+          `${relative}: id="${id}" has no ${config.targetLocale} mapping; defaultMessage=${JSON.stringify(message)}`,
+        );
       }
-
-      // Perform replacement
-      const result = extractAndReplace(content, englishDict, filePath);
-
-      for (const item of result.unmapped) {
-        const warningKey = `${filePath}:${item.id}`;
-        if (!unmappedWarningSet.has(warningKey)) {
-          unmappedWarningSet.add(warningKey);
-          console.info(
-            `⚠️   ${getRelativePath(filePath, config.scanDirs)}: id="${item.id}" has no English mapping`,
-          );
-        }
+      for (const { id, message, line, reason } of result.dynamic || []) {
+        dynamicCount++;
+        console.warn(
+          `${relative}:${line}: ${reason}; id=${JSON.stringify(id)}; defaultMessage=${JSON.stringify(message)}`,
+        );
       }
-
-      if (result.replacements.length === 0) {
-        continue;
-      }
-
-      // Write modified content (or simulate in dry-run mode)
-      if (!config.dryRun) {
-        fs.writeFileSync(filePath, result.content, "utf-8");
-      }
-
-      const fileRel = getRelativePath(filePath, config.scanDirs);
-      const app = fileRel.split("/")[0];
-      statsByApp[app] = (statsByApp[app] || 0) + result.replacements.length;
-
+      if (!result.modified) continue;
+      pending.push({ filePath, content: result.content });
       totalReplacements += result.replacements.length;
-      modifiedFileCount++;
-
-      console.info(
-        `✅ ${fileRel}: replaced ${result.replacements.length} Chinese messages`,
+      console.log(
+        `${relative}: ${result.replacements.length} planned replacements`,
       );
     } catch (error) {
-      console.error(`❌ Error processing ${filePath}: ${error.message}`);
+      failures++;
+      console.error(`Error processing ${filePath}: ${error.message}`);
     }
   }
 
-  // Print summary
-  console.info();
-  console.info("=".repeat(60));
-  console.info("📊 SUMMARY");
-  console.info("=".repeat(60));
-
-  console.info(`Files processed:     ${modifiedFileCount}`);
-  console.info(`Total replacements:  ${totalReplacements.toLocaleString()}`);
-
-  if (Object.keys(statsByApp).length > 0) {
-    console.info();
-    console.info("Per-app breakdown:");
-    Object.entries(statsByApp)
-      .sort((a, b) => b[1] - a[1])
-      .forEach(([app, count]) => {
-        console.info(`  ${app}: ${count.toLocaleString()}`);
-      });
+  console.log(`Files processed:     ${pending.length}`);
+  console.log(`Total replacements:  ${totalReplacements.toLocaleString()}`);
+  console.log(`Dynamic descriptors: ${dynamicCount} (reported, unchanged)`);
+  if (failures) {
+    console.error(`${failures} mapping/parse error(s). No files were written.`);
+    process.exitCode = 1;
+    return;
   }
-
-  if (unmappedWarningSet.size > 0) {
-    console.info();
-    console.info(
-      `⚠️   ${unmappedWarningSet.size} Chinese defaultMessage(s) could not be mapped to English`,
-    );
-  }
-
   if (config.dryRun) {
-    console.info();
-    console.info(
-      "⚠️  This was a dry run. Use without --dry-run to apply changes.",
-    );
+    console.log("This was a dry run. Use without --dry-run to apply changes.");
+    return;
   }
-
-  // Exit with error code if there were unmapped Chinese messages (optional warning)
-  process.exit(0);
+  for (const { filePath, content } of pending) {
+    fs.writeFileSync(filePath, content, "utf-8");
+  }
 }
 
-if (require.main !== module) {
-  module.exports = {
-    extractAndReplace,
-    extractJsonAndReplace,
-    extractTsAndReplace,
-    findProjectRoot,
-    getDefaultAppsDir,
-    getDefaultScanDirs,
-    getScanDirs,
-    isChineseText,
-  };
-} else {
-  main();
+module.exports = { extractAndReplace, transformMenu };
+
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

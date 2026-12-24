@@ -1,7 +1,4 @@
-import type {
-  Cluster as ICluster,
-  L2Network as IL2Network,
-} from "@zstack/zsphere-types/graphql";
+import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
 
 // 启动
 export const verifyEnabled = async (current: ICluster) => {
@@ -26,14 +23,4 @@ export const isAttachPxeServer = async (current: ICluster) => {
 // 已加载部署服务器
 export const configPxeServer = async (current: ICluster) => {
   return current?.isAttachBaremetalPxeServer === false;
-};
-
-export const canDetachFromL2Network = (
-  selectedList: ICluster[],
-  source: IL2Network,
-) => {
-  return (
-    !selectedList.some((c) => c.hypervisorType === "ESX") &&
-    source?.type !== "VxlanNetwork"
-  );
 };

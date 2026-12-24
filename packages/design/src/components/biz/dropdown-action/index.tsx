@@ -7,6 +7,7 @@ import { Button } from "../../primitive/button.tsx";
 import { Dropdown, type DropdownItem } from "../../primitive/dropdown-menu.tsx";
 
 export interface ActionProps<T> {
+  testId?: string;
   items: DropdownItem[];
   refetch: () => void;
   selectedList: T[];
@@ -17,6 +18,7 @@ export interface ActionProps<T> {
 }
 
 type DialogComponent<T> = React.ComponentType<{
+  testId?: string;
   visible: boolean;
   setVisible: (visible: boolean) => void;
   selectedList: T[];
@@ -25,8 +27,8 @@ type DialogComponent<T> = React.ComponentType<{
   postAction?: () => void;
 }>;
 
-const toDropdownItem = (item: DropdownItem): DropdownItem => {
-  const { key, type, label, disabled, tooltip, children } = item;
+const toDropdownItem = (item: DropdownItem, scope?: string): DropdownItem => {
+  const { key, type, label, disabled, tooltip, children, testId } = item;
 
   return {
     key,
@@ -34,7 +36,10 @@ const toDropdownItem = (item: DropdownItem): DropdownItem => {
     label,
     disabled,
     tooltip,
-    children: children?.map(toDropdownItem),
+    testId:
+      testId ??
+      (scope && type !== "group" ? `${scope}.item.${key}` : undefined),
+    children: children?.map((child) => toDropdownItem(child, scope)),
   };
 };
 
@@ -66,6 +71,7 @@ export const MenuButton = <T,>({
   view,
   postAction,
   trigger,
+  testId,
 }: ActionProps<T>) => {
   const [activeDialog, setActiveDialog] = useState<string | number | null>(
     null,
@@ -104,7 +110,10 @@ export const MenuButton = <T,>({
     }
   };
 
-  const dropdownItems = useMemo(() => items.map(toDropdownItem), [items]);
+  const dropdownItems = useMemo(
+    () => items.map((item) => toDropdownItem(item, testId)),
+    [items, testId],
+  );
 
   const renderDialogs = (dropdownItems: DropdownItem[]): React.ReactNode[] => {
     return dropdownItems.flatMap((item) => {
@@ -115,6 +124,7 @@ export const MenuButton = <T,>({
         dialogs.push(
           <DialogComponent
             key={item.key}
+            testId={testId ? `${testId}.action.${item.key}.dialog` : undefined}
             visible={activeDialog === item.key}
             setVisible={setVisible}
             selectedList={selectedList}
@@ -139,7 +149,11 @@ export const MenuButton = <T,>({
 
   return (
     <>
-      <Dropdown items={dropdownItems} onSelect={({ key }) => handleSelect(key)}>
+      <Dropdown
+        testId={testId}
+        items={dropdownItems}
+        onSelect={({ key }) => handleSelect(key)}
+      >
         {trigger || (
           <Button variant="secondary">
             <div className="mr-1">

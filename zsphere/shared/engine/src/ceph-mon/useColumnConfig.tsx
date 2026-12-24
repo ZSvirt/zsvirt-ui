@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'uuid' | 'monAddr' | 'hostname' | 'sshUsername' | 'sshPort' | 'monPort' | 'status' | 'createDate' | '__action__'
+type IKey = 'monAddr' | 'hostname' | 'sshUsername' | 'sshPort' | 'monPort' | 'status' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -22,33 +20,6 @@ function useColumnConfig<T extends Item>(
 
   const _columnConfig: ITableListProps<T>['columnConfig'] = useMemo(() => ({
     list: [
-      {
-        title: intl.formatMessage({ id: 'uuid', defaultMessage: 'UUID' }),
-        i18nKey: 'uuid',
-        key: 'uuid',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('uuid', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('uuid', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
       {
         title: intl.formatMessage({ id: 'mon.ip', defaultMessage: 'Mon IP' }),
         i18nKey: 'mon.ip',
@@ -240,10 +211,6 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': [],
-      'select': [],
-      'sub': ['uuid', 'monAddr', 'hostname', 'sshUsername', 'sshPort', 'monPort', 'status', 'createDate'],
-      'sub.backup.storage': ['monAddr', 'hostname', 'sshUsername', 'sshPort', 'monPort', 'status', 'createDate'],
       'sub.primary.storage': ['monAddr', 'hostname', 'sshUsername', 'sshPort', 'monPort', 'status', 'createDate'],
       'sub.virtualization.backup-storage': ['monAddr', 'hostname', 'sshUsername', 'sshPort', 'monPort', 'status', 'createDate'],
     }

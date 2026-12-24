@@ -12,10 +12,10 @@
     "test": "vitest run --config vitest.config.ts",
     "format": "oxfmt --write src/",
     "lint": "pnpm run lint:ox",
-    "lint:ox": "oxlint -c ../../../../../.oxlintrc.json src",
-    "lint:ox:fix": "oxlint -c ../../../../../.oxlintrc.json src --fix",
+    "lint:ox": "oxlint -c ../../../.oxlintrc.json src",
+    "lint:ox:fix": "oxlint -c ../../../.oxlintrc.json src --fix",
     "lint:json": "pnpm run lint:json:ox",
-    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
+    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
   },
   "dependencies": {
     "@apollo/client": "catalog:",
@@ -33,6 +33,7 @@
     "@zstack/qiankun": "file:../../../vendor/@zstack/qiankun/qiankun-2.6.3-beta-1.tgz",
     "@zstack/unifie": "workspace:*",
     "@zstack/utils": "workspace:*",
+    "@zstack/zsphere-appearance": "workspace:*",
     "@zstack/zsphere-components": "workspace:*",
     "@zstack/zsphere-config": "workspace:*",
     "@zstack/zsphere-constant": "workspace:*",
@@ -50,6 +51,7 @@
     "antd": "catalog:",
     "class-variance-authority": "catalog:",
     "classnames": "2.5.1",
+    "core-js": "3.48.0",
     "crypto-js": "4.2.0",
     "dayjs": "catalog:",
     "gbk.js": "0.3.0",
@@ -80,12 +82,12 @@
     "subscriptions-transport-ws": "0.11.0",
     "uuid": "11.1.1",
     "zod": "catalog:",
-    "zsv-administration": "workspace:*",
     "zustand": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "catalog:",
     "@testing-library/react": "^16.2.0",
+    "vite-plugin-graphql-loader": "^3.0.1",
     "postcss": "^8.5.3",
     "postcss-loader": "^8.2.1",
     "tailwindcss": "catalog:"

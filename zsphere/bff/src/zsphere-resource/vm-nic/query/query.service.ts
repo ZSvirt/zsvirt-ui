@@ -42,7 +42,6 @@ export class QueryVmNicService {
 
   private vmAttachedNicMap: any = {}
 
-  private queryIsBindPortMirrorSessionDataLoder
   private vmNicEipDataLoader
   private securityGroupDataLoder
   private resourceConfigDataloader
@@ -50,7 +49,6 @@ export class QueryVmNicService {
   private physicalNicDataLoder
 
   constructor() {
-    this.queryIsBindPortMirrorSessionDataLoder = new DataLoader(this._queryIsBindPortMirrorSession)
     this.vmNicEipDataLoader = new DataLoader(this._getEip)
     this.securityGroupDataLoder = new DataLoader(this._securityGroup)
     this.resourceConfigDataloader = new DataLoader(this._getResourceConfig)
@@ -62,8 +60,6 @@ export class QueryVmNicService {
     const { type, extraConditions = [] } = params
     let _extrazqlConditions
     const conditionsMap = conditionsToObject(extraConditions) as any
-
-    const finalConditions: ICondition[] = []
 
     switch (type) {
       case VmNicQueryType.GetPortForwardingAttachableVmNics: {
@@ -81,6 +77,17 @@ export class QueryVmNicService {
             [ZOp.in]: `getapi(api='GetCandidateVmNicForSecurityGroup',output='inventories.uuid',securityGroupUuid='${conditionsMap.securityGroupUuid}')`
           },
           [ZOp.and]: [
+            {
+              l3NetworkUuid: {
+                [ZOp.notIn]: {
+                  [ZOp.query]: {
+                    tableName: 'PortGroup',
+                    fields: ['uuid'],
+                    condition: { 'vSwitch.vSwitchType': 'ZNS' }
+                  }
+                }
+              }
+            },
             {
               vmInstanceUuid: {
                 [ZOp.notIn]: {
@@ -138,10 +145,7 @@ export class QueryVmNicService {
         break
     }
 
-    const zqlCondition = this.buildZqlCondition(
-      params.conditions.concat(finalConditions),
-      _extrazqlConditions
-    )
+    const zqlCondition = this.buildZqlCondition(params.conditions, _extrazqlConditions)
     const zqlObject: ZqlObject = {
       tableName: 'VmNic',
       condition: zqlCondition,
@@ -479,40 +483,6 @@ export class QueryVmNicService {
       inboundBandwidth: data.inboundBandwidth ?? 0,
       outboundBandwidth: data.outboundBandwidth ?? 0
     }
-  }
-
-  queryIsBindPortMirrorSession(uuid) {
-    return this.queryIsBindPortMirrorSessionDataLoder.load(uuid)
-  }
-
-  _queryIsBindPortMirrorSession = async (uuids: string[]) => {
-    const zqlObject = {
-      tableName: 'portMirrorsession',
-      fields: ['srcEndPoint', 'dstEndPoint'],
-      condition: {
-        [ZOp.or]: [
-          {
-            dstEndPoint: {
-              [ZOp.in]: uuids
-            }
-          },
-          {
-            srcEndPoint: {
-              [ZOp.in]: uuids
-            }
-          }
-        ]
-      }
-    }
-    const zql = ZQL.stringify(zqlObject)
-    const resp = await this.zqlService.call(zql)
-    const inventories = resp.results[0].inventories
-    return uuids.map(uuid => {
-      const portMirrorsession = inventories.find(
-        item => item.srcEndPoint === uuid || item.dstEndPoint === uuid
-      )
-      return portMirrorsession ? true : false
-    })
   }
 
   getEip(uuid) {

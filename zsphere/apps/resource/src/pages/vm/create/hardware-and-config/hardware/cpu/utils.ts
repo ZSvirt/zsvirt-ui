@@ -15,6 +15,45 @@ export const winLists = [
 
 export const MAX_CPU_NUM = 1024;
 
+interface CpuModeRunPathItem {
+  __typename?: string;
+  clusterKVMCpuModel?: string;
+  cluster?: {
+    clusterKVMCpuModel?: string;
+  };
+}
+
+interface GetCpuModeAfterOsChangeParams {
+  currentCpuMode?: string;
+  requiresCompatibility: boolean;
+  runPath?: CpuModeRunPathItem[];
+}
+
+export const getCpuModeAfterOsChange = ({
+  currentCpuMode,
+  requiresCompatibility,
+  runPath,
+}: GetCpuModeAfterOsChangeParams): string => {
+  if (
+    requiresCompatibility &&
+    (!currentCpuMode || currentCpuMode.toLowerCase() === "none")
+  ) {
+    return "host-model";
+  }
+
+  if (requiresCompatibility) {
+    return currentCpuMode || "host-model";
+  }
+
+  const runPathItem = runPath?.[0];
+  const clusterKVMCpuModel =
+    runPathItem?.__typename === "Cluster"
+      ? runPathItem.clusterKVMCpuModel
+      : runPathItem?.cluster?.clusterKVMCpuModel;
+
+  return clusterKVMCpuModel || "none";
+};
+
 export function diff(obj1: any, obj2: any): object {
   const result: Record<string, any> = {};
 

@@ -1,21 +1,29 @@
 import { gql } from "@apollo/client";
-import { Form, InputDebounce, Select } from "@zstack/zsphere-components";
-import { TextArea } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  SelectField,
+  TextareaField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-import { useAction, useValidator } from "@zstack/zsphere-hooks";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { ImageMediaType } from "@zstack/zsphere-types";
 import type { Image as IImage } from "@zstack/zsphere-types/graphql";
 import { formatResourceName } from "@zstack/zsphere-utils";
-import type { FormInstance } from "antd/es/form";
-import { cloneDeep as _cloneDeep } from "lodash-es";
 import React, { useCallback, useMemo, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import style from "./style.module.less";
+import {
+  createImageModifyConfigSchema,
+  type ImageModifyConfigValues,
+} from "./schema";
 
-const { Item } = Form;
-const { Option } = Select;
+import style from "./style.module.less";
 
 const imageModifyConfig = gql`
   mutation imageModifyConfig($input: ImageModifyConfigInput!) {
@@ -25,54 +33,60 @@ const imageModifyConfig = gql`
   }
 `;
 
-interface ICommon {
-  name: string;
-  description?: string;
-  mediaType: ImageMediaType;
-  format: string;
+interface DisplayFieldProps {
+  label: React.ReactNode;
+  value: React.ReactNode;
 }
+
+const DisplayField: React.FC<DisplayFieldProps> = ({ label, value }) => (
+  <div className="flex min-h-8 flex-row gap-2">
+    <div className="mt-[5px] box-border flex h-min w-40 min-w-40 items-center text-sm text-neutral-600">
+      {label}
+    </div>
+    <div className="mt-[5px] text-sm text-neutral-700">{value}</div>
+  </div>
+);
 
 const ModifyConfigModal: React.FC<
   Omit<IActionWrapperProps<IImage>, "view" | "position">
 > = ({ visible, setVisible, selectedList = [], setSelectedList }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
-  const { longDescriptionRules, commonNameRules } = useValidator(intl);
 
-  const initialBasicValues: ICommon = useMemo(() => {
-    const {
-      name,
-      description,
-      mediaType,
-      format = "",
-    } = selectedList?.[0] || {};
+  const defaultValues = useMemo<ImageModifyConfigValues>(() => {
+    const { name, description, format = "qcow2" } = selectedList?.[0] || {};
     return {
-      name,
-      description,
-      mediaType,
+      name: name ?? "",
+      description: description ?? "",
       format,
     };
   }, [selectedList]);
 
+  const formSchema = useMemo(
+    () => createImageModifyConfigSchema(intl, selectedList?.[0]?.name),
+    [intl, selectedList],
+  );
+  const form = useForm<ImageModifyConfigValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+
   useEffect(() => {
     if (visible) {
-      form.setFieldsValue(initialBasicValues);
+      form.reset(defaultValues);
     }
-  }, [visible, initialBasicValues]);
-
-  const formRef = React.createRef<FormInstance>();
+  }, [defaultValues, form, visible]);
 
   const submitHandle = useCallback(
-    async (data) => {
-      const { ...updatePayload } = _cloneDeep(data);
-
+    (data: ImageModifyConfigValues) => {
       doAction({
         mutation: imageModifyConfig,
         payload: {
           baseUpdate: {
             uuid: selectedList?.[0]?.uuid,
-            ...updatePayload,
+            ...data,
           },
         },
         name: intl.formatMessage({
@@ -87,7 +101,32 @@ const ModifyConfigModal: React.FC<
         },
       });
     },
-    [doAction, intl, selectedList],
+    [doAction, intl, selectedList, setSelectedList, setVisible],
+  );
+
+  const imageType =
+    ImageMediaType.DataVolumeTemplate === selectedList?.[0]?.mediaType
+      ? intl.formatMessage({
+          id: "volumeImage",
+          defaultMessage: "Disk Image",
+        })
+      : intl.formatMessage({
+          id: "systemImage",
+          defaultMessage: "System Image",
+        });
+
+  const formatOptions = useMemo(
+    () => [
+      { value: "qcow2", label: "qcow2" },
+      ...(ImageMediaType.DataVolumeTemplate !== selectedList?.[0]?.mediaType
+        ? [{ value: "iso", label: "iso" }]
+        : []),
+      { value: "raw", label: "raw" },
+      ...(selectedList?.[0]?.format === "vmdk"
+        ? [{ value: "vmdk", label: "vmdk", disabled: true }]
+        : []),
+    ],
+    [selectedList],
   );
 
   return (
@@ -96,7 +135,7 @@ const ModifyConfigModal: React.FC<
         id: "modify.config",
         defaultMessage: "Modify Configuration",
       })}
-      form={form}
+      form={dialogForm}
       widthClassName="w-150"
       visible={visible}
       setVisible={setVisible}
@@ -105,70 +144,44 @@ const ModifyConfigModal: React.FC<
       onCancel={() => setVisible(false)}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form
-        form={form}
-        ref={formRef}
-        className={style.form}
-        initialValues={initialBasicValues}
-      >
-        <div className={style.card}>
-          <Item
-            label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+      <Form {...form}>
+        <FieldStack className={style.card}>
+          <InputField
+            form={form}
             name="name"
-            rules={commonNameRules}
+            label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
             required
-          >
-            <InputDebounce className={style["width-320"]} />
-          </Item>
-          <Item
+            size="m"
+          />
+          <TextareaField
+            form={form}
             name="description"
             label={intl.formatMessage({
               id: "description",
               defaultMessage: "Description",
             })}
-            validateTrigger="onBlur"
-            rules={longDescriptionRules}
-          >
-            <TextArea
-              rows={3}
-              className={style["width-320"]}
-              isShowLimit
-              limit={2000}
-            />
-          </Item>
-          <Item
+            rows={3}
+            limit={2000}
+            size="m"
+          />
+          <DisplayField
             label={intl.formatMessage({
               id: "imageType",
               defaultMessage: "Image Type",
             })}
-          >
-            {ImageMediaType.DataVolumeTemplate === selectedList?.[0]?.mediaType
-              ? intl.formatMessage({
-                  id: "volumeImage",
-                  defaultMessage: "Disk Image",
-                })
-              : intl.formatMessage({
-                  id: "systemImage",
-                  defaultMessage: "System Image",
-                })}
-          </Item>
-          <Item
+            value={imageType}
+          />
+          <SelectField
+            form={form}
             name="format"
             label={intl.formatMessage({
               id: "imageFormat",
               defaultMessage: "Image Format",
             })}
-          >
-            <Select className={style["width-160"]}>
-              <Option value="qcow2">qcow2</Option>
-              {ImageMediaType.DataVolumeTemplate !==
-                selectedList?.[0]?.mediaType && (
-                <Option value="iso">iso</Option>
-              )}
-              <Option value="raw">raw</Option>
-            </Select>
-          </Item>
-        </div>
+            options={formatOptions}
+            size="s"
+          />
+        </FieldStack>
       </Form>
     </DialogForm>
   );

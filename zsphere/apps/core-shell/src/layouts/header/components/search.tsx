@@ -3,6 +3,7 @@ import { Spin, Text } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { Alert, useAuth, useRegisterCommand } from "@zstack/zsphere-components";
 import { AuthTabs } from "@zstack/zsphere-design-biz";
+import { useUserIdentity } from "@zstack/zsphere-hooks";
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
 import type { IMenu } from "@zstack/zsphere-types";
 import type { SearchResource } from "@zstack/zsphere-types/graphql";
@@ -137,13 +138,15 @@ const SearchHistoryTabPane: React.FC<ISearchHistoryTabPane> = ({
 const Search: React.FC<IProps> = ({ position = "center" }) => {
   const intl = useIntl();
   const { hasAuth } = useAuth();
+  const { isSystemAdmin } = useUserIdentity();
+
+  const hasMenuAuth = (item: IMenu) =>
+    (item.key !== "virtualization.language.pack" || isSystemAdmin) &&
+    hasAuth({ resource: item.key, authKey: "list", type: "view" });
 
   const findFirstHasAuthPathname = (menuItem: IMenu): string | undefined => {
-    if (
-      menuItem?.path &&
-      hasAuth({ resource: menuItem.key, authKey: "list", type: "view" })
-    ) {
-      return menuItem?.path;
+    if (menuItem.path && hasMenuAuth(menuItem)) {
+      return menuItem.path;
     }
     if (menuItem?.children) {
       for (const _item of menuItem.children ?? []) {
@@ -233,7 +236,6 @@ const Search: React.FC<IProps> = ({ position = "center" }) => {
   // };
 
   const currentEnv = usePlatformStore((state) => state.currentEnv);
-  const zopsSupportable = usePlatformStore((state) => state.zopsSupportable);
 
   useClickAway(() => {
     inputRef.current?.blur();
@@ -286,12 +288,9 @@ const Search: React.FC<IProps> = ({ position = "center" }) => {
     }
     setFocus(true);
     resetList();
-    const res = searchMenu(debouncedWord)?.filter((itemList) => {
+    const res = searchMenu(debouncedWord).filter((itemList) => {
       const item = itemList?.[itemList.length - 1];
 
-      if (item.key === "inspection") {
-        return zopsSupportable;
-      }
 
       if (item.parentKey === "open.platform") {
         // 隐藏菜单管理，该功能通过 openPlatformStatus 判断
@@ -320,21 +319,10 @@ const Search: React.FC<IProps> = ({ position = "center" }) => {
       ) {
         return false;
       }
-      return (
-        hasAuth({ resource: item.key, authKey: "list", type: "view" }) &&
-        hasConfig(item?.path ?? "")
-      );
+      return hasMenuAuth(item) && hasConfig(item.path ?? "");
     });
     setMenuList(res);
-    setMenuCount(
-      res?.filter((itemList) => {
-        const item = itemList?.[itemList.length - 1];
-        return (
-          hasAuth({ resource: item?.key, authKey: "list", type: "view" }) &&
-          hasConfig(item?.path ?? "")
-        );
-      })?.length || 0,
-    );
+    setMenuCount(res.length);
     searchResource({
       variables: {
         keyword: debouncedWord?.slice(0, SEARCH_MAX_LENGTH),
@@ -703,7 +691,7 @@ const Search: React.FC<IProps> = ({ position = "center" }) => {
     isSelected: boolean,
     onMouseMove: React.MouseEventHandler<HTMLAnchorElement>,
   ) => {
-    if (hasAuth({ resource: item.key, authKey: "list", type: "view" })) {
+    if (hasMenuAuth(item)) {
       if (item?.source === "system") {
         return (
           <a
@@ -721,13 +709,7 @@ const Search: React.FC<IProps> = ({ position = "center" }) => {
               <Icon type={item.iconKey as any} />
             </div>
             <div className={style.searchItemName}>
-              {highlightExactSearchWord(
-                intl.formatMessage({
-                  id: item.i18nKey,
-                  defaultMessage: item.name,
-                }),
-                debouncedWord,
-              )}
+              {highlightExactSearchWord(item.name, debouncedWord)}
             </div>
           </a>
         );
@@ -748,9 +730,6 @@ const Search: React.FC<IProps> = ({ position = "center" }) => {
         {menuListParam.map((items, i) => {
           const labelList = [...items].slice(0, -1);
           const item = items[items.length - 1];
-          if (item.key === "inspection" && !zopsSupportable) {
-            return null;
-          }
 
           const isSelected = i === selectedItemIndex;
           return (

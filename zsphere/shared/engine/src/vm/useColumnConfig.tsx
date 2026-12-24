@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'description' | 'format' | 'console' | 'uuid' | 'backupDataCount' | 'currentIp' | 'state' | 'schedulingState' | 'cdpTaskStatus' | 'retention.Period' | 'cpuNum' | 'memorySize' | 'totalVolumeSize' | 'cpuAverageUsedUtilization' | 'memoryUsedInPercent' | 'vm.storage.usage' | 'actuallySize' | 'defaultIpv4' | 'defaultIpv6' | 'defaultMac' | 'eip' | 'defaultL3Network' | 'defalutL3NetworkType' | 'hostIp' | 'host' | 'cluster' | 'vCenter' | 'instanceOffering' | 'hypervisorType' | 'securityGroup' | 'architecture' | 'platform' | 'guestOsType' | 'rootVolume' | 'image' | 'volumeCount' | 'healthStatus' | 'metric' | 'portForwarding' | 'vmNicName' | 'vmNics' | 'ha' | 'qemuState' | 'backupTaskType' | 'primaryStorage' | 'tag' | 'lastHost' | 'gpuDeviceSpec' | 'vmCdRoms' | 'status' | 'resourcePriority' | 'backup.status' | 'ovfVmName' | 'ovfSize' | 'vm' | 'export.backupStorage' | 'backupTaskStatus' | 'group' | 'lastBackupJobResult' | 'backupJobState' | 'backupPriority' | 'localBackupCount' | 'localBackupCapacity' | 'shareType' | 'zone' | 'owner' | 'user.group' | 'lastOpDate' | 'createDate' | 'vmGuesttool' | '__action__'
+type IKey = 'name' | 'description' | 'format' | 'console' | 'uuid' | 'backupDataCount' | 'currentIp' | 'state' | 'schedulingState' | 'retention.Period' | 'cpuNum' | 'memorySize' | 'totalVolumeSize' | 'cpuAverageUsedUtilization' | 'memoryUsedInPercent' | 'vm.storage.usage' | 'actuallySize' | 'defaultIpv4' | 'defaultIpv6' | 'defaultMac' | 'eip' | 'defaultL3Network' | 'defalutL3NetworkType' | 'hostIp' | 'host' | 'cluster' | 'vCenter' | 'instanceOffering' | 'hypervisorType' | 'securityGroup' | 'architecture' | 'platform' | 'guestOsType' | 'rootVolume' | 'image' | 'volumeCount' | 'healthStatus' | 'metric' | 'portForwarding' | 'vmNicName' | 'vmNics' | 'ha' | 'backupTaskType' | 'primaryStorage' | 'encryption.type' | 'tag' | 'lastHost' | 'gpuDeviceSpec' | 'vmCdRoms' | 'status' | 'resourcePriority' | 'backup.status' | 'ovfVmName' | 'ovfSize' | 'vm' | 'export.backupStorage' | 'backupTaskStatus' | 'group' | 'lastBackupJobResult' | 'backupJobState' | 'backupPriority' | 'localBackupCount' | 'localBackupCapacity' | 'shareType' | 'zone' | 'owner' | 'user.group' | 'lastOpDate' | 'createDate' | 'vmGuesttool' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -259,33 +258,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Constant value={ val } /> : null
           }
           const renderExtra = getOption('schedulingState', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'cdpStatus', defaultMessage: 'CDP Status' }),
-        i18nKey: 'cdpStatus',
-        key: 'cdpTaskStatus',
-        width: 100,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('cdpTaskStatus', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('cdpTaskStatus', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -1244,33 +1216,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'qemuState', defaultMessage: 'QEMU Version State' }),
-        i18nKey: 'qemuState',
-        key: 'qemuState',
-        width: 200,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('qemuState', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('qemuState', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'backupTaskType', defaultMessage: 'Backup Type' }),
         i18nKey: 'backupTaskType',
         key: 'backupTaskType',
@@ -1316,6 +1261,33 @@ function useColumnConfig<T extends Item>(
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap items-center gap-2">
+                <div className="min-w-0 flex-auto">
+                  {renderText(value)}
+                </div>
+                <div className="flex-none">
+                  {renderExtra(value)}
+                </div>
+              </div>
+            )
+          } else {
+            return renderText(value)
+          }
+        },
+      },
+      {
+        title: intl.formatMessage({ id: 'encryption.type', defaultMessage: '加密类型' }),
+        i18nKey: 'encryption.type',
+        key: 'encryption.type',
+        width: 140,
+        render: (value:any) => {
+          const renderText = (value: any) => {
+            const val = formatValue('encryption.type', value, options)
+            return val || val === 0 ? <Text>{ val }</Text> : null
+          }
+          const renderExtra = getOption('encryption.type', options)?.extra
+          if (renderExtra) {
+            return (
+              <div className="flex flex-nowrap gap-2">
                 <div className="min-w-0 flex-auto">
                   {renderText(value)}
                 </div>
@@ -2026,17 +1998,13 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'console', 'state', 'cdpTaskStatus', 'cpuNum', 'memorySize', 'defaultIpv4', 'defaultIpv6', 'architecture', 'platform', 'ha', 'qemuState', 'tag', 'group', 'owner', 'createDate'],
       'select': ['name', 'state', 'cpuNum', 'memorySize', 'defaultIpv4', 'defaultIpv6', 'hostIp', 'cluster', 'architecture', 'platform', 'ha', 'group', 'owner', 'createDate'],
       'select.virtualization': ['name', 'state', 'cpuNum', 'memorySize', 'host', 'cluster', 'owner', 'createDate'],
       'sub.alarm': ['name', 'state', 'cpuNum', 'memorySize', 'defaultIpv4', 'defaultIpv6', 'owner', 'createDate'],
-      'sub.alarm.cdp-task': ['name', 'state', 'defaultIpv4', 'defaultIpv6', 'group', 'owner', 'createDate'],
-      'sub.kms': ['name', 'state', 'defaultIpv4', 'tag', 'group', 'createDate'],
+      'sub.kms': ['name', 'state', 'defaultIpv4', 'encryption.type', 'tag', 'group', 'createDate'],
       'sub.virtualization': ['name', 'console', 'state', 'cpuNum', 'memorySize', 'totalVolumeSize', 'cpuAverageUsedUtilization', 'memoryUsedInPercent', 'vm.storage.usage', 'defaultIpv4', 'defaultIpv6', 'architecture', 'ha', 'createDate'],
       'sub.virtualization.account': ['name', 'state', 'defaultIpv4', 'group', 'owner'],
-      'sub.virtualization.backup-storage.detail.exported': ['name', 'format', 'cpuNum', 'memorySize', 'totalVolumeSize', 'defaultIpv4', 'guestOsType', 'tag', 'ovfSize', 'owner', 'createDate'],
       'sub.virtualization.backup.policy': ['name', 'state', 'lastBackupJobResult', 'backupJobState', 'backupPriority', 'localBackupCount', 'localBackupCapacity', 'createDate'],
-      'sub.virtualization.directory': ['name', 'console', 'state', 'cpuNum', 'memorySize', 'totalVolumeSize', 'cpuAverageUsedUtilization', 'memoryUsedInPercent', 'vm.storage.usage', 'host', 'architecture', 'guestOsType', 'group', 'owner', 'createDate'],
       'sub.virtualization.fiber-channel-lun': ['name', 'state', 'cpuNum', 'memorySize', 'defaultIpv4', 'hostIp', 'cluster', 'ha', 'owner', 'createDate'],
       'sub.virtualization.host': ['name', 'console', 'state', 'cpuNum', 'memorySize', 'totalVolumeSize', 'cpuAverageUsedUtilization', 'memoryUsedInPercent', 'vm.storage.usage', 'defaultIpv4', 'architecture', 'ha', 'lastHost', 'shareType', 'createDate'],
       'sub.virtualization.image': ['name', 'state', 'defaultIpv4', 'defaultIpv6', 'cluster', 'ha', 'group', 'owner', 'createDate'],
@@ -2050,7 +2018,6 @@ function useColumnConfig<T extends Item>(
       'sub.virtualization.vm-group': ['name', 'state', 'totalVolumeSize', 'defaultIpv4', 'host', 'lastHost', 'createDate'],
       'sub.virtualization.vm-scheduling-rule': ['name', 'state', 'schedulingState', 'totalVolumeSize', 'defaultIpv4', 'host', 'lastHost', 'createDate'],
       'sub.virtualization.vm.export': ['name', 'format', 'ovfSize', 'vm', 'export.backupStorage', 'zone', 'owner', 'createDate'],
-      'sub.virtualization.vm.template': ['name'],
       'sub.virtualization.zone': ['name', 'console', 'state', 'cpuNum', 'memorySize', 'totalVolumeSize', 'cpuAverageUsedUtilization', 'memoryUsedInPercent', 'vm.storage.usage', 'host', 'architecture', 'guestOsType', 'group', 'shareType', 'owner', 'createDate'],
       'sub.virtualization.zone.recyle': ['name', 'state', 'retention.Period', 'cpuNum', 'memorySize', 'defaultIpv4', 'architecture', 'guestOsType', 'tag', 'zone', 'owner', 'lastOpDate'],
       'sub.zsv.vm.template': ['name', 'console', 'state', 'cpuNum', 'memorySize', 'totalVolumeSize', 'defaultIpv4', 'architecture'],

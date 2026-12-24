@@ -12,6 +12,23 @@
     color: var(--neutral-700);
     border-bottom: 1px solid var(--neutral-300);
 
+    .titleContent {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .titleContent > :first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .encryptionIcon {
+      margin-left: 4px;
+    }
+
     .tag {
       border: 1px solid @neutral-400;
       border-radius: 999px;

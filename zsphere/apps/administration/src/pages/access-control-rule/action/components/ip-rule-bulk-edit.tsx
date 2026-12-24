@@ -1,38 +1,47 @@
-import { Form } from "@zstack/zsphere-components";
 import React from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import type { AccessControlRuleFormValues } from "../schema";
 import IpRuleTextArea from "./ip-rule-text-area";
-import { useIpRuleValidators } from "./validator";
 
 import style from "../style.module.less";
 
-export default function IpRuleBulkEdit() {
+interface IpRuleBulkEditProps {
+  form: UseFormReturn<AccessControlRuleFormValues>;
+}
+
+export default function IpRuleBulkEdit({ form }: IpRuleBulkEditProps) {
   const intl = useIntl();
-  const { ipRuleBulkEditValidator } = useIpRuleValidators(intl);
+  const rule = form.watch("rule");
+  const error = form.formState.errors.rule?.message;
+
   return (
     <>
-      <Form.Item noStyle name="rule" rules={[ipRuleBulkEditValidator]}>
-        <IpRuleTextArea />
-      </Form.Item>
-      <Form.Item noStyle shouldUpdate={(prev, curr) => prev.rule !== curr.rule}>
-        {({ getFieldValue }) => (
-          <div className={style.description}>
-            {intl.formatMessage(
-              {
-                id: "virtualization.accessControlRule.ip.num",
-                defaultMessage: "Input {num} IP addresses.",
-              },
-              {
-                num:
-                  getFieldValue("rule")?.filter(
-                    (item?: string) => !!item?.trim(),
-                  ).length ?? 0,
-              },
-            )}
-          </div>
+      <IpRuleTextArea
+        value={rule}
+        onBlur={() => {
+          void form.trigger("rule");
+        }}
+        onChange={(value) => {
+          form.setValue("rule", value, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+        }}
+      />
+      {error ? <div className={style.errorMessage}>{error}</div> : null}
+      <div className={style.description}>
+        {intl.formatMessage(
+          {
+            id: "virtualization.accessControlRule.ip.num",
+            defaultMessage: "已输入 {num} 个 IP",
+          },
+          {
+            num: rule?.filter((item?: string) => !!item?.trim()).length ?? 0,
+          },
         )}
-      </Form.Item>
+      </div>
     </>
   );
 }

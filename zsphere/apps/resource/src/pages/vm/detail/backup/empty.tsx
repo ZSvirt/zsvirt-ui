@@ -19,7 +19,6 @@ interface IProps {
 
 const BackupEmpty: FC<IProps> = ({
   current,
-  _zsvBackupDataRrefetch,
   zsvSchedulerJobGroupRrefetch,
 }) => {
   const intl = useIntl();
@@ -40,6 +39,7 @@ const BackupEmpty: FC<IProps> = ({
     () => current?.primaryStorage?.defaultProtocol === "Vhost",
     [current],
   );
+  const hasScsiLun = !!current?.haveScsiLun;
 
   const tooltip = useMemo(() => {
     if (isVhostPs) {
@@ -50,6 +50,17 @@ const BackupEmpty: FC<IProps> = ({
     }
     return;
   }, [intl, isVhostPs]);
+
+  const createBackupTooltip = useMemo(() => {
+    if (hasScsiLun) {
+      return intl.formatMessage({
+        id: "vm.action.create.backup.with.rdm.volume",
+        defaultMessage: "The VM has an RDM disk and cannot be backed up.",
+      });
+    }
+
+    return tooltip;
+  }, [hasScsiLun, intl, tooltip]);
 
   // 两action
   const [bindBackupPolicyVisable, setBindBackupPolicyVisable] =
@@ -64,30 +75,36 @@ const BackupEmpty: FC<IProps> = ({
       <Empty className={styles.empty}>
         <Tooltip title={tooltip}>
           <div className={styles.emptyContent}>
-            {canBindBackupJob && (
-              <Button
-                variant="link"
-                disabled={isVhostPs}
-                onClick={() => setBindBackupPolicyVisable(true)}
-              >
-                {intl.formatMessage({
-                  id: "bind.backup.policy",
-                  defaultMessage: "Associate Backup Plan",
-                })}
-              </Button>
-            )}
-            {canCreateBackup && (
-              <Button
-                variant="link"
-                disabled={isVhostPs}
-                onClick={() => setCreateBackupVisable(true)}
-              >
-                {intl.formatMessage({
-                  id: "create.backup",
-                  defaultMessage: "Create Backup",
-                })}
-              </Button>
-            )}
+            {canBindBackupJob &&
+              (
+                <Button
+                  variant="link"
+                  disabled={isVhostPs}
+                  onClick={() => setBindBackupPolicyVisable(true)}
+                >
+                  {intl.formatMessage({
+                    id: "bind.backup.policy",
+                    defaultMessage: "Associate Backup Plan",
+                  })}
+                </Button>
+              )}
+            {canCreateBackup &&
+              (
+                <Tooltip title={createBackupTooltip}>
+                  <span>
+                    <Button
+                      variant="link"
+                      disabled={isVhostPs || hasScsiLun}
+                      onClick={() => setCreateBackupVisable(true)}
+                    >
+                      {intl.formatMessage({
+                        id: "create.backup",
+                        defaultMessage: "Create Backup",
+                      })}
+                    </Button>
+                  </span>
+                </Tooltip>
+              )}
           </div>
         </Tooltip>
       </Empty>

@@ -38,6 +38,51 @@ export type PhysicalNicNetworkTypeFormValues = z.infer<
 
 const optionalNumberValue = z.union([z.number(), z.literal("")]);
 
+export const createPhysicalNicSriovGenerateSchema = (
+  intl: IntlLike,
+  maxPartNum: number,
+) =>
+  z
+    .object({
+      virtPartNum: optionalNumberValue,
+    })
+    .superRefine((values, ctx) => {
+      if (values.virtPartNum === "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["virtPartNum"],
+          message: intl.formatMessage({
+            id: "global.field.validator.input.required",
+            defaultMessage: "输入内容不能为空",
+          }),
+        });
+        return;
+      }
+
+      if (
+        !Number.isInteger(values.virtPartNum) ||
+        values.virtPartNum < 1 ||
+        values.virtPartNum > maxPartNum
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["virtPartNum"],
+          message: intl.formatMessage(
+            {
+              id: "vf.nic.field.num.validate.range",
+              defaultMessage:
+                "输入内容应该为整数数字，设置数值范围为[1, {maxPartNum}]",
+            },
+            { maxPartNum },
+          ),
+        });
+      }
+    });
+
+export type PhysicalNicSriovGenerateFormValues = z.infer<
+  ReturnType<typeof createPhysicalNicSriovGenerateSchema>
+>;
+
 export const createPhysicalNicSriovSchema = (
   intl: IntlLike,
   maxPartNum: number,

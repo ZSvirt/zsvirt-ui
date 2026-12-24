@@ -3,8 +3,6 @@ import { Alert } from "@zstack/zsphere-design-biz";
 import React from "react";
 import { useIntl } from "react-intl";
 
-import { VDDK_DOWNLOAD_URL } from "../constants";
-
 interface VddkWarningBannerProps {
   onUpload?: () => void;
   uploadDisabled?: boolean;
@@ -25,8 +23,7 @@ const VddkWarningBanner: React.FC<VddkWarningBannerProps> = ({
         >
           {intl.formatMessage({
             id: "migration.vddk.banner.description",
-            defaultMessage:
-              "VMware licensing requires users to obtain and upload the VDDK component. Upload it to use the migration service.",
+            defaultMessage: "VMware licensing requires users to obtain and upload the VDDK component. Upload it to use the migration service.",
           })}
           {!uploadDisabled && onUpload && (
             <Button
@@ -45,20 +42,8 @@ const VddkWarningBanner: React.FC<VddkWarningBannerProps> = ({
         <div className="text-xs text-neutral-600">
           {intl.formatMessage({
             id: "migration.vddk.banner.recommended",
-            defaultMessage:
-              "Recommended version: VMware Virtual Disk Development Kit (VDDK) 8.0.3 for Linux.",
+            defaultMessage: "Required versions: VMware Virtual Disk Development Kit (VDDK) 8.0.3 and 6.7.3 for Linux.",
           })}
-          <a
-            className="text-theme-600 ml-1"
-            href={VDDK_DOWNLOAD_URL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {intl.formatMessage({
-              id: "migration.vddk.download",
-              defaultMessage: "Go to Download",
-            })}
-          </a>
         </div>
       </div>
     </Alert>

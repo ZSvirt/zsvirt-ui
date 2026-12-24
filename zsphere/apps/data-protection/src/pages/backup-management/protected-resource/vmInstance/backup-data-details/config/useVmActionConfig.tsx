@@ -135,6 +135,13 @@ export default () => {
       key: "virtualization.create.backup.vm",
       validators: [verifyCreateBackupJob],
       tooltip: ({ selectedList }) => {
+        if (selectedList?.some((vm) => vm.haveScsiLun)) {
+          return intl.formatMessage({
+            id: "vm.action.create.backup.with.rdm.volume",
+            defaultMessage: "The VM has an RDM disk and cannot be backed up.",
+          });
+        }
+
         if (
           selectedList?.every(
             (vm) => vm.primaryStorage?.defaultProtocol === "Vhost",

@@ -58,6 +58,11 @@ const VM_INSTANCE_LIST = gql`
         cpuNum
         memorySize
         createDate
+        vmEncryption
+        encrypted
+        hasEncryptionResource
+        keyProviderEncryptionTypes
+        keyLastOpDate
         description
         state
         clusterUuid
@@ -160,6 +165,9 @@ const VM_INSTANCE_LIST = gql`
               name
               uuid
               l2NetworkUuid
+              portGroup {
+                uuid
+              }
               l2Network {
                 uuid
                 vSwitchType
@@ -187,6 +195,7 @@ const VM_INSTANCE_LIST = gql`
           size
           actualSize
           isShareable
+          encrypted
           type
           installPath
           primaryStorage {

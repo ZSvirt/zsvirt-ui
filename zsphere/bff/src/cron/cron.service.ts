@@ -4,9 +4,9 @@ import { HttpService } from '@nestjs/axios'
 import { Inject, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { Cron, CronExpression, SchedulerRegistry } from '@nestjs/schedule'
-import { InjectModel } from '@nestjs/sequelize'
+import { getConnectionToken, InjectModel } from '@nestjs/sequelize'
 import * as _ from 'lodash'
-import { Op } from 'sequelize'
+import { Op, Sequelize } from 'sequelize'
 
 import { GetTaskProgressActionBase } from '@/api/zstack/GetTaskProgressActionBase'
 import { QueryLongJobActionBase } from '@/api/zstack/QueryLongJobActionBase'
@@ -48,6 +48,7 @@ const ADMIN_UUID = '36c27e8ff05c4780bf6d2fa65700f22e'
 @Injectable()
 export class CronService {
   @Inject() private schedulerRegistry: SchedulerRegistry
+  @Inject(getConnectionToken()) private sequelize: Sequelize
   @InjectModel(ZsSession) private zsSession: typeof ZsSession
   @InjectModel(ZsKv) private zsKv: typeof ZsKv
   @InjectModel(ZsLongJob) private zsLongJob: typeof ZsLongJob
@@ -168,6 +169,26 @@ export class CronService {
     return undefined
   }
 
+  private getLongJobActionId(longJob: Pick<ZsLongJob, 'actionId' | 'clientJobUuid'>): string {
+    return longJob.actionId || longJob.clientJobUuid
+  }
+
+  private async getActionStatus(actionId?: string): Promise<string | undefined> {
+    if (!actionId) {
+      return undefined
+    }
+    try {
+      const action = await this.zsAction.findOne({
+        attributes: ['status'],
+        where: { actionId }
+      })
+      return action?.status
+    } catch (e) {
+      this.logger.error('[refreshLongJob get action status error]', e)
+      return undefined
+    }
+  }
+
   private logUploadResume(stage: string, payload: Record<string, unknown>): void {
     this.logger.debugJson({
       type: 'uploadResume',
@@ -217,43 +238,61 @@ export class CronService {
         )
         // this.logger.timing('after query logjob')
         let payload
+        const triggerTime = new Date().toISOString()
+        const actionId = this.getLongJobActionId(longJob)
+        const actionStatus = await this.getActionStatus(actionId)
 
         // 查询的longjob已经被删除了
         if (!longJobResp?.inventories?.length) {
           this.logUploadResume('longjob-missing', {
-            actionId: longJob.clientJobUuid,
+            triggerTime,
+            actionId,
+            clientJobUuid: longJob.clientJobUuid,
+            longJobActionId: longJob.actionId,
+            actionStatus,
             longJobUuid: longJob.longJobUuid,
             jobName: longJob.jobName,
             localState: state
           })
-          await this.recordActionService.recordActionException(longJob.clientJobUuid)
-          await this.recordActionService.recordTaskException(longJob.clientJobUuid)
-          await this.recordActionService.recordApiFailed(longJob.clientJobUuid)
-          const longJobUpdateResult = await this.zsLongJob.update(
-            {
-              progress: 100,
-              state:
-                longJob.jobName === 'APIConvertVmFromForeignHypervisorMsg' ? 'SUCCESS' : 'UNKNOWN'
-            },
-            { where: { id: longJob.id } }
-          )
+          const longJobUpdateResult = await this.sequelize.transaction(async transaction => {
+            await this.recordActionService.recordActionException(actionId, transaction)
+            await this.recordActionService.recordTaskException(actionId, transaction)
+            await this.recordActionService.recordApiFailed(actionId, transaction)
+            return this.zsLongJob.update(
+              {
+                progress: 100,
+                state:
+                  longJob.jobName === 'APIConvertVmFromForeignHypervisorMsg' ? 'SUCCESS' : 'UNKNOWN'
+              },
+              { where: { id: longJob.id }, transaction }
+            )
+          })
           this.logUploadResume('longjob-missing-synced', {
-            actionId: longJob.clientJobUuid,
+            triggerTime,
+            actionId,
+            clientJobUuid: longJob.clientJobUuid,
+            longJobActionId: longJob.actionId,
+            actionStatusBeforeSync: actionStatus,
             longJobUuid: longJob.longJobUuid,
             jobName: longJob.jobName,
             localState: state,
             longJobRows: this.getAffectedRows(longJobUpdateResult)
           })
           payload = {
-            id: longJob.clientJobUuid,
-            actionId: longJob.clientJobUuid,
+            id: actionId,
+            actionId,
             state: ActionTaskState.success,
             type: longJob.resourceType
           }
         }
         const longJobInventory = longJobResp?.inventories?.[0] ?? {}
-        this.logUploadResume('longjob-polled', {
-          actionId: longJob.clientJobUuid,
+        const pollLogPayload = {
+          triggerTime,
+          actionId,
+          clientJobUuid: longJob.clientJobUuid,
+          longJobActionId: longJob.actionId,
+          actionIdSource: longJob.actionId ? 'actionId' : 'clientJobUuid',
+          actionStatus,
           longJobUuid: longJob.longJobUuid,
           jobName: longJob.jobName,
           localState: state,
@@ -264,7 +303,8 @@ export class CronService {
             typeof longJobInventory.jobResult === 'string'
               ? longJobInventory.jobResult.slice(0, 500)
               : undefined
-        })
+        }
+        this.logUploadResume('longjob-polled', pollLogPayload)
         const isSucceeded = longJobInventory.state === LongJobState.Succeeded
         const isFailed = longJobInventory.state === LongJobState.Failed
         const isCanceling = longJobInventory.state === LongJobState.Canceling
@@ -291,7 +331,7 @@ export class CronService {
               type: 'uploadResume',
               stage: 'operation-status-sync',
               status: 'Success',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -300,24 +340,30 @@ export class CronService {
             this.logger.debugJson({
               type: 'operationLog',
               status: 'Success',
-              actionId: longJob.clientJobUuid,
+              actionId,
               accountUuid: currSession?.accountId,
               lastOpDate: new Date()
             })
-            const apiUpdateResult = await this.zsActionApi.update(
-              { resp: longJobInventory },
-              { where: { apiId: longJobInventory.apiId } }
+            // Commit all terminal rows together; a failed write must leave the job pollable.
+            const { apiUpdateResult, longJobUpdateResult } = await this.sequelize.transaction(
+              async transaction => {
+                const apiUpdateResult = await this.zsActionApi.update(
+                  { resp: longJobInventory },
+                  { where: { apiId: longJobInventory.apiId }, transaction }
+                )
+                const longJobUpdateResult = await this.zsLongJob.update(
+                  { progress: 100, state: 'SUCCESS' },
+                  { where: { id: longJob.id }, transaction }
+                )
+                await this.recordActionService.recordActionSuccess(actionId, transaction)
+                await this.recordActionService.recordTaskSuccess(actionId, transaction)
+                await this.recordActionService.recordApiSuccess(actionId, transaction)
+                return { apiUpdateResult, longJobUpdateResult }
+              }
             )
-            const longJobUpdateResult = await this.zsLongJob.update(
-              { progress: 100, state: 'SUCCESS' },
-              { where: { id: longJob.id } }
-            )
-            await this.recordActionService.recordActionSuccess(longJob.clientJobUuid)
-            await this.recordActionService.recordTaskSuccess(longJob.clientJobUuid)
-            await this.recordActionService.recordApiSuccess(longJob.clientJobUuid)
             this.logUploadResume('operation-status-synced', {
               status: 'Success',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -327,8 +373,8 @@ export class CronService {
             })
             payload = {
               // id - 参照 action.model 文件的ActionTaskResult类型定义
-              id: longJob.clientJobUuid,
-              actionId: longJob.clientJobUuid,
+              id: actionId,
+              actionId,
               state: ActionTaskState.success,
               type: longJob.resourceType
             }
@@ -339,7 +385,7 @@ export class CronService {
               type: 'uploadResume',
               stage: 'operation-status-sync',
               status: 'Suspended',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -348,7 +394,7 @@ export class CronService {
             this.logger.debugJson({
               type: 'operationLog',
               status: 'Suspended',
-              actionId: longJob.clientJobUuid,
+              actionId,
               accountUuid: currSession?.accountId,
               lastOpDate: new Date()
             })
@@ -360,12 +406,12 @@ export class CronService {
               { state: 'SUSPENDED' },
               { where: { id: longJob.id } }
             )
-            await this.recordActionService.recordActionSuspended(longJob.clientJobUuid)
-            await this.recordActionService.recordApiSuspended(longJob.clientJobUuid)
-            await this.recordActionService.recordTaskSuspended(longJob.clientJobUuid)
+            await this.recordActionService.recordActionSuspended(actionId)
+            await this.recordActionService.recordApiSuspended(actionId)
+            await this.recordActionService.recordTaskSuspended(actionId)
             this.logUploadResume('operation-status-synced', {
               status: 'Suspended',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -375,8 +421,8 @@ export class CronService {
             })
             payload = {
               // id - 参照 action.model 文件的ActionTaskResult类型定义
-              id: longJob.clientJobUuid,
-              actionId: longJob.clientJobUuid,
+              id: actionId,
+              actionId,
               state: ActionTaskState.suspended,
               type: longJob.resourceType
             }
@@ -387,7 +433,7 @@ export class CronService {
               type: 'uploadResume',
               stage: 'operation-status-sync',
               status: 'Running',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -396,7 +442,7 @@ export class CronService {
             this.logger.debugJson({
               type: 'operationLog',
               status: 'Running',
-              actionId: longJob.clientJobUuid,
+              actionId,
               accountUuid: currSession?.accountId,
               lastOpDate: new Date()
             })
@@ -408,12 +454,12 @@ export class CronService {
               { state: 'RUNNING' },
               { where: { id: longJob.id } }
             )
-            await this.recordActionService.recordActionResume(longJob.clientJobUuid)
-            await this.recordActionService.recordApiResume(longJob.clientJobUuid)
-            await this.recordActionService.recordTaskResume(longJob.clientJobUuid)
+            await this.recordActionService.recordActionResume(actionId)
+            await this.recordActionService.recordApiResume(actionId)
+            await this.recordActionService.recordTaskResume(actionId)
             this.logUploadResume('operation-status-synced', {
               status: 'Running',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -423,8 +469,8 @@ export class CronService {
             })
             payload = {
               // id - 参照 action.model 文件的ActionTaskResult类型定义
-              id: longJob.clientJobUuid,
-              actionId: longJob.clientJobUuid,
+              id: actionId,
+              actionId,
               state: ActionTaskState.running,
               type: longJob.resourceType
             }
@@ -435,7 +481,7 @@ export class CronService {
               type: 'uploadResume',
               stage: 'operation-status-sync',
               status: 'Failed',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -445,24 +491,29 @@ export class CronService {
             this.logger.debugJson({
               type: 'operationLog',
               status: 'Failed',
-              actionId: longJob.clientJobUuid,
+              actionId,
               accountUuid: currSession?.accountId,
               lastOpDate: new Date()
             })
-            const apiUpdateResult = await this.zsActionApi.update(
-              { resp: longJobInventory },
-              { where: { apiId: longJobInventory.apiId } }
+            const { apiUpdateResult, longJobUpdateResult } = await this.sequelize.transaction(
+              async transaction => {
+                const apiUpdateResult = await this.zsActionApi.update(
+                  { resp: longJobInventory },
+                  { where: { apiId: longJobInventory.apiId }, transaction }
+                )
+                const longJobUpdateResult = await this.zsLongJob.update(
+                  { progress: 0, state: 'FAILED' },
+                  { where: { id: longJob.id }, transaction }
+                )
+                await this.recordActionService.recordActionFailed(actionId, transaction)
+                await this.recordActionService.recordTaskFailed(actionId, transaction)
+                await this.recordActionService.recordApiFailed(actionId, transaction)
+                return { apiUpdateResult, longJobUpdateResult }
+              }
             )
-            const longJobUpdateResult = await this.zsLongJob.update(
-              { progress: 0, state: 'FAILED' },
-              { where: { id: longJob.id } }
-            )
-            await this.recordActionService.recordActionFailed(longJob.clientJobUuid)
-            await this.recordActionService.recordTaskFailed(longJob.clientJobUuid)
-            await this.recordActionService.recordApiFailed(longJob.clientJobUuid)
             this.logUploadResume('operation-status-synced', {
               status: 'Failed',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -473,8 +524,8 @@ export class CronService {
             })
             payload = {
               // id - 参照 action.model 文件的ActionTaskResult类型定义
-              id: longJob.clientJobUuid,
-              actionId: longJob.clientJobUuid,
+              id: actionId,
+              actionId,
               state: ActionTaskState.fail,
               type: longJob.resourceType,
               error: _.isString(longJobInventory.jobResult)
@@ -486,7 +537,7 @@ export class CronService {
           if (isCanceled) {
             this.logUploadResume('operation-status-sync', {
               status: 'Canceled',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -495,24 +546,29 @@ export class CronService {
             this.logger.debugJson({
               type: 'operationLog',
               status: 'Canceled',
-              actionId: longJob.clientJobUuid,
+              actionId,
               accountUuid: currSession?.accountId,
               lastOpDate: new Date()
             })
-            const apiUpdateResult = await this.zsActionApi.update(
-              { resp: longJobInventory },
-              { where: { apiId: longJobInventory.apiId } }
+            const { apiUpdateResult, longJobUpdateResult } = await this.sequelize.transaction(
+              async transaction => {
+                const apiUpdateResult = await this.zsActionApi.update(
+                  { resp: longJobInventory },
+                  { where: { apiId: longJobInventory.apiId }, transaction }
+                )
+                const longJobUpdateResult = await this.zsLongJob.update(
+                  { progress: 100, state: 'CANCELED' },
+                  { where: { id: longJob.id }, transaction }
+                )
+                await this.recordActionService.recordActionCanceled(actionId, transaction)
+                await this.recordActionService.recordTaskCanceled(actionId, transaction)
+                await this.recordActionService.recordApiCanceled(actionId, transaction)
+                return { apiUpdateResult, longJobUpdateResult }
+              }
             )
-            const longJobUpdateResult = await this.zsLongJob.update(
-              { progress: 100, state: 'CANCELED' },
-              { where: { id: longJob.id } }
-            )
-            await this.recordActionService.recordActionCanceled(longJob.clientJobUuid)
-            await this.recordActionService.recordTaskCanceled(longJob.clientJobUuid)
-            await this.recordActionService.recordApiCanceled(longJob.clientJobUuid)
             this.logUploadResume('operation-status-synced', {
               status: 'Canceled',
-              actionId: longJob.clientJobUuid,
+              actionId,
               longJobUuid: longJob.longJobUuid,
               jobName: longJob.jobName,
               localState: state,
@@ -522,8 +578,8 @@ export class CronService {
             })
             payload = {
               // id - 参照 action.model 文件的ActionTaskResult类型定义
-              id: longJob.clientJobUuid,
-              actionId: longJob.clientJobUuid,
+              id: actionId,
+              actionId,
               state: ActionTaskState.fail,
               type: longJob.resourceType,
               error: _.isString(longJobInventory.jobResult)
@@ -533,9 +589,9 @@ export class CronService {
           }
         } else if (isCanceling) {
           await this.zsLongJob.update({ state: 'CANCELING' }, { where: { id: longJob.id } })
-          await this.recordActionService.recordActionCanceling(longJob.clientJobUuid)
-          await this.recordActionService.recordTaskCanceling(longJob.clientJobUuid)
-          await this.recordActionService.recordApiCanceling(longJob.clientJobUuid)
+          await this.recordActionService.recordActionCanceling(actionId)
+          await this.recordActionService.recordTaskCanceling(actionId)
+          await this.recordActionService.recordApiCanceling(actionId)
         }
         if (isRunning && longJobResp?.inventories?.length) {
           const taskProgress = await this.getTaskProgressAction.call(
@@ -557,7 +613,7 @@ export class CronService {
         }
         if (payload) {
           const context = ApplicationContext.getInstance()
-          const pro = context.get(longJob.clientJobUuid)
+          const pro = context.get(actionId) ?? context.get(longJob.clientJobUuid)
           if (pro !== undefined) {
             pro?.resolve(payload)
           } else {
@@ -635,48 +691,58 @@ export class CronService {
     })
     // this.logger.timing(allLongJobs)
     for (const action of allActions) {
-      action.longjobs = []
-      const apiWithLongJob = []
-      action?.operationTasks?.forEach(_item => {
-        _item.operationApis?.forEach(__item => {
-          const lb = __item?.longjob
-          if (lb) {
-            apiWithLongJob.push(lb)
-          }
-        })
-      })
-      action.longjobs = action.longjobs.concat(apiWithLongJob)
-
-      if (action.longjobs?.length > 0) {
-        action.progress =
-          _.sumBy(
-            action.longjobs,
-            longjob => _.toNumber(longjob?.progress || 0) / action.longjobs.length
-          ) ?? 0
-      } else {
-        const { createDate, operationTasks } = action
-        const baseProgress = operationTasks?.filter(cv => cv.status !== 'Running')?.length || 0
-        const simulateProgress = operationTasks?.filter(cv => cv.status === 'Running')?.length || 0
-        const basePercent = (baseProgress / operationTasks.length) * 100 // 基础进度
-        // 模拟进度 n/n+1
-        const getSingleProgress = () => {
-          return (
-            (Date.now() - _.toNumber(createDate)) / (Date.now() - _.toNumber(createDate) + 1 * 1000)
-          )
+      const tasks = action.operationTasks ?? []
+      let completedTasks = 0
+      let runningTasks = 0
+      for (const task of tasks) {
+        if (['Success', 'Failed', 'Exception', 'Canceled', 'Timeout'].includes(task.status)) {
+          completedTasks++
+        } else if (task.status === 'Running') {
+          runningTasks++
         }
-        const simulatePercent = simulateProgress
-          ? ((100 - basePercent) * getSingleProgress()) / simulateProgress
-          : 0
-        action.progress = _.floor(basePercent + simulatePercent, 2)
+      }
+      const taskProgress = tasks.length > 0 ? (completedTasks / tasks.length) * 100 : 0
+      // A task can contain more API calls or local work after a child long job finishes.
+      // Standalone long jobs reuse the action ID as their only task ID, even before registration.
+      // An upload handshake must not receive an estimate that later drops to its first real sample.
+      let progress: number
+      if (tasks.length === 1 && tasks[0].taskId === action.actionId) {
+        progress = action.longjobs?.length
+          ? _.meanBy(action.longjobs, longjob => Number(longjob.progress))
+          : Number(action.progress)
+      } else {
+        // Preserve the elapsed-time estimate for work without measured progress.
+        // Suspended tasks do not advance; elapsed time never establishes completion.
+        const elapsed = Math.max(0, Date.now() - Number(action.createDate))
+        const estimatedTaskProgress = elapsed / (elapsed + 1000)
+        progress =
+          tasks.length > 0
+            ? ((completedTasks + runningTasks * estimatedTaskProgress) / tasks.length) * 100
+            : 0
+        const previousProgress = Number(action.progress)
+        if (Number.isFinite(previousProgress) && previousProgress >= 0 && previousProgress < 100) {
+          progress = Math.max(progress, previousProgress)
+        }
+      }
+      // Work samples and settled child tasks cannot commit parent completion.
+      // actionHelper / refreshLongJob own the terminal status and its 100% update.
+      if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+        const previousProgress = Number(action.progress)
+        if (Number.isFinite(previousProgress) && previousProgress >= 0 && previousProgress < 100) {
+          continue
+        }
+        // Discard invalid samples without allowing old polluted completion to persist.
+        progress = taskProgress
       }
 
       await this.zsAction.update(
         {
-          progress: action.progress
+          progress: Math.min(99, Math.floor(progress))
         },
         {
           where: {
-            id: action.id
+            id: action.id,
+            status: 'Running'
           }
         }
       )

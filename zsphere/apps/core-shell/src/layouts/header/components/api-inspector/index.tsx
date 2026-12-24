@@ -7,9 +7,9 @@ import type { ApiInspectorDetail } from "@zstack/zsphere-types/graphql";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 
-import { cloneDeep, sortBy } from "./lodash-polyfill";
+import { sortBy } from "./lodash-polyfill";
 import { useInspectorBroadcaster } from "./use-inspector-channel";
-import type { ApiInspectorDetailExtend, StatusType } from "./utils";
+import { applyInspectorReply, type ApiInspectorDetailExtend } from "./utils";
 
 type ApiInspectorListMap = {
   [key in ApiInspectorMethod]: ApiInspectorDetailExtend[];
@@ -106,45 +106,20 @@ const ApiInspector = () => {
       const payload = data.listenApiInspector.payload || {};
 
       setCacheList((prevCacheList) => {
-        const cacheListNew = cloneDeep(prevCacheList);
-
+        const entries = prevCacheList[payload.method];
         if (payload.type === ApiInspectorType.Request) {
-          cacheListNew[payload.method] = sortBy(
-            [
-              ...cacheListNew[payload.method],
-              { ...payload, status: "Pending" as StatusType },
-            ],
-            "timestamp",
-          )?.slice(-LIMIT);
-        } else if (payload.type === ApiInspectorType.WaitingWebHook) {
-          cacheListNew[payload.method] = cacheListNew[payload.method]?.map(
-            (e) => {
-              if (e.apiId === payload.apiId) {
-                return {
-                  ...e,
-                  status: "WaitingWebHook" as StatusType,
-                  webHookResponse: payload.response,
-                };
-              }
-              return e;
-            },
-          );
-        } else if (payload.type === ApiInspectorType.Response) {
-          cacheListNew[payload.method] = cacheListNew[payload.method]?.map(
-            (e) => {
-              if (e.apiId === payload.apiId) {
-                return {
-                  ...e,
-                  status: "Done" as StatusType,
-                  response: payload.response,
-                  responseTime: (payload.timestamp ?? 0) - (e.timestamp ?? 0),
-                };
-              }
-              return e;
-            },
-          );
+          return {
+            ...prevCacheList,
+            [payload.method]: sortBy(
+              [...entries, { ...payload, status: "Pending" as const }],
+              "timestamp",
+            ).slice(-LIMIT),
+          };
         }
-        return cacheListNew;
+        const updated = applyInspectorReply(entries, payload);
+        return updated === entries
+          ? prevCacheList
+          : { ...prevCacheList, [payload.method]: updated };
       });
     }
   }, [data, apiVisible]);

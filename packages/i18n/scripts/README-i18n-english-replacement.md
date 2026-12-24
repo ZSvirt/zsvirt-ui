@@ -10,9 +10,9 @@ Preview changes from the repository root. Omit `--dry-run` to write the changes.
 node packages/i18n/scripts/replace-defaultmessage.cjs zsv --dry-run
 ```
 
-The script scans `zsphere/apps`, `zsphere/shared`, and `zsphere/bff/src/ui-config`. The `zsv` argument is optional unless you pass an apps directory as the second positional argument. Existing callers can also set `I18N_PRODUCT=zsv`.
+The script scans `zsphere/apps` and `zsphere/shared`. The `zsv` argument is optional unless you pass an apps directory as the second positional argument. Existing callers can also set `I18N_PRODUCT=zsv`. Pass `--locale=zh-CN` to use the Chinese dictionary for source descriptors and menu names. Missing translations and parse errors stop the rewrite before any files are written.
 
-- Set `ZSV_APP_DIR` to override the apps directory. Set `ZSV_SHARED_DIR` alongside it to include another directory for shared sources.
+- Set `ZSV_APP_DIR` to override the apps directory. Set `ZSV_SHARED_DIR` to specify the shared source directory.
 - Set `ZSV_SCAN_DIRS` to replace the entire scan list. Separate directories with the system path delimiter (`:` on macOS/Linux and `;` on Windows).
 
 To build the core shell with only the English locale asset, run the following after building the workspace libraries.

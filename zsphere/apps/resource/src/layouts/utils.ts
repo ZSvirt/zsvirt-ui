@@ -1,4 +1,8 @@
-import { LeftNavType, NavView, VirRscTreeType } from "@zstack/zsphere-types";
+import {
+  LeftNavType,
+  NavView,
+  VirRscTreeType,
+} from "@zstack/zsphere-types";
 import type {
   ActionTaskResult,
   VMGroupDirectory,

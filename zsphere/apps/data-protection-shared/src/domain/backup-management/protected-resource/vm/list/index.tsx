@@ -60,6 +60,12 @@ const backupDataList = gql`
           name
           uuid
           state
+          hasEncryptionResource
+          keyLastOpDate
+          allVolumes {
+            uuid
+            encrypted
+          }
           rootVolumeUuid
           zoneUuid
           backupTaskType

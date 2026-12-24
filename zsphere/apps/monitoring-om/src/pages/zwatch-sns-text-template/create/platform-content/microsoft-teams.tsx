@@ -1,16 +1,15 @@
-import { CodeMirrorEditor, Form } from "@zstack/zsphere-components";
+import { Textarea } from "@zstack/design";
+import { CodeMirrorEditor } from "@zstack/zsphere-components";
 import { useValidator } from "@zstack/zsphere-hooks";
-import { Input } from "antd";
 import { get } from "lodash-es";
 import React from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
 import { getMicrosoftTeamsTemplate } from "../../util";
+import { TemplateFormItem as Item } from "../template-form-item";
 
 import styles from "./style.module.less";
-
-const { Item } = Form;
 interface IProps {
   isResourceAlarm: boolean;
   formInstance: any;
@@ -335,7 +334,7 @@ When an alarm is triggered, the platform sends alarm messages to the selected en
         }
         rules={[isRequired()]}
       >
-        <Input.TextArea
+        <Textarea
           rows={3}
           className={styles["width-480"]}
           placeholder={subjectPlaceholder}
@@ -414,7 +413,7 @@ When a monitored resource recovers from an alarm status, the platform sends alar
             }
             rules={[isRequired()]}
           >
-            <Input.TextArea
+            <Textarea
               rows={3}
               className={styles["width-480"]}
               placeholder={intl.formatMessage({

@@ -6,13 +6,14 @@ import React from "react";
 
 interface IProps {
   current: IIscsiServer;
+  zoneUuid: string;
 }
 
-const Config: React.FC<IProps> = ({ current }) => {
+const Config: React.FC<IProps> = ({ current, zoneUuid }) => {
   return (
     <div>
       <ClusterList
-        source={{ current, type: ETabType.NORMAL }}
+        source={{ current: { ...current, zoneUuid }, type: ETabType.NORMAL }}
         view="sub.virtualization.iscsi.server"
         defaultQuery={{
           type: ClusterQueryType.GetClusterByISCSIServer,

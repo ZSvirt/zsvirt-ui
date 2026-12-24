@@ -1,39 +1,46 @@
-import { Injectable } from '@nestjs/common';
-import { ActionInfo } from './base/types';
-import { VmInstanceInventory } from './types'
+import { Injectable } from "@nestjs/common";
+import { ActionInfo } from "./base/types";
+import { VmInstanceInventory } from "./types";
 
-import { ActionAdvance } from './base/action-advance'
+import { ActionAdvance } from "./base/action-advance";
 
 @Injectable()
 export class CreateVmInstanceAction extends ActionAdvance {
-
-  async call(params: CreateVmInstanceActionParam, _info: ActionInfo = {}, needRecord = true): Promise<CreateVmInstanceResult> {
-  const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
-    _info,
-    needRecord,
-    CreateVmInstanceAction.name,
-    params,
-  );
-    const httpRequestPromise =  this.zsHttpService.post(`/vm-instances`, {
-      params: params,
-      systemTags: params.systemTags
-    }, {
-      ..._info,
-      apiId,
-      actionId,
-      sessionId,
-    });
-  return this.postAction<CreateVmInstanceResult>(
-    {
-      ..._info,
-      apiId,
-      actionId,
-      sessionId,
-    },
-    httpRequestPromise,
-    needRecord,
-    apiRecord,
-  );
+  async call(
+    params: CreateVmInstanceActionParam,
+    _info: ActionInfo = {},
+    needRecord = true,
+  ): Promise<CreateVmInstanceResult> {
+    const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
+      _info,
+      needRecord,
+      CreateVmInstanceAction.name,
+      params,
+    );
+    const httpRequestPromise = this.zsHttpService.post(
+      `/vm-instances`,
+      {
+        params: params,
+        systemTags: params.systemTags,
+      },
+      {
+        ..._info,
+        apiId,
+        actionId,
+        sessionId,
+      },
+    );
+    return this.postAction<CreateVmInstanceResult>(
+      {
+        ..._info,
+        apiId,
+        actionId,
+        sessionId,
+      },
+      httpRequestPromise,
+      needRecord,
+      apiRecord,
+    );
   }
 }
 
@@ -66,6 +73,7 @@ export interface CreateVmInstanceActionParam {
   guestOsType?: string;
   architecture?: string;
   virtio?: boolean;
+  vmEncryption?: boolean;
   allocatorStrategy?: string;
   diskAOs?: any[];
   devices?: any;
@@ -81,4 +89,5 @@ export interface CreateVmInstanceActionParam {
 }
 
 export interface CreateVmInstanceResult {
-  inventory?: VmInstanceInventory;}
+  inventory?: VmInstanceInventory;
+}

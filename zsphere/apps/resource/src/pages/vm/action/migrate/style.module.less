@@ -32,3 +32,44 @@
     }
   }
 }
+
+.migrationEncryptionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: @neutral-700;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.migrationEncryptionRect {
+  display: inline-block;
+  width: 4px;
+  height: 12px;
+  background: @color-400;
+}
+
+.migrationEncryptionInfo {
+  display: inline-flex;
+  align-items: center;
+  color: @neutral-400;
+  cursor: pointer;
+}
+
+.migrationEncryptionSwitch {
+  display: inline-flex;
+  align-items: center;
+}
+
+.migrationEncryptionFormItem {
+  margin-top: 12px;
+}
+
+.migrationEncryptionFormItemAlignTitle {
+  :global {
+    .ant-form-item-label {
+      transform: translateX(-12px);
+    }
+  }
+}

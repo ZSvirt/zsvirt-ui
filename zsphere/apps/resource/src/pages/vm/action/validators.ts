@@ -5,6 +5,7 @@ import {
   Op,
   HostState,
   HostStatus,
+  GuestToolsQgaState,
 } from "@zstack/zsphere-types";
 import type {
   VmInstance as IVM,
@@ -146,6 +147,9 @@ export const verifyAttachBackupJob = async (_current: IVM) => {
 
 export const verifyCreateBackupJob = (current: IVM) => {
   if (current.primaryStorage?.defaultProtocol === "Vhost") {
+    return false;
+  }
+  if (current.haveScsiLun) {
     return false;
   }
   return (
@@ -565,11 +569,18 @@ export const verifyOpenConsole = (current: IVM) => {
 };
 
 export const verifyNicSyncConfig = (_current: IVM) => {
-  return _current.toolsState !== "Uninstall";
+  return (
+    _current.guestToolsState?.qgaState === GuestToolsQgaState.Running ||
+    _current.guestToolsState?.qgaState === GuestToolsQgaState.NotRunning
+  );
 };
 
 export const verifyRekey = (current: IVM) => {
-  return !!current.tpmList?.length;
+  const hasVmEncryption = current.vmEncryption === true;
+  const hasDiskEncryption =
+    current.allVolumes?.some((volume) => volume.encrypted === true) === true;
+
+  return !!current.tpmList?.length || hasVmEncryption || hasDiskEncryption;
 };
 
 const primaryStorageCount = gql`

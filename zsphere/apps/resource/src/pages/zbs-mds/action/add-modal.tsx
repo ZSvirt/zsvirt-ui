@@ -14,6 +14,7 @@ import type {
   CbdMds as ICbdMds,
   AddCbdMdsPayload as IAddCbdMdsPayload,
 } from "@zstack/zsphere-types/graphql";
+import { Encrypt } from "@zstack/zsphere-utils";
 import React, { useMemo, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
@@ -70,7 +71,7 @@ const Action: React.FC<IActionWrapperProps<ICbdMds>> = ({
     const { mdsIp, sshPort, username, password } = values;
     const payload: IAddCbdMdsPayload = {
       uuid,
-      mdsUrl: `${username}:${password}@${mdsIp}:${sshPort}`,
+      mdsUrl: `${username}:${Encrypt(password)}@${mdsIp}:${sshPort}`,
     };
 
     doAction({
@@ -120,6 +121,8 @@ const Action: React.FC<IActionWrapperProps<ICbdMds>> = ({
               defaultMessage: "SSH Port",
             })}
             required
+            min={1}
+            max={65535}
             className={styles["width-320"]}
           />
           <InputField

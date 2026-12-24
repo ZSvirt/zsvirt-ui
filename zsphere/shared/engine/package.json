@@ -1,7 +1,7 @@
 {
   "name": "@zstack/zsphere-engine",
   "version": "1.2.2",
-  "description": "ZStack code generate engine",
+  "description": "ZSV local configuration and runtime helpers",
   "author": "ZStack UI Team",
   "files": [
     "dist"
@@ -28,13 +28,6 @@
         "./dist/utils/*.d.ts"
       ]
     },
-    "./core/*": {
-      "import": "./dist/core/*",
-      "types": [
-        "./dist/core/*/index.d.ts",
-        "./dist/core/*.d.ts"
-      ]
-    },
     "./*": {
       "import": "./dist/*",
       "types": [
@@ -46,7 +39,7 @@
   "scripts": {
     "build": "rslib build",
     "dev": "rslib build --watch",
-    "test": "vitest run",
+    "test": "node --test test/*.test.mjs",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
@@ -71,8 +64,10 @@
     "@rslib/core": "catalog:",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
+    "jsdom": "^26.1.0",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "typescript": "5.9.3"
   },
   "peerDependencies": {
     "react": "18.3.1",

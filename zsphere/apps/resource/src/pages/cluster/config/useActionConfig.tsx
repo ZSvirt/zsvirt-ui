@@ -1,11 +1,9 @@
-import { gql } from "@apollo/client";
 import { queryClusterList } from "@zstack/virtualization-resource/src/gql/cluster.gql";
 import { ETabType } from "@zstack/virtualization-resource/src/pages/cluster/constant";
 import AttachClusterToL2NetworkModal from "@zstack/virtualization-resource/src/pages/l2-network/action/attach-cluster-modal";
 import { verifyCreateInstance } from "@zstack/virtualization-resource/src/pages/vm/action/validators";
 import { useActionConfig as _useActionConfig } from "@zstack/zsphere-engine/src/cluster";
 import type { IOption } from "@zstack/zsphere-engine/src/cluster/useActionConfig";
-import { useAction } from "@zstack/zsphere-hooks";
 import { PrimaryStorageType } from "@zstack/zsphere-types";
 import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
 import { get, reduce } from "lodash-es";
@@ -14,8 +12,6 @@ import { useIntl } from "react-intl";
 
 import UpdateClusterModal from "../action/update-modal";
 import {
-  enabled,
-  disabled,
   verifySingle,
   isAttachL2network,
   verifyAddDataStorage,
@@ -26,17 +22,8 @@ import {
   verifyNotSelect,
 } from "../action/validator";
 
-export const enableCluster = gql`
-  mutation enableCluster($input: ChangeClusterStateInput!) {
-    enableCluster(input: $input) {
-      actionId
-    }
-  }
-`;
-
 export default () => {
   const intl = useIntl();
-  const doAction = useAction();
 
   const options = React.useMemo<IOption<ICluster>>(
     () => [
@@ -66,42 +53,6 @@ export default () => {
             />
           );
         },
-      },
-      {
-        key: "enable",
-        icon: "play-circle-fill",
-        iconStyle: {
-          color: "#5ACA49",
-        },
-        validators: [enabled],
-        onClick: ({ selectedList, setSelectedList }) => {
-          const payload = selectedList.map((item: ICluster) => {
-            return { uuid: item.uuid };
-          });
-          doAction({
-            mutation: enableCluster,
-            payload,
-            name: intl.formatMessage({
-              id: "enable.cluster",
-              defaultMessage: "Enable Cluster",
-            }),
-            total: selectedList.length,
-            onFinish: () => {
-              setSelectedList?.([]);
-            },
-          });
-        },
-      },
-      {
-        key: "disable",
-        icon: "stop-circle-fill",
-        iconStyle: {
-          color: "#F4454C",
-        },
-        validators: [disabled],
-        ActionWrapper:
-          require("@zstack/virtualization-resource/src/pages/cluster/action/stop-modal")
-            .default,
       },
       {
         key: "delete",
@@ -166,8 +117,7 @@ export default () => {
             if (localStorageCount === 1 && nfsCount === 1) {
               return intl.formatMessage({
                 id: "cluster.action.add.data.storage.oneLocal.oneNfs.tooltip",
-                defaultMessage:
-                  "This cluster has attached 1 local storage and 1 NFS storage, and does not support attaching any additional data storage.",
+                defaultMessage: "This cluster has attached 1 local storage and 1 NFS storage, and does not support attaching any additional data storage.",
               });
             }
 
@@ -182,16 +132,14 @@ export default () => {
             if (vhostCount === 1) {
               return intl.formatMessage({
                 id: "cluster.action.add.data.storage.oneVhost.tooltip",
-                defaultMessage:
-                  "This cluster has attached one ZHPS distributed storage and does not support attaching any additional data storage.",
+                defaultMessage: "This cluster has attached one ZHPS distributed storage and does not support attaching any additional data storage.",
               });
             }
           }
 
           return intl.formatMessage({
             id: "cluster.action.add.data.storage.tooltip",
-            defaultMessage:
-              "The cluster and attached data storage are subject to quantity and type limits. Currently, it does not support attaching new data storage.",
+            defaultMessage: "The cluster and attached data storage are subject to quantity and type limits. Currently, it does not support attaching new data storage.",
           });
         },
       },
@@ -318,7 +266,7 @@ export default () => {
             .default,
       },
     ],
-    [doAction, intl],
+    [intl],
   );
 
   const config = _useActionConfig<ICluster>(options);

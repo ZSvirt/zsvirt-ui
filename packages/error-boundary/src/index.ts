@@ -7,6 +7,11 @@ export {
   type ErrorBoundaryResourceEntry,
 } from "./diagnostics";
 export {
+  reportErrorBoundaryDiagnostics,
+  type ErrorBoundaryDiagnosticsReport,
+  type ReportErrorBoundaryDiagnosticsOptions,
+} from "./reporting";
+export {
   ErrorBoundary,
   SuspenseBoundary,
   isChunkLoadError,

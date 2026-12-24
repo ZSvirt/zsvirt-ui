@@ -5,7 +5,7 @@ import {
   TagAndAttribute,
 } from "@zstack/zsphere-components";
 import { ProfileType } from "@zstack/zsphere-types";
-import type { L3Network as IL3Network } from "@zstack/zsphere-types/graphql";
+import type { L3Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
 
 import BasicInfo from "./basic-info";
@@ -15,7 +15,7 @@ import ConfigInfo from "./config-info";
 import style from "./style.module.less";
 
 interface IProps {
-  current: IL3Network;
+  current: L3Network;
   refetch?: any;
 }
 
@@ -63,7 +63,7 @@ const Overview: React.FC<IProps> = ({ current }) => {
       }),
     };
     return result;
-  }, [current]);
+  }, [current, hasAuth]);
 
   return (
     <div className={style.container}>

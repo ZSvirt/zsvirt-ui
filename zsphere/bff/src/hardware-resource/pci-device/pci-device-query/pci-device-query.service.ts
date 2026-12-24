@@ -9,6 +9,7 @@ import {
   conditionsToObject
 } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
+import { publicPortGroupSwitchCondition } from '@/network-resource/zns-network-projection/network-visibility'
 import {
   GetCandidateZonesClustersHostsForCreatingVmAction,
   GetCandidateZonesClustersHostsForCreatingVmActionParam as IGetCandidateZonesClustersHostsForCreatingVmActionParam
@@ -677,6 +678,7 @@ export class PciDeviceQueryService {
         tableName: 'L2Network',
         condition: {
           uuid: {
+            ...publicPortGroupSwitchCondition,
             [ZOp.in]: {
               [ZOp.query]: {
                 tableName: 'UplinkGroup',

@@ -8,10 +8,10 @@
     "dev": "rsbuild dev",
     "format": "oxfmt --write src/",
     "lint": "pnpm run lint:ox",
-    "lint:ox": "oxlint -c ../../../../../.oxlintrc.json src",
-    "lint:ox:fix": "oxlint -c ../../../../../.oxlintrc.json src --fix",
+    "lint:ox": "oxlint -c ../../../.oxlintrc.json src",
+    "lint:ox:fix": "oxlint -c ../../../.oxlintrc.json src --fix",
     "lint:json": "pnpm run lint:json:ox",
-    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json",
+    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json",
     "preview": "rsbuild preview"
   },
   "dependencies": {

@@ -26,6 +26,7 @@
           "primary-storage",
           "vm-instance",
           "isShareable",
+          "encrypted",
           "createDate"
         ]
       },
@@ -312,6 +313,22 @@
           "i18n": {
             "id": "share.volume",
             "defaultMessage": "Shared Disk"
+          },
+          "queryType": "multipleFilter",
+          "resource": "volume"
+        }
+      },
+      {
+        "accessorKey": "encrypted",
+        "size": 100,
+        "minSize": 80,
+        "enableSorting": false,
+        "enableColumnFilter": true,
+        "meta": {
+          "showType": "text",
+          "i18n": {
+            "id": "encrypted",
+            "defaultMessage": "加密"
           },
           "queryType": "multipleFilter",
           "resource": "volume"

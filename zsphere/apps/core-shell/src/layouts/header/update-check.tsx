@@ -1,8 +1,15 @@
 import { gql, useLazyQuery } from "@apollo/client";
-import { Alert, Button } from "@zstack/design";
+import { Alert, Button, Markdown } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { DialogBase, Spinner } from "@zstack/zsphere-design-biz";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 
 import { useUserIdentity } from "./hooks/use-user-identity";
@@ -58,7 +65,23 @@ const markAutoCheckedSession = (sessionId: string) => {
 
 const getUpdateInfoFromResult = (result?: {
   data?: TelemetryUpdateQueryData | null;
-}) => result?.data?.checkTelemetryUpdate ?? undefined;
+  error?: Error;
+  errors?: readonly { message: string }[];
+}) => {
+  if (result?.error) {
+    throw result.error;
+  }
+  if (result?.errors?.length) {
+    throw new Error(result.errors.map(({ message }) => message).join("; "));
+  }
+
+  const inventory = result?.data?.checkTelemetryUpdate;
+  if (!inventory?.version?.trim()) {
+    throw new Error("Telemetry update response is missing its version");
+  }
+
+  return inventory;
+};
 
 const normalizeVersion = (version?: string | null) => {
   const trimmed = version?.trim();
@@ -106,11 +129,134 @@ const isNewerVersion = (
   return false;
 };
 
-const splitReleaseNotes = (releaseNotes?: string | null) =>
-  releaseNotes
-    ?.split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter(Boolean) ?? [];
+const ALLOWED_LINK_PROTOCOLS: Record<string, true> = {
+  "http:": true,
+  "https:": true,
+  "mailto:": true,
+};
+const ALLOWED_MEDIA_PROTOCOLS: Record<string, true> = {
+  "http:": true,
+  "https:": true,
+};
+
+const FENCE_OPEN_RE = /^[ \t]{0,3}(`{3,}|~{3,})/;
+const LIST_ITEM_LINE_RE = /^[ \t]*(?:[-*+]|\d+[.)])\s+/;
+const CN_SECTION_HEADING_RE = /^[一二三四五六七八九十百]+[、.]\s*\S/;
+
+const normalizeReleaseNotes = (releaseNotes?: string | null) => {
+  if (!releaseNotes?.trim()) {
+    return "";
+  }
+
+  const lines = releaseNotes
+    .replace(/\r\n?/g, "\n")
+    .replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, "")
+    .split("\n");
+  const normalized: string[] = [];
+  let activeFence: { char: string; length: number } | null = null;
+  let inList = false;
+
+  for (const line of lines) {
+    const fenceMatch = FENCE_OPEN_RE.exec(line);
+    if (!activeFence && fenceMatch) {
+      const marker = fenceMatch[1];
+      activeFence = { char: marker[0], length: marker.length };
+      inList = false;
+      normalized.push(line);
+      continue;
+    }
+
+    if (activeFence) {
+      const closeMatch = FENCE_OPEN_RE.exec(line);
+      if (
+        closeMatch &&
+        closeMatch[1][0] === activeFence.char &&
+        closeMatch[1].length >= activeFence.length &&
+        line.slice(closeMatch[0].length).trim() === ""
+      ) {
+        activeFence = null;
+      }
+      normalized.push(line);
+      continue;
+    }
+
+    if (!line.trim()) {
+      inList = false;
+      normalized.push(line);
+      continue;
+    }
+
+    if (inList && CN_SECTION_HEADING_RE.test(line)) {
+      normalized.push("");
+      inList = false;
+    } else if (LIST_ITEM_LINE_RE.test(line)) {
+      inList = true;
+    }
+
+    normalized.push(line);
+  }
+
+  return normalized.join("\n");
+};
+
+const sanitizeReleaseNoteUrl = (url: string, key: string) => {
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const allowedProtocols =
+      key === "href" ? ALLOWED_LINK_PROTOCOLS : ALLOWED_MEDIA_PROTOCOLS;
+    return Object.prototype.hasOwnProperty.call(
+      allowedProtocols,
+      parsed.protocol,
+    )
+      ? parsed.href
+      : "";
+  } catch {
+    return "";
+  }
+};
+
+type ReleaseNotesMarkdownComponents = NonNullable<
+  ComponentProps<typeof Markdown>["components"]
+>;
+
+const releaseNotesMarkdownComponents: ReleaseNotesMarkdownComponents = {
+  a: ({ children, href, title }) => {
+    if (!href) {
+      return <span>{children}</span>;
+    }
+
+    const isExternalHttp =
+      href.startsWith("http://") || href.startsWith("https://");
+
+    return (
+      <a
+        href={href}
+        title={title}
+        target={isExternalHttp ? "_blank" : undefined}
+        rel={isExternalHttp ? "noopener noreferrer" : undefined}
+      >
+        {children}
+      </a>
+    );
+  },
+  img: ({ alt, src, title }) => {
+    if (!src) {
+      return alt ? <span>{alt}</span> : null;
+    }
+
+    return <img src={src} alt={alt ?? ""} title={title} loading="lazy" />;
+  },
+  table: ({ children }) => (
+    <div className={style.releaseNotesTableWrapper}>
+      <table>{children}</table>
+    </div>
+  ),
+};
 
 const UpdateCheck = () => {
   const intl = useIntl();
@@ -121,6 +267,10 @@ const UpdateCheck = () => {
   const [checkedUpdateInfo, setCheckedUpdateInfo] =
     useState<TelemetryUpdateInventory>();
   const autoCheckedSessionRef = useRef<string | null>(null);
+  const checkInFlightRef = useRef<{
+    sessionId: string | undefined;
+    promise: Promise<TelemetryUpdateInventory>;
+  } | null>(null);
   const [checkUpdate, updateQuery] = useLazyQuery<{
     checkTelemetryUpdate: TelemetryUpdateInventory;
   }>(CHECK_TELEMETRY_UPDATE, {
@@ -133,13 +283,13 @@ const UpdateCheck = () => {
   const releaseNotes = intl.locale.toLowerCase().startsWith("zh")
     ? updateInfo?.releaseNotesZh
     : updateInfo?.releaseNotesEn;
-  const releaseNoteItems = useMemo(
-    () => splitReleaseNotes(releaseNotes),
+  const releaseNotesContent = useMemo(
+    () => normalizeReleaseNotes(releaseNotes),
     [releaseNotes],
   );
   const currentVersionLabel = normalizeVersion(currentVersion);
   const latestVersionLabel = normalizeVersion(latestVersion);
-  const isChecking = dialogPhase === "checking" || updateQuery.loading;
+  const isChecking = dialogPhase === "checking";
   const showResult = dialogPhase === "result";
   const hasNewVersion = useMemo(
     () => isNewerVersion(latestVersion, currentVersion),
@@ -153,16 +303,33 @@ const UpdateCheck = () => {
   const widthClassName =
     showResult && hasUpdateInfo && hasNewVersion ? "w-150" : "w-[520px]";
 
-  const checkOnce = useCallback(async () => {
-    const result = await checkUpdate();
-    const nextUpdateInfo = getUpdateInfoFromResult(result);
+  const checkOnce = useCallback(
+    (retry = false) => {
+      const activeCheck = checkInFlightRef.current;
+      if (activeCheck && activeCheck.sessionId === sessionId) {
+        return activeCheck.promise;
+      }
 
-    if (!nextUpdateInfo) {
-      throw new Error("Telemetry update response is empty");
-    }
+      const promise = (async () => {
+        try {
+          return getUpdateInfoFromResult(await checkUpdate());
+        } catch (error) {
+          if (!retry) {
+            throw error;
+          }
+          return getUpdateInfoFromResult(await checkUpdate());
+        }
+      })().finally(() => {
+        if (checkInFlightRef.current?.promise === promise) {
+          checkInFlightRef.current = null;
+        }
+      });
+      checkInFlightRef.current = { sessionId, promise };
 
-    return nextUpdateInfo;
-  }, [checkUpdate]);
+      return promise;
+    },
+    [checkUpdate, sessionId],
+  );
 
   useEffect(() => {
     if (!sessionId) {
@@ -180,15 +347,7 @@ const UpdateCheck = () => {
     markAutoCheckedSession(sessionId);
     let canceled = false;
 
-    const checkWithOneRetry = async () => {
-      try {
-        return await checkOnce();
-      } catch {
-        return checkOnce();
-      }
-    };
-
-    void checkWithOneRetry()
+    void checkOnce(true)
       .then((nextUpdateInfo) => {
         if (canceled) {
           return;
@@ -298,7 +457,7 @@ const UpdateCheck = () => {
         <button
           className={style.trigger}
           type="button"
-          disabled={visible && updateQuery.loading}
+          disabled={isChecking}
           onClick={openDialog}
         >
           <Icon className={style.triggerIcon} type="refresh" />
@@ -342,7 +501,7 @@ const UpdateCheck = () => {
                 {intl.formatMessage({
                   id: "telemetry.version.confirm.description",
                   defaultMessage:
-                    "The system will compare the current cluster version with the official latest version. Update checks only report anonymized version and device identifiers, and do not include hostnames, IP addresses, or business data.",
+                    "The system will compare the current cluster version with the official latest version. Update checks only report anonymized version and device identifiers processed locally, and do not include hostnames, IP addresses, or business data.",
                 })}
               </p>
             </div>
@@ -439,19 +598,23 @@ const UpdateCheck = () => {
                   </div>
                 </div>
 
-                {releaseNoteItems.length > 0 && (
+                {releaseNotesContent && (
                   <section className={style.releaseNotes}>
-                    <h3>
+                    <h3 className={style.releaseNotesTitle}>
                       {intl.formatMessage({
                         id: "telemetry.version.releaseNotes",
                         defaultMessage: "Release Notes",
                       })}
                     </h3>
-                    <ul>
-                      {releaseNoteItems.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
+                    <div className={style.releaseNotesBody}>
+                      <Markdown
+                        className={style.releaseNotesMarkdown}
+                        urlTransform={sanitizeReleaseNoteUrl}
+                        components={releaseNotesMarkdownComponents}
+                      >
+                        {releaseNotesContent}
+                      </Markdown>
+                    </div>
                   </section>
                 )}
               </>

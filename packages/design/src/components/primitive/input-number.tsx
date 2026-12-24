@@ -10,6 +10,7 @@ import { useRef } from "react";
 import { Input, type InputProps } from "./input";
 
 export interface InputNumberProps extends InputProps {
+  testId?: string;
   value: number | "";
   onValueChange: (value: number | "") => void;
   max?: number;
@@ -35,6 +36,7 @@ const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
       step = 1,
       controls = true,
       precision,
+      testId,
       ...props
     },
     ref?,
@@ -158,12 +160,14 @@ const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
         {controls && (
           <div className="!border-l-solid pointer-events-none absolute top-px right-px z-1000 m-0 box-border flex h-[calc(100%-2px)] w-5.5 flex-col !border-0 !border-l !border-neutral-300 p-0 !opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:!opacity-100">
             <span
+              data-testid={testId ? `${testId}.increment` : undefined}
               className="!border-b-solid hover:!text-theme-600 relative box-border block flex h-1/2 cursor-pointer items-center justify-center !border-0 !border-b !border-neutral-300 !text-neutral-400"
               onClick={handleClickUp}
             >
               <Icon type="arrow-ios-up" className="h-3 w-3" />
             </span>
             <span
+              data-testid={testId ? `${testId}.decrement` : undefined}
               className="hover:!text-theme-600 relative box-border block flex h-1/2 cursor-pointer items-center justify-center !border-0 !text-neutral-400"
               onClick={handleClickDown}
             >
@@ -172,6 +176,7 @@ const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
           </div>
         )}
         <Input
+          data-testid={testId ? `${testId}.input` : undefined}
           type={type}
           className="group-hover:border-theme-600 z-999 box-border block w-full bg-transparent"
           value={value}

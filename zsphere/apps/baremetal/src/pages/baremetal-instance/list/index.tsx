@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import type { ITableListProps } from "@zstack/zsphere-components";
 import { TableList } from "@zstack/zsphere-components";
 import type { IListProps } from "@zstack/zsphere-types";
@@ -5,10 +6,87 @@ import type { BaremetalInstance as IBaremetalInstance } from "@zstack/zsphere-ty
 import React from "react";
 
 import { useDefaultResourceAttributeConfig } from "../../../components/resource-attribute";
-import { baremetalInstanceList } from "../../../gql/baremetal-instance.gql";
 import useActionConfig from "../config/useActionConfig";
 import useColumnConfig from "../config/useColumnConfig";
 import useQueryConfig from "../config/useQueryConfig";
+
+const BAREMETAL_INSTANCE_LIST = gql`
+  fragment baremetalInstanceFields on BaremetalInstance {
+    name
+    description
+    uuid
+    state
+    status
+    platform
+    chassisUuid
+    cluster {
+      uuid
+      name
+    }
+    managementIp
+    port
+    hardwareInfo {
+      cpuNum
+      cpuModel
+      memory
+    }
+    tag {
+      ownerUuid
+      name
+      uuid
+      color
+    }
+    resourceAttributeValues {
+      keyUuid
+      value
+    }
+    owner {
+      uuid
+      name
+    }
+    image {
+      uuid
+      name
+    }
+    baremetalPxeServer {
+      uuid
+      attachedClusterUuids
+    }
+    baremetalChassis {
+      name
+      uuid
+    }
+    zone {
+      uuid
+      name
+    }
+    createDate
+  }
+
+  query baremetalInstanceList(
+    $conditions: [Condition!]
+    $extraConditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalInstanceList(
+      conditions: $conditions
+      extraConditions: $extraConditions
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      list {
+        ...baremetalInstanceFields
+      }
+      total
+    }
+  }
+`;
 
 const toolbar: ITableListProps<IBaremetalInstance>["toolbar"] = [
   "refresh",
@@ -23,7 +101,6 @@ const BareMetalInstanceList: React.FC<IListProps<IBaremetalInstance>> = (
 ) => {
   const queryConfig = useQueryConfig({
     defaultQuery: props.defaultQuery,
-    view: props.view,
   });
   const actionConfig = useActionConfig();
   const columnConfig = useColumnConfig();
@@ -34,7 +111,7 @@ const BareMetalInstanceList: React.FC<IListProps<IBaremetalInstance>> = (
       columnConfig={columnConfig}
       actionConfig={actionConfig}
       queryConfig={queryConfig}
-      gql={baremetalInstanceList}
+      gql={BAREMETAL_INSTANCE_LIST}
       type="BaremetalInstance"
       resource="baremetal.instance"
       resourceAttributeConfig={resourceAttributeConfig}

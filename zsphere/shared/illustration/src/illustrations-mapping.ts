@@ -31,6 +31,7 @@ import enterpriseManagement from "./assets/colorful-icon/enterprise-management.s
 import experienceUpgradeProgramObj from "./assets/colorful-icon/experience-upgrade-program-obj.svg";
 import hardware from "./assets/colorful-icon/hardware.svg";
 import hybrid from "./assets/colorful-icon/hybrid.svg";
+import iconShield1Fill from "./assets/colorful-icon/icon_shield-1-fill.svg";
 import IllustrationLock from "./assets/colorful-icon/Illustration_lock.svg";
 import app from "./assets/colorful-icon/image_monoicon_app.svg";
 import autoScaling from "./assets/colorful-icon/image_monoicon_auto-scaling.svg";
@@ -70,7 +71,6 @@ import osSuse from "./assets/colorful-icon/image_zsphere_os_suse.svg";
 import osUbuntu from "./assets/colorful-icon/image_zsphere_os_ubuntu.svg";
 import osUos from "./assets/colorful-icon/image_zsphere_os_uos.svg";
 import osWindows from "./assets/colorful-icon/image_zsphere_os_windows.svg";
-import inspection from "./assets/colorful-icon/inspection.svg";
 import menuDataProtection from "./assets/colorful-icon/menu-data-protection.svg";
 import menuHome from "./assets/colorful-icon/menu-home.svg";
 import menuInventory from "./assets/colorful-icon/menu-inventory.svg";
@@ -161,6 +161,7 @@ export const Illustrations: Record<string, string> = {
   "os.rocky": osRocky,
 
   hardware,
+  "icon-shield-1-fill": iconShield1Fill,
   "access-control": accessControl,
   account,
   admin,
@@ -180,7 +181,6 @@ export const Illustrations: Record<string, string> = {
   "distributed-storage": distributedStorage,
   "elastic-baremetal": elasticBaremetal,
   "enterprise-management": enterpriseManagement,
-  inspection,
   "message-log": messageLog,
   "migration-service": migrationService,
   "network-resource": networkResource,

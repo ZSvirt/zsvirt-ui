@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'state' | 'console' | 'ipmiAddress' | 'cpuNum' | 'memorySize' | 'macList' | 'status' | 'powerStatus' | 'cluster' | 'cpuType' | 'disk' | 'createDate' | 'uuid' | '__action__'
+type IKey = 'name' | 'state' | 'console' | 'ipmiAddress' | 'cpuNum' | 'memorySize' | 'macList' | 'status' | 'powerStatus' | 'cluster' | 'createDate' | 'uuid' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -298,60 +297,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'cpu.type', defaultMessage: 'CPU Type' }),
-        i18nKey: 'cpu.type',
-        key: 'cpuType',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('cpuType', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('cpuType', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'disk', defaultMessage: 'Disk' }),
-        i18nKey: 'disk',
-        key: 'disk',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('disk', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('disk', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'create.date', defaultMessage: 'Creation Time' }),
         i18nKey: 'create.date',
         key: 'createDate',
@@ -408,8 +353,6 @@ function useColumnConfig<T extends Item>(
     ],
     viewMap: {
       'main': ['name', 'state', 'console', 'ipmiAddress', 'cpuNum', 'memorySize', 'macList', 'status', 'powerStatus', 'cluster', 'createDate'],
-      'select': ['name', 'cpuNum', 'memorySize', 'cpuType', 'disk'],
-      'sub': ['name', 'state', 'ipmiAddress', 'cpuNum', 'memorySize', 'macList', 'status', 'powerStatus', 'cluster', 'createDate'],
       'sub.baremetal.cluster': ['name', 'state', 'console', 'ipmiAddress', 'cpuNum', 'memorySize', 'macList', 'status', 'powerStatus', 'cluster', 'createDate'],
     }
   }), [intl, getServerTime])

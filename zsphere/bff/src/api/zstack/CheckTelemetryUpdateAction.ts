@@ -16,30 +16,27 @@ export class CheckTelemetryUpdateAction extends ActionAdvance {
       CheckTelemetryUpdateAction.name,
       params,
     );
-    const httpRequestPromise = this.zsHttpService.put(
-      "/telemetry/updates/check",
-      {
-        checkTelemetryUpdate: params,
-        systemTags: params.systemTags,
-      },
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
-    );
-    return this.postAction<CheckTelemetryUpdateResult>(
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
-      httpRequestPromise,
-      needRecord,
-      apiRecord,
-    );
+    const info = { ..._info, apiId, actionId, sessionId };
+    try {
+      const response = await this.zsHttpService.put(
+        "/telemetry/updates/check",
+        {
+          checkTelemetryUpdate: params,
+          systemTags: params.systemTags,
+        },
+        info,
+        "poll",
+      );
+      if (needRecord) {
+        await this.recordSuccess(response.data, apiRecord, info);
+      }
+      return response.data;
+    } catch (error) {
+      if (needRecord) {
+        await this.recordFailed(error, apiRecord, info);
+      }
+      throw error;
+    }
   }
 }
 

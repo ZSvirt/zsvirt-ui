@@ -9,6 +9,7 @@ import { Identity, LoginOAuthInput } from '@/identity/model/login.model'
 
 import { ZsHttpService } from '../../../common/trans/zs-http-service/zs-http-service.service'
 import { ZsSession } from '../../../model/zs-session.model'
+import { getAccountSessionIdentity } from '../account-session-identity'
 
 @Injectable()
 export class LoginOAuthService {
@@ -29,7 +30,10 @@ export class LoginOAuthService {
   }
 
   async loginIAM1OAuth(param: LoginOAuthInput) {
-    const { sessionId, accountUuid } = param
+    const { sessionId, accountUuid } = getAccountSessionIdentity({
+      uuid: param.sessionId,
+      accountUuid: param.accountUuid
+    })
     const res = await this.validateSessionAction.call({
       sessionUuid: sessionId
     })

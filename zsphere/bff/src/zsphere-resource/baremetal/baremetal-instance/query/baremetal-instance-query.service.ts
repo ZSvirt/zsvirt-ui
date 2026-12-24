@@ -164,16 +164,29 @@ export class BaremetalInstanceQueryService {
     }
 
     const zql = ZQL.stringify(zqlObject)
-    const resp = await this.zqlService.call(zql)
+    // Hardware inventory is optional. Keep the instance query usable if it is unavailable.
+    const resp = await this.zqlService.call(zql).catch(() => null)
     const infoMap = {}
-    resp.results[0].inventories.forEach(item => {
-      const content = JSON.parse(item.content)
+    for (const item of resp?.results?.[0]?.inventories ?? []) {
+      let content: { cpu_core?: number; cpu_model?: string; memory?: string }
+      try {
+        content = JSON.parse(item.content)
+      } catch {
+        // A corrupt scan must not affect the other instances in this batch.
+        continue
+      }
+      if (!content) continue
+
+      const memoryMatch =
+        typeof content.memory === 'string' ? /^\s*(\d+)\s*ki?b\s*$/i.exec(content.memory) : null
+      const memory = memoryMatch ? Number(memoryMatch[1]) * 1024 : NaN
       infoMap[item.chassisUuid] = {
         cpuNum: content.cpu_core,
-        memory: parseInt(content.memory.slice(0, -3)) * 1024,
-        cpuModel: content.cpu_model.replace(/\s+/g, ' ')
+        memory: Number.isSafeInteger(memory) ? memory : undefined,
+        cpuModel:
+          typeof content.cpu_model === 'string' ? content.cpu_model.replace(/\s+/g, ' ') : undefined
       }
-    })
+    }
     return baremetalInstances.map(baremetalInstance =>
       _get(infoMap, [baremetalInstance.chassisUuid], null)
     )

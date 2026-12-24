@@ -18,8 +18,7 @@ export const ResourceTemplate: React.FC<IProps> = ({
   setVisible,
 }) => {
   const intl = useIntl();
-  const { template, _eventTemplate, _eventTemplateCode, _alarmTemplateCode } =
-    current;
+  const { template, alarmTemplateCode } = current;
   const list = useMemo(() => {
     return [
       {

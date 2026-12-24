@@ -1,5 +1,5 @@
 import { useQuery, useApolloClient } from "@apollo/client";
-import { Input, RadioGroup } from "@zstack/design";
+import { Alert, Input, RadioGroup } from "@zstack/design";
 import {
   Form,
   Select,
@@ -15,7 +15,7 @@ import { Op } from "@zstack/zsphere-types";
 import { usePersistFn } from "ahooks";
 import type { FormInstance } from "antd/es/form";
 import { flatten } from "lodash-es";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
@@ -31,6 +31,14 @@ import ResourceSelector from "../components/resource-selector";
 import CustomSelect from "../components/time-select";
 import Metrics from "../constant/Metrics.json";
 import METRICS_CAT_JSON from "../constant/MetricsCat.json";
+import {
+  RESOURCE_LABEL_BY_NAMESPACE,
+  type AlarmFormLabels,
+  getAlarmRuleValues,
+  getAlarmTargetConfig,
+  restoreDeviceLabel,
+  validateAlarmTargetLabels,
+} from "../utils/alarm-target";
 
 import styles from "./style.module.less";
 
@@ -46,20 +54,28 @@ const repeatIntervalItems = [
 const METRICS_CAT: any = METRICS_CAT_JSON;
 const otherMetricNameList = METRICS_CAT["ZStack/Host"].Other;
 
-export const resourceMap: any = {
-  "ZStack/LoadBalancer": "ListenerUuid",
-  "ZStack/VM": "VMUuid",
-  "ZStack/BaremetalVM": "BaremetalVMUuid",
-  "ZStack/Baremetal2VM": "Baremetal2VMUuid",
-  "ZStack/VRouter": "VMUuid",
-  "ZStack/BackupStorage": "BackupStorageUuid",
-  "ZStack/DisasterRecoveryStorage": "BackupStorageUuid",
-  "ZStack/PrimaryStorage": "PrimaryStorageUuid",
-  "ZStack/Host": "HostUuid",
-  "ZStack/VIP": "VipUUID",
-  "ZStack/L3Network": "L3NetworkUuid",
-  "ZStack/Volume": "VolumeUuid",
-};
+export const resourceMap: Record<string, string> = RESOURCE_LABEL_BY_NAMESPACE;
+
+interface ResourceListResponse {
+  list: Array<{ uuid: string; [key: string]: unknown }>;
+}
+
+function isResourceListResponse(value: unknown): value is ResourceListResponse {
+  if (!value || typeof value !== "object" || !("list" in value)) {
+    return false;
+  }
+  const { list } = value as { list?: unknown };
+  return (
+    Array.isArray(list) &&
+    list.every(
+      (item) =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        "uuid" in item &&
+        typeof item.uuid === "string",
+    )
+  );
+}
 
 interface IProps {
   form: FormInstance;
@@ -75,8 +91,45 @@ const BasicConfig: React.FC<IProps> = ({ form, current, visible, source }) => {
     useValidator(intl);
   const { translateResourceType, translateMetricName, systemAlarmUuidList } =
     useMetricNameConfig();
+  const [resourceInitError, setResourceInitError] = useState<string>();
+
+  const validateTargetLabels = (
+    _rule: unknown,
+    labels: AlarmFormLabels | undefined,
+  ) => {
+    const result = validateAlarmTargetLabels(
+      current.namespace,
+      current.metricName,
+      labels,
+    );
+    if (result.kind === "valid") {
+      return Promise.resolve();
+    }
+    const message =
+      result.reason === "single-resource-required"
+        ? intl.formatMessage({
+            id: "zwatchAlarm.device.singleResourceRequired",
+            defaultMessage: "该报警条目只能选择一个资源",
+          })
+        : result.reason === "device-required"
+          ? intl.formatMessage({
+              id: "zwatchAlarm.device.required",
+              defaultMessage: "请选择设备",
+            })
+          : result.reason === "invalid-config"
+            ? intl.formatMessage({
+                id: "zwatchAlarm.device.invalidConfig",
+                defaultMessage: "报警指标设备标签配置无效",
+              })
+            : intl.formatMessage({
+                id: "global.field.validator.select.required",
+                defaultMessage: "选择不能为空",
+              });
+    return Promise.reject(new Error(message));
+  };
 
   const handleFieldInit = usePersistFn(() => {
+    setResourceInitError(undefined);
     form.setFieldsValue({
       name: current.name,
       description: current.description,
@@ -132,7 +185,7 @@ const BasicConfig: React.FC<IProps> = ({ form, current, visible, source }) => {
   const handleResourcesInit = usePersistFn(
     async (aborted: { value: boolean }) => {
       const query =
-        source?.componentMap[current.namespace]?.getQuery?.(current);
+        source?.componentMap?.[current.namespace]?.getQuery?.(current);
       if (!query) {
         return;
       }
@@ -141,11 +194,47 @@ const BasicConfig: React.FC<IProps> = ({ form, current, visible, source }) => {
         "PoolUsedCapacityInPercent",
         "PoolVirtualAvailableCapacityInPercent",
       ].includes(current.metricName);
-      const label = isPool
-        ? current.labels.find((item: any) => item.key === "PoolUuid")
-        : current.labels[0];
-      const uuids = label?.value?.split("|");
-      if (!uuids) {
+      const targetConfig = getAlarmTargetConfig(
+        current.namespace,
+        current.metricName,
+      );
+      if (targetConfig.kind === "invalid") {
+        setResourceInitError(
+          intl.formatMessage({
+            id: "zwatchAlarm.device.invalidConfig",
+            defaultMessage: "报警指标设备标签配置无效",
+          }),
+        );
+        return;
+      }
+      const resourceKey = isPool
+        ? "PoolUuid"
+        : targetConfig.kind === "valid"
+          ? targetConfig.resourceKey
+          : resourceMap[current.namespace];
+      const uuids = getAlarmRuleValues(current.labels, resourceKey);
+      if (!uuids?.length) {
+        setResourceInitError(
+          intl.formatMessage({
+            id: "zwatchAlarm.resource.invalidLabels",
+            defaultMessage: "报警器资源标签无效，无法回填资源",
+          }),
+        );
+        return;
+      }
+      const restoredDevice = restoreDeviceLabel(targetConfig, current.labels);
+      if (restoredDevice.kind === "invalid") {
+        setResourceInitError(
+          restoredDevice.reason === "single-resource-required"
+            ? intl.formatMessage({
+                id: "zwatchAlarm.device.unsupportedMultipleResources",
+                defaultMessage: "设备级报警包含多个资源，无法安全编辑",
+              })
+            : intl.formatMessage({
+                id: "zwatchAlarm.device.invalidStoredLabel",
+                defaultMessage: "设备级报警标签无效，无法安全编辑",
+              }),
+        );
         return;
       }
       let resp;
@@ -175,32 +264,74 @@ const BasicConfig: React.FC<IProps> = ({ form, current, visible, source }) => {
             conditions,
           },
           fetchPolicy: "no-cache",
-          errorPolicy: "ignore",
         });
         resp = data;
-      } catch {
+      } catch (error) {
+        console.error("Failed to load alarm resources", error);
+        if (!aborted.value) {
+          setResourceInitError(
+            intl.formatMessage({
+              id: "zwatchAlarm.resource.queryError",
+              defaultMessage: "加载报警器资源失败，请重试",
+            }),
+          );
+        }
         return;
       }
       if (aborted.value) {
         return;
       }
-      let resources = Object.values<any>(resp)[0].list;
+      const response = Object.values(resp ?? {})[0];
+      if (!isResourceListResponse(response)) {
+        setResourceInitError(
+          intl.formatMessage({
+            id: "zwatchAlarm.resource.invalidResponse",
+            defaultMessage: "报警器资源数据无效，请联系管理员",
+          }),
+        );
+        return;
+      }
+      let resources: Array<Record<string, unknown>> = response.list;
       if (isPool) {
-        const poolUuid = resources.map((item: any) => item.uuid);
-        const sourceUuid = current.labels
-          .find((item: any) => item.key === "PrimaryStorageUuid")
-          ?.value?.split("|")[0];
-        if (poolUuid.length && sourceUuid) {
-          resources = [{ poolUuid, sourceUuid }];
-        } else {
-          resources = [];
+        const poolsByStorage = new Map<string, string[]>();
+        for (const pool of response.list) {
+          if (
+            typeof pool.primaryStorageUuid !== "string" ||
+            !pool.primaryStorageUuid
+          ) {
+            setResourceInitError(
+              intl.formatMessage({
+                id: "zwatchAlarm.resource.invalidResponse",
+                defaultMessage: "报警器资源数据无效，请联系管理员",
+              }),
+            );
+            return;
+          }
+          const poolUuids = poolsByStorage.get(pool.primaryStorageUuid);
+          if (poolUuids) {
+            poolUuids.push(pool.uuid);
+          } else {
+            poolsByStorage.set(pool.primaryStorageUuid, [pool.uuid]);
+          }
         }
+        resources = Array.from(poolsByStorage, ([sourceUuid, poolUuid]) => ({
+          sourceUuid,
+          poolUuid,
+        }));
       }
       const labels = getLabels(
         current.namespace,
         current.metricName,
         resources,
       );
+      if (
+        restoredDevice.kind === "valid" &&
+        targetConfig.kind === "valid" &&
+        targetConfig.deviceKey
+      ) {
+        labels[0][targetConfig.deviceKey] = restoredDevice.value;
+      }
+      setResourceInitError(undefined);
       form.setFieldsValue({ resources, labels });
     },
   );
@@ -317,7 +448,11 @@ const BasicConfig: React.FC<IProps> = ({ form, current, visible, source }) => {
         >
           {({ getFieldValue }) => {
             return getFieldValue("namespace") && getFieldValue("metricName") ? (
-              <Form.Item noStyle name="labels">
+              <Form.Item
+                noStyle
+                name="labels"
+                rules={[{ validator: validateTargetLabels }]}
+              >
                 <ResourceSelector
                   form={form}
                   isDefault={systemAlarmUuidList.includes(current.uuid)}
@@ -329,6 +464,11 @@ const BasicConfig: React.FC<IProps> = ({ form, current, visible, source }) => {
             ) : null;
           }}
         </Form.Item>
+        {resourceInitError && (
+          <Alert className="mb-4" variant="danger">
+            {resourceInitError}
+          </Alert>
+        )}
         <Form.Item
           shouldUpdate={(prevValues, currentValues) =>
             prevValues.metricName !== currentValues.metricName
@@ -455,7 +595,7 @@ export function getLabels(
   namespace: string,
   metricName: string,
   resources: any[],
-) {
+): AlarmFormLabels {
   const isPool = [
     "PoolAvailableCapacityInPercent",
     "PoolUsedCapacityInPercent",

@@ -41,6 +41,7 @@ const GET_ZMIGRATE_RUNTIME = gql`
 
 let latestRuntimeRefreshRequestId = 0;
 let lastRuntimeFetchedAt = 0;
+let runtimeSessionId: string | undefined;
 let inFlightRuntimeRefresh:
   | Promise<CurrentZMigrateState | undefined>
   | undefined;
@@ -69,6 +70,15 @@ export const useRefreshZMigrateRuntime = () => {
 
   return useCallback(
     async (reason?: string): Promise<CurrentZMigrateState | undefined> => {
+      const sessionId = localStorage.getItem("sessionId") ?? "";
+      if (runtimeSessionId !== sessionId) {
+        runtimeSessionId = sessionId;
+        lastRuntimeFetchedAt = 0;
+        inFlightRuntimeRefresh = undefined;
+        ++latestRuntimeRefreshRequestId;
+      }
+      if (!sessionId) return undefined;
+
       if (
         !shouldFetchZMigrateRuntime({
           reason,
@@ -89,18 +99,22 @@ export const useRefreshZMigrateRuntime = () => {
           const { data: zmigrateData } = await apolloClient.query({
             query: GET_ZMIGRATE_RUNTIME,
             fetchPolicy: "no-cache",
-            errorPolicy: "ignore",
+            errorPolicy: "none",
+            // 模块内只合并同一会话的请求，不能复用 Apollo 中旧会话的在途查询。
+            context: { queryDeduplication: false },
           });
 
-          if (requestId !== latestRuntimeRefreshRequestId) {
-            return currentZMigrateRef.current;
+          if (
+            requestId !== latestRuntimeRefreshRequestId ||
+            sessionId !== localStorage.getItem("sessionId")
+          ) {
+            return undefined;
           }
 
           if (!zmigrateData) {
             return currentZMigrateRef.current;
           }
 
-          const sessionId = localStorage.getItem("sessionId") ?? "";
           const zmigrateState = buildCurrentZMigrateState(
             zmigrateData,
             sessionId,
@@ -141,12 +155,13 @@ export const useRefreshZMigrateRuntime = () => {
  */
 export const useGetZMigrate = () => {
   const refreshZMigrateRuntime = useRefreshZMigrateRuntime();
+  const sessionId = usePlatformStore((state) => state.currentUser.sessionId);
 
   useEffect(() => {
     refreshZMigrateRuntime("boot").catch(() => {
       /* no-op: runtime freshness is retried by route/focus/action boundaries */
     });
-  }, [refreshZMigrateRuntime]);
+  }, [refreshZMigrateRuntime, sessionId]);
 
   useEffect(() => {
     const handleRefresh = (reason?: string) => {

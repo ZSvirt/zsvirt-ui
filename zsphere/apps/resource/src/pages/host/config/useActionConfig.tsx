@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client";
+import { DocMarkdown } from "@zstack/design";
 import {
   enableHosts,
   hostList,
@@ -17,7 +18,6 @@ import ReactMarkdown from "react-markdown";
 import { SetResourceAttribute } from "../../../components/resource-attribute";
 import TagAction from "../../vm/action/tag";
 import EnterSelectModal from "../../vm/create/enter-select-modal";
-import AddBond from "../action/add-bond";
 import AttachAlarmModal from "../action/attach-alarm-modal";
 import CreateAction from "../action/create";
 import DeleteModal from "../action/delete-modal";
@@ -159,10 +159,6 @@ export default () => {
       },
 
       // 分界
-      {
-        key: "add.bond",
-        ActionWrapper: AddBond,
-      },
       {
         validators: [enabled],
         key: "enable",
@@ -307,7 +303,7 @@ export default () => {
           }),
           alertType: "warning",
           alertMessage: (
-            <ReactMarkdown>
+            <DocMarkdown>
               {intl.formatMessage({
                 id: "host.can.not.power.reboot.host.alert",
                 defaultMessage: `Some selected hosts cannot be rebooted due to the following reasons:
@@ -316,7 +312,7 @@ export default () => {
 2. Hosts that are currently powered off.
 3. Hosts not managed by IPMI or with abnormal connection status.`,
               })}
-            </ReactMarkdown>
+            </DocMarkdown>
           ),
         },
       },

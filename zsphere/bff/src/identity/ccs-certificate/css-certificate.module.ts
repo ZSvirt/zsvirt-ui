@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+
 import { CCSCertificateResolver } from './css-certificate.resolver'
 
 @Module({

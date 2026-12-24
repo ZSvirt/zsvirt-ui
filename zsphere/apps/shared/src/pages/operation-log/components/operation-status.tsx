@@ -5,7 +5,7 @@ import type {
   OperationLog,
   OperationTask,
 } from "@zstack/zsphere-types/graphql";
-import { groupBy, toNumber, floor, flatten } from "lodash-es";
+import { floor, groupBy, toNumber } from "lodash-es";
 import React from "react";
 import { useIntl } from "react-intl";
 
@@ -188,17 +188,24 @@ export const computeProgress = (operationLog: OperationLog) => {
   return floor(basePercent + simulatePercent, 2);
 };
 
-const handleSuccess = (operationTasks: OperationTask[]) => {
-  const list = operationTasks.map((cv: any) =>
-    cv?.operationApis.map((cv2: any) => cv2.status),
-  );
-  const statusFlattenList = flatten(list);
+export const getOperationLogStatus = ({
+  operationTasks,
+  status,
+}: Pick<OperationLog, "operationTasks" | "status">) => {
+  if (status !== IStatus.Success) {
+    return status;
+  }
 
-  if (statusFlattenList.every((cv) => cv === IStatus.Success)) {
+  const apiStatuses: string[] = (operationTasks ?? []).flatMap(
+    ({ operationApis }) =>
+      (operationApis ?? []).map((operationApi) => operationApi.status),
+  );
+
+  if (apiStatuses.every((apiStatus) => apiStatus === IStatus.Success)) {
     return IStatus.Success;
   }
 
-  if (statusFlattenList.every((cv) => cv === IStatus.Failed)) {
+  if (apiStatuses.every((apiStatus) => apiStatus === IStatus.Failed)) {
     return IStatus.Failed;
   }
   return IStatus.Exception;
@@ -207,9 +214,7 @@ const handleSuccess = (operationTasks: OperationTask[]) => {
 const OperationStatus: React.FC<IProps> = ({ operationLog }) => {
   // const name = useFormatName(operationLog)
 
-  const { status, operationTasks = [] } = operationLog;
-  const opStatus =
-    status === IStatus.Success ? handleSuccess(operationTasks) : status;
+  const opStatus = getOperationLogStatus(operationLog);
   const { renderState } = useStateMap();
   const textMap = useTextMap();
   return renderState({

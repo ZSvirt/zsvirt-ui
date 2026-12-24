@@ -308,7 +308,7 @@ const TwoFactorAuthenticationModal: React.FC<IProps> = ({
                     defaultMessage: "Authentication Code",
                   })}
                   hint={
-                    <div className={style.authCodeTip}>
+                    <>
                       {status === TwoFactorAuthenticationSecretStatus.Logined &&
                         intl.formatMessage({
                           id: "indentity.authentication.auth.code.input",
@@ -320,7 +320,7 @@ const TwoFactorAuthenticationModal: React.FC<IProps> = ({
                         defaultMessage:
                           "If you lost your QR code, contact the technical support to obtain a new one.",
                       })}
-                    </div>
+                    </>
                   }
                 />
               </FieldStack>

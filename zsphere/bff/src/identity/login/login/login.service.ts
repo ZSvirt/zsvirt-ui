@@ -160,7 +160,7 @@ export class LogInService {
             conditions: [
               {
                 key: 'userCertificateRefs.userUuid',
-                value: userUuid
+                value: accountUuid
               }
             ]
           },

@@ -9,7 +9,6 @@ export class CacheServiceBase {
   @Inject(CACHE_MANAGER) cache: Cache
 
   get<T>(key: string): Promise<T> {
-    console.log(`cache hint: [${key}]`)
     return this.cache.get(key)
   }
 

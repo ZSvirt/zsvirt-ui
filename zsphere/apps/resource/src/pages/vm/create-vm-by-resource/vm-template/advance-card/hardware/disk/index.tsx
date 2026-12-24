@@ -35,11 +35,11 @@ import {
   formatConditions,
   formatStorage,
   formatStorageToObj,
+  isVhostStorage,
   isOfferingSize,
   isUint,
   parseNumber,
 } from "@zstack/zsphere-utils";
-import { isVhostStorage } from "@zstack/zsphere-utils";
 import {
   isNull,
   isUndefined,
@@ -50,7 +50,7 @@ import {
   assign,
   get,
 } from "lodash-es";
-import React, { useContext, useEffect, useMemo } from "react";
+import React, { useContext, useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 import {
@@ -64,6 +64,18 @@ import {
   createIsIntegerWithUnit,
   createIsInteger,
 } from "zsv_resource_shared/vm/disk/shared-disk-utils";
+
+import {
+  getExistingDiskInheritedEncryption,
+  getDiskEncryptionField,
+  isDiskEncryptedResource,
+  isShareableDiskResource,
+  isVmEncryptionEnabled,
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_INHERITED_FIELD,
+  VM_ENCRYPTION_FIELD,
+} from "../../../../../create/encryption-ui";
 
 import styles from "./style.module.less";
 
@@ -189,9 +201,57 @@ const DiskCard: React.FC<IProps> = ({
   const diskCreateType = Form.useWatch(`diskCreateType-${index}`, form);
   const storePath = Form.useWatch(`storePath-${index}`, form);
   const diskImage = Form.useWatch(`diskImage-${index}`, form);
+  const selectedCreatedDisk = (
+    Form.useWatch(`createDisk-${index}`, form) as IVolume[] | undefined
+  )?.[0];
   const turnOnQoS = Form.useWatch(`turnOnQoS-${index}`, form);
   const busType = Form.useWatch(`busType-${index}`, form);
   const allocationType = Form.useWatch(`allocationType-${index}`, form);
+  const vmEncryption = Form.useWatch(VM_ENCRYPTION_FIELD, form);
+  const inheritedVmEncryption = Form.useWatch(
+    VM_ENCRYPTION_INHERITED_FIELD,
+    form,
+  );
+  const diskEncryption = Form.useWatch(getDiskEncryptionField(index), form);
+  const diskSharable = Form.useWatch(`diskSharable-${index}`, form);
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
+  const isForcedDiskEncryption = isDiskEncryptedResource(originValue);
+  const isForcedVmEncryption = isVmEncryptionEnabled(source);
+  const isSelectedExistingDisk =
+    diskCreateType === "created" && Boolean(selectedCreatedDisk);
+  const isRdmDisk = diskCreateType === "rdm";
+  const shouldLinkDiskEncryptionWithVm =
+    diskCreateType === "new" || diskCreateType === "image";
+  const selectedExistingDiskEncryption =
+    getExistingDiskInheritedEncryption(selectedCreatedDisk);
+  const isSelectedExistingDiskShareable =
+    isShareableDiskResource(selectedCreatedDisk);
+  const selectedPrimaryStorage =
+    storePath?.[0] ??
+    originValue?.primaryStorage ??
+    (sourceType === "PrimaryStorageVO" ? source : undefined);
+  const isZhpsStorageSelected = isVhostStorage(selectedPrimaryStorage);
+  const previousDiskCreateTypeRef = useRef<string | undefined>();
+  const diskEncryptionDisabledReason = isSelectedExistingDisk
+    ? isSelectedExistingDiskShareable
+      ? encryptionText.shareableDiskNotSupported
+      : encryptionText.existingDiskInherited
+    : isZhpsStorageSelected
+      ? encryptionText.zhpsStorageNotSupported
+      : isForcedDiskEncryption
+        ? encryptionText.forcedInherited
+        : diskSharable
+          ? encryptionText.shareableDiskNotSupported
+          : !hasDefaultKeyProvider
+            ? encryptionText.defaultKeyProviderUnavailable
+            : undefined;
+  const diskEncryptionDisabled =
+    isSelectedExistingDisk ||
+    isForcedDiskEncryption ||
+    Boolean(diskSharable) ||
+    isZhpsStorageSelected ||
+    !hasDefaultKeyProvider;
 
   // 监听 runPath 和 diskCreateType 变化，清空 storePath
   useEffect(() => {
@@ -409,6 +469,96 @@ const DiskCard: React.FC<IProps> = ({
     };
   };
 
+  useEffect(() => {
+    const previousDiskCreateType = previousDiskCreateTypeRef.current;
+    const switchedFromReadonlyDisk =
+      (previousDiskCreateType === "created" ||
+        previousDiskCreateType === "rdm") &&
+      shouldLinkDiskEncryptionWithVm;
+    previousDiskCreateTypeRef.current = diskCreateType;
+
+    if (
+      isSelectedExistingDisk &&
+      diskEncryption !== selectedExistingDiskEncryption
+    ) {
+      form.setFieldsValue({
+        [getDiskEncryptionField(index)]: selectedExistingDiskEncryption,
+      });
+      return;
+    }
+
+    if (isRdmDisk) {
+      if (diskEncryption !== undefined) {
+        form.setFieldsValue({
+          [getDiskEncryptionField(index)]: undefined,
+        });
+      }
+      return;
+    }
+
+    if (isZhpsStorageSelected && diskEncryption) {
+      form.setFieldsValue({ [getDiskEncryptionField(index)]: false });
+      return;
+    }
+
+    if (
+      switchedFromReadonlyDisk &&
+      !diskSharable &&
+      !isRdmDisk &&
+      !isZhpsStorageSelected &&
+      shouldLinkDiskEncryptionWithVm &&
+      diskEncryption !== Boolean(vmEncryption) &&
+      !inheritedVmEncryption &&
+      !isForcedVmEncryption
+    ) {
+      form.setFieldsValue({
+        [getDiskEncryptionField(index)]: Boolean(vmEncryption),
+      });
+      return;
+    }
+
+    if (
+      isForcedDiskEncryption &&
+      !isZhpsStorageSelected &&
+      diskEncryption !== true
+    ) {
+      form.setFieldsValue({ [getDiskEncryptionField(index)]: true });
+      return;
+    }
+
+    if (diskSharable && diskEncryption) {
+      form.setFieldsValue({ [getDiskEncryptionField(index)]: false });
+      return;
+    }
+
+    if (
+      vmEncryption &&
+      !diskSharable &&
+      !isRdmDisk &&
+      !isZhpsStorageSelected &&
+      diskEncryption === undefined &&
+      !inheritedVmEncryption &&
+      !isForcedVmEncryption
+    ) {
+      form.setFieldsValue({ [getDiskEncryptionField(index)]: true });
+    }
+  }, [
+    diskEncryption,
+    diskSharable,
+    form,
+    index,
+    inheritedVmEncryption,
+    isForcedDiskEncryption,
+    isForcedVmEncryption,
+    diskCreateType,
+    isRdmDisk,
+    isSelectedExistingDisk,
+    isZhpsStorageSelected,
+    shouldLinkDiskEncryptionWithVm,
+    vmEncryption,
+    selectedExistingDiskEncryption,
+  ]);
+
   const diskOptions = () => {
     return (
       <>
@@ -434,6 +584,39 @@ const DiskCard: React.FC<IProps> = ({
 
   return (
     <div className={styles.content}>
+      {!isRdmDisk && (
+        <Item
+          label={intl.formatMessage({
+            id: "disk.encryption",
+            defaultMessage: "硬盘加密",
+          })}
+          icon="info"
+          iconTooltip={encryptionText.diskTooltip}
+          tooltip={diskEncryptionDisabledReason}
+        >
+          <Tooltip title={diskEncryptionDisabledReason}>
+            <span style={{ display: "inline-block" }}>
+              <Item
+                name={getDiskEncryptionField(index)}
+                valuePropName="checked"
+                noStyle
+              >
+                <Switch
+                  disabled={diskEncryptionDisabled}
+                  onChange={(checked: boolean) => {
+                    if (checked) {
+                      form.setFieldsValue({
+                        [`diskSharable-${index}`]: false,
+                      });
+                    }
+                  }}
+                />
+              </Item>
+            </span>
+          </Tooltip>
+        </Item>
+      )}
+
       {!(isEdit && originValue) && diskOptions()}
       <Item
         noStyle
@@ -451,7 +634,8 @@ const DiskCard: React.FC<IProps> = ({
           return (
             preClusterUuid !== curClusterUuid ||
             pre[`diskCreateType-${index}`] !== cur[`diskCreateType-${index}`] ||
-            pre[`storePath-${index}`] !== cur[`storePath-${index}`]
+            pre[`storePath-${index}`] !== cur[`storePath-${index}`] ||
+            pre[`diskEncryption-${index}`] !== cur[`diskEncryption-${index}`]
           );
         }}
       >
@@ -624,6 +808,9 @@ const DiskCard: React.FC<IProps> = ({
                   <PrimaryStorageList
                     view="select"
                     gql={primaryStorageForCreateResourceList}
+                    filterItem={(current) =>
+                      Boolean(diskEncryption && isVhostStorage(current))
+                    }
                     defaultQuery={{
                       conditions,
                       type: queryType,
@@ -696,6 +883,9 @@ const DiskCard: React.FC<IProps> = ({
                   <PrimaryStorageList
                     view="select"
                     gql={primaryStorageForCreateResourceList}
+                    filterItem={(current) =>
+                      Boolean(diskEncryption && isVhostStorage(current))
+                    }
                     defaultQuery={{
                       conditions,
                       type: queryType,
@@ -1703,7 +1893,9 @@ Default: none. Specifies the cache mode of a virtual machine.
                     prev[`turnOnQoS-${index}`] !== curr[`turnOnQoS-${index}`] ||
                     prev[`busType-${index}`] !== curr[`busType-${index}`] ||
                     prev[`allocationType-${index}`] !==
-                      curr[`allocationType-${index}`]
+                      curr[`allocationType-${index}`] ||
+                    prev[getDiskEncryptionField(index)] !==
+                      curr[getDiskEncryptionField(index)]
                   }
                 >
                   {() => {
@@ -1712,6 +1904,9 @@ Default: none. Specifies the cache mode of a virtual machine.
                     );
                     const qosOn = form.getFieldValue(`turnOnQoS-${index}`);
                     const busType = form.getFieldValue(`busType-${index}`);
+                    const diskEncryption = form.getFieldValue(
+                      getDiskEncryptionField(index),
+                    );
 
                     const canShareOnSAN =
                       storageType === "SharedBlock" &&
@@ -1792,6 +1987,10 @@ Default: none. Specifies the cache mode of a virtual machine.
                           name={`diskSharable-${index}`}
                           valuePropName="checked"
                           tooltip={(() => {
+                            if (diskEncryption) {
+                              return encryptionText.encryptedDiskNotShareable;
+                            }
+
                             if (qosOn) {
                               return intl.formatMessage({
                                 id: "qosOn.tip",
@@ -1820,6 +2019,7 @@ Default: none. Specifies the cache mode of a virtual machine.
                               !!originValue?.uuid ||
                               qosOn ||
                               !isShareable ||
+                              diskEncryption ||
                               disableItems.includes("diskSharable")
                             }
                             label={intl.formatMessage({

@@ -1,16 +1,27 @@
 import { gql } from "@apollo/client";
-import type { ISelectProps } from "@zstack/zsphere-components";
-import { Form, InputUnit, Select, ZSVForm } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import {
+  FieldStack,
+  InputUnitField,
+  SelectField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
+import { ZSVForm } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { GlobalConfig as IGlobalConfig } from "@zstack/zsphere-types/graphql";
-import { forEach, get, keys, replace, round, toNumber } from "lodash-es";
+import { get, round, toNumber } from "lodash-es";
 import React, { useCallback, useEffect, useMemo } from "react";
-import { useIntl } from "react-intl";
+import { useForm } from "react-hook-form";
+import { useIntl, type MessageDescriptor } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import style from "./style.module.less";
+import {
+  createModifyHaAdvanceSettingsSchema,
+  type ModifyHaAdvanceSettingsFormValues,
+} from "./schema";
 
 const _updateGlobalConfig = gql`
   mutation updateGlobalConfig($input: UpdateGlobalConfigInput!) {
@@ -25,18 +36,103 @@ interface IProps {
   globalConfigValueMap?: any;
 }
 
+type UnitFieldName = Exclude<
+  keyof ModifyHaAdvanceSettingsFormValues,
+  "notificationTimeliness"
+>;
+
+const VM_UNIT_FIELDS: Array<{
+  name: UnitFieldName;
+  configKey: string;
+  suffix: MessageDescriptor;
+}> = [
+  {
+    name: "neverStopVmGcMaxRetryIntervalTime",
+    configKey: "ha.neverStopVm.gc.maxRetryIntervalTime",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "neverStopVmRetryDelay",
+    configKey: "ha.neverStopVm.retry.delay",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "neverStopVmScanInterval",
+    configKey: "ha.neverStopVm.scan.interval",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+];
+
+const HOST_UNIT_FIELDS: Array<{
+  name: UnitFieldName;
+  configKey: string;
+  suffix: MessageDescriptor;
+}> = [
+  {
+    name: "hostSelfFencerStorageCheckerTimeout",
+    configKey: "ha.host.selfFencer.storageChecker.timeout",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "hostCheckInterval",
+    configKey: "ha.host.check.interval",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "hostCheckMaxAttempts",
+    configKey: "ha.host.check.maxAttempts",
+    suffix: { id: "count.ci", defaultMessage: "times" },
+  },
+  {
+    name: "hostCheckSuccessInterval",
+    configKey: "ha.host.check.successInterval",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "hostCheckSuccessRatio",
+    configKey: "ha.host.check.successRatio",
+    suffix: { id: "percent", defaultMessage: "%" },
+  },
+  {
+    name: "hostCheckSuccessTimes",
+    configKey: "ha.host.check.successTimes",
+    suffix: { id: "count.ci", defaultMessage: "times" },
+  },
+];
+
+const PAYLOAD_FIELD_MAP: Record<UnitFieldName, string> = {
+  neverStopVmGcMaxRetryIntervalTime: "ha.neverStopVm.gc.maxRetryIntervalTime",
+  neverStopVmRetryDelay: "ha.neverStopVm.retry.delay",
+  neverStopVmScanInterval: "ha.neverStopVm.scan.interval",
+  hostSelfFencerStorageCheckerTimeout:
+    "ha.host.selfFencer.storageChecker.timeout",
+  hostCheckInterval: "ha.host.check.interval",
+  hostCheckMaxAttempts: "ha.host.check.maxAttempts",
+  hostCheckSuccessInterval: "ha.host.check.successInterval",
+  hostCheckSuccessRatio: "ha.host.check.successRatio",
+  hostCheckSuccessTimes: "ha.host.check.successTimes",
+};
+
+const notificationOptions = ["-1", "0", "1", "2", "3", "4", "5"].map(
+  (value) => ({
+    label: value,
+    value,
+  }),
+);
+
+const getUnitDefaultValue = (
+  globalConfigValueMap: IProps["globalConfigValueMap"],
+  key: string,
+  defaultValue?: string | number,
+) => ({
+  number: get(globalConfigValueMap, [key, "value"], defaultValue),
+  unit: "",
+});
+
 const ModifyHaAdvanceSettings: React.FC<
   IActionWrapperProps<IGlobalConfig> & IProps
-> = ({
-  haConfigMap,
-  globalConfigValueMap,
-  visible,
-  setVisible,
-  selectedList,
-  refetch,
-}) => {
+> = ({ haConfigMap, globalConfigValueMap, visible, setVisible, refetch }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
 
   const title = intl.formatMessage({
@@ -44,67 +140,46 @@ const ModifyHaAdvanceSettings: React.FC<
     defaultMessage: "Modify Settings",
   });
 
-  const initialValues = useMemo(() => {
-    return {
-      "ha.vm.ha.level":
-        get(globalConfigValueMap, ["ha.vm.ha.level", "value"]) === "NeverStop",
-      "ha.allow.slibing.cross.clusters":
-        get(globalConfigValueMap, [
-          "ha.allow.slibing.cross.clusters",
-          "value",
-        ]) === "true",
-      "ha.notification.timeliness": get(globalConfigValueMap, [
+  const formSchema = useMemo(
+    () => createModifyHaAdvanceSettingsSchema(intl),
+    [intl],
+  );
+
+  const initialValues = useMemo<ModifyHaAdvanceSettingsFormValues>(
+    () => ({
+      notificationTimeliness: get(globalConfigValueMap, [
         "ha.notification.timeliness",
         "value",
       ]),
-      "ha.neverStopVm.gc.maxRetryIntervalTime": {
-        number: get(globalConfigValueMap, [
-          "ha.neverStopVm.gc.maxRetryIntervalTime",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.neverStopVm.retry.delay": {
-        number: get(globalConfigValueMap, [
-          "ha.neverStopVm.retry.delay",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.neverStopVm.scan.interval": {
-        number: get(globalConfigValueMap, [
-          "ha.neverStopVm.scan.interval",
-          "value",
-        ]),
-        unit: "",
-      },
-
-      "ha.host.selfFencer.storageChecker.timeout": {
-        number: get(globalConfigValueMap, [
-          "ha.host.selfFencer.storageChecker.timeout",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.check.interval": {
-        number: get(globalConfigValueMap, ["ha.host.check.interval", "value"]),
-        unit: "",
-      },
-      "ha.host.check.maxAttempts": {
-        number: get(globalConfigValueMap, [
-          "ha.host.check.maxAttempts",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.check.successInterval": {
-        number: get(globalConfigValueMap, [
-          "ha.host.check.successInterval",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.check.successRatio": {
+      neverStopVmGcMaxRetryIntervalTime: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.neverStopVm.gc.maxRetryIntervalTime",
+      ),
+      neverStopVmRetryDelay: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.neverStopVm.retry.delay",
+      ),
+      neverStopVmScanInterval: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.neverStopVm.scan.interval",
+      ),
+      hostSelfFencerStorageCheckerTimeout: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.selfFencer.storageChecker.timeout",
+      ),
+      hostCheckInterval: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.interval",
+      ),
+      hostCheckMaxAttempts: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.maxAttempts",
+      ),
+      hostCheckSuccessInterval: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.successInterval",
+      ),
+      hostCheckSuccessRatio: {
         number: round(
           toNumber(
             get(
@@ -117,90 +192,90 @@ const ModifyHaAdvanceSettings: React.FC<
         ),
         unit: "",
       },
-      "ha.host.check.successTimes": {
-        number: get(globalConfigValueMap, [
-          "ha.host.check.successTimes",
-          "value",
-        ]),
-        unit: "",
-      },
-    };
-  }, [globalConfigValueMap]);
+      hostCheckSuccessTimes: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.successTimes",
+      ),
+    }),
+    [globalConfigValueMap],
+  );
+
+  const form = useForm<ModifyHaAdvanceSettingsFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
 
   useEffect(() => {
     if (visible) {
-      form.setFields(
-        keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
+      form.reset(initialValues);
     }
-  }, [initialValues, visible]);
+  }, [form, initialValues, visible]);
 
   const submitHandle = useCallback(
-    async (data: any) => {
-      const params = data;
-      const payload: any[] = [];
-
-      const getValue = (key: string): string => {
-        if (key === "ha.vm.ha.level") {
-          if (params[key]) {
-            return "NeverStop";
-          }
-          return "None";
-        }
-        if (key === "ha.allow.slibing.cross.clusters") {
-          if (params[key]) {
-            return "true";
-          }
-          return "false";
-        }
-        if (key === "ha.notification.timeliness") {
-          return params[key];
-        }
-        if (key === "ha.host.check.successRatio") {
-          return String(params[key]?.number / 100);
-        }
-        return String(params[key]?.number);
-      };
-
-      forEach(keys(params), (key) => {
-        payload.push({
+    (data: ModifyHaAdvanceSettingsFormValues) => {
+      const payload = [
+        {
           category: "ha",
-          name: replace(key, "ha.", ""),
-          value: getValue(key),
-        });
-      });
+          name: "notification.timeliness",
+          value: data.notificationTimeliness,
+        },
+        ...(
+          Object.entries(PAYLOAD_FIELD_MAP) as Array<[UnitFieldName, string]>
+        ).map(([fieldName, configKey]) => ({
+          category: "ha",
+          name: configKey.replace("ha.", ""),
+          value:
+            fieldName === "hostCheckSuccessRatio"
+              ? String(Number(data.hostCheckSuccessRatio.number) / 100)
+              : String(data[fieldName].number),
+        })),
+      ];
 
-      try {
-        doAction({
-          mutation: _updateGlobalConfig,
-          payload,
-          name: title,
-          total: payload?.length || 1,
-          // type: 'HAStrategic',
-          onFinish: () => {
-            refetch?.();
-          },
-        });
-      } catch {
-        //console.log(e)
-      }
+      doAction({
+        mutation: _updateGlobalConfig,
+        payload,
+        name: title,
+        total: payload?.length || 1,
+        onFinish: () => {
+          refetch?.();
+        },
+      });
     },
-    [doAction],
+    [doAction, refetch, title],
   );
 
-  const selectList = ["-1", "0", "1", "2", "3", "4", "5"].map((t) => {
-    return {
-      value: t,
-      displayName: t,
-    };
-  });
+  const renderUnitField = ({
+    name,
+    configKey,
+    suffix,
+  }: {
+    name: UnitFieldName;
+    configKey: string;
+    suffix: MessageDescriptor;
+  }) => (
+    <InputUnitField
+      key={name}
+      form={form}
+      name={name}
+      label={get(haConfigMap, [configKey, "name"])}
+      labelTooltip={
+        <ReactMarkdown>
+          {get(haConfigMap, [configKey, "description"])}
+        </ReactMarkdown>
+      }
+      required
+      labelClassName="w-80"
+      suffix={
+        <span style={{ marginLeft: 8 }}>{intl.formatMessage(suffix)}</span>
+      }
+    />
+  );
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       title={title}
@@ -208,18 +283,19 @@ const ModifyHaAdvanceSettings: React.FC<
       onCancel={() => setVisible(false)}
       onOk={submitHandle}
     >
-      <Form form={form}>
+      <Form {...form}>
         <ZSVForm.Card
           title={intl.formatMessage({
             id: "Advanced.VM.Settings",
             defaultMessage: "Virtual Machine",
           })}
         >
-          <div className={style.config}>
-            <Form.Item
+          <FieldStack>
+            <SelectField
+              form={form}
+              name="notificationTimeliness"
               label={get(haConfigMap, ["ha.notification.timeliness", "name"])}
-              icon="info"
-              iconTooltip={
+              labelTooltip={
                 <ReactMarkdown>
                   {get(haConfigMap, [
                     "ha.notification.timeliness",
@@ -227,114 +303,12 @@ const ModifyHaAdvanceSettings: React.FC<
                   ])}
                 </ReactMarkdown>
               }
-              valuePropName="checked"
-              name="ha.notification.timeliness"
-              withBorder
-            >
-              <Select
-                defaultValue={get(globalConfigValueMap, [
-                  "ha.notification.timeliness",
-                  "value",
-                ])}
-                style={{ width: 80 }}
-              >
-                {selectList?.map((it: ISelectProps) => (
-                  <Select.Option key={it.value} value={it.value}>
-                    {it?.displayName}
-                  </Select.Option>
-                ))}
-              </Select>
-            </Form.Item>
-
-            <Form.Item
-              label={get(haConfigMap, [
-                "ha.neverStopVm.gc.maxRetryIntervalTime",
-                "name",
-              ])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.neverStopVm.gc.maxRetryIntervalTime",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.neverStopVm.gc.maxRetryIntervalTime"
-              rules={get(
-                haConfigMap,
-                ["ha.neverStopVm.gc.maxRetryIntervalTime", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={get(haConfigMap, ["ha.neverStopVm.retry.delay", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.neverStopVm.retry.delay",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.neverStopVm.retry.delay"
-              rules={get(
-                haConfigMap,
-                ["ha.neverStopVm.retry.delay", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              label={get(haConfigMap, ["ha.neverStopVm.scan.interval", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.neverStopVm.scan.interval",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              rules={get(
-                haConfigMap,
-                ["ha.neverStopVm.scan.interval", "formItem", "rules"],
-                [],
-              )}
-              name="ha.neverStopVm.scan.interval"
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-          </div>
+              options={notificationOptions}
+              size="s"
+              labelClassName="w-80"
+            />
+            {VM_UNIT_FIELDS.map(renderUnitField)}
+          </FieldStack>
         </ZSVForm.Card>
 
         <ZSVForm.Card
@@ -343,192 +317,7 @@ const ModifyHaAdvanceSettings: React.FC<
             defaultMessage: "Host",
           })}
         >
-          <div className={style.config}>
-            <Form.Item
-              label={get(haConfigMap, [
-                "ha.host.selfFencer.storageChecker.timeout",
-                "name",
-              ])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.host.selfFencer.storageChecker.timeout",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.selfFencer.storageChecker.timeout"
-              rules={get(
-                haConfigMap,
-                [
-                  "ha.host.selfFencer.storageChecker.timeout",
-                  "formItem",
-                  "rules",
-                ],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              label={get(haConfigMap, ["ha.host.check.interval", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, ["ha.host.check.interval", "description"])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.interval"
-              rules={get(
-                haConfigMap,
-                ["ha.host.check.interval", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              label={get(haConfigMap, ["ha.host.check.maxAttempts", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.host.check.maxAttempts",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.maxAttempts"
-              rules={get(
-                haConfigMap,
-                ["ha.host.check.maxAttempts", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({
-                      id: "count.ci",
-                      defaultMessage: "times",
-                    })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={get(haConfigMap, [
-                "ha.host.check.successInterval",
-                "name",
-              ])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.host.check.successInterval",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.successInterval"
-              rules={get(
-                haConfigMap,
-                ["ha.host.check.successInterval", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={get(haConfigMap, ["ha.host.check.successRatio", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.host.check.successRatio",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.successRatio"
-              rules={get(
-                haConfigMap,
-                ["ha.host.check.successRatio", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "percent", defaultMessage: "%" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={get(haConfigMap, ["ha.host.check.successTimes", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {get(haConfigMap, [
-                    "ha.host.check.successTimes",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.successTimes"
-              rules={get(
-                haConfigMap,
-                ["ha.host.check.successTimes", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({
-                      id: "count.ci",
-                      defaultMessage: "times",
-                    })}
-                  </span>
-                }
-              />
-            </Form.Item>
-          </div>
+          <FieldStack>{HOST_UNIT_FIELDS.map(renderUnitField)}</FieldStack>
         </ZSVForm.Card>
       </Form>
     </DialogForm>

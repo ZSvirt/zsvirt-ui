@@ -1,20 +1,31 @@
-import { Alert, RadioGroup } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Alert, Form } from "@zstack/design";
+import {
+  FieldStack,
+  RadioGroupField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { CertInfo } from "@zstack/zsphere-types/graphql";
 import { usePersistFn } from "ahooks";
 import React, { useCallback, useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import { genNewCert, turnCert } from "../../gql/cert.gql";
+import { buildImportCertificationPayload } from "./payload";
+import {
+  createImportCertificationSchema,
+  type ImportCertificationFormValues,
+} from "./schema";
 import SelfSigned from "./self-signed";
 import ThirdParty from "./third-party";
 
 import style from "../style.module.less";
 
-const initialValues = {
+const initialValues: ImportCertificationFormValues = {
   importMode: "thirdParty",
   httpRedirect: true,
   validTime: 1095,
@@ -28,11 +39,24 @@ export default function ImportCertification({
   setVisible,
 }: IActionWrapperProps<CertInfo>) {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
+  const schema = React.useMemo(
+    () => createImportCertificationSchema(intl),
+    [intl],
+  );
+  const form = useForm<ImportCertificationFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: initialValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const importMode = useWatch({
+    control: form.control,
+    name: "importMode",
+  });
 
   const handleModalVisible = usePersistFn(() => {
-    form.resetFields();
+    form.reset(initialValues);
   });
 
   useEffect(() => {
@@ -42,30 +66,8 @@ export default function ImportCertification({
   }, [visible, handleModalVisible]);
 
   const submitHandle = useCallback(
-    (data) => {
-      const payload =
-        data.importMode === "thirdParty"
-          ? {
-              pub: data.certFile,
-              pri: data.certPrivatekey,
-              chain: data.certChain,
-              redirect: data.httpRedirect,
-            }
-          : {
-              duration: String(data.validTime),
-              redirect: data.httpRedirect,
-              CN: data.customizeCertInfo
-                ? data.commonName
-                : initialValues.commonName,
-              O: data.customizeCertInfo
-                ? data.organization
-                : initialValues.organization,
-              OU: data.department,
-              C: "CN",
-              ST: data.province,
-              L: data.city,
-              emailAddress: data.email,
-            };
+    (data: ImportCertificationFormValues) => {
+      const payload = buildImportCertificationPayload(data, initialValues);
       const mutation = data.importMode === "thirdParty" ? turnCert : genNewCert;
       doAction({
         mutation,
@@ -102,7 +104,7 @@ export default function ImportCertification({
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={submitHandle}
@@ -111,29 +113,29 @@ export default function ImportCertification({
         defaultMessage: "Import Certificate",
       })}
     >
-      <Form form={form} initialValues={initialValues}>
-        <Alert variant="warning">
-          {intl.formatMessage({
-            id: "cert.import.alert",
-            defaultMessage: "The session is reestablished after you configure the certificate. You need to log in to the UI again.",
-          })}
-        </Alert>
-        <div className={style.section}>
-          <div className={style.sectionTitle}>
+      <Form {...form}>
+        <FieldStack>
+          <Alert variant="warning">
             {intl.formatMessage({
-              id: "cert.importMode",
-              defaultMessage: "Import Mode",
+              id: "cert.import.alert",
+              defaultMessage: "配置证书后会重新建立会话，需重新登录UI界面。",
             })}
-          </div>
-          <Form.Item
-            required
-            name="importMode"
-            label={intl.formatMessage({
-              id: "cert.importMode",
-              defaultMessage: "Import Mode",
-            })}
-          >
-            <RadioGroup
+          </Alert>
+          <div className={style.section}>
+            <div className={style.sectionTitle}>
+              {intl.formatMessage({
+                id: "cert.importMode",
+                defaultMessage: "导入模式",
+              })}
+            </div>
+            <RadioGroupField
+              form={form}
+              required
+              name="importMode"
+              label={intl.formatMessage({
+                id: "cert.importMode",
+                defaultMessage: "导入模式",
+              })}
               options={[
                 {
                   value: "thirdParty",
@@ -151,28 +153,21 @@ export default function ImportCertification({
                 },
               ]}
             />
-          </Form.Item>
-        </div>
-        <div className={style.section}>
-          <div className={style.sectionTitle}>
-            {intl.formatMessage({
-              id: "cert.import.info",
-              defaultMessage: "Certificate Information",
-            })}
           </div>
-          <Form.Item
-            noStyle
-            shouldUpdate={(prev, curr) => prev.importMode !== curr.importMode}
-          >
-            {({ getFieldValue }) => {
-              return getFieldValue("importMode") === "thirdParty" ? (
-                <ThirdParty form={form} />
-              ) : (
-                <SelfSigned />
-              );
-            }}
-          </Form.Item>
-        </div>
+          <div className={style.section}>
+            <div className={style.sectionTitle}>
+              {intl.formatMessage({
+                id: "cert.import.info",
+                defaultMessage: "证书信息",
+              })}
+            </div>
+            {importMode === "thirdParty" ? (
+              <ThirdParty form={form} />
+            ) : (
+              <SelfSigned form={form} />
+            )}
+          </div>
+        </FieldStack>
       </Form>
     </DialogForm>
   );

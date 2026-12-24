@@ -1,21 +1,16 @@
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
+import {
+  endTabSession,
+  getTabSessionId,
+  usePlatformStore,
+} from "@zstack/zsphere-platform-store";
 import type { FC } from "react";
 import { useIntl } from "react-intl";
 
 import ExceptionBase from "./exception-base";
-import noRootImage from "./images/no-root.webp";
+import noRootImage from "./images/no-root.webp?inline";
 
 const clearReloginState = () => {
-  [
-    "currentUser",
-    "currentZone",
-    "loginType",
-    "TOKEN",
-    "sessionId",
-    "authList",
-    "agentVoucher",
-  ].forEach((key) => localStorage.removeItem(key));
-  sessionStorage.clear();
+  endTabSession(getTabSessionId(), true);
   window.location.replace("/login");
 };
 

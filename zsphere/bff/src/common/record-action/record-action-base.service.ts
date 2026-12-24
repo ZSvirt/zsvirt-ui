@@ -64,7 +64,7 @@ export class RecordActionServiceBase {
       actionId,
       lastOpDate: new Date()
     })
-    this.zsAction.update(
+    await this.zsAction.update(
       {
         status: 'Success',
         progress: 100,
@@ -92,7 +92,6 @@ export class RecordActionServiceBase {
     this.zsAction.update(
       {
         status: 'Suspended',
-        progress: 100,
         lastOpDate: new Date()
       },
       {
@@ -139,7 +138,7 @@ export class RecordActionServiceBase {
       actionId,
       lastOpDate: new Date()
     })
-    this.zsAction.update(
+    await this.zsAction.update(
       {
         status: 'Failed',
         progress: 100,
@@ -165,7 +164,7 @@ export class RecordActionServiceBase {
       actionId,
       lastOpDate: new Date()
     })
-    this.zsAction.update(
+    await this.zsAction.update(
       {
         status: 'Exception',
         progress: 100,
@@ -191,7 +190,7 @@ export class RecordActionServiceBase {
       actionId,
       lastOpDate: new Date()
     })
-    this.zsAction.update(
+    await this.zsAction.update(
       {
         status: 'Canceled',
         progress: 100,
@@ -276,7 +275,7 @@ export class RecordActionServiceBase {
     if (!taskId) {
       return null
     }
-    this.zsActionTask.update(
+    await this.zsActionTask.update(
       {
         status: 'Success',
         lastOpDate: new Date()
@@ -292,7 +291,7 @@ export class RecordActionServiceBase {
     if (!taskId) {
       return null
     }
-    this.zsActionTask.update(
+    await this.zsActionTask.update(
       {
         status: 'Failed',
         lastOpDate: new Date()
@@ -308,7 +307,7 @@ export class RecordActionServiceBase {
     if (!taskId) {
       return null
     }
-    this.zsActionTask.update(
+    await this.zsActionTask.update(
       {
         status: 'Exception',
         lastOpDate: new Date()
@@ -340,7 +339,7 @@ export class RecordActionServiceBase {
     if (!taskId) {
       return null
     }
-    this.zsActionTask.update(
+    await this.zsActionTask.update(
       {
         status: 'Canceled',
         lastOpDate: new Date()
@@ -356,7 +355,7 @@ export class RecordActionServiceBase {
     if (!taskId) {
       return null
     }
-    this.zsActionApi.update(
+    await this.zsActionApi.update(
       {
         status: 'Success',
         lastOpDate: new Date()
@@ -401,7 +400,7 @@ export class RecordActionServiceBase {
     if (!taskId) {
       return null
     }
-    this.zsActionApi.update(
+    await this.zsActionApi.update(
       {
         status: 'Failed',
         lastOpDate: new Date()
@@ -417,7 +416,7 @@ export class RecordActionServiceBase {
     if (!taskId) {
       return null
     }
-    this.zsActionApi.update(
+    await this.zsActionApi.update(
       {
         status: 'Canceled',
         lastOpDate: new Date()

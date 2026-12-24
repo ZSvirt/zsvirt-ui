@@ -232,7 +232,6 @@ When using the v2c protocol, a community string must be set up for the connectio
               id: "snmp.management.field.privacyAlgorithmSwitch.disabled.tooltip",
               defaultMessage: "Enable User Authentication before you can enable Data Encryption.",
             })}
-            rowClassName="mt-3"
           />
 
           {privacyAlgorithmSwitch && (

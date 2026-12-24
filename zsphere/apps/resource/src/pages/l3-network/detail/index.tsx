@@ -1,16 +1,15 @@
-import { useSuspenseQuery } from "@apollo/client";
-import { l3Network } from "@zstack/virtualization-resource/src/gql/l3-network.gql";
+import type { ApolloQueryResult } from "@apollo/client";
 import ClusterList from "@zstack/virtualization-resource/src/pages/cluster/list";
 import Dns from "@zstack/virtualization-resource/src/pages/l3-network/detail/dns";
 import IpStatistics from "@zstack/virtualization-resource/src/pages/l3-network/detail/ip-statistics";
-import { processCache } from "@zstack/virtualization-resource/src/utils/page-cache";
 import { AuthTabs, type AuthTabsListItem } from "@zstack/zsphere-design-biz";
-import { useActionSubscribe } from "@zstack/zsphere-hooks";
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
-import { useVirtualizationResourceStore } from "@zstack/zsphere-platform-store";
+import {
+  usePlatformStore,
+  useVirtualizationResourceStore,
+} from "@zstack/zsphere-platform-store";
 import { Op, ShareType } from "@zstack/zsphere-types";
 import type { L3Network as IL3Network } from "@zstack/zsphere-types/graphql";
-import React, { useMemo, useEffect } from "react";
+import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router";
 import { SharingPermissions } from "zsv_administration_shared/account-information/mf-index";
@@ -23,82 +22,22 @@ import Header from "./header";
 import IpRange from "./ip-range";
 import Monitoring from "./monitoring";
 import Overview from "./overview";
-
-const currentPlaceholder = {
-  __typename: "L3Network",
-  category: "",
-  createDate: "",
-  description: null,
-  enableIPAM: false,
-  dhcpIp: { __typename: "DhcpIp", ipv4: null, ipv6: null },
-  dns: [""],
-  enableSRIOV: false,
-  ipVersion: 4,
-  hypervisorType: "KVM",
-  ipCapacity: {
-    __typename: "IpCapacity",
-    totalCapacity: 0,
-    availableCapacity: 0,
-    ipv4AvailableCapacity: null,
-    ipv6AvailableCapacity: null,
-    ipv4TotalCapacity: null,
-    ipv6TotalCapacity: null,
-    ipv4UsedIpAddressNumber: null,
-  },
-  ipRanges: [],
-  lastOpDate: "",
-  l2NetworkUuid: "",
-  ipAllocateStrategy: null,
-  l2Network: {
-    __typename: "L2Network",
-    name: "",
-    uuid: "",
-    type: "portGroup",
-    physicalInterface: "bond1",
-    virtualNetworkId: "111",
-    vSwitchType: "LinuxBridge",
-    enableSRIOV: false,
-
-    attachedClusterUuids: [],
-  },
-  vSwitch: {
-    __typename: "L2Network",
-    name: "",
-    uuid: "",
-    type: "virtualSwitch",
-    physicalInterface: "bond1",
-    virtualNetworkId: "0",
-    vSwitchType: "LinuxBridge",
-    enableSRIOV: false,
-
-    attachedClusterUuids: [],
-  },
-  networkTypeName: "",
-  networkType: "",
-  networkServices: [
-    { __typename: "NetworkServices", networkServiceType: "SecurityGroup" },
-  ],
-  name: "",
-  mtu: 0,
-  owner: {
-    __typename: "L3Owner",
-    name: "admin",
-    uuid: "",
-    type: "account",
-    linkedAccountUuid: "",
-  },
-  type: "L3BasicNetwork",
-  uuid: "",
-  shareType: "None",
-
-  vpcVRouter: null,
-};
+import L3NetworkResource from "./resource";
 
 interface IProps {
   iL3NetworkType?: string;
 }
 
-const L3NetworkDetail: React.FC<IProps> = ({ iL3NetworkType }) => {
+interface DetailContentProps extends IProps {
+  current: IL3Network;
+  refetch: () => Promise<ApolloQueryResult<{ l3Network: IL3Network | null }>>;
+}
+
+const L3NetworkDetailContent: React.FC<DetailContentProps> = ({
+  current,
+  refetch,
+  iL3NetworkType,
+}) => {
   const intl = useIntl();
   const [searchParams] = useSearchParams();
   const uuid = searchParams.get("uuid") || "";
@@ -118,61 +57,9 @@ const L3NetworkDetail: React.FC<IProps> = ({ iL3NetworkType }) => {
     [uuid],
   );
 
-  const { data, refetch } = useSuspenseQuery<{
-    l3Network: IL3Network;
-  }>(l3Network, {
-    fetchPolicy: "cache-and-network",
-    variables: { uuid },
-  });
-
-  const [currentResource, cachedL3Networks, setCachedL3Networks] =
-    useVirtualizationResourceStore(
-      useShallow((state) => [
-        state.currentResource,
-        state.cachedL3Networks,
-        state.setCachedL3Networks,
-      ]),
-    );
-
-  // Update cache in useEffect to avoid updating state during render
-  useEffect(() => {
-    const newData = data?.l3Network;
-    if (newData && uuid) {
-      const currentCachedL3Networks =
-        useVirtualizationResourceStore.getState().cachedL3Networks;
-      processCache(uuid, currentCachedL3Networks, setCachedL3Networks, newData);
-    }
-  }, [data?.l3Network, uuid, setCachedL3Networks]);
-
-  // Only compute value in useMemo, no side effects
-  const current = useMemo(() => {
-    const newData = data?.l3Network;
-    if (newData) {
-      // 当有查询数据时，优先使用查询返回的 name
-      return { ...currentPlaceholder, ...newData };
-    }
-    // Get cached L3 network without updating state
-    const cachedInstanceIndex = cachedL3Networks.findIndex(
-      (item) => item?.data?.uuid === uuid,
-    );
-    const cachedL3Network =
-      cachedInstanceIndex > -1
-        ? cachedL3Networks[cachedInstanceIndex].data
-        : null;
-    // 只有在没有查询数据时，才使用 currentResource?.name 作为占位符
-    return {
-      ...currentPlaceholder,
-      ...cachedL3Network,
-      name: cachedL3Network?.name || currentResource?.name,
-    };
-  }, [data?.l3Network, uuid, cachedL3Networks, currentResource?.name]);
-
-  useActionSubscribe({
-    resourceTypeList: ["Owner", "IpRange", "L3Network"],
-    onFinish: () => {
-      refetch();
-    },
-  });
+  const currentResource = useVirtualizationResourceStore(
+    useShallow((state) => state.currentResource),
+  );
 
   const isShared =
     currentUser?.accountUuid !== current.owner?.linkedAccountUuid &&
@@ -365,16 +252,20 @@ const L3NetworkDetail: React.FC<IProps> = ({ iL3NetworkType }) => {
     intl,
     current,
     uuid,
-    tabList,
     typeNetworkMap,
     iL3NetworkType,
+    tabList,
     refetch,
     defaultZWachAlarmQuery,
   ]);
 
   return (
     <div className="zsv-detail-container">
-      <Header current={current} iconType={currentResource.iconType} />
+      <Header
+        current={current}
+        iconType={currentResource.iconType}
+        refetch={refetch}
+      />
       <AuthTabs
         variant="line"
         tabsList={tabsList}
@@ -386,5 +277,17 @@ const L3NetworkDetail: React.FC<IProps> = ({ iL3NetworkType }) => {
     </div>
   );
 };
+
+const L3NetworkDetail: React.FC<IProps> = ({ iL3NetworkType }) => (
+  <L3NetworkResource>
+    {(current, refetch) => (
+      <L3NetworkDetailContent
+        current={current}
+        refetch={refetch}
+        iL3NetworkType={iL3NetworkType}
+      />
+    )}
+  </L3NetworkResource>
+);
 
 export default L3NetworkDetail;

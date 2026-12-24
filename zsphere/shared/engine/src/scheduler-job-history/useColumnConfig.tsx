@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'startExecutionTime' | 'job.result' | 'backup.method' | 'resource.num' | 'backupCapacity' | 'execute.time' | 'endTime' | 'scheduler.job.history.name' | 'schedulerName' | 'backup.data' | 'resource.name' | 'backup.resource.name' | 'jobType' | 'operationName' | 'startTime' | 'process.status' | 'resource.count' | 'duration' | 'execution.endTime' | '__action__'
+type IKey = 'startExecutionTime' | 'job.result' | 'backup.method' | 'resource.num' | 'backupCapacity' | 'execute.time' | 'endTime' | 'scheduler.job.history.name' | 'backup.resource.name' | 'operationName' | 'startTime' | 'process.status' | 'resource.count' | 'duration' | 'execution.endTime' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -239,87 +237,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'name', defaultMessage: 'Name' }),
-        i18nKey: 'name',
-        key: 'schedulerName',
-        width: 100,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('schedulerName', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('schedulerName', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'backupData', defaultMessage: 'Backup Data' }),
-        i18nKey: 'backupData',
-        key: 'backup.data',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('backup.data', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('backup.data', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'resourceName', defaultMessage: 'Name' }),
-        i18nKey: 'resourceName',
-        key: 'resource.name',
-        width: 140,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('resource.name', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('resource.name', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'backupResourceName', defaultMessage: 'Backup Resource Name' }),
         i18nKey: 'backupResourceName',
         key: 'backup.resource.name',
@@ -330,33 +247,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('backup.resource.name', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'backup.object', defaultMessage: 'Backup Object' }),
-        i18nKey: 'backup.object',
-        key: 'jobType',
-        width: 100,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('jobType', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('jobType', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -543,11 +433,6 @@ function useColumnConfig<T extends Item>(
     ],
     viewMap: {
       'main': ['startExecutionTime', 'job.result', 'backup.method', 'resource.num', 'execute.time', 'endTime'],
-      'select': [],
-      'sub': ['startExecutionTime', 'job.result', 'backup.method', 'resource.num', 'execute.time', 'endTime'],
-      'sub.database': ['startExecutionTime', 'job.result', 'backup.method', 'resource.num', 'execute.time', 'endTime'],
-      'sub.overview': ['startExecutionTime', 'job.result', 'backup.method', 'resource.num', 'backupCapacity', 'schedulerName', 'jobType', 'duration'],
-      'sub.overview.detail': ['job.result', 'backup.method', 'backupCapacity', 'execute.time', 'endTime', 'backup.data', 'resource.name', 'startTime'],
       'sub.scheduler.job.group': ['startExecutionTime', 'job.result', 'backup.method', 'resource.num', 'backupCapacity', 'execute.time', 'endTime'],
       'sub.scheduler.job.history.detail': ['job.result', 'execute.time', 'endTime', 'backup.resource.name', 'startTime'],
       'sub.virtualization.snapshot-strategy': ['operationName', 'startTime', 'process.status', 'resource.count', 'duration', 'execution.endTime'],

@@ -39,14 +39,11 @@ export const useConfigAuth = () => {
   const { data, loading } = useQuery(GLOBAL_CONFIG_LIST, {
     variables: {
       conditions: [
-        { key: "category", op: Op.in, values: ["accessControl", "zwatch"] },
+        { key: "category", op: Op.in, values: ["accessControl"] },
         {
           key: "name",
           op: Op.in,
-          values: [
-            "enable.request.source.ip.address.check",
-            "thirdpartyAlert.enable",
-          ],
+          values: ["enable.request.source.ip.address.check"],
         },
       ],
     },
@@ -78,12 +75,6 @@ export const useConfigAuth = () => {
             "enable.request.source.ip.address.check",
             "accessControl",
           ) === "true"
-        );
-      }
-      if (pathName.indexOf("/message-source") > -1) {
-        return (
-          loading ||
-          getGlobalConfigValue("thirdpartyAlert.enable", "zwatch") === "true"
         );
       }
       return true;

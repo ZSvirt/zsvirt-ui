@@ -50,6 +50,10 @@ const instanceBasicInfo = gql`
       list {
         uuid
         name
+        vmEncryption
+        encrypted
+        hasEncryptionResource
+        keyLastOpDate
         architecture
         crashStrategy
         cpuNum
@@ -144,29 +148,36 @@ const SnapshotCreateInstance: React.FC<IActionWrapperProps<any>> = ({
     },
     errorPolicy: "all",
   });
+  const sourceVm = data?.vmInstanceList?.list?.[0];
+  const sourceForCreate = useMemo(
+    () => ({
+      ...realSource,
+      vmEncryption:
+        sourceVm?.vmEncryption ??
+        realSource?.vmEncryption ??
+        realSource?.group?.vmEncryption,
+    }),
+    [realSource, sourceVm?.vmEncryption],
+  );
 
   const { setRealSource } = React.useContext(CreateInstanceContext);
 
   const zoneUuid = useMemo(() => {
-    return getZoneUuidBySource(realSource);
-  }, [realSource]);
+    return getZoneUuidBySource(sourceForCreate);
+  }, [sourceForCreate]);
 
   useEffect(() => {
     setRealSource?.((pre: any) => ({
       ...pre,
       zoneUuid,
-      realSource,
+      realSource: sourceForCreate,
     }));
-  }, [realSource, zoneUuid, setRealSource, data]);
+  }, [sourceForCreate, zoneUuid, setRealSource]);
 
   const initializedRef = React.useRef(false);
 
   useEffect(() => {
-    if (
-      visible &&
-      data?.vmInstanceList?.list?.length > 0 &&
-      !initializedRef.current
-    ) {
+    if (visible && sourceVm && !initializedRef.current) {
       const {
         platform,
         guestOsType,
@@ -174,7 +185,7 @@ const SnapshotCreateInstance: React.FC<IActionWrapperProps<any>> = ({
         memorySize,
         host,
         systemTag,
-      } = data?.vmInstanceList?.list?.[0] ?? {};
+      } = sourceVm ?? {};
 
       const basicPart = {
         guest: platform,
@@ -213,7 +224,7 @@ const SnapshotCreateInstance: React.FC<IActionWrapperProps<any>> = ({
       form.resetFields();
       initializedRef.current = false;
     }
-  }, [form, visible, data]);
+  }, [form, visible, sourceVm]);
 
   // 只处理默认
   const initValues = useMemo(() => {
@@ -249,7 +260,7 @@ const SnapshotCreateInstance: React.FC<IActionWrapperProps<any>> = ({
       const createInstancePayload = transformParams(
         params,
         zoneUuid,
-        realSource,
+        sourceForCreate,
       );
 
       try {
@@ -269,14 +280,14 @@ const SnapshotCreateInstance: React.FC<IActionWrapperProps<any>> = ({
 
       setVisible(false);
     },
-    [doAction, intl, zoneUuid, realSource, setVisible],
+    [doAction, intl, zoneUuid, sourceForCreate, setVisible],
   );
 
   return (
     <CreateInstanceContext.Provider
       value={{
         zoneUuid,
-        realSource,
+        realSource: sourceForCreate,
       }}
     >
       <ModalZSV
@@ -294,8 +305,8 @@ const SnapshotCreateInstance: React.FC<IActionWrapperProps<any>> = ({
         onCancel={() => setVisible(false)}
       >
         <Form form={form} className={styles.form} initialValues={initValues}>
-          <SnapshotInfoCard form={form} source={realSource} />
-          <BasicCard form={form} source={realSource} />
+          <SnapshotInfoCard form={form} source={sourceForCreate} />
+          <BasicCard form={form} source={sourceForCreate} />
           <ZSVForm.Card
             className={styles["hardware-card"]}
             indented={false}

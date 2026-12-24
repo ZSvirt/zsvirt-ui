@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 interface ActionTaskResult {
   type?: string;
+  resourceType?: string;
   listenerType?: string;
   [key: string]: any;
 }
@@ -43,7 +44,8 @@ export const useActionSubscribe: (params: IActionSubscribe) => void = ({
       const { data, type, isCurrentWindow = true } = event;
 
       // 过滤 1：资源类型匹配
-      const { type: resourceType, listenerType } = data;
+      const resourceType = data.type ?? data.resourceType;
+      const { listenerType } = data;
       let isMatch = false;
       if (listenerType) {
         isMatch = isMatch || resourceTypeList.includes(listenerType);
@@ -65,7 +67,7 @@ export const useActionSubscribe: (params: IActionSubscribe) => void = ({
         onProgress?.(data, isCurrentWindow);
       }
       if (type === "finish") {
-        onFinish?.(data.type!, isCurrentWindow);
+        onFinish?.(resourceType!, isCurrentWindow);
       }
     };
 

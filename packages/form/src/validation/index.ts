@@ -1,6 +1,5 @@
 import { gql } from "@apollo/client";
-import { ResourceQueryType } from "@zstack/zsphere-types";
-import { isIP } from "@zstack/zsphere-utils";
+import { isIP } from "@zstack/utils";
 import { get as _get, some as _some } from "lodash-es";
 import { useMemo } from "react";
 import { IntlShape } from "react-intl";
@@ -136,7 +135,7 @@ const queryResourceList = gql`
 
 export const uniqueResourceName = (
   intl: IntlLike,
-  resourceType: ResourceQueryType,
+  resourceType: string,
   originName?: string,
   message?: string,
   caseSensitive?: boolean,

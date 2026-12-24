@@ -17,7 +17,9 @@ import {
   SelectField,
   SwitchField,
 } from "@zstack/form";
-import { Icon } from "@zstack/icon";
+import { Icon, IconPlus } from "@zstack/icon";
+import { queryL3NetworkListForCreateInstance } from "@zstack/virtualization-resource/src/gql/port-group.gql";
+import CephPoolList from "@zstack/virtualization-resource/src/pages/ceph-primary-storage-pool/list";
 import L3NetworkList from "@zstack/virtualization-resource/src/pages/l3-network/list";
 import PrimaryStorageList from "@zstack/virtualization-resource/src/pages/primary-storage/list";
 import SecurityGroupList from "@zstack/virtualization-resource/src/pages/security-group/list";
@@ -35,16 +37,28 @@ import {
 import type { VmInstance as IVM } from "@zstack/zsphere-types/graphql";
 import {
   formatBytesToSize,
+  formatConditions,
   formatStorageToObj,
   ipv6Netmask2prefix,
+  isVhostStorage,
 } from "@zstack/zsphere-utils";
 import { compact, isNil, orderBy } from "lodash-es";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
 import { getNicTypeByOs } from "../../../../create/basic-config/os";
+import {
+  getDiskEncryptionField,
+  isDiskEncryptedResource,
+  isShareableDiskResource,
+  isVmEncryptionEnabled,
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_FIELD,
+} from "../../../../create/encryption-ui";
+import IpInput from "../../../../create/hardware-and-config/hardware/netcard/components/ip-input";
 import { useQueryReleatedResource } from "../../../edit-config/hardware/hooks";
 import type { CloneVmValues } from "../../schema";
 import { CloneTypeEnum } from "../../utils";
@@ -72,6 +86,7 @@ interface ModalSelectFieldProps {
   requiredMessage?: string;
   onValueChange?: (value: unknown) => void;
   renderSelectedList?: () => React.ReactNode;
+  modalHeader?: React.ReactNode;
 }
 
 const isEmptySelectedList = (value: unknown) =>
@@ -93,17 +108,14 @@ const ModalSelectField: React.FC<ModalSelectFieldProps> = ({
   requiredMessage,
   onValueChange,
   renderSelectedList,
+  modalHeader,
 }) => (
   <FormField
     control={form.control}
     name={name as any}
     render={({ field }) => (
-      <FormItem className="flex min-h-8 flex-row items-start gap-2">
-        <FormLabel
-          className="mt-[5px] flex"
-          required={required}
-          info={labelTooltip}
-        >
+      <FormItem className="flex min-h-8 flex-row items-center gap-2">
+        <FormLabel className="flex" required={required} info={labelTooltip}>
           {label}
         </FormLabel>
         <div className="flex flex-col">
@@ -136,6 +148,7 @@ const ModalSelectField: React.FC<ModalSelectFieldProps> = ({
               modalWidth={800}
               autoDispatch={autoDispatch}
               renderSelectedList={renderSelectedList}
+              modalHeader={modalHeader}
             >
               {children}
             </ModalSelect>
@@ -147,9 +160,65 @@ const ModalSelectField: React.FC<ModalSelectFieldProps> = ({
   />
 );
 
+const IpInputField: React.FC<{
+  form: UseFormReturn<CloneVmValues>;
+  name: string;
+  label: React.ReactNode;
+  l3NetworkUuid?: string;
+  ipVersion: 4 | 6;
+  disabled?: boolean;
+  placeholder?: string;
+  labelTooltip?: React.ReactNode;
+  className?: string;
+}> = ({
+  form,
+  name,
+  label,
+  l3NetworkUuid,
+  ipVersion,
+  disabled,
+  placeholder,
+  labelTooltip,
+  className,
+}) => (
+  <FormField
+    control={form.control}
+    name={name as any}
+    render={({ field }) => (
+      <FormItem className="flex min-h-8 flex-row items-start gap-2">
+        <FormLabel className="mt-[5px] flex" info={labelTooltip}>
+          {label}
+        </FormLabel>
+        <div className="flex flex-col">
+          <FormControl>
+            <IpInput
+              l3NetworkUuid={l3NetworkUuid}
+              ipVersion={ipVersion}
+              className={className}
+              placeholder={placeholder}
+              disabled={disabled}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              dropdownStyle={{ zIndex: 2000 }}
+            />
+          </FormControl>
+          <FormMessage />
+        </div>
+      </FormItem>
+    )}
+  />
+);
+
 const provisionOptions = [
-  { label: "厚置备", value: "ThickProvisioning" },
-  { label: "精简置备", value: "ThinProvisioning" },
+  {
+    label: { id: "thickProvision", defaultMessage: "Thick Provision" },
+    value: "ThickProvisioning",
+  },
+  {
+    label: { id: "thinProvision", defaultMessage: "Thin Provision" },
+    value: "ThinProvisioning",
+  },
 ];
 
 const nicTypeOptions = [
@@ -164,10 +233,10 @@ const FIELD_WIDTH_100 = "!w-[100px]";
 const FIELD_WIDTH_80 = "!w-20";
 const L3_NETWORK_LIST_CLASS = "[&_.ant-table-content]:h-80";
 const SORTABLE_LIST_CLASS =
-  "max-h-60 overflow-y-auto rounded-xs border border-solid border-neutral-400 [&+.zstack-virtualization-modal-select-add]:h-auto [&+.zstack-virtualization-modal-select-add]:!pb-0 [&_.sortable-item-container]:!mb-0 [&_.sortable-item-container]:!border-b [&_.sortable-item-container]:!border-solid [&_.sortable-item-container]:!border-neutral-400 [&_.sortable-item-container]:!bg-transparent [&_.sortable-item-container:last-child]:!border-b-0";
+  "max-h-60 overflow-y-auto rounded-xs border border-solid border-neutral-400 [&+.zstack-virtualization-modal-select-add]:h-auto [&+.zstack-virtualization-modal-select-add]:!pb-0 [&_.sortable-item-container]:!mb-0 [&_.sortable-item-container]:!border-b [&_.sortable-item-container]:!border-b-solid [&_.sortable-item-container]:!border-neutral-400 [&_.sortable-item-container]:!bg-transparent [&_.sortable-item-container:last-child]:!border-b-0";
 const CHILD_CARD_CLASS = "mb-3 border-l border-solid border-neutral-300 pl-3";
 const QOS_CARD_CLASS =
-  "relative mb-3 border-l border-solid border-neutral-300 pl-3";
+  "relative mb-3 border-l border-l-solid border-neutral-300 pl-3";
 const nicBandWidthOptions = ["Kbps", "Mbps", "Gbps"].map((unit) => ({
   value: unit,
   displayName: unit,
@@ -300,7 +369,7 @@ const NicDnsField: React.FC<{
             {intl.formatMessage({
               id: "vm.create.field.dns.allocation.type.tooltip",
               defaultMessage:
-                "### Assign DNS\n\nBy default, the system automatically assigns DNS addresses, but you can manually specify a DNS.\n\n1. Auto Allocated:\n	- If DHCP is enabled on the distributed port group, DNS can be automatically assigned.\n	- If DHCP is disabled on the distributed port group, DNS will be assigned and take effect through VMTools.\n2. Manual Allocation: Manually configured DNS will be assigned and take effect through VMTools.\n\nNotes:\n\n- If VMTools is not installed on the VM, the DNS configuration will take effect after VMTools installation is completed.\n- For Linux VMs, DNS can only be configured for NIC 1, with a maximum of 3 DNS addresses suppported.\n- For Windows VMs, DNS can be configured for all NICs, with a maximum of 3 DNS addresses per NIC.",
+                "### Assign DNS\n\nBy default, the system automatically assigns DNS addresses, but you can manually specify a DNS.\n\n1. Auto Allocated:\n\t- If DHCP is enabled on the distributed port group, DNS can be automatically assigned.\n\t- If DHCP is disabled on the distributed port group, DNS will be assigned and take effect through VMTools.\n2. Manual Allocation: Manually configured DNS will be assigned and take effect through VMTools.\n\nNotes:\n\n- If VMTools is not installed on the VM, the DNS configuration will take effect after VMTools installation is completed.\n- For Linux VMs, DNS can only be configured for NIC 1, with a maximum of 3 DNS addresses suppported.\n- For Windows VMs, DNS can be configured for all NICs, with a maximum of 3 DNS addresses per NIC.",
             })}
           </ReactMarkdown>
         }
@@ -461,6 +530,9 @@ const Hardware: React.FC<HardwareProps> = ({
   currentCloneType,
 }) => {
   const intl = useIntl();
+  const isSourceEncrypted = isVmEncryptionEnabled(sourceVm);
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
   const l3NetworkRequiredMessage = intl.formatMessage({
     id: "instance.field.l3NetworkUuids.validator.required",
     defaultMessage: "Select Distributed Port Group",
@@ -474,6 +546,8 @@ const Hardware: React.FC<HardwareProps> = ({
   const [nicIndexes, setNicIndexes] = useState<number[]>([]);
   const [activeHardwareKey, setActiveHardwareKey] = useState("");
   const watchedValues = useWatch({ control: form.control });
+  const previousVmEncryptionRef = useRef(false);
+  const vmEncryption = Boolean((watchedValues as any)?.[VM_ENCRYPTION_FIELD]);
 
   const isFastClone = currentCloneType === CloneTypeEnum.FastFullClone;
   const sourceVolumeList = useMemo(
@@ -492,14 +566,33 @@ const Hardware: React.FC<HardwareProps> = ({
 
     sourceVolumeList.forEach((volume: any, index: number) => {
       form.setValue(`diskUuid-${index}` as any, volume.uuid);
-      form.setValue(
-        `storePath-${index}` as any,
-        volume.primaryStorage ? [volume.primaryStorage] : [],
-      );
-      form.setValue(
-        `allocationType-${index}` as any,
-        volume?.systemTag?.VolumeProvisioningStrategy ?? "ThickProvisioning",
-      );
+      if (index <= 1) {
+        form.setValue(
+          `allocationType-${index}`,
+          volume?.systemTag?.VolumeProvisioningStrategy ?? "ThickProvisioning",
+        );
+      }
+
+      if (volume.diskType !== "rdm") {
+        const configIndex = index === 0 ? 0 : 1;
+        const selectedPrimaryStorage = isFastClone
+          ? volume.primaryStorage
+          : form.getValues(`storePath-${configIndex}`)?.[0] ??
+            sourceVolumeList[configIndex]?.primaryStorage;
+        const canEnableEncryption =
+          !isShareableDiskResource(volume) &&
+          !isVhostStorage(selectedPrimaryStorage);
+        const diskEncryption =
+          isDiskEncryptedResource(volume) ||
+          (Boolean(form.getValues(VM_ENCRYPTION_FIELD as any)) &&
+            !isSourceEncrypted &&
+            canEnableEncryption);
+
+        form.setValue(
+          getDiskEncryptionField(index) as any,
+          diskEncryption as any,
+        );
+      }
     });
 
     const indexes = sourceNicList.map((_nic: any, index: number) => index);
@@ -572,7 +665,104 @@ const Hardware: React.FC<HardwareProps> = ({
         (sourceVm as any)?.tpmList?.[0]?.version ?? "2.0",
       );
     }
-  }, [form, relatedData, sourceNicList, sourceVm, sourceVolumeList, visible]);
+  }, [
+    form,
+    isFastClone,
+    isSourceEncrypted,
+    relatedData,
+    sourceNicList,
+    sourceVm,
+    sourceVolumeList,
+    visible,
+  ]);
+
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    sourceVolumeList.slice(0, 2).forEach((volume, index) => {
+      form.setValue(
+        `storePath-${index}` as any,
+        !isFastClone && volume.primaryStorage ? [volume.primaryStorage] : [],
+      );
+      form.setValue(`volumeStoragePool-${index}` as any, []);
+    });
+  }, [form, isFastClone, sourceVolumeList, visible]);
+
+  useEffect(() => {
+    if (!visible) {
+      previousVmEncryptionRef.current = false;
+      return;
+    }
+
+    const wasVmEncryptionEnabled = previousVmEncryptionRef.current;
+    previousVmEncryptionRef.current = vmEncryption;
+
+    if (
+      !vmEncryption ||
+      wasVmEncryptionEnabled ||
+      isSourceEncrypted ||
+      !hasDefaultKeyProvider
+    ) {
+      return;
+    }
+
+    sourceVolumeList.forEach((volume: any, index: number) => {
+      const selectedPrimaryStorage = isFastClone
+        ? volume.primaryStorage
+        : watchedValues?.[`storePath-${index === 0 ? 0 : 1}`]?.[0];
+      const canEnableEncryption =
+        volume.diskType !== "rdm" &&
+        !isShareableDiskResource(volume) &&
+        !isVhostStorage(selectedPrimaryStorage);
+
+      if (canEnableEncryption) {
+        form.setValue(getDiskEncryptionField(index) as any, true as any);
+      }
+    });
+  }, [
+    form,
+    hasDefaultKeyProvider,
+    isFastClone,
+    isSourceEncrypted,
+    sourceVolumeList,
+    visible,
+    vmEncryption,
+    watchedValues,
+  ]);
+
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    sourceVolumeList.forEach((volume: any, index: number) => {
+      if (volume.diskType === "rdm") {
+        return;
+      }
+
+      const encryptionField = getDiskEncryptionField(index);
+      const diskEncryption = Boolean((watchedValues as any)?.[encryptionField]);
+      const selectedPrimaryStorage = isFastClone
+        ? volume.primaryStorage
+        : watchedValues?.[`storePath-${index === 0 ? 0 : 1}`]?.[0];
+      const isForcedEncryption = isDiskEncryptedResource(volume);
+      const isEncryptionUnsupported =
+        isShareableDiskResource(volume) ||
+        isVhostStorage(selectedPrimaryStorage);
+
+      if (isForcedEncryption && !diskEncryption) {
+        form.setValue(encryptionField as any, true as any);
+      } else if (
+        !isForcedEncryption &&
+        isEncryptionUnsupported &&
+        diskEncryption
+      ) {
+        form.setValue(encryptionField as any, false as any);
+      }
+    });
+  }, [form, isFastClone, sourceVolumeList, visible, watchedValues]);
 
   const primaryStorageDefaultQuery = useMemo(
     () => ({
@@ -658,41 +848,84 @@ const Hardware: React.FC<HardwareProps> = ({
     ].forEach((fieldName) => form.unregister(`${fieldName}-${index}` as any));
   };
 
+  const hasEncryptedDataDisk = sourceVolumeList.some(
+    (_volume, index) =>
+      index > 0 &&
+      Boolean((watchedValues as any)?.[getDiskEncryptionField(index)]),
+  );
+
   const hardwareTabs = [
-    ...sourceVolumeList.map((volume: any, index: number) => ({
-      key: `disk-${index}`,
-      type: "disk" as const,
-      label: intl.formatMessage(
-        {
-          id: "virtualization.hardware.item.disk.index",
-          defaultMessage: "Disk {index}",
-        },
-        { index: index + 1 },
-      ),
-      description: volume.size
-        ? formatBytesToSize(Number(volume.size))
-        : getHardwareEmptyText(intl, "disk"),
-      descriptionMuted: !volume.size,
-      hasError: !volume.size,
-      children: (
-        <FieldStack>
-          {isFastClone ? (
-            <ReadonlyField
-              label={intl.formatMessage({
-                id: "clone.vm.disk.storage.path",
-                defaultMessage: "Storage Location",
-              })}
-            >
-              {intl.formatMessage({
-                id: "auto.set",
-                defaultMessage: "Auto Allocated",
-              })}
-            </ReadonlyField>
-          ) : (
-            <>
+    ...sourceVolumeList.map((volume, index) => {
+      const configIndex = index === 0 ? 0 : 1;
+      const selectedStorage = watchedValues?.[`storePath-${configIndex}`]?.[0];
+      const encryptionField = getDiskEncryptionField(index);
+      const diskEncryption = Boolean((watchedValues as any)?.[encryptionField]);
+      const selectedPrimaryStorage = isFastClone
+        ? volume.primaryStorage
+        : selectedStorage;
+      const isForcedDiskEncryption = isDiskEncryptedResource(volume);
+      const isShareableDisk = isShareableDiskResource(volume);
+      const isZhpsStorageSelected = isVhostStorage(selectedPrimaryStorage);
+      const diskEncryptionDisabledReason = isForcedDiskEncryption
+        ? encryptionText.forcedInherited
+        : isShareableDisk
+          ? encryptionText.shareableDiskNotSupported
+          : isZhpsStorageSelected
+            ? encryptionText.zhpsStorageNotSupported
+            : !hasDefaultKeyProvider
+              ? encryptionText.defaultKeyProviderUnavailable
+              : undefined;
+      const diskEncryptionDisabled =
+        isForcedDiskEncryption ||
+        isShareableDisk ||
+        isZhpsStorageSelected ||
+        !hasDefaultKeyProvider;
+      const storageNeedsEncryption =
+        index === 0 ? diskEncryption : hasEncryptedDataDisk;
+
+      return {
+        key: `disk-${index}`,
+        type: "disk" as const,
+        label: intl.formatMessage(
+          {
+            id: "virtualization.hardware.item.disk.index",
+            defaultMessage: "Disk {index}",
+          },
+          { index: index + 1 },
+        ),
+        description: volume.size
+          ? formatBytesToSize(Number(volume.size))
+          : getHardwareEmptyText(intl, "disk"),
+        descriptionMuted: !volume.size,
+        hasError: !volume.size,
+        children: (
+          <FieldStack>
+            {index > 0 ? (
+              <Text className="whitespace-normal break-normal">
+                {intl.formatMessage({
+                  id: "clone.vm.data.disk.shared.config",
+                  defaultMessage:
+                    "Storage location, storage pool, and provision method apply to all data disks.",
+                })}
+              </Text>
+            ) : null}
+            {volume.diskType !== "rdm" ? (
+              <SwitchField
+                form={form}
+                name={encryptionField as any}
+                label={intl.formatMessage({
+                  id: "disk.encryption",
+                  defaultMessage: "Disk Encryption",
+                })}
+                labelTooltip={encryptionText.diskTooltip}
+                disabled={diskEncryptionDisabled}
+                disabledTooltip={diskEncryptionDisabledReason}
+              />
+            ) : null}
+            {isFastClone ? (
               <ModalSelectField
                 form={form}
-                name={`storePath-${index}`}
+                name={`storePath-${configIndex}`}
                 label={intl.formatMessage({
                   id: "clone.vm.disk.storage.path",
                   defaultMessage: "Storage Location",
@@ -703,38 +936,90 @@ const Hardware: React.FC<HardwareProps> = ({
                 })}
                 className={FIELD_WIDTH_200}
                 autoDispatch
+                disabled
               >
                 <PrimaryStorageList
                   view="select"
                   defaultQuery={primaryStorageDefaultQuery}
+                  filterItem={(current) =>
+                    Boolean(storageNeedsEncryption && isVhostStorage(current))
+                  }
                 />
               </ModalSelectField>
-              {volume?.primaryStorage?.type ===
-                PrimaryStorageType.SharedBlock && (
-                <RadioGroupField
+            ) : (
+              <>
+                <ModalSelectField
                   form={form}
-                  name={`allocationType-${index}` as any}
+                  name={`storePath-${configIndex}`}
                   label={intl.formatMessage({
-                    id: "provisionMode",
-                    defaultMessage: "Provision Method",
+                    id: "clone.vm.disk.storage.path",
+                    defaultMessage: "Storage Location",
                   })}
-                  options={provisionOptions.map((item) => ({
-                    ...item,
-                    label: intl.formatMessage({
-                      id:
-                        item.value === "ThinProvisioning"
-                          ? "thinProvision"
-                          : "thickProvision",
-                      defaultMessage: item.label,
-                    }),
-                  }))}
-                />
-              )}
-            </>
-          )}
-        </FieldStack>
-      ),
-    })),
+                  title={intl.formatMessage({
+                    id: "select.primaryStorage",
+                    defaultMessage: "Select Data Storage",
+                  })}
+                  className={FIELD_WIDTH_200}
+                  autoDispatch
+                  onValueChange={() =>
+                    form.setValue(`volumeStoragePool-${configIndex}`, [])
+                  }
+                >
+                  <PrimaryStorageList
+                    view="select"
+                    defaultQuery={primaryStorageDefaultQuery}
+                    filterItem={(current) =>
+                      Boolean(storageNeedsEncryption && isVhostStorage(current))
+                    }
+                  />
+                </ModalSelectField>
+                {selectedStorage?.type === PrimaryStorageType.Ceph ? (
+                  <ModalSelectField
+                    form={form}
+                    name={`volumeStoragePool-${configIndex}`}
+                    label={intl.formatMessage({
+                      id: "virtualization.storage.pool",
+                      defaultMessage: "Storage Pool",
+                    })}
+                    title={intl.formatMessage({
+                      id: "virtualization.select.storage.ceph.pool",
+                      defaultMessage: "Select a storage pool.",
+                    })}
+                    className={FIELD_WIDTH_200}
+                    transformKey="poolName"
+                    autoDispatch
+                  >
+                    <CephPoolList
+                      view="select"
+                      defaultQuery={{
+                        conditions: formatConditions({
+                          primaryStorageUuid: selectedStorage.uuid,
+                          type: index === 0 ? "Root" : "Data",
+                        }),
+                      }}
+                    />
+                  </ModalSelectField>
+                ) : null}
+                {selectedStorage?.type === PrimaryStorageType.SharedBlock && (
+                  <RadioGroupField
+                    form={form}
+                    name={`allocationType-${configIndex}`}
+                    label={intl.formatMessage({
+                      id: "provisionMode",
+                      defaultMessage: "Provision Method",
+                    })}
+                    options={provisionOptions.map((item) => ({
+                      ...item,
+                      label: intl.formatMessage(item.label),
+                    }))}
+                  />
+                )}
+              </>
+            )}
+          </FieldStack>
+        ),
+      };
+    }),
     ...nicIndexes.map((index) => {
       const isBatchClone = Number(watchedValues?.count ?? 1) > 1;
       const portGroupFieldValue = (watchedValues as any)?.[
@@ -793,7 +1078,7 @@ const Hardware: React.FC<HardwareProps> = ({
         description: nicDescription,
         descriptionMuted: hasNicError,
         hasError: hasNicError,
-        canDelete: index >= sourceNicList.length,
+        canDelete: true,
         onDelete: () => removeNic(index),
         children: (
           <FieldStack>
@@ -822,6 +1107,7 @@ const Hardware: React.FC<HardwareProps> = ({
                 </ReactMarkdown>
               }
               options={nicTypeOptions}
+              required
               className={FIELD_WIDTH_200}
             />
             <ModalSelectField
@@ -858,6 +1144,7 @@ const Hardware: React.FC<HardwareProps> = ({
                 view="select.virtualization"
                 defaultQuery={l3DefaultQuery}
                 className={L3_NETWORK_LIST_CLASS}
+                gql={queryL3NetworkListForCreateInstance}
               />
             </ModalSelectField>
             <InputField
@@ -883,7 +1170,7 @@ const Hardware: React.FC<HardwareProps> = ({
                       {intl.formatMessage({
                         id: "vm.template.create.field.mac.address.tooltip",
                         defaultMessage:
-                          "vm.template.create.field.mac.address.tooltip",
+                          "### MAC Address\n\nBy default, the system automatically assigns the MAC address. You can also specify a MAC address for your VM.\n\nNote: If VMs are created in bulk, the assigned MAC address will default to be the start MAC address, and the rest available MAC addresses will be continuously assigned. When a MAC address has been occupied within the range, the corresponding VM cannot be created.",
                       })}
                     </ReactMarkdown>
                   }
@@ -898,13 +1185,15 @@ const Hardware: React.FC<HardwareProps> = ({
                   <>
                     {hasIpv4Range ? (
                       <>
-                        <InputField
+                        <IpInputField
                           form={form}
-                          name={`ipv4-${index}` as any}
+                          name={`ipv4-${index}`}
                           label={intl.formatMessage({
                             id: "ipv4.address",
                             defaultMessage: "IPv4 Address",
                           })}
+                          l3NetworkUuid={selectedPortGroup.uuid}
+                          ipVersion={4}
                           labelTooltip={
                             <ReactMarkdown>
                               {intl.formatMessage({
@@ -938,13 +1227,15 @@ const Hardware: React.FC<HardwareProps> = ({
                     ) : null}
                     {hasIpv6Range ? (
                       <>
-                        <InputField
+                        <IpInputField
                           form={form}
-                          name={`ipv6-${index}` as any}
+                          name={`ipv6-${index}`}
                           label={intl.formatMessage({
                             id: "ipv6.address",
                             defaultMessage: "IPv6 Address",
                           })}
+                          l3NetworkUuid={selectedPortGroup.uuid}
+                          ipVersion={6}
                           labelTooltip={
                             <ReactMarkdown>
                               {intl.formatMessage({
@@ -976,7 +1267,7 @@ const Hardware: React.FC<HardwareProps> = ({
                         ) : null}
                       </>
                     ) : null}
-                    {isLinux && index === 0 ? (
+                    {isLinux && index === nicIndexes[0] ? (
                       <NicDnsField form={form} disabled={isBatchClone} />
                     ) : null}
                   </>
@@ -1137,7 +1428,7 @@ const Hardware: React.FC<HardwareProps> = ({
                         ) : null}
                       </div>
                     ) : null}
-                    {isLinux && index === 0 ? (
+                    {isLinux && index === nicIndexes[0] ? (
                       <NicDnsField form={form} disabled={isBatchClone} />
                     ) : null}
                   </>
@@ -1155,7 +1446,8 @@ const Hardware: React.FC<HardwareProps> = ({
                 <ReactMarkdown>
                   {intl.formatMessage({
                     id: "virtualization.create.instance.hardware.network.card.securityGroup.iconTooltip",
-                    defaultMessage: "### Security Group\n\nThe security group rules are ordered by priority. A smaller number indicates a higher priority. Configure carefully to prevent rule conflicts between security groups.",
+                    defaultMessage:
+                      "### Security Group\n\nThe security group rules are ordered by priority. A smaller number indicates a higher priority. Configure carefully to prevent rule conflicts between security groups.",
                   })}
                 </ReactMarkdown>
               }

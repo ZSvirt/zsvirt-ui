@@ -203,6 +203,23 @@ describe("createErrorBoundaryPayload", () => {
       ],
     });
   });
+
+  it("does not serialize fields from a thrown non-Error object", () => {
+    const payload = createErrorBoundaryPayload({
+      authorization: "Bearer authorization-secret",
+      password: "password-secret",
+      session: { id: "session-secret" },
+    });
+
+    expect(payload.error).toEqual({
+      name: undefined,
+      message: "Non-Error thrown",
+      stack: undefined,
+    });
+    expect(JSON.stringify(payload)).not.toContain("authorization-secret");
+    expect(JSON.stringify(payload)).not.toContain("password-secret");
+    expect(JSON.stringify(payload)).not.toContain("session-secret");
+  });
 });
 
 describe("isChunkLoadError", () => {

@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'virtualization.create.cluster' | 'virtualization.create.baremetal.clsuter' | 'virtualization.add.dataStore' | 'virtualization.add.imageStore' | 'virtualization.create.l2network' | 'virtualization.create.instance.group' | 'edit' | 'create.zone' | 'delete' | 'load' | 'uninstall'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'virtualization.create.cluster',
@@ -133,18 +132,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: [],
-        activeKeys: ['edit', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['edit', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['create.zone', 'delete'],
-        activeKeys: [],
-      },
       'sub.remoteserver/row': {
         extraKeys: [],
         activeKeys: ['uninstall'],
@@ -161,23 +148,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['create.zone'],
         activeKeys: [],
       },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: ['delete'],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: ['delete'],
-      },
-      'virtualization.dir.network.resource/dir': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.cluster', 'virtualization.add.dataStore', 'virtualization.add.imageStore', 'virtualization.create.l2network', 'virtualization.create.instance.group', 'edit', 'delete'],
-      },
       'virtualization.dir.network.resource/directory': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.cluster', 'virtualization.add.dataStore', 'virtualization.add.imageStore', 'virtualization.create.l2network', 'virtualization.create.instance.group', 'edit', 'delete'],
-      },
-      'virtualization.dir.template.image/dir': {
         extraKeys: [],
         activeKeys: ['virtualization.create.cluster', 'virtualization.add.dataStore', 'virtualization.add.imageStore', 'virtualization.create.l2network', 'virtualization.create.instance.group', 'edit', 'delete'],
       },
@@ -199,19 +170,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('zone', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

@@ -1,15 +1,20 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import { ImagePlatform, ScriptType } from "@zstack/zsphere-types";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { CreateScriptPayload } from "@zstack/zsphere-types/graphql";
 import * as _ from "lodash-es";
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import { base64Encode } from "../../../utils";
 import BasicConfig from "./basic-config";
+import { createScriptSchema, type CreateScriptFormValues } from "./schema";
 
 const createScript = gql`
   mutation createScript($input: CreateScriptInput!) {
@@ -27,50 +32,65 @@ const Action: React.FC<IActionWrapperProps<any>> = ({
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
 
-  const initialValues = useMemo(() => {
-    return {
+  const defaultValues = useMemo<CreateScriptFormValues>(
+    () => ({
+      name: "",
+      description: "",
       platform: ImagePlatform.Linux,
       scriptType: ScriptType.Shell,
       scriptTimeout: { number: 60, unit: "second" },
       scriptContent: "#!/bin/bash",
       renderParams: [],
-    };
-  }, []);
+    }),
+    [],
+  );
+  const formSchema = useMemo(() => createScriptSchema(intl), [intl]);
+  const form = useForm<CreateScriptFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
-  const onOk = useCallback(async () => {
-    try {
-      const formData = await form.validateFields();
-      const payload = _.cloneDeep(formData);
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
 
-      // 转换数据格式
-      let {
+  const onOk = useCallback(
+    (values: CreateScriptFormValues) => {
+      const payload = _.cloneDeep(values);
+
+      const {
         scriptTimeout: { number, unit },
         scriptContent,
         renderParams,
         ...param
       } = payload;
 
-      let _timeout = number;
+      let timeout = Number(number);
       switch (unit) {
         case "minute":
-          _timeout = number * 60;
+          timeout = Number(number) * 60;
           break;
         case "hour":
-          _timeout = number * 60 * 60;
+          timeout = Number(number) * 60 * 60;
           break;
       }
 
-      renderParams = Array.isArray(renderParams) ? renderParams : [];
+      const normalizedRenderParams = Array.isArray(renderParams)
+        ? renderParams
+        : [];
 
       const finalPayload: CreateScriptPayload = {
-        scriptTimeout: _timeout,
-        ...(renderParams?.length > 0
-          ? { renderParams: JSON.stringify(renderParams) }
+        scriptTimeout: timeout,
+        ...(normalizedRenderParams.length > 0
+          ? { renderParams: JSON.stringify(normalizedRenderParams) }
           : undefined),
         encodingType: "Base64",
-        scriptContent: require("../../../utils").base64Encode(
+        scriptContent: base64Encode(
           scriptContent?.replace(
             /\r?\n/g,
             param?.platform === ImagePlatform.Linux ? "\n" : "\r\n",
@@ -93,14 +113,13 @@ const Action: React.FC<IActionWrapperProps<any>> = ({
           setVisible(false);
         },
       });
-    } catch {
-      // 表单验证失败
-    }
-  }, [form, doAction, intl, setSelectedList, setVisible]);
+    },
+    [doAction, intl, setSelectedList, setVisible],
+  );
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       title={intl.formatMessage({
         id: "create.script",
         defaultMessage: "Create Script",
@@ -110,11 +129,11 @@ const Action: React.FC<IActionWrapperProps<any>> = ({
       widthClassName="w-250"
       onOk={onOk}
       onCancel={() => {
-        form.resetFields();
+        form.reset(defaultValues);
         setVisible(false);
       }}
     >
-      <Form form={form} initialValues={initialValues}>
+      <Form {...form}>
         <BasicConfig form={form} />
       </Form>
     </DialogForm>

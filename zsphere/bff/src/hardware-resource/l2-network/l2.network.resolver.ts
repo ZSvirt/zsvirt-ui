@@ -15,10 +15,9 @@ import {
   L2NetworkQueryResp,
   L2NetworkSystemTags,
   PhysicalInterfaceQueryResp,
-  QueryL2NetworkArgs,
-  QueryPhysicalInterfaceArgs
+  QueryL2NetworkArgs
 } from './l2.network.model'
-import { L2NetworkService } from './l2.network.service'
+import { L2NetworkService, type L2NetworkQueryResult } from './l2.network.service'
 
 @Resolver(() => L2Network)
 export class L2NetworkResolver extends ResourceAttributeFieldResolver {
@@ -28,7 +27,7 @@ export class L2NetworkResolver extends ResourceAttributeFieldResolver {
   @Inject() hostKernelInterfaceQueryService: HostKernelInterfaceQueryService
 
   @Query(() => L2NetworkQueryResp)
-  async l2NetworkList(@Args() queryArgs: QueryL2NetworkArgs) {
+  async l2NetworkList(@Args() queryArgs: QueryL2NetworkArgs): Promise<L2NetworkQueryResult> {
     return this.l2NetworkService.query(queryArgs)
   }
 
@@ -38,11 +37,6 @@ export class L2NetworkResolver extends ResourceAttributeFieldResolver {
     @Args('networkAccelerationMode') networkAccelerationMode: string
   ) {
     return this.l2NetworkService.queryPhysicalInterfaceList(clusterUuid, networkAccelerationMode)
-  }
-
-  @Query(() => [String])
-  async physicalInterfaceListByClusterList(@Args() input: QueryPhysicalInterfaceArgs) {
-    return this.l2NetworkService.queryPhysicalInterfaceListByClusterList(input.clusterUuids)
   }
 
   @ResolveField('shareType', () => ShareType)

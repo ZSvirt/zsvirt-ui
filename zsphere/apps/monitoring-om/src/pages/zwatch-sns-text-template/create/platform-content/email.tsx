@@ -1,15 +1,13 @@
-import { Form } from "@zstack/zsphere-components";
+import { Textarea } from "@zstack/design";
 import { useValidator } from "@zstack/zsphere-hooks";
 import { useUpdateEffect } from "ahooks";
-import { Input } from "antd";
 import React from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import style from "./style.module.less";
+import { TemplateFormItem as Item } from "../template-form-item";
 
-const { Item } = Form;
-const { TextArea } = Input;
+import style from "./style.module.less";
 
 interface IProps {
   isResourceAlarm: boolean;
@@ -222,7 +220,7 @@ When an alarm is triggered, the platform sends alarm messages to the selected en
           </ReactMarkdown>
         }
       >
-        <Input.TextArea
+        <Textarea
           rows={3}
           className={style["width-480"]}
           placeholder={subjectPlaceholder}
@@ -263,7 +261,7 @@ When an alarm is triggered, the platform sends alarm messages to the selected en
         name={["zwatchSNSTextTemplate", "email", "template"]}
         rules={[isRequired()]}
       >
-        <TextArea
+        <Textarea
           rows={15}
           className={style["width-480"]}
           placeholder={alarmMessageTextShouldShow}
@@ -307,7 +305,7 @@ When a monitored resource recovers from an alarm status, the platform sends alar
               </ReactMarkdown>
             }
           >
-            <Input.TextArea
+            <Textarea
               rows={3}
               className={style["width-480"]}
               placeholder={intl.formatMessage({
@@ -359,7 +357,7 @@ When a monitored resource recovers from an alarm status, the platform sends alar
             name={["zwatchSNSTextTemplate", "email", "recoveryTemplate"]}
             rules={[isRequired()]}
           >
-            <TextArea
+            <Textarea
               rows={15}
               className={style["width-480"]}
               placeholder={defaultRecoveryMessageText}

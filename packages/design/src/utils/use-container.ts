@@ -27,9 +27,9 @@ interface UseContainerOptions {
  * @param options.zIndex - z-index 值
  * @param options.visible - 是否可见
  * @param options.disableContainer - 是否禁用独立容器
- * @returns {HTMLElement} 挂载容器
+ * @returns {HTMLElement | null} 挂载容器,SSR 环境下为 null
  */
-export function useContainer(options: UseContainerOptions): HTMLElement {
+export function useContainer(options: UseContainerOptions): HTMLElement | null {
   const { id, zIndex, visible, disableContainer = false } = options;
   const [container, setContainer] = useState<HTMLElement | null>(null);
 
@@ -77,7 +77,5 @@ export function useContainer(options: UseContainerOptions): HTMLElement {
     };
   }, [id, zIndex, visible, disableContainer]);
 
-  return (
-    container ?? (typeof window !== "undefined" ? document.body : (null as any))
-  );
+  return container ?? (typeof window !== "undefined" ? document.body : null);
 }

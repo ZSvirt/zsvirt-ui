@@ -70,5 +70,10 @@
       "path": "dist/unifie.umd.cjs",
       "limit": "399 KB"
     }
-  ]
+  ],
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
+  }
 }

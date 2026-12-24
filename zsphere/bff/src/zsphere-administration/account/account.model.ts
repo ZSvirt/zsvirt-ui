@@ -46,6 +46,9 @@ export class Account {
   type?: AccountType
 
   @Field(() => String, { nullable: true })
+  source?: string
+
+  @Field(() => String, { nullable: true })
   password?: string
 
   @Field(() => String, { nullable: true })
@@ -104,6 +107,26 @@ export class AccountResp extends QueryCommonResponse(AccountVO) {
   @Field(() => AccountQueryType, { nullable: true })
   result?: AccountQueryType
 }
+
+@ObjectType()
+export class TwoFactorAuthenticationSecret {
+  @Field(() => String, { nullable: true })
+  uuid?: string
+
+  @Field(() => String, { nullable: true })
+  secret?: string
+
+  @Field(() => String, { nullable: true })
+  userUuid?: string
+
+  @Field(() => String, { nullable: true })
+  status?: string
+}
+
+@ObjectType()
+export class TwoFactorAuthenticationResp extends QueryCommonResponse(
+  TwoFactorAuthenticationSecret
+) {}
 
 @ArgsType()
 export class QueryAccountArgs extends QueryAction {

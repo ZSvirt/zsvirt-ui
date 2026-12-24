@@ -73,10 +73,10 @@ describe("VddkWarningBanner", () => {
     expect(screen.getByText(/VMware licensing requires/)).toBeTruthy();
     expect(
       screen.getByText(
-        "Recommended version: VMware Virtual Disk Development Kit (VDDK) 8.0.3 for Linux.",
+        "Required versions: VMware Virtual Disk Development Kit (VDDK) 8.0.3 and 6.7.3 for Linux.",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("Go to Download")).toBeTruthy();
+    expect(screen.queryByText("Go to Download")).toBeNull();
 
     fireEvent.click(uploadButton);
     expect(onUpload).toHaveBeenCalledTimes(1);

@@ -6,16 +6,29 @@ import {
   FormLabel,
   FormMessage,
 } from "@zstack/design";
-import { FieldStack, InputField, InputNumberField } from "@zstack/form";
+import {
+  FieldStack,
+  InputField,
+  InputNumberField,
+  SwitchField,
+} from "@zstack/form";
+import type { VmInstance as IVM } from "@zstack/zsphere-types/graphql";
 import React from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import {
+  isVmEncryptionEnabled,
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_FIELD,
+} from "../../../create/encryption-ui";
 import FormSection from "../form-section";
 import type { CloneVmValues } from "../schema";
 
 interface BasicCardProps {
   form: UseFormReturn<CloneVmValues>;
+  sourceVm?: IVM;
 }
 
 const FormCheckbox = React.forwardRef<
@@ -53,8 +66,17 @@ const FormCheckbox = React.forwardRef<
 
 FormCheckbox.displayName = "FormCheckbox";
 
-const BasicCard: React.FC<BasicCardProps> = ({ form }) => {
+const BasicCard: React.FC<BasicCardProps> = ({ form, sourceVm }) => {
   const intl = useIntl();
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
+  const isSourceEncrypted = isVmEncryptionEnabled(sourceVm);
+  const encryptionDisabled = isSourceEncrypted || !hasDefaultKeyProvider;
+  const encryptionDisabledTooltip = isSourceEncrypted
+    ? encryptionText.forcedInherited
+    : !hasDefaultKeyProvider
+      ? encryptionText.defaultKeyProviderUnavailable
+      : undefined;
 
   return (
     <FormSection
@@ -87,6 +109,17 @@ const BasicCard: React.FC<BasicCardProps> = ({ form }) => {
             defaultMessage:
               'When you clone VMs in bulk, the names of these VMs will be followed by -1, -2, -3, and so forth to distinguish these VMs.',
           })}
+        />
+        <SwitchField
+          form={form}
+          name={VM_ENCRYPTION_FIELD}
+          label={intl.formatMessage({
+            id: "vm.encryption",
+            defaultMessage: "虚拟机加密",
+          })}
+          labelTooltip={encryptionText.vmTooltip}
+          disabled={encryptionDisabled}
+          disabledTooltip={encryptionDisabledTooltip}
         />
         <FormField
           control={form.control}

@@ -45,6 +45,7 @@
     "zustand": "catalog:"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.2.0",
     "@types/crypto-js": "^4.2.2",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
@@ -66,5 +67,10 @@
     "@types/react-dom": {
       "optional": true
     }
+  },
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
   }
 }

@@ -27,12 +27,13 @@ import { useIntl } from "react-intl";
 import CephPoolList from "zsv_resource/ceph-primary-storage-pool/list";
 import L3NetworkList from "zsv_resource/l3-network/list";
 import PrimaryStorageList from "zsv_resource/primary-storage/list";
+import { L3NetworkIpInput } from "zsv_resource_shared/l3-network/mf-index";
 
 import ModalTreeSelect from "../../components/modal-tree-select";
 import { MigrationPackageData } from "../../types";
 import { buildMigrationServiceConfig } from "../../utils";
 import { buildInstallMigrationServicePayload } from "./action-payload";
-import IpInput from "./ip-input";
+import { isMigrationServiceDiskSizeValid } from "./disk-size";
 import { INSTALL_MIGRATION_SERVICE, CHECK_IP_AVAILABILITY } from "./queries";
 import { submitInstallAction } from "./submission";
 import { useZoneClusterHost } from "./use-zone-cluster-host";
@@ -49,6 +50,7 @@ const DEFAULT_MEMORY = { number: 8, unit: "GB" };
 const DEFAULT_DISK = { number: 100, unit: "GB" };
 
 export const unitList = ["MB", "GB", "TB"];
+const diskUnitList = ["GB", "TB"];
 
 const InstallModal: React.FC<InstallModalProps> = ({
   visible,
@@ -65,6 +67,25 @@ const InstallModal: React.FC<InstallModalProps> = ({
     useZoneClusterHost(form, visible);
 
   const [remoteValidateIp] = useMutation(CHECK_IP_AVAILABILITY);
+
+  const validateDiskSize = useCallback(
+    async (
+      _rule: unknown,
+      value: { number?: number; unit?: string } | undefined,
+    ) => {
+      if (typeof value?.number !== "number") {
+        return;
+      }
+
+      if (!isMigrationServiceDiskSizeValid(value)) {
+        throw intl.formatMessage({
+          id: "migration.install.disk.minimum",
+          defaultMessage: "硬盘容量不能小于 100 GB",
+        });
+      }
+    },
+    [intl],
+  );
 
   const submitHandle = useCallback(
     async (_data: Record<string, unknown>) => {
@@ -298,9 +319,9 @@ const InstallModal: React.FC<InstallModalProps> = ({
             defaultMessage: "Disk 1",
           })}
           required
-          rules={[isRequired()]}
+          rules={[isRequired(), { validator: validateDiskSize }]}
         >
-          <InputUnit unitList={unitList} min={1} />
+          <InputUnit unitList={diskUnitList} min={1} />
         </Form.Item>
 
         <Form.Item
@@ -322,8 +343,7 @@ const InstallModal: React.FC<InstallModalProps> = ({
                   <ReactMarkdown>
                     {intl.formatMessage({
                       id: "migration.install.network.tooltip",
-                      defaultMessage:
-                        "### Migration Network\n\nThe selected distributed port group must maintain network connectivity with both the source and target platforms to ensure proper data transmission.",
+                      defaultMessage: "### Migration Network\n\nThe selected distributed port group must maintain network connectivity with both the source and target platforms to ensure proper data transmission.",
                     })}
                   </ReactMarkdown>
                 }
@@ -455,7 +475,7 @@ IP address assignment depends on the migration network configuration:
                   ]}
                 >
                   {_l3Network.enableIPAM ? (
-                    <IpInput
+                    <L3NetworkIpInput
                       key={_l3Network.uuid}
                       l3NetworkUuid={_l3Network.uuid}
                       ipVersion={4}

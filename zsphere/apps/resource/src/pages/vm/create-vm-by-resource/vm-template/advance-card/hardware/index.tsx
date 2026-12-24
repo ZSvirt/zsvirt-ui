@@ -354,7 +354,7 @@ const HardwareInfo: React.FC<IProps> = ({ form, visible, vmTemplate }) => {
           ...config,
           [`nicUuid-${index}`]: nic.uuid,
           [`netCardState-${index}`]: nic.state === "enable",
-          [`l3NetworkUuids-${index}`]: [nic.l3Network],
+          [`l3NetworkUuids-${index}`]: nic.l3Network ? [nic.l3Network] : [],
           [`nicType-${index}`]: nic.driverType,
           [`gateway4-${index}`]: ipv4?.gateway,
           [`gateway6-${index}`]: ipv6?.gateway,

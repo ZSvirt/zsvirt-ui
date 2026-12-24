@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'create.zwatchEndpoint' | 'enable' | 'disable' | 'edit' | 'edit.zsv' | 'editConfig' | 'add.alarm' | 'remove.alarm' | 'remove.endpoint.in.resource.row' | 'remove.endpoint.in.event.row' | 'test.message' | 'send.testMsg' | 'delete' | 'add.in.alarm.resource' | 'remove.in.alarm.resource' | 'add.in.alarm.event' | 'remove.in.alarm.event' | 'add.in.alarm.third.party' | 'remove.in.alarm.third.party' | 'add.in.monitor.group' | 'remove.in.monitor.group'
+type IKey = 'create.zwatchEndpoint' | 'enable' | 'disable' | 'edit' | 'edit.zsv' | 'editConfig' | 'add.alarm' | 'remove.alarm' | 'remove.endpoint.in.resource.row' | 'remove.endpoint.in.event.row' | 'test.message' | 'send.testMsg' | 'delete' | 'add.in.alarm.resource' | 'remove.in.alarm.resource' | 'add.in.alarm.event' | 'remove.in.alarm.event'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'create.zwatchEndpoint',
@@ -187,42 +186,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
           type: 'action'
         },
       },
-      {
-        key: 'add.in.alarm.third.party',
-        name: intl.formatMessage({ id: 'add.zwatchEndpoint', defaultMessage: 'Add Endpoint' }),
-        auth: {
-          authKey: 'add.in.alarm.third.party',
-          resource: 'zwatch.endpoint',
-          type: 'action'
-        },
-      },
-      {
-        key: 'remove.in.alarm.third.party',
-        name: intl.formatMessage({ id: 'remove.zwatchEndpoint', defaultMessage: 'Remove Endpoint' }),
-        auth: {
-          authKey: 'remove.in.alarm.third.party',
-          resource: 'zwatch.endpoint',
-          type: 'action'
-        },
-      },
-      {
-        key: 'add.in.monitor.group',
-        name: intl.formatMessage({ id: 'add.zwatchEndpoint', defaultMessage: 'Add Endpoint' }),
-        auth: {
-          authKey: 'add.in.monitor.group',
-          resource: 'zwatch.endpoint',
-          type: 'action'
-        },
-      },
-      {
-        key: 'remove.in.monitor.group',
-        name: intl.formatMessage({ id: 'remove.zwatchEndpoint', defaultMessage: 'Remove Endpoint' }),
-        auth: {
-          authKey: 'remove.in.monitor.group',
-          resource: 'zwatch.endpoint',
-          type: 'action'
-        },
-      },
     ],
 
     viewMap: {
@@ -250,38 +213,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['create.zwatchEndpoint', 'enable', 'disable'],
         activeKeys: ['delete'],
       },
-      'sub.alarm.event/row': {
-        extraKeys: [],
-        activeKeys: ['remove.in.alarm.event'],
-      },
-      'sub.alarm.event/toolbar': {
-        extraKeys: ['add.in.alarm.event', 'remove.in.alarm.event'],
-        activeKeys: [],
-      },
-      'sub.alarm.resource/row': {
-        extraKeys: [],
-        activeKeys: ['remove.in.alarm.resource'],
-      },
-      'sub.alarm.resource/toolbar': {
-        extraKeys: ['add.in.alarm.resource', 'remove.in.alarm.resource'],
-        activeKeys: [],
-      },
-      'sub.alarm.third.party/row': {
-        extraKeys: [],
-        activeKeys: ['remove.in.alarm.third.party'],
-      },
-      'sub.alarm.third.party/toolbar': {
-        extraKeys: ['add.in.alarm.third.party', 'remove.in.alarm.third.party'],
-        activeKeys: [],
-      },
-      'sub.monitor.group/row': {
-        extraKeys: [],
-        activeKeys: ['remove.in.monitor.group'],
-      },
-      'sub.monitor.group/toolbar': {
-        extraKeys: ['add.in.monitor.group', 'remove.in.monitor.group'],
-        activeKeys: [],
-      },
       'sub.virtualization.event/row': {
         extraKeys: [],
         activeKeys: ['edit.zsv', 'editConfig', 'remove.endpoint.in.event.row', 'delete'],
@@ -298,37 +229,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['add.in.alarm.resource', 'remove.in.alarm.resource'],
         activeKeys: [],
       },
-      'sub.virtualization/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'edit.zsv', 'editConfig', 'add.alarm', 'remove.alarm', 'test.message', 'send.testMsg', 'delete'],
-      },
-      'sub.virtualization/toolbar': {
-        extraKeys: ['create.zwatchEndpoint', 'enable', 'disable', 'delete'],
-        activeKeys: [],
-      },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('zwatch-endpoint', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

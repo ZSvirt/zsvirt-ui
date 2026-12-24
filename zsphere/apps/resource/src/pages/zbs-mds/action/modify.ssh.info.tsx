@@ -81,8 +81,8 @@ const Action: React.FC<IActionWrapperProps<ICbdMds>> = ({
     const payload: IUpdateCbdMdsPayload = {
       uuid,
       addr: current?.addr ?? "",
-      password: Encrypt(values.password),
       ...values,
+      password: Encrypt(values.password),
     };
 
     doAction({
@@ -124,6 +124,8 @@ const Action: React.FC<IActionWrapperProps<ICbdMds>> = ({
               defaultMessage: "SSH Port",
             })}
             required
+            min={1}
+            max={65535}
             className={styles["width-320"]}
           />
           <InputField

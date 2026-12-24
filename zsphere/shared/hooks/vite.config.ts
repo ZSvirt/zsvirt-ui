@@ -22,6 +22,10 @@ const allDeps = new Set([
 const externalDeps = [...allDeps].map(
   (dep) => new RegExp(`^${dep.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(/.*)?$`),
 );
+const uploadConfirmDialogSource = path.resolve(
+  __dirname,
+  "../design-biz/src/components/dialog/upload-confirm-dialog.tsx",
+);
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -62,6 +66,10 @@ export default defineConfig({
     target: "chrome66",
   },
   test: {
+    alias: {
+      "@zstack/zsphere-design-biz/upload-confirm-dialog":
+        uploadConfirmDialogSource,
+    },
     environment: "jsdom",
     coverage: {
       provider: "v8",

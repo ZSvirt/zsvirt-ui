@@ -6,7 +6,7 @@ import { OperationLongjobStatus } from "@zstack/zsphere-types";
 import type { OperationLog } from "@zstack/zsphere-types/graphql";
 import { usePersistFn } from "ahooks";
 import { includes } from "lodash-es";
-import React, { useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import {
@@ -53,13 +53,23 @@ const uploadCancelableStatuses = [
   ...UPLOAD_AUTO_RETRY_STATUSES,
   "RETRY_EXHAUSTED",
 ];
+const DEFAULT_REFRESH_DELAY_MS = 2000;
+const RESUME_REFRESH_DELAY_MS = 5000;
+type OptimisticUploadStatus = "PAUSED" | "UPLOADING";
 
 export const ResumeButton: React.FC<{
   operationLog: OperationLog;
   longJobState: OperationLongjobStatus;
   setLongJobState: Function;
+  refreshOperationLog?: () => unknown;
   complete: any;
-}> = ({ operationLog, longJobState, setLongJobState, complete }) => {
+}> = ({
+  operationLog,
+  longJobState,
+  setLongJobState,
+  refreshOperationLog,
+  complete,
+}) => {
   const intl = useIntl();
   const resume = useZsvResume();
   const { getUploadSession, refreshUploadSessions } =
@@ -68,7 +78,21 @@ export const ResumeButton: React.FC<{
     () => getAllLongjobs(operationLog)?.[0],
     [operationLog],
   );
+  const [optimisticUploadStatus, setOptimisticUploadStatus] =
+    useState<OptimisticUploadStatus>();
   const uploadSession = getUploadSession(currentLongjob?.longJobUuid);
+  const effectiveUploadStatus = optimisticUploadStatus ?? uploadSession?.status;
+
+  useEffect(() => {
+    setOptimisticUploadStatus(undefined);
+  }, [currentLongjob?.longJobUuid]);
+
+  useEffect(() => {
+    if (complete || uploadSession?.status === optimisticUploadStatus) {
+      setOptimisticUploadStatus(undefined);
+    }
+  }, [complete, optimisticUploadStatus, uploadSession?.status]);
+
   const operationLogWithUploadSession = useMemo(
     () =>
       uploadSession
@@ -83,6 +107,17 @@ export const ResumeButton: React.FC<{
     }
     return resume(operationLogWithUploadSession);
   }, [operationLog, operationLogWithUploadSession, resume]);
+
+  const refreshTaskState = useCallback(
+    (delay = DEFAULT_REFRESH_DELAY_MS) => {
+      void refreshUploadSessions({ force: true });
+      window.setTimeout(() => {
+        void refreshUploadSessions({ force: true });
+        void refreshOperationLog?.();
+      }, delay);
+    },
+    [refreshOperationLog, refreshUploadSessions],
+  );
 
   const doAction = useAction();
 
@@ -142,15 +177,22 @@ export const ResumeButton: React.FC<{
     uploadSession?.resumable &&
     !localUpload &&
     !complete &&
-    uploadContinueStatuses.includes(uploadSession.status),
+    Boolean(effectiveUploadStatus) &&
+    uploadContinueStatuses.includes(effectiveUploadStatus),
   );
-  const uploadAutoRetrying = isUploadAutoRetryingStatus(uploadSession?.status);
+  const uploadAutoRetrying = isUploadAutoRetryingStatus(effectiveUploadStatus);
   const uploadCancelable = Boolean(
-    uploadSession?.status &&
-    uploadCancelableStatuses.includes(uploadSession.status),
+    effectiveUploadStatus &&
+    uploadCancelableStatuses.includes(effectiveUploadStatus),
   );
-  const paused: boolean = longJobState === OperationLongjobStatus.SUSPENDED;
-  const running: boolean = longJobState === OperationLongjobStatus.RUNNING;
+  const longJobPaused = longJobState === OperationLongjobStatus.SUSPENDED;
+  const longJobRunning = longJobState === OperationLongjobStatus.RUNNING;
+  const uploadSessionPaused = effectiveUploadStatus === "PAUSED";
+  const uploadSessionRunning = effectiveUploadStatus === "UPLOADING";
+  const paused: boolean = longJobPaused || uploadSessionPaused;
+  const running: boolean =
+    !longJobPaused &&
+    (uploadSessionRunning || (!uploadSessionPaused && longJobRunning));
   const supportsPause = !includes(
     notSupportPauseApiList,
     currentLongjob?.jobName,
@@ -177,8 +219,12 @@ export const ResumeButton: React.FC<{
       style={{ marginRight: 4 }}
       icon={<Icon type="play-circle" />}
       onClick={() => {
-        pauseAndGoingOn?.goingOn();
-        void refreshUploadSessions({ force: true });
+        pauseAndGoingOn?.goingOn({
+          onResumeStarted: () => {
+            setOptimisticUploadStatus("UPLOADING");
+            refreshTaskState(RESUME_REFRESH_DELAY_MS);
+          },
+        });
       }}
     >
       {waitingForFile
@@ -205,7 +251,12 @@ export const ResumeButton: React.FC<{
             style={{ marginRight: 4 }}
             icon={<Icon type="pause-circle" />}
             onClick={() => {
-              pauseAndGoingOn?.pause();
+              pauseAndGoingOn?.pause({
+                onPaused: () => {
+                  setOptimisticUploadStatus("PAUSED");
+                  refreshTaskState();
+                },
+              });
             }}
           >
             {intl.formatMessage({

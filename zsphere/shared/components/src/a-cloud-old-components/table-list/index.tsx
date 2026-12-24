@@ -11,6 +11,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useIntl } from "react-intl";
 
 import { getBaseCls } from "../../_utils/common";
 import Action from "../action";
@@ -120,9 +121,11 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
     disabledLoading = false,
     preserveSelectedOnQueryChange = false,
     controller,
+    filterItem,
   } = props;
 
   const instanceId = useRef(uniqueId("table-instance-")).current;
+  const intl = useIntl();
 
   const { hasAuth } = useAuth();
 
@@ -216,6 +219,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
     list: dataSource,
     total,
     loading: dataLoading,
+    error: dataError,
     refetch,
     query,
     setQuery,
@@ -243,6 +247,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
     instanceId,
   });
   const loading = dataLoading || resourceAttributeColumnLoading;
+  const showQueryError = !skip && !loading && !!dataError;
 
   usePreFetch({
     defaultQuery: defaultQuery,
@@ -253,7 +258,12 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
     graphqlConfig,
   });
 
-  //
+  const filteredDataSource = useMemo(
+    () =>
+      filterItem ? dataSource.filter((item) => !filterItem(item)) : dataSource,
+    [dataSource, filterItem],
+  );
+
   useLayoutEffect(() => {
     if (preserveSelectedOnQueryChange) return;
     setSelectedList([]);
@@ -412,6 +422,21 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
               query={query}
               rowKey={rowKey}
               loading={loading}
+              locale={
+                showQueryError
+                  ? {
+                      emptyText: (
+                        <span className={`${baseCls}-query-error`} role="alert">
+                          {intl.formatMessage({
+                            id: "queryDataFailed",
+                            defaultMessage:
+                              "Couldn't load the data. Try again.",
+                          })}
+                        </span>
+                      ),
+                    }
+                  : undefined
+              }
               viewMap={actionConfig?.viewMap}
               menuList={actionConfig?.list}
               source={source}
@@ -419,7 +444,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
               setQuery={setQuery}
               onChange={tableOnChange as any}
               expandable={expandable}
-              dataSource={dataSource}
+              dataSource={filteredDataSource}
               renderAction={renderActionMemo}
               renderRowTooltip={renderRowTooltip}
               selectedList={selectedList as any}
@@ -465,10 +490,12 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
       tableOnChange,
       paginationProps,
       actionConfig,
-      dataSource,
       expandable,
+      filteredDataSource,
       getActionComponent,
       loading,
+      showQueryError,
+      intl,
       pagination,
       query,
       rowKey,
@@ -514,7 +541,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
       toggleOptionsMemo
         .find(({ key }) => key === renderKey)
         ?.render?.({
-          dataSource,
+          dataSource: filteredDataSource,
           value: selectedList,
           onChange: setSelectedList,
           refetch,
@@ -522,7 +549,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
 
     [
       toggleOptionsMemo,
-      dataSource,
+      filteredDataSource,
       selectedList,
       setSelectedList,
       refetch,
@@ -563,7 +590,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
     menuList: actionConfig?.list,
     setCustomRefresh,
     customRefresh,
-    dataSource,
+    dataSource: filteredDataSource,
     iQuery: query,
     query,
     gql,
@@ -665,7 +692,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
       const RenderFooter = footer;
       return (
         <RenderFooter
-          dataSource={dataSource}
+          dataSource={filteredDataSource}
           selectedList={selectedList}
           setSelectedList={setSelectedList}
           refetch={refetch}
@@ -676,7 +703,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
     }
   }, [
     footer,
-    dataSource,
+    filteredDataSource,
     selectedList,
     setSelectedList,
     refetch,
@@ -715,7 +742,7 @@ function TableList<T extends Item>(props: ITableListProps<T>) {
       {shouldRenderDetail && (
         <TableDetail
           rowKey={rowKey as unknown as string}
-          dataSource={dataSource}
+          dataSource={filteredDataSource}
           renderRowDetail={renderRowDetail}
         />
       )}

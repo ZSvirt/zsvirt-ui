@@ -37,6 +37,7 @@ export const transformParams = (
   const payload: any = {
     uuid: realSource?.uuid, //备份 uuid
     name,
+    vmEncryption: params.vmEncryption,
     memorySize: parseNumber(memorySize?.number, memorySize?.unit) ?? 0,
     cpuNum: totalCoreNum,
     strategy: strategy
@@ -379,6 +380,17 @@ export const transformParams = (
       dataDiskList[Number(key.split("-")[1])].diskSharable = diskShare;
     }
 
+    if (key.indexOf("diskEncryption-") !== -1) {
+      const diskEncryption = params[key];
+      const diskIndex = Number(key.split("-")[1]);
+      if (params[`diskCreateType-${diskIndex}`] !== "rdm") {
+        if (!dataDiskList[diskIndex]) {
+          dataDiskList[diskIndex] = {};
+        }
+        dataDiskList[diskIndex].encrypted = diskEncryption;
+      }
+    }
+
     if (key.indexOf("allocationType-") !== -1) {
       const diskAllocationType = params[key];
       if (!dataDiskList[Number(key.split("-")[1])]) {
@@ -647,6 +659,9 @@ export const transformParams = (
     if (disk.primaryStorageUuid) {
       diskAO.primaryStorageUuid = disk.primaryStorageUuid;
     }
+    if (typeof disk.encrypted === "boolean") {
+      diskAO.encrypted = disk.encrypted;
+    }
 
     const diskTags: string[] = [];
     if (i === 0) {
@@ -785,6 +800,9 @@ export const transformParams = (
             if (item?.diskSize) {
               newResult.size = item.diskSize;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -803,6 +821,9 @@ export const transformParams = (
             if (item?.templateUuid) {
               newResult.templateUuid = item.templateUuid;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -815,6 +836,9 @@ export const transformParams = (
 
             if (item?.createDiskUuid) {
               newResult.sourceUuid = item?.createDiskUuid;
+            }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
             }
             return newResult;
           }

@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'host' | 'attachType' | 'iManufacturer' | 'iProduct' | 'state' | 'usbVersion' | 'vmInstance' | 'createDate' | '__action__'
+type IKey = 'name' | 'host' | 'iManufacturer' | 'iProduct' | 'state' | 'usbVersion' | 'vmInstance' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -68,33 +67,6 @@ function useColumnConfig<T extends Item>(
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap items-center gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'attach.type', defaultMessage: 'Attach Mode' }),
-        i18nKey: 'attach.type',
-        key: 'attachType',
-        width: 140,
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('attachType', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('attachType', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
                 <div className="min-w-0 flex-auto">
                   {renderText(value)}
                 </div>
@@ -277,11 +249,8 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': [],
       'select': ['name', 'host', 'iProduct', 'state', 'usbVersion', 'createDate'],
-      'sub.cluster': ['name', 'host', 'attachType', 'iManufacturer', 'iProduct', 'state', 'usbVersion', 'vmInstance', 'createDate'],
       'sub.host': ['name', 'iManufacturer', 'iProduct', 'state', 'usbVersion', 'vmInstance', 'createDate'],
-      'sub.vm': ['name', 'host', 'attachType', 'iManufacturer', 'iProduct', 'state', 'usbVersion', 'createDate'],
     }
   }), [intl, getServerTime])
 

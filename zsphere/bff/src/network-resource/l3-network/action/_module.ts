@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common'
 
+import { ZnsNetworkProjectionModule } from '@/network-resource/zns-network-projection/zns-network-projection.module'
+
 import { AddDnsToL3NetworkService } from './add-dns'
 import { CreateL3NetworkActionService } from './create-l3-network'
 import { AddDnsTaskService } from './create/add-dns-task.service'
@@ -12,6 +14,7 @@ import { RemoveDnsFromL3NetworkService } from './remove-dns'
 import { UpdateL3NetworkService } from './update'
 
 @Module({
+  imports: [ZnsNetworkProjectionModule],
   providers: [
     AddDnsToL3NetworkService,
     RemoveDnsFromL3NetworkService,

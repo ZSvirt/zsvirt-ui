@@ -75,7 +75,7 @@ export class L3NetworkResolver extends ResourceAttributeFieldResolver {
   }
 
   // query 详情页
-  @Query(() => L3Network)
+  @Query(() => L3Network, { nullable: true })
   async l3Network(@Args('uuid') uuid: string) {
     const queryArgs = {
       conditions: [
@@ -86,7 +86,7 @@ export class L3NetworkResolver extends ResourceAttributeFieldResolver {
       ]
     }
     const result = await this.queryL3NetworkService.query(queryArgs)
-    return result.list[0]
+    return result.list[0] ?? null
   }
   // getCount
   @Query(() => L3NetworkCountResp)

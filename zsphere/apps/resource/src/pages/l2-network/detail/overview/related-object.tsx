@@ -1,12 +1,11 @@
-import { List, ResourceName } from "@zstack/zsphere-components";
-import { DraggableCard } from "@zstack/zsphere-components";
+import { DraggableCard, List, ResourceName } from "@zstack/zsphere-components";
 import { LeftNavType } from "@zstack/zsphere-types";
-import type { L2Network as IL2Network } from "@zstack/zsphere-types/graphql";
+import type { L2Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 interface IProps {
-  current: IL2Network;
+  current: L2Network;
   onCollapseChange?: (e: boolean) => void;
   collapsed?: boolean;
 }

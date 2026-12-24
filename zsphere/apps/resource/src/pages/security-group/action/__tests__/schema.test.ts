@@ -6,7 +6,10 @@ vi.mock("@zstack/zsphere-utils", () => ({
 
 import { createMockIntl } from "@zstack/form/testing";
 
-import { createSecurityGroupSchema } from "../schema";
+import {
+  createImportSecurityGroupRulesSchema,
+  createSecurityGroupSchema,
+} from "../schema";
 
 const intl = createMockIntl();
 
@@ -24,5 +27,13 @@ describe("security group action schemas", () => {
       name: "security-group",
       description: "",
     });
+  });
+
+  it("validates security group rule import file", () => {
+    const schema = createImportSecurityGroupRulesSchema(intl);
+    const file = { name: "rules.csv" };
+
+    expect(() => schema.parse({ file: null })).toThrow("请选择");
+    expect(schema.parse({ file })).toEqual({ file });
   });
 });

@@ -17,6 +17,7 @@ import { VolumeDataloader } from '../volume/volume.dataloader'
 import { ZSVResourceSnapshotQueryService } from './resource-snapshot-query/zsv-snapshot-query.service'
 import {
   SnapshotGroupDataloader,
+  SnapshotGroupIncompleteDataloader,
   SnapshotGroupSizeDataloader
 } from './resource-snapshot.dataloader'
 import {
@@ -32,7 +33,8 @@ import {
   VolumeSnapshotTree,
   VolumeSnapshotGroupListResp,
   CheckMemorySnapshotGroupConflictResult,
-  CheckMemorySnapshotGroupConflictArgs
+  CheckMemorySnapshotGroupConflictArgs,
+  ZSVVolumeSnapshotGroupTree
 } from './resource-snapshot.model'
 import { QuerySnapshotArgs } from './resource-snapshot.model'
 import { ResourcesnapshotService } from './resource-snapshot.service'
@@ -150,23 +152,16 @@ export class VolumeSnapshotTreeListResolver {
 @Resolver(VolumeSnapshotGroup)
 export class VolumeSnapshotGroupResolver {
   @Inject() zsvResourceSnapshotQueryService: ZSVResourceSnapshotQueryService
+  @Inject() snapshotGroupIncompleteDataloader: SnapshotGroupIncompleteDataloader
   @Inject() snapshotGroupSizeDataloader: SnapshotGroupSizeDataloader
   @Inject() vmInstanceDataLoader: VmInstanceDataloader
 
   @Query(() => VolumeSnapshotGroup)
-  async volumeSnapshotGroup(@Args('uuid') uuid: string) {
-    const queryArgs = {
-      conditions: [
-        {
-          key: 'uuid',
-          value: uuid
-        }
-      ]
-    }
-    const {
-      list: [sanpshotGroup]
-    } = await this.zsvResourceSnapshotQueryService.queryGroupList(queryArgs)
-    return sanpshotGroup
+  volumeSnapshotGroup(
+    @Args('uuid') uuid: string,
+    @Args('vmInstanceUuid', { type: () => String, nullable: true }) vmInstanceUuid?: string | null
+  ) {
+    return this.zsvResourceSnapshotQueryService.queryGroupDetail(uuid, vmInstanceUuid)
   }
 
   @Query(() => VolumeSnapshotGroupListResp)
@@ -174,14 +169,29 @@ export class VolumeSnapshotGroupResolver {
     return await this.zsvResourceSnapshotQueryService.queryGroupList(queryArgs)
   }
 
+  @Query(() => ZSVVolumeSnapshotGroupTree)
+  zsvVolumeSnapshotGroupTree(
+    @Args('vmInstanceUuid', { type: () => String }) vmInstanceUuid: string
+  ) {
+    return this.zsvResourceSnapshotQueryService.getVolumeSnapshotGroupTree(vmInstanceUuid)
+  }
+
   @ResolveField(() => SnapshotType)
   async snapshotType() {
     return SnapshotType.Group
   }
 
+  @ResolveField(() => Boolean)
+  incomplete(@Parent() snapshotGroup: VolumeSnapshotGroup) {
+    return (
+      snapshotGroup.incomplete ??
+      this.snapshotGroupIncompleteDataloader.query(snapshotGroup.vmInstanceUuid, snapshotGroup.uuid)
+    )
+  }
+
   @ResolveField()
   async totalSize(@Parent() snapshotGroup: VolumeSnapshotGroup) {
-    return this.snapshotGroupSizeDataloader.query(snapshotGroup.uuid)
+    return snapshotGroup.totalSize ?? this.snapshotGroupSizeDataloader.query(snapshotGroup.uuid)
   }
 
   @ResolveField()
@@ -223,7 +233,10 @@ export class ZSVSnapshotGroupByVolumeResolver {
   }
 
   @ResolveField(() => VmInstance)
-  async vm(@Parent() snapshot: SnapshotGroupByVolume) {
+  vm(@Parent() snapshot: SnapshotGroupByVolume) {
+    if (snapshot.vm) {
+      return snapshot.vm
+    }
     return this.vmInstanceByVolumeDataloader.query(snapshot.volumeUuid, snapshot.volumeUuid)
   }
 }

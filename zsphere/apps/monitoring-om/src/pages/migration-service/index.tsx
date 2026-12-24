@@ -71,13 +71,18 @@ const MigrationManagement: React.FC = () => {
   return (
     <div className="main-list-header-tabs-container main-list-header-tabs-detail">
       <Header.List
+        className={
+          !initialLoading && !isServiceInstalled
+            ? "border-0 border-b border-solid border-neutral-300"
+            : undefined
+        }
         title={intl.formatMessage({
           id: "virtualization.migration.service",
           defaultMessage: "Migration Service",
         })}
       />
       {initialLoading ? null : isServiceInstalled ? (
-        <Overview />
+        <Overview onPackageRefresh={packageStatus.getSoftwarePackage} />
       ) : (
         <Init packageStatus={packageStatus} />
       )}

@@ -7,6 +7,7 @@ import { useActionConfig } from "../config";
 
 interface IProps extends IListProps<IAccount> {
   toolbar?: string[];
+  disableTypeFilter?: boolean;
 }
 
 const AccountList: React.FC<IProps> = ({ ...props }) => {

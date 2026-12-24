@@ -127,7 +127,7 @@ environment, installed edition, and permissions of the signed-in account.
 
 - React 18.3.1 and TypeScript 5.9.3
 - React Router 7.18.0 and React Intl 6.7.0
-- Rsbuild 2.0.0, Rspack 2.0.0, and Module Federation 2.8.1
+- Rsbuild 2.2.0, Rspack 2.2.0, and Module Federation 2.8.1
 
 **Workspace and quality**
 
@@ -160,7 +160,7 @@ environment, installed edition, and permissions of the signed-in account.
 
 ## Prerequisites
 
-- Node.js 22.13 or later.
+- Node.js 22.23.4+, 24.22.1+, or 26.12.1+ within the corresponding major release, as specified by the root `engines.node` setting.
 - pnpm 11.9.0, as pinned by the root `packageManager` setting.
 - macOS or Linux. The workspace start commands use a POSIX shell.
 

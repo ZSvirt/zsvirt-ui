@@ -1,17 +1,29 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  GoneException,
+  Inject,
+  Injectable
+} from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 import { Op } from 'sequelize'
 
 import { Logger } from '@/common/logger/logger.decorator'
 import type { ZSLoggerService } from '@/common/logger/logger.service'
 import { ZsResumableUploadSession } from '@/model/resumable-upload-session.model'
+import { ZsAction } from '@/model/zs-action.model'
 import { ZsLongJob } from '@/model/zs-long-job.model'
 import { ZsSession } from '@/model/zs-session.model'
 
-import { UploadJobRetryService } from './upload-job-retry.service'
+import { UploadJobAssociationError, UploadJobRetryService } from './upload-job-retry.service'
 import { UploadOffsetResolverService } from './upload-offset-resolver.service'
+import { UploadSessionPolicy, UploadSessionPolicyRegistry } from './upload-session-policy.registry'
 
-export type UploadSessionType = 'image' | 'storagePackage' | 'migrationServicePackage'
+export type UploadSessionType =
+  | 'image'
+  | 'storagePackage'
+  | 'migrationServicePackage'
+  | 'platformServicePackage'
 
 export type UploadSessionStatus =
   | 'UPLOADING'
@@ -27,6 +39,8 @@ export type UploadSessionStatus =
   | 'RETRY_EXHAUSTED'
   | 'EXPIRED'
 
+export type UploadSessionPauseReason = 'USER'
+
 export interface RegisterUploadSessionPayload {
   uploadType: UploadSessionType
   hash: string
@@ -38,6 +52,7 @@ export interface RegisterUploadSessionPayload {
   uploadUrl?: string
   offset?: number
   status?: UploadSessionStatus
+  pauseReason?: UploadSessionPauseReason | string | null
   errorReason?: string
   jobName?: string
   jobData?: string
@@ -62,6 +77,7 @@ export interface UpdateUploadSessionPayload {
   longJobUuid?: string
   offset?: number
   status?: UploadSessionStatus
+  pauseReason?: UploadSessionPauseReason | string | null
   uploadUrl?: string | null
   artifactUuid?: string | null
   errorReason?: string
@@ -92,6 +108,7 @@ export interface UploadSessionDto extends RegisterUploadSessionPayload {
   sessionId?: string
   userUuid?: string
   accountUuid?: string
+  actionId?: string
   status: UploadSessionStatus
   offset: number
   resumable: boolean
@@ -113,6 +130,10 @@ export interface UploadSessionDto extends RegisterUploadSessionPayload {
   previousLongJobUuid?: string
   retryOwner?: string
   retryLockedUntil?: Date
+  pauseReason?: string
+  longJobState?: string
+  shouldResumeLongJob?: boolean
+  shouldRefreshOperationLog?: boolean
 }
 
 interface UploadSessionOwner {
@@ -128,7 +149,11 @@ export interface UploadJobRetryResult {
 }
 
 export interface UploadJobRetryServiceLike {
-  recreateUploadJob(session: UploadSessionDto): Promise<UploadJobRetryResult>
+  recreateUploadJob(
+    session: UploadSessionDto,
+    onSubmitted: (longJobUuid: string) => Promise<void>
+  ): Promise<UploadJobRetryResult>
+  resumeUploadJobTarget(session: UploadSessionDto): Promise<UploadJobRetryResult>
 }
 
 export interface ResolveUploadTargetOptions {
@@ -143,12 +168,18 @@ export interface ResolvedUploadTarget {
   fileSize?: number
 }
 
+export interface AcknowledgeUploadChunkPayload {
+  start: number
+  end: number
+}
+
 type UploadSessionUpdateData = Partial<
   Pick<
     ZsResumableUploadSession,
     | 'longJobUuid'
     | 'offset'
     | 'status'
+    | 'pauseReason'
     | 'uploadUrl'
     | 'artifactUuid'
     | 'errorReason'
@@ -215,6 +246,8 @@ const TERMINAL_LONG_JOB_STATUS_MAP: Record<string, UploadSessionStatus> = {
   CANCELLED: 'CANCELED'
 }
 const SUSPENDED_LONG_JOB_STATUSES = ['SUSPENDED']
+const CANCELING_LONG_JOB_STATUSES = ['CANCELING']
+const ACTION_SUSPENDED_STATUS = 'Suspended'
 const FILE_AVAILABLE_RETRY_SCHEDULING_STATUSES: UploadSessionStatus[] = [
   'WAITING_FOR_FILE_CHECK',
   'RETRY_WAITING'
@@ -244,14 +277,25 @@ export class UploadSessionService {
   @InjectModel(ZsLongJob)
   private readonly zsLongJobModel: typeof ZsLongJob
 
+  @InjectModel(ZsAction)
+  private readonly zsActionModel: typeof ZsAction
+
   @Inject()
   private readonly uploadOffsetResolver?: UploadOffsetResolverService
 
   @Inject()
   private readonly uploadJobRetryService?: UploadJobRetryService
 
+  @Inject()
+  private readonly uploadSessionPolicyRegistry?: UploadSessionPolicyRegistry
+
   @Logger(UploadSessionService.name)
   private readonly logger?: ZSLoggerService
+
+  private readonly acknowledgedChunkRanges = new Map<
+    string,
+    Array<{ start: number; end: number }>
+  >()
 
   async register(
     sessionId: string,
@@ -261,6 +305,7 @@ export class UploadSessionService {
     const now = new Date()
     const expiresAt =
       this.resolveDate(payload.expiresAt) ?? new Date(now.getTime() + UPLOAD_SESSION_TTL)
+    const status = payload.status ?? 'UPLOADING'
     const data = {
       sessionId: owner.sessionId,
       userUuid: owner.userUuid,
@@ -274,7 +319,8 @@ export class UploadSessionService {
       artifactUuid: payload.artifactUuid,
       uploadUrl: payload.uploadUrl,
       offset: payload.offset ?? 0,
-      status: payload.status ?? 'UPLOADING',
+      status,
+      pauseReason: payload.pauseReason ?? (status === 'PAUSED' ? 'USER' : null),
       errorReason: payload.errorReason,
       jobName: payload.jobName,
       jobData: payload.jobData,
@@ -339,6 +385,35 @@ export class UploadSessionService {
     })
     const terminalLongJobUuids = await this.syncTerminalLongJobs(sessions)
     return sessions
+      .filter(
+        session =>
+          this.isRecoveryEnabled(session.uploadType as UploadSessionType) &&
+          !terminalLongJobUuids.has(session.longJobUuid)
+      )
+      .map(session => this.toDto(session))
+  }
+
+  async findResumableByHash(
+    sessionId: string,
+    uploadType: UploadSessionType,
+    hash: string
+  ): Promise<UploadSessionDto[]> {
+    if (!this.isRecoveryEnabled(uploadType)) {
+      return []
+    }
+    const owner = await this.resolveOwner(sessionId)
+    const sessions = await this.uploadSessionModel.findAll({
+      where: {
+        uploadType,
+        hash,
+        status: { [Op.in]: RESUMABLE_UPLOAD_SESSION_STATUSES },
+        expiresAt: { [Op.gt]: new Date() },
+        ...this.getOwnerWhere(owner)
+      },
+      order: [['lastOpDate', 'DESC']]
+    })
+    const terminalLongJobUuids = await this.syncTerminalLongJobs(sessions)
+    return sessions
       .filter(session => !terminalLongJobUuids.has(session.longJobUuid))
       .map(session => this.toDto(session))
   }
@@ -358,7 +433,44 @@ export class UploadSessionService {
     }
 
     await session.update(this.compactUpdatePayload(payload))
-    return this.toDto(session)
+    if (payload.status && TERMINAL_UPLOAD_SESSION_STATUSES.includes(payload.status)) {
+      this.clearAcknowledgedChunkRanges(owner, longJobUuid)
+    }
+    return this.withLongJobAndActionHints(this.toDto(session))
+  }
+
+  async acknowledgeChunk(
+    sessionId: string,
+    longJobUuid: string,
+    payload: AcknowledgeUploadChunkPayload
+  ): Promise<UploadSessionDto | null> {
+    const owner = await this.resolveOwner(sessionId)
+    const session = await this.uploadSessionModel.findOne({
+      where: { longJobUuid, ...this.getOwnerWhere(owner) }
+    })
+
+    if (!session) {
+      return null
+    }
+
+    const start = this.toSafeNonNegativeInteger(payload.start)
+    const end = this.toSafeNonNegativeInteger(payload.end)
+    if (start === undefined || end === undefined || end <= start) {
+      return this.withLongJobAndActionHints(this.toDto(session))
+    }
+
+    const currentOffset = this.toSafeNonNegativeInteger((session as any).offset) ?? 0
+    const nextOffset = this.resolveAcknowledgedChunkOffset(owner, longJobUuid, currentOffset, {
+      start,
+      end
+    })
+
+    await session.update(
+      this.compactUpdatePayload({
+        offset: nextOffset
+      })
+    )
+    return this.withLongJobAndActionHints(this.toDto(session))
   }
 
   async updateFileAvailability(
@@ -434,7 +546,7 @@ export class UploadSessionService {
           maxRetryCount
         })
       )
-      return this.toDto(session)
+      return this.withLongJobAndActionHints(this.toDto(session))
     }
 
     if (retryCount >= maxRetryCount) {
@@ -496,15 +608,60 @@ export class UploadSessionService {
     })
 
     if (!session) {
+      this.logUploadResume('offset-resolve-miss', {
+        longJobUuid,
+        sessionId,
+        ownerUserUuid: owner.userUuid,
+        ownerAccountUuid: owner.accountUuid
+      })
+      return null
+    }
+
+    const dto = this.toDto(session)
+    if (!this.isRecoveryEnabled(dto.uploadType)) {
+      this.logUploadResume('offset-resolve-skip', {
+        longJobUuid,
+        uploadType: dto.uploadType,
+        reason: 'upload-recovery-disabled'
+      })
       return null
     }
 
     if (!this.uploadOffsetResolver) {
-      return this.toDto(session)
+      this.logUploadResume('offset-resolve-skip', {
+        longJobUuid,
+        reason: 'resolver-unavailable'
+      })
+      return this.withLongJobAndActionHints(this.toDto(session))
     }
 
-    const resolved = await this.uploadOffsetResolver.resolve(this.toDto(session))
+    this.logUploadResume('offset-resolve-start', {
+      longJobUuid,
+      uploadType: dto.uploadType,
+      hash: dto.hash,
+      status: dto.status,
+      previousLongJobUuid: dto.previousLongJobUuid,
+      replacedFromLongJobUuid: dto.replacedFromLongJobUuid
+    })
+
+    const resolved = await this.uploadOffsetResolver.resolve(dto)
+    this.logUploadResume('offset-resolve-result', {
+      longJobUuid,
+      remoteLongJobUuid: resolved.longJobUuid,
+      offset: resolved.offset,
+      hasUploadUrl: Boolean(resolved.uploadUrl),
+      hasArtifactUuid: Boolean(resolved.artifactUuid)
+    })
     if (resolved.longJobUuid && resolved.longJobUuid !== longJobUuid) {
+      this.logUploadResume('offset-resolve-mismatch', {
+        requestedLongJobUuid: longJobUuid,
+        remoteLongJobUuid: resolved.longJobUuid,
+        uploadType: dto.uploadType,
+        hash: dto.hash,
+        status: dto.status,
+        previousLongJobUuid: dto.previousLongJobUuid,
+        replacedFromLongJobUuid: dto.replacedFromLongJobUuid
+      })
       throw new BadRequestException('Upload session belongs to another long job')
     }
 
@@ -515,7 +672,7 @@ export class UploadSessionService {
         artifactUuid: resolved.artifactUuid
       })
     )
-    return this.toDto(session)
+    return this.withLongJobAndActionHints(this.toDto(session))
   }
 
   async resolveUploadTarget(
@@ -529,6 +686,25 @@ export class UploadSessionService {
     })
 
     if (!session) {
+      const now = new Date()
+      const replacementSession = await this.uploadSessionModel.findOne({
+        where: {
+          ...this.getOwnerWhere(owner),
+          status: { [Op.in]: RESUMABLE_UPLOAD_SESSION_STATUSES },
+          expiresAt: { [Op.gt]: now },
+          [Op.or]: [{ previousLongJobUuid: longJobUuid }, { replacedFromLongJobUuid: longJobUuid }]
+        }
+      })
+      if (replacementSession) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'UPLOAD_LONG_JOB_REPLACED',
+          retryable: true,
+          longJobUuid: replacementSession.longJobUuid,
+          previousLongJobUuid: longJobUuid,
+          message: 'Upload long job has been replaced; resume with the latest upload session.'
+        })
+      }
       return null
     }
 
@@ -538,8 +714,24 @@ export class UploadSessionService {
     }
 
     if (!dto.resumable) {
+      const policy = this.resolvePolicy(dto.uploadType)
+      if (dto.status === 'FAILED' && policy.failedLongJobHandling === 'terminal') {
+        throw new GoneException({
+          statusCode: 410,
+          code: 'UPLOAD_LONG_JOB_TERMINATED',
+          retryable: false,
+          longJobUuid: dto.longJobUuid,
+          status: dto.status,
+          retryStatus: dto.retryStatus ?? 'FAILED',
+          message:
+            policy.terminalUploadMessage?.(dto.longJobUuid, 'FAILED') ??
+            `Upload long job ${dto.longJobUuid} is FAILED; this upload type cannot recreate a failed job.`
+        })
+      }
       throw new BadRequestException('Upload session is not resumable')
     }
+
+    await this.ensureUploadTargetLongJobCanAcceptChunks(session)
 
     if (!dto.uploadUrl || dto.uploadUrl.trim() === '') {
       throw new BadRequestException('Upload session upload target is missing')
@@ -552,6 +744,90 @@ export class UploadSessionService {
       artifactUuid: dto.artifactUuid,
       fileSize: dto.fileSize
     }
+  }
+
+  private async ensureUploadTargetLongJobCanAcceptChunks(
+    session: ZsResumableUploadSession
+  ): Promise<void> {
+    const longJob = await this.zsLongJobModel.findOne?.({
+      where: { longJobUuid: session.longJobUuid }
+    })
+    const terminalStatus = this.getBlockingLongJobStatus(longJob?.state)
+    if (!terminalStatus) {
+      return
+    }
+
+    const now = new Date()
+    let retryPayload: UpdateUploadSessionPayload | undefined
+    const policy = this.resolvePolicy(session.uploadType as UploadSessionType)
+    if (terminalStatus === 'FAILED' && policy.failedLongJobHandling === 'terminal') {
+      const updatePayload = this.buildTerminalFailurePayload(
+        session,
+        this.getTerminalLongJobReason(session.longJobUuid, terminalStatus)
+      )
+      this.logUploadResume('upload-target-terminal-longjob', {
+        longJobUuid: session.longJobUuid,
+        rootSessionId: (session as any).rootSessionId,
+        longJobState: longJob?.state,
+        terminalStatus,
+        fromStatus: session.status,
+        nextStatus: updatePayload.status,
+        retryStatus: updatePayload.retryStatus,
+        reason: policy.failedLongJobLogReason ?? 'failed-longjob-not-retryable'
+      })
+      await session.update(this.compactUpdatePayload(updatePayload))
+      throw new GoneException({
+        statusCode: 410,
+        code: 'UPLOAD_LONG_JOB_TERMINATED',
+        retryable: false,
+        longJobUuid: session.longJobUuid,
+        status: updatePayload.status,
+        retryStatus: updatePayload.retryStatus,
+        message:
+          policy.terminalUploadMessage?.(session.longJobUuid, terminalStatus) ??
+          `Upload long job ${session.longJobUuid} is ${terminalStatus}; this upload type cannot recreate a failed job.`
+      })
+    }
+
+    if (terminalStatus === 'FAILED' && this.canRetryFailedLongJob(session, now)) {
+      retryPayload = this.buildRetryableLongJobPayload(
+        session,
+        longJob,
+        now,
+        this.getTerminalLongJobReason(session.longJobUuid, terminalStatus)
+      )
+      this.logUploadResume('upload-target-terminal-longjob', {
+        longJobUuid: session.longJobUuid,
+        rootSessionId: (session as any).rootSessionId,
+        longJobState: longJob?.state,
+        terminalStatus,
+        fromStatus: session.status,
+        nextStatus: retryPayload.status,
+        retryStatus: retryPayload.retryStatus,
+        retryCount: retryPayload.retryCount,
+        maxRetryCount: retryPayload.maxRetryCount
+      })
+      await session.update(this.compactUpdatePayload(retryPayload))
+    }
+
+    const retryable =
+      terminalStatus === 'FAILED' &&
+      (Boolean(retryPayload) || this.isFailedLongJobRetryOrchestrationStatus(session))
+    const response = {
+      statusCode: retryable ? 409 : 410,
+      code: 'UPLOAD_LONG_JOB_TERMINATED',
+      retryable,
+      longJobUuid: session.longJobUuid,
+      status: retryPayload?.status ?? terminalStatus,
+      retryStatus: retryPayload?.retryStatus,
+      nextRetryAt: retryPayload?.nextRetryAt,
+      message: `Upload long job ${session.longJobUuid} is ${terminalStatus}; stop current chunk upload and refresh upload session.`
+    }
+
+    if (retryable) {
+      throw new ConflictException(response)
+    }
+    throw new GoneException(response)
   }
 
   async expireStaleSessions(): Promise<void> {
@@ -619,6 +895,55 @@ export class UploadSessionService {
       }
     })
     await this.syncTerminalLongJobs(sessions)
+  }
+
+  async cancelUploadSessionsByArtifact(
+    uploadType: UploadSessionType,
+    artifactUuidValue: string,
+    reason: string
+  ): Promise<number> {
+    const artifactUuid = artifactUuidValue?.trim()
+    if (!artifactUuid) {
+      return 0
+    }
+
+    const sessions = await this.uploadSessionModel.findAll({
+      where: {
+        uploadType,
+        artifactUuid,
+        status: { [Op.in]: RESUMABLE_UPLOAD_SESSION_STATUSES }
+      }
+    })
+
+    await Promise.all(
+      sessions.map(async session => {
+        const updatePayload: UpdateUploadSessionPayload = {
+          status: 'CANCELED',
+          retryStatus: 'CANCELED',
+          nextRetryAt: null,
+          fileAvailable: false,
+          fileAvailableUntil: null,
+          retryOwner: null,
+          retryLockedUntil: null,
+          errorReason: reason,
+          rootSessionId: (session as any).rootSessionId ?? session.longJobUuid,
+          previousLongJobUuid: (session as any).previousLongJobUuid,
+          replacedFromLongJobUuid: (session as any).replacedFromLongJobUuid
+        }
+        this.logUploadResume('upload-session-cancel', {
+          uploadType,
+          artifactUuid,
+          longJobUuid: session.longJobUuid,
+          rootSessionId: (session as any).rootSessionId,
+          fromStatus: session.status,
+          nextStatus: updatePayload.status,
+          reason
+        })
+        await session.update(this.compactUpdatePayload(updatePayload))
+      })
+    )
+
+    return sessions.length
   }
 
   async processRetryWaitingSessions(): Promise<void> {
@@ -707,6 +1032,26 @@ export class UploadSessionService {
       fileAvailableUntil,
       nextRetryAt: (session as any).nextRetryAt
     })
+
+    const policy = this.resolvePolicy(session.uploadType as UploadSessionType)
+    if (policy.failedLongJobHandling === 'terminal') {
+      const updatePayload = this.buildTerminalFailurePayload(
+        session,
+        this.getTerminalLongJobReason(session.longJobUuid, 'FAILED')
+      )
+      this.logUploadResume('retry-session-transition', {
+        longJobUuid: session.longJobUuid,
+        rootSessionId: (session as any).rootSessionId,
+        fromStatus: session.status,
+        nextStatus: updatePayload.status,
+        retryStatus: updatePayload.retryStatus,
+        reason: policy.failedLongJobLogReason ?? 'failed-longjob-not-retryable',
+        retryCount,
+        maxRetryCount
+      })
+      await session.update(this.compactUpdatePayload(updatePayload))
+      return
+    }
 
     if (!(session as any).fileAvailable || !fileAvailableUntil || fileAvailableUntil <= now) {
       this.logUploadResume('retry-session-transition', {
@@ -809,8 +1154,40 @@ export class UploadSessionService {
         maxRetryCount,
         hasJobData: Boolean((session as any).jobData)
       })
-      result = await this.uploadJobRetryService.recreateUploadJob(this.toDto(session))
+      // A submitted replacement has no upload target until target discovery succeeds.
+      // Keep this checkpoint across rescheduling so a query failure cannot submit again.
+      const hasPendingTarget = Boolean(
+        session.replacedFromLongJobUuid &&
+        session.previousLongJobUuid !== session.longJobUuid &&
+        !session.artifactUuid && !session.uploadUrl
+      )
+      result = hasPendingTarget
+        ? await this.uploadJobRetryService.resumeUploadJobTarget(this.toDto(session))
+        : await this.uploadJobRetryService.recreateUploadJob(this.toDto(session), async longJobUuid => {
+            await session.update(
+              this.compactUpdatePayload({
+                longJobUuid,
+                artifactUuid: null,
+                uploadUrl: null,
+                offset: 0,
+                previousLongJobUuid: oldLongJobUuid,
+                replacedFromLongJobUuid: session.replacedFromLongJobUuid ?? oldLongJobUuid,
+                rootSessionId: session.rootSessionId ?? oldLongJobUuid
+              })
+            )
+          })
     } catch (error) {
+      if (error instanceof UploadJobAssociationError) {
+        await session.update({
+          status: 'RETRY_EXHAUSTED',
+          retryStatus: 'RETRY_EXHAUSTED',
+          nextRetryAt: null,
+          retryOwner: null,
+          retryLockedUntil: null,
+          errorReason: error.message
+        })
+        return
+      }
       await this.handleRetryJobCreationFailed(session, retryCount, maxRetryCount, now, error)
       return
     }
@@ -837,9 +1214,10 @@ export class UploadSessionService {
         artifactUuid: result.artifactUuid ?? null,
         uploadUrl: result.uploadUrl ?? null,
         offset: 0,
-        previousLongJobUuid: oldLongJobUuid,
-        replacedFromLongJobUuid: (session as any).replacedFromLongJobUuid ?? oldLongJobUuid,
-        rootSessionId: (session as any).rootSessionId ?? oldLongJobUuid,
+        previousLongJobUuid: session.previousLongJobUuid ?? oldLongJobUuid,
+        replacedFromLongJobUuid: session.replacedFromLongJobUuid ?? oldLongJobUuid,
+        rootSessionId: session.rootSessionId ?? oldLongJobUuid,
+        errorReason: null,
         retryOwner: null,
         retryLockedUntil: null
       })
@@ -1025,6 +1403,26 @@ export class UploadSessionService {
         })
         if (terminalStatus) {
           if (terminalStatus === 'FAILED') {
+            const policy = this.resolvePolicy(session.uploadType as UploadSessionType)
+            if (policy.failedLongJobHandling === 'terminal') {
+              const updatePayload = this.buildTerminalFailurePayload(
+                session,
+                this.getTerminalLongJobReason(session.longJobUuid, terminalStatus)
+              )
+              terminalLongJobUuids.add(session.longJobUuid)
+              this.logUploadResume('session-state-sync', {
+                longJobUuid: session.longJobUuid,
+                rootSessionId: (session as any).rootSessionId,
+                longJobState,
+                fromStatus: session.status,
+                nextStatus: updatePayload.status,
+                retryStatus: updatePayload.retryStatus,
+                reason: policy.failedLongJobLogReason ?? 'failed-longjob-not-retryable'
+              })
+              await session.update(this.compactUpdatePayload(updatePayload))
+              return
+            }
+
             if (this.canRetryFailedLongJob(session, now)) {
               const updatePayload = this.buildRetryableLongJobPayload(
                 session,
@@ -1083,7 +1481,11 @@ export class UploadSessionService {
           return
         }
 
-        if (this.isSuspendedLongJob(longJobState) && session.status === 'UPLOADING') {
+        if (
+          this.isSuspendedLongJob(longJobState) &&
+          session.status === 'UPLOADING' &&
+          !this.hasFreshFileAvailability(session, now)
+        ) {
           this.logUploadResume('session-state-sync', {
             longJobUuid: session.longJobUuid,
             rootSessionId: (session as any).rootSessionId,
@@ -1110,6 +1512,76 @@ export class UploadSessionService {
       return false
     }
     return SUSPENDED_LONG_JOB_STATUSES.includes(longJobState.toUpperCase())
+  }
+
+  private isCancelingLongJob(longJobState?: string): boolean {
+    if (!longJobState) {
+      return false
+    }
+    return CANCELING_LONG_JOB_STATUSES.includes(longJobState.toUpperCase())
+  }
+
+  private isSuspendedAction(actionStatus?: string): boolean {
+    return actionStatus?.toUpperCase() === ACTION_SUSPENDED_STATUS.toUpperCase()
+  }
+
+  private getLongJobActionId(longJob: Pick<ZsLongJob, 'actionId' | 'clientJobUuid'> | null) {
+    return longJob?.actionId || longJob?.clientJobUuid
+  }
+
+  private async withLongJobAndActionHints(dto: UploadSessionDto): Promise<UploadSessionDto> {
+    if (!dto.longJobUuid) {
+      return dto
+    }
+
+    const longJobModel = this.zsLongJobModel as unknown as {
+      findOne?: (options: unknown) => Promise<ZsLongJob | null>
+    }
+    const longJob = await longJobModel.findOne?.({
+      where: { longJobUuid: dto.longJobUuid }
+    })
+    const longJobState = (longJob as any)?.state
+    const actionId = this.getLongJobActionId(longJob)
+    if (!longJobState) {
+      return {
+        ...dto,
+        ...(actionId ? { actionId } : {})
+      }
+    }
+    if (dto.status !== 'UPLOADING') {
+      return {
+        ...dto,
+        ...(actionId ? { actionId } : {}),
+        longJobState
+      }
+    }
+    if (!actionId) {
+      return {
+        ...dto,
+        longJobState,
+        shouldResumeLongJob: this.isSuspendedLongJob(longJobState)
+      }
+    }
+    const actionStatus = await this.getActionStatus(actionId)
+    const shouldRefreshOperationLog = this.isSuspendedAction(actionStatus)
+
+    return {
+      ...dto,
+      actionId,
+      longJobState,
+      shouldResumeLongJob: this.isSuspendedLongJob(longJobState),
+      ...(shouldRefreshOperationLog ? { shouldRefreshOperationLog } : {})
+    }
+  }
+
+  private async getActionStatus(actionId: string): Promise<string | undefined> {
+    const actionModel = this.zsActionModel as unknown as {
+      findOne?: (options: unknown) => Promise<Pick<ZsAction, 'status'> | null>
+    }
+    const action = await actionModel.findOne?.({
+      where: { actionId }
+    })
+    return action?.status
   }
 
   private canWaitForFileCheck(session: ZsResumableUploadSession): boolean {
@@ -1141,6 +1613,43 @@ export class UploadSessionService {
       DEFAULT_MAX_RETRY_COUNT
     )
     return retryCount < maxRetryCount
+  }
+
+  private resolvePolicy(uploadType: UploadSessionType): UploadSessionPolicy {
+    return (
+      this.uploadSessionPolicyRegistry?.resolve(uploadType) ?? {
+        uploadType,
+        recovery: 'enabled',
+        failedLongJobHandling: 'retry'
+      }
+    )
+  }
+
+  private isRecoveryEnabled(uploadType: UploadSessionType): boolean {
+    return this.resolvePolicy(uploadType).recovery === 'enabled'
+  }
+
+  private buildTerminalFailurePayload(
+    session: ZsResumableUploadSession,
+    errorReason: string
+  ): UpdateUploadSessionPayload {
+    return {
+      status: 'FAILED',
+      retryStatus: 'FAILED',
+      nextRetryAt: null,
+      fileAvailable: false,
+      fileAvailableUntil: null,
+      retryOwner: null,
+      retryLockedUntil: null,
+      errorReason,
+      jobName: (session as any).jobName,
+      jobData: (session as any).jobData,
+      actionName: (session as any).actionName,
+      resourceType: (session as any).resourceType,
+      rootSessionId: (session as any).rootSessionId ?? session.longJobUuid,
+      previousLongJobUuid: (session as any).previousLongJobUuid,
+      replacedFromLongJobUuid: (session as any).replacedFromLongJobUuid
+    }
   }
 
   private isFailedLongJobRetryOrchestrationStatus(session: ZsResumableUploadSession): boolean {
@@ -1214,6 +1723,13 @@ export class UploadSessionService {
     return TERMINAL_LONG_JOB_STATUS_MAP[longJobState.toUpperCase()]
   }
 
+  private getBlockingLongJobStatus(longJobState?: string): UploadSessionStatus | undefined {
+    if (this.isCancelingLongJob(longJobState)) {
+      return 'CANCELED'
+    }
+    return this.getTerminalStatus(longJobState)
+  }
+
   private getTerminalLongJobReason(
     longJobUuid: string,
     status: UploadSessionStatus
@@ -1237,6 +1753,13 @@ export class UploadSessionService {
     }
     if (payload.longJobUuid !== undefined) {
       data.longJobUuid = payload.longJobUuid
+    }
+    if (payload.pauseReason !== undefined) {
+      data.pauseReason = payload.pauseReason
+    } else if (payload.status === 'PAUSED') {
+      data.pauseReason = 'USER'
+    } else if (payload.status) {
+      data.pauseReason = null
     }
     if (payload.uploadUrl !== undefined) {
       data.uploadUrl = payload.uploadUrl
@@ -1267,6 +1790,8 @@ export class UploadSessionService {
     }
     if (payload.retryStatus !== undefined) {
       data.retryStatus = payload.retryStatus
+    } else if (payload.status === 'UPLOADING') {
+      data.retryStatus = 'UPLOADING'
     }
     if (payload.fileAvailable !== undefined) {
       data.fileAvailable = payload.fileAvailable
@@ -1333,6 +1858,52 @@ export class UploadSessionService {
     return Number.isFinite(numberValue) ? numberValue : fallback
   }
 
+  private toSafeNonNegativeInteger(value: unknown): number | undefined {
+    const numberValue = Number(value)
+    return Number.isSafeInteger(numberValue) && numberValue >= 0 ? numberValue : undefined
+  }
+
+  private resolveAcknowledgedChunkOffset(
+    owner: UploadSessionOwner,
+    longJobUuid: string,
+    currentOffset: number,
+    acknowledgedRange: { start: number; end: number }
+  ): number {
+    const key = this.getAcknowledgedChunkKey(owner, longJobUuid)
+    const ranges = [...(this.acknowledgedChunkRanges.get(key) ?? []), acknowledgedRange]
+      .filter(range => range.end > currentOffset)
+      .sort((left, right) => left.start - right.start || left.end - right.end)
+
+    let nextOffset = currentOffset
+    const pendingRanges: Array<{ start: number; end: number }> = []
+    for (const range of ranges) {
+      if (range.end <= nextOffset) {
+        continue
+      }
+      if (range.start <= nextOffset) {
+        nextOffset = Math.max(nextOffset, range.end)
+        continue
+      }
+      pendingRanges.push(range)
+    }
+
+    const unresolvedRanges = pendingRanges.filter(range => range.end > nextOffset)
+    if (unresolvedRanges.length) {
+      this.acknowledgedChunkRanges.set(key, unresolvedRanges)
+    } else {
+      this.acknowledgedChunkRanges.delete(key)
+    }
+    return nextOffset
+  }
+
+  private getAcknowledgedChunkKey(owner: UploadSessionOwner, longJobUuid: string): string {
+    return [owner.sessionId, owner.userUuid ?? '', owner.accountUuid ?? '', longJobUuid].join(':')
+  }
+
+  private clearAcknowledgedChunkRanges(owner: UploadSessionOwner, longJobUuid: string): void {
+    this.acknowledgedChunkRanges.delete(this.getAcknowledgedChunkKey(owner, longJobUuid))
+  }
+
   private truncateLogValue(value?: string): string | undefined {
     return value ? value.slice(0, 500) : undefined
   }
@@ -1367,6 +1938,7 @@ export class UploadSessionService {
       offset: raw.offset ?? 0,
       status:
         expired && !TERMINAL_UPLOAD_SESSION_STATUSES.includes(raw.status) ? 'EXPIRED' : raw.status,
+      pauseReason: raw.pauseReason,
       errorReason: raw.errorReason,
       expiresAt: raw.expiresAt,
       createDate: raw.createDate,

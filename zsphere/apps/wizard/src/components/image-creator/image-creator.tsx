@@ -12,6 +12,7 @@ import {
 } from "@zstack/zsphere-components";
 import {
   getUploadFileMetadata,
+  notifyUploadOperationLogRefresh,
   registerUploadSession,
   useAction,
   useUploadAutoResume,
@@ -21,7 +22,7 @@ import {
 } from "@zstack/zsphere-hooks";
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
 import { ImageMediaType } from "@zstack/zsphere-types";
-import { FileUpload, isUrl, simpleHash } from "@zstack/zsphere-utils";
+import { FileUpload, genUuid, isUrl, simpleHash } from "@zstack/zsphere-utils";
 import { useDebounceFn } from "ahooks";
 import type { FormInstance } from "antd/es/form";
 import _ from "lodash-es";
@@ -39,6 +40,8 @@ import { useShallow } from "zustand/react/shallow";
 
 import { useWizardStore } from "../../layouts/wizard-container/wizard-container";
 import type { IWizardFormProps } from "../interface";
+import type { ImageImportFinished } from "./use-url-image-import";
+import { useUrlImageImport } from "./use-url-image-import";
 
 import style from "./style.module.less";
 
@@ -60,13 +63,16 @@ const addImage = gql`
 const { Item } = Form;
 const { Option } = Select;
 
-interface IImageCreatorProps extends IWizardFormProps {}
+interface IImageCreatorProps extends IWizardFormProps {
+  handleTaskFinished: ImageImportFinished;
+}
 
 export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
   const { handleTaskFinished } = props;
   const intl = useIntl();
 
   const doAction = useAction();
+  const submitUrlImage = useUrlImageImport(handleTaskFinished);
   const [form] = Form.useForm();
 
   const initialBasicValues = {
@@ -175,22 +181,21 @@ export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
         id: "add.image",
         defaultMessage: "Add Image",
       });
-      let _resolve: Function;
-      let _promise: Promise<any>;
       if (urlType === "url") {
-        doAction({
-          mutation: addImage,
-          payload,
-          name: addImageActionName,
-          total: 1,
-          type: "Image",
-          onFinish: handleTaskFinished,
-        });
-        _promise = new Promise((resolve) => {
-          _resolve = resolve;
-        });
+        void submitUrlImage(genUuid(), (actionId) =>
+          doAction({
+            actionId,
+            mutation: addImage,
+            payload,
+            name: addImageActionName,
+            total: 1,
+            type: "Image",
+          }),
+        );
         return null;
       }
+      let _resolve: Function;
+      let _promise: Promise<any>;
       const hash = await simpleHash(fileWrap.current);
       const fileMetadata = getUploadFileMetadata(fileWrap.current);
       const backgroundPayload = { ...payload, hash };
@@ -216,8 +221,13 @@ export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
         }).catch(() => null);
       };
       payload.hash = hash;
-      const { data: _resp } = await alova
-        .Get<{ data: any }>(`/api/uploadhashcheck/${hash}`, {
+      const _resp = await alova
+        .Get<{
+          offset?: number;
+          longJobUuid: string;
+          imageUuid: string;
+          imageUploadUrl: string;
+        }>(`/api/uploadhashcheck/${hash}`, {
           headers: { "x-session-id": localStorage.getItem("sessionId") || "" },
         })
         .send();
@@ -242,6 +252,7 @@ export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
             offset: next,
           }).catch(() => null);
           currentProcess.resume(next);
+          notifyUploadOperationLogRefresh();
         }
         // current context has no upload object, maybe user has refresh browser,need get the longjob parameter from api
         else {
@@ -262,6 +273,7 @@ export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
             { targetUploadTime, ...uploadAutoResumeConfig },
           );
           newUpload.launch();
+          notifyUploadOperationLogRefresh();
           const obj: { [key: string]: any } = {};
           obj[_resp.longJobUuid as string] = newUpload;
           obj[hash as string] = newUpload;
@@ -307,6 +319,7 @@ export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
             { targetUploadTime, ...newUploadAutoResumeConfig },
           );
           newProcess.launch();
+          notifyUploadOperationLogRefresh();
           const obj: { [key: string]: any } = {};
           obj[uuid as string] = newProcess;
           obj[hash as string] = newProcess;
@@ -326,6 +339,8 @@ export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
       setFileResume,
       getUploadTargetTime,
       getUploadAutoResumeConfig,
+      handleTaskFinished,
+      submitUrlImage,
     ],
   );
 
@@ -497,6 +512,8 @@ export const ImageCreator: FC<IImageCreatorProps> = forwardRef((props, ref) => {
             <Item
               name="url"
               label="URL"
+              // Reserve 32px input + 36px error space so blur cannot move nearby controls mid-click.
+              className="min-h-17"
               validateTrigger={["onBlur", "onChange"]}
               rules={[
                 {

@@ -348,6 +348,7 @@ interface IResourceFromTableSelect extends Pick<
   "name" | "namespace" | "resourceUuid"
 > {
   componentMap?: any;
+  singleSelection?: boolean;
 }
 
 const ResourceFromTableSelect: React.FC<IResourceFromTableSelect> = ({
@@ -355,6 +356,7 @@ const ResourceFromTableSelect: React.FC<IResourceFromTableSelect> = ({
   namespace,
   resourceUuid,
   componentMap,
+  singleSelection,
 }) => {
   const intl = useIntl();
   const { isRequired } = useValidator(intl);
@@ -484,7 +486,7 @@ const ResourceFromTableSelect: React.FC<IResourceFromTableSelect> = ({
           id: "select",
           defaultMessage: "Select ",
         })}${translateResourceType(namespace)}`}
-        selectType="checkbox"
+        selectType={singleSelection ? "radio" : "checkbox"}
         needRemoveSelected={false}
         {...alertProps}
       >
@@ -501,6 +503,7 @@ interface IProps {
   form: FormInstance;
   resourceUuid?: string;
   componentMap?: any;
+  singleSelection?: boolean;
 }
 
 const ResourceCom: React.FC<IProps> = ({
@@ -510,6 +513,7 @@ const ResourceCom: React.FC<IProps> = ({
   metricName,
   resourceUuid,
   componentMap,
+  singleSelection,
 }) => {
   const type = React.useMemo(() => {
     if (
@@ -533,6 +537,7 @@ const ResourceCom: React.FC<IProps> = ({
           namespace={namespace}
           resourceUuid={resourceUuid}
           componentMap={componentMap}
+          singleSelection={singleSelection}
         />
       );
     }
@@ -550,7 +555,16 @@ const ResourceCom: React.FC<IProps> = ({
     }
 
     return <></>;
-  }, [type, name, namespace, form, metricName, resourceUuid]);
+  }, [
+    type,
+    name,
+    namespace,
+    form,
+    metricName,
+    resourceUuid,
+    componentMap,
+    singleSelection,
+  ]);
 };
 
 export default ResourceCom;

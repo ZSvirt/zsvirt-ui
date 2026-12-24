@@ -8,6 +8,7 @@ import {
   createOpenSourceLicenseExtensionInfo
 } from './community-license'
 
+
 interface TimedCacheEntry<T> {
   expiresAt: number
   pending?: Promise<T>
@@ -99,6 +100,7 @@ export class LicenseService {
       versionOnUI
     })
   }
+
 
   /**
    * 开源版固定返回社区版授权信息，不再查询或联查平台 license。

@@ -3,6 +3,10 @@ import { ConfigService } from '@nestjs/config'
 import { CONTEXT } from '@nestjs/graphql'
 import { Test, TestingModule } from '@nestjs/testing'
 
+jest.mock('@/common/pub-sub/pub-sub.service', () => ({
+  PubSubService: class PubSubService {}
+}))
+
 import { WebhookCallbackService } from '@/api/zstack/base/webhook-callback.service'
 import { PubSubService } from '@/common/pub-sub/pub-sub.service'
 
@@ -25,6 +29,10 @@ jest.mock('@/common/logger/logger.decorator', () => {
     loggerNames: []
   }
 })
+
+jest.mock('@/utils', () => ({
+  genUuid: jest.fn(() => 'generated-api-id')
+}))
 
 import { ZsHttpService } from '@/common/trans/zs-http-service/zs-http-service.service'
 

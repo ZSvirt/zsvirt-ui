@@ -8,7 +8,11 @@ import React, { useCallback, useMemo, useState, useEffect } from "react";
 
 import SnapShotDetail from "../detail";
 import { SnapshotContext } from "../hooks";
-import type { DisplayLocationType, ISnapShotContext } from "../types";
+import type {
+  DisplayLocationType,
+  ISnapShotContext,
+  SnapshotTreeViewNode,
+} from "../types";
 import MainList from "./main-list";
 import SideList from "./side-list";
 
@@ -32,21 +36,28 @@ const DEFAULT_WIDTH = 480;
 
 const Main: React.FC<IProps> = ({ displayLocation = "list", current }) => {
   const [store, setStore] = useState<ISnapShotContext["store"]>({});
-  const [source, setSource] = useState<any>();
+  const [source, setSource] = useState<SnapshotTreeViewNode>();
   const [_resizing, setResizing] = useState(false);
 
-  const handleChange = useCallback((item) => {
-    setSource(item ?? {});
-    if (item?.resourceType !== "vm") {
-      setStore({ snapshotUuid: item?.key, snapshotType: item?.snapshotType });
+  const handleChange = useCallback((item?: SnapshotTreeViewNode) => {
+    setSource(item);
+    if (item?.resourceType === "snapshot") {
+      setStore({
+        snapshotUuid: item.key,
+        snapshotType: item.snapshotType,
+        snapshotGroupTreeNode: item,
+      });
     } else {
       setStore({});
     }
   }, []);
 
   const volumeUuid = useMemo(() => {
-    return current?.rootVolumeUuid ?? source?.volumeUuid;
-  }, [current?.rootVolumeUuid, source?.volumeUuid]);
+    return (
+      current?.rootVolumeUuid ??
+      (source?.resourceType === "vm" ? source.volumeUuid : undefined)
+    );
+  }, [current?.rootVolumeUuid, source]);
 
   const [getSnapshoCount, { data: currentVmSnapshotList }] = useLazyQuery(
     GET_VM_SNAP_COUNT_LIST,
@@ -97,11 +108,12 @@ const Main: React.FC<IProps> = ({ displayLocation = "list", current }) => {
       <SnapShotDetail
         snapshotUuid={store?.snapshotUuid}
         snapshotType={store?.snapshotType}
+        snapshotGroupTreeNode={store?.snapshotGroupTreeNode}
         displayLocation={displayLocation}
       />
     );
     if (!source) {
-      return null;
+      return <MainList />;
     }
     if (displayLocation === "list") {
       if (store?.snapshotUuid) {

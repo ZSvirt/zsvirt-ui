@@ -12,13 +12,13 @@ import {
 } from "@zstack/design";
 import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
+import { getCustomCpuMode } from "@zstack/zsphere-hooks";
 import type { UpdateGlobalConfigPayload } from "@zstack/zsphere-types/graphql";
 import * as _ from "lodash-es";
 import React, { useEffect, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import ReactMarkdown from "react-markdown";
 
-import { getCustomCpuMode } from "../../../gql/global-config.gql";
 import {
   createCpuModeSelectSchema,
   type CpuModeSelectFormValues,

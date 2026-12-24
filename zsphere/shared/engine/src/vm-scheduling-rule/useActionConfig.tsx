@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'create.vmSchedulingRule' | 'edit' | 'enable' | 'disable' | 'modify.config' | 'modify.excuteMode' | 'delete'
+type IKey = 'create.vmSchedulingRule' | 'edit' | 'enable' | 'disable' | 'modify.config' | 'delete'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'create.vmSchedulingRule',
@@ -70,15 +69,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         },
       },
       {
-        key: 'modify.excuteMode',
-        name: intl.formatMessage({ id: 'modify.excuteMode', defaultMessage: 'Change Execution Mechanism' }),
-        auth: {
-          authKey: 'modify.excuteMode',
-          resource: 'vm.scheduling.rule',
-          type: 'action'
-        },
-      },
-      {
         key: 'delete',
         name: intl.formatMessage({ id: 'delete', defaultMessage: 'Delete' }),
         auth: {
@@ -91,26 +81,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: [],
-        activeKeys: ['edit', 'enable', 'disable', 'modify.excuteMode', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['edit', 'enable', 'disable', 'modify.excuteMode', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['create.vmSchedulingRule', 'enable', 'disable', 'delete'],
-        activeKeys: [],
-      },
-      'sub.host-group/row': {
-        extraKeys: [],
-        activeKeys: ['edit', 'enable', 'disable', 'modify.excuteMode'],
-      },
-      'sub.host-group/toolbar': {
-        extraKeys: ['enable', 'disable'],
-        activeKeys: [],
-      },
       'sub.virtualization.host-group/row': {
         extraKeys: [],
         activeKeys: ['edit', 'enable', 'disable', 'modify.config', 'delete'],
@@ -124,14 +94,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         activeKeys: ['edit', 'enable', 'disable', 'modify.config', 'delete'],
       },
       'sub.virtualization.vm-group/toolbar': {
-        extraKeys: ['enable', 'disable'],
-        activeKeys: [],
-      },
-      'sub.vm-group/row': {
-        extraKeys: [],
-        activeKeys: ['edit', 'enable', 'disable', 'modify.excuteMode'],
-      },
-      'sub.vm-group/toolbar': {
         extraKeys: ['enable', 'disable'],
         activeKeys: [],
       },
@@ -149,19 +111,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('vm-scheduling-rule', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

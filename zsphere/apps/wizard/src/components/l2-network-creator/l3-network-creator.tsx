@@ -13,7 +13,6 @@ import { useShallow } from "zustand/react/shallow";
 
 import { useWizardStore } from "../../layouts/wizard-container/wizard-container";
 import type { IWizardFormProps } from "../interface";
-import { useL2Network } from "./hooks/use-l2-network";
 import { useL2NetworkOptions } from "./hooks/use-l2-network-options";
 import { useSubmitAction } from "./hooks/use-submit-action";
 import { L2NetworkForm } from "./l2-network-form";
@@ -59,7 +58,6 @@ export const L3NetworkCreator: FC<IL3NetworkCreatorProps> = forwardRef(
       submit,
     }));
 
-    const { data: l2NetworkData } = useL2Network(clusterUuid);
     const handleFinish = useSubmitAction(
       clusterUuid,
       zoneUuid,
@@ -152,31 +150,6 @@ export const L3NetworkCreator: FC<IL3NetworkCreatorProps> = forwardRef(
                       }),
                     ),
                   );
-                },
-              }),
-              () => ({
-                validator(rule, val) {
-                  if (form.getFieldValue("l2NetworkOption") === "default") {
-                    const inputVlanId = Number(val) || 0;
-                    const selectedL2Network =
-                      l2NetworkData?.l2NetworkList.list?.[0];
-                    const hasConflictVlanId =
-                      selectedL2Network?.portGroups?.some(
-                        (portGroup: { vlanId: number }) =>
-                          portGroup.vlanId === inputVlanId,
-                      );
-                    if (hasConflictVlanId) {
-                      return Promise.reject(
-                        Error(
-                          intl.formatMessage({
-                            id: "L2Network.vlan.validator.invalid.exit.conflict",
-                            defaultMessage: "Duplicate VLAN ID, please re-input.",
-                          }),
-                        ),
-                      );
-                    }
-                  }
-                  return Promise.resolve();
                 },
               }),
             ]}

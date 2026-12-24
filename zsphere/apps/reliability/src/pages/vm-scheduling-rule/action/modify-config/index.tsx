@@ -1,7 +1,9 @@
 import type { ApolloError } from "@apollo/client";
 import { gql, useMutation } from "@apollo/client";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
 import { Button, DialogFooter } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
+import { FieldStack, useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { DialogBase } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
@@ -14,20 +16,17 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import { getLocaleFromStorage } from "@zstack/zsphere-utils";
 import { usePersistFn } from "ahooks";
-import type { FormInstance } from "antd/es/form";
 import { cloneDeep as _cloneDeep } from "lodash-es";
 import React, { useCallback, useState, useMemo, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import { VmSchedulingRuleType } from "../../../vm-scheduling-rule/create/types";
+import {
+  createModifyVmSchedulingRuleConfigSchema,
+  type ModifyVmSchedulingRuleConfigFormValues,
+} from "../schema";
 import BasicCard from "./basic-info";
-
-type IInitalValuesType = {
-  name: string;
-  description: string;
-  rule?: string;
-  mode?: string;
-};
 
 const VALIDATE_VM_SCHEDULING_RULE = gql`
   mutation validateVmSchedulingRule($input: ValidateVmSchedulingRuleParam!) {
@@ -50,31 +49,37 @@ const ModifyConfigAction: React.FC<
 > = ({ visible, setVisible, selectedList }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
-  const formRef = React.createRef<FormInstance>();
 
-  const initialBasicValues: IInitalValuesType = useMemo(() => {
-    const _value = {
+  const defaultValues = useMemo<ModifyVmSchedulingRuleConfigFormValues>(() => {
+    const value: ModifyVmSchedulingRuleConfigFormValues = {
       name: "",
       description: "",
-      rule: "",
       mode: "",
     };
     const current = selectedList?.[0];
     if (current) {
-      _value.name = current?.name;
-      _value.description = current?.description ?? "";
-      _value.rule = current?.rule ?? "";
-      _value.mode = current?.mode ?? "";
+      value.name = current?.name;
+      value.description = current?.description ?? "";
+      value.mode = current?.mode ?? "";
     }
-    return _value;
+    return value;
   }, [selectedList]);
+  const formSchema = useMemo(
+    () => createModifyVmSchedulingRuleConfigSchema(intl),
+    [intl],
+  );
+  const form = useForm<ModifyVmSchedulingRuleConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
   useEffect(() => {
     if (visible) {
-      form.setFieldsValue(initialBasicValues);
+      form.reset(defaultValues);
     }
-  }, [visible]);
+  }, [defaultValues, form, visible]);
 
   const [validateVisible, setValidateVisible] = useState(false);
   const [validateMsg, setValidateMsg] = useState<string>();
@@ -111,9 +116,8 @@ const ModifyConfigAction: React.FC<
         setValidateMsg(details);
       }
       setValidateVisible(true);
-    } catch (error) {
+    } catch {
       setValidateVisible(false);
-      console.log(error);
     }
   });
 
@@ -165,11 +169,10 @@ const ModifyConfigAction: React.FC<
   );
 
   const submitHandle = useCallback(
-    async (e: any) => {
+    async (values: ModifyVmSchedulingRuleConfigFormValues) => {
       try {
-        const { type: _type, rule: _rule, ...params } = e;
         const payload: UpdateVmSchedulingRulePayload = {
-          ...params,
+          ...values,
           uuid: selectedList?.[0]?.uuid,
         };
         doAction({
@@ -183,8 +186,8 @@ const ModifyConfigAction: React.FC<
           type: "VmSchedulingRule",
         });
         setVisible(false);
-      } catch (error) {
-        console.log("创建失败", error);
+      } catch {
+        return;
       }
     },
     [doAction, intl],
@@ -197,7 +200,7 @@ const ModifyConfigAction: React.FC<
           variant="subtle"
           onClick={() => {
             setVisible(false);
-            form.resetFields();
+            form.reset(defaultValues);
           }}
         >
           {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
@@ -205,14 +208,17 @@ const ModifyConfigAction: React.FC<
         <Button
           variant="primary"
           onClick={async () => {
-            await form.validateFields();
-            const data = _cloneDeep(form.getFieldsValue());
+            const isValid = await form.trigger();
+            if (!isValid) {
+              return;
+            }
+            const data = _cloneDeep(form.getValues());
             const checkPass = await validateRule(data);
             if (!checkPass) {
               setValidateVisible(true);
             } else {
               submitHandle(data);
-              form.resetFields();
+              form.reset(defaultValues);
             }
           }}
         >
@@ -220,7 +226,7 @@ const ModifyConfigAction: React.FC<
         </Button>
       </DialogFooter>
     );
-  }, [form, intl, setVisible, submitHandle, validateRule]);
+  }, [defaultValues, form, intl, setVisible, submitHandle, validateRule]);
 
   return (
     <>
@@ -229,15 +235,17 @@ const ModifyConfigAction: React.FC<
           id: "modify.config",
           defaultMessage: "Modify Configuration",
         })}
-        form={form}
+        form={dialogForm}
         widthClassName="w-150"
         visible={visible}
         setVisible={setVisible}
         footer={footer}
         resourceName={selectedList?.[0]?.name}
       >
-        <Form form={form} ref={formRef} initialValues={initialBasicValues}>
-          <BasicCard form={form} current={selectedList?.[0]} />
+        <Form {...form}>
+          <FieldStack>
+            <BasicCard form={form} current={selectedList?.[0]} />
+          </FieldStack>
         </Form>
       </DialogForm>
 

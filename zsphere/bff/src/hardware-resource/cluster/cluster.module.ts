@@ -7,7 +7,7 @@ import { ClusterDataloader } from '@/hardware-resource/cluster/cluster.dataloade
 import { HostDataloader } from '@/hardware-resource/host/host.dataloader'
 import { HostService } from '@/hardware-resource/host/host.service'
 import { HostQueryService } from '@/hardware-resource/host/query/host-query.service'
-import { PrimaryStorageQueryService } from '@/hardware-resource/primary-storage/primary-storage-query/primary-storage-query.service'
+import { PrimaryStorageModule } from '@/hardware-resource/primary-storage/primary-storage.module'
 import { SensorModule } from '@/hardware-resource/sensor/sensor.module'
 import { CapacityCalculationQueryService } from '@/maintenance/capacity-calculation/query/capacity-calculation-query.service'
 import { ZsEvent } from '@/model/zs-event.model'
@@ -34,7 +34,6 @@ import {
 } from './cluster.resolver'
 import { ClusterService } from './cluster.service'
 import { HostDataloader2 } from './query/host.dataloader'
-import { ResourceConfigNetworkHpDataloader } from './query/resource-config.dataloader'
 
 @Module({
   imports: [
@@ -43,7 +42,8 @@ import { ResourceConfigNetworkHpDataloader } from './query/resource-config.datal
     ClusterActionModule,
     SensorModule,
     StorageAdapterModule,
-    ZoneModule
+    ZoneModule,
+    PrimaryStorageModule
   ],
   providers: [
     ClusterService,
@@ -56,7 +56,6 @@ import { ResourceConfigNetworkHpDataloader } from './query/resource-config.datal
     TagService,
     HostService,
     HostQueryService,
-    PrimaryStorageQueryService,
     ClusterDataloader,
     HostDataloader,
     VmInstanceDataloader,
@@ -67,7 +66,6 @@ import { ResourceConfigNetworkHpDataloader } from './query/resource-config.datal
     PciDeviceQueryService,
     HostInterfaceService,
     MdevDeviceQueryService,
-    ResourceConfigNetworkHpDataloader,
     ResourceConfigService,
     QueryL3NetworkService,
     CapacityCalculationQueryService
@@ -80,7 +78,6 @@ import { ResourceConfigNetworkHpDataloader } from './query/resource-config.datal
     PciDeviceQueryService,
     HostInterfaceService,
     MdevDeviceQueryService,
-    PrimaryStorageQueryService,
     ResourceConfigService,
     CapacityCalculationQueryService
   ]

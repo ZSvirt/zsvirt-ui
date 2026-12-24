@@ -1,26 +1,25 @@
 import type { IMenu } from "@zstack/zsphere-types";
-import { cloneDeep, isEmpty } from "lodash-es";
+import { cloneDeep } from "lodash-es";
 
-export const cacheTree: {
-  "zh-CN": IMenu[];
-  "en-US": IMenu[];
-  keyMap: { [key: string]: number };
-  menuList: IMenu[];
-  lastIntl?: any; // 记录上次的 intl 对象，用于判断是否需要重新处理
-} = {
-  "zh-CN": [],
-  "en-US": [],
-  keyMap: {},
-  menuList: [],
-  lastIntl: undefined,
-};
+interface MenuIntl {
+  formatMessage(descriptor: { id: string; defaultMessage: string }): string;
+}
+
+let translatedTree:
+  | { rootKey: string; intl?: MenuIntl; menuTree: IMenu[] }
+  | undefined;
 
 // 预加载菜单数据，避免重复 import
 import MENU_DATA_RAW from "./menu/list.json";
 const MENU_DATA = MENU_DATA_RAW as IMenu[];
 
+export const cacheTree = {
+  keyMap: Object.fromEntries(MENU_DATA.map(({ key }, index) => [key, index])),
+  menuList: MENU_DATA,
+};
+
 // 优化后的 i18n 处理函数
-function processI18n(node: IMenu, intl: any): void {
+function processI18n(node: IMenu, intl?: MenuIntl): void {
   if (node.i18nKey && intl) {
     node.name = intl.formatMessage({
       id: node.i18nKey,
@@ -37,29 +36,20 @@ function processResourceType(node: IMenu): void {
 }
 
 // 优化后的节点预处理函数
-function preprocessNode(item: IMenu, intl: any): IMenu {
+function preprocessNode(item: IMenu, intl?: MenuIntl): IMenu {
   const node = cloneDeep(item);
   processI18n(node, intl);
   processResourceType(node);
   return node;
 }
 
-export function getMenuTree(rootKey: string = "root", intl?: any): IMenu[] {
-  const locale = (intl?.locale as "zh-CN" | "en-US") || "zh-CN";
-
-  // 检查缓存是否有效（包括 intl 对象是否变化）
-  if (!isEmpty(cacheTree[locale]) && cacheTree.lastIntl === intl) {
-    return cacheTree[locale];
+export function getMenuTree(
+  rootKey: string = "root",
+  intl?: MenuIntl,
+): IMenu[] {
+  if (translatedTree?.rootKey === rootKey && translatedTree.intl === intl) {
+    return translatedTree.menuTree;
   }
-
-  // 构建 keyMap，时间复杂度 O(n)
-  const keyMap = MENU_DATA.reduce(
-    (_keyMap, item, index) => {
-      _keyMap[item.key] = index;
-      return _keyMap;
-    },
-    {} as { [key: string]: number },
-  );
 
   // 创建节点的 Map，用于快速查找
   const nodeMap: { [key: string]: IMenu } = {};
@@ -136,15 +126,8 @@ export function getMenuTree(rootKey: string = "root", intl?: any): IMenu[] {
 
   // 构建完整的菜单树
   const menuTree = buildMenuTree(topLevelMenus);
-  _tree.children = menuTree;
-
-  // 更新缓存
-  cacheTree[locale] = _tree.children || [];
-  cacheTree.keyMap = keyMap;
-  cacheTree.menuList = MENU_DATA;
-  cacheTree.lastIntl = intl;
-
-  return _tree.children || [];
+  translatedTree = { rootKey, intl, menuTree };
+  return menuTree;
 }
 
 // 优化后的子树查找函数，使用 Map 提升查找性能

@@ -48,7 +48,7 @@ export class ZsvShareResourceService extends ActionService {
     const actionId = input.action.actionId
 
     this.actionHelper(input, 'Owner', async (payload: ZsvShareResourcePayload, taskId: string) => {
-      const { resourceUuids, userGroupUuids, accountUuids, prevShareType } = payload
+      const { resourceUuids, userGroupUuids = [], accountUuids = [], prevShareType } = payload
       const _resourceUuids = _flatten(resourceUuids)
       const tasks = []
 

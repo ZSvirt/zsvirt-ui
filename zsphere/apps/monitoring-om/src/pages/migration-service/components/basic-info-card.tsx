@@ -23,6 +23,8 @@ interface BasicInfoCardProps {
   onRetryUpgrade?: (task: UpgradeTask) => void;
   onUploadVddk?: () => void;
   uploadVddkDisabled?: boolean;
+  uploadingVddk?: boolean;
+  vddkUploadFailed?: boolean;
 }
 
 const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
@@ -34,6 +36,8 @@ const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
   onRetryUpgrade,
   onUploadVddk,
   uploadVddkDisabled = false,
+  uploadingVddk = false,
+  vddkUploadFailed = false,
 }) => {
   const intl = useIntl();
   const { getServerTime } = useTime();
@@ -259,26 +263,60 @@ const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
   ]);
 
   const renderVddkValue = useMemo(() => {
-    const status = getVddkStatus(serviceInfo?.vddkUploaded);
-    const statusName =
-      status.key === "uploaded"
-        ? intl.formatMessage({
-            id: "migration.vddk.uploaded",
-            defaultMessage: "Uploaded",
-          })
-        : status.key === "missing"
-          ? intl.formatMessage({
-              id: "migration.vddk.not.uploaded",
-              defaultMessage: "Not Uploaded",
-            })
-          : intl.formatMessage({
-              id: "unknown",
-              defaultMessage: "Unknown",
-            });
+    if (
+      loading &&
+      typeof serviceInfo?.vddkUploaded !== "boolean" &&
+      !uploadingVddk
+    ) {
+      return "-";
+    }
+
+    const status = getVddkStatus(
+      serviceInfo?.vddkUploaded,
+      uploadingVddk,
+      serviceInfo?.vddkUploadStatus,
+      vddkUploadFailed,
+    );
+    let statusName: string;
+    switch (status.key) {
+      case "uploaded":
+        statusName = intl.formatMessage({
+          id: "migration.vddk.uploaded",
+          defaultMessage: "Uploaded",
+        });
+        break;
+      case "uploading":
+        statusName = intl.formatMessage({
+          id: "migration.vddk.uploading",
+          defaultMessage: "上传中",
+        });
+        break;
+      case "failed":
+        statusName = intl.formatMessage({
+          id: "failed",
+          defaultMessage: "Failed",
+        });
+        break;
+      case "missing":
+        statusName = intl.formatMessage({
+          id: "migration.vddk.not.uploaded",
+          defaultMessage: "Not Uploaded",
+        });
+        break;
+      default:
+        statusName = intl.formatMessage({
+          id: "migration.vddk.status.unavailable",
+          defaultMessage: "VDDK 状态不可用",
+        });
+    }
+
+    const statusBadge = (
+      <State prefix="dot" type={status.state} name={statusName} />
+    );
 
     return (
       <span className="inline-flex items-center gap-2">
-        <State prefix="dot" type={status.state} name={statusName} />
+        {statusBadge}
         {status.key === "missing" && (
           <>
             <span
@@ -305,7 +343,16 @@ const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
         )}
       </span>
     );
-  }, [intl, onUploadVddk, serviceInfo?.vddkUploaded, uploadVddkDisabled]);
+  }, [
+    intl,
+    onUploadVddk,
+    serviceInfo?.vddkUploaded,
+    serviceInfo?.vddkUploadStatus,
+    uploadingVddk,
+    vddkUploadFailed,
+    uploadVddkDisabled,
+    loading,
+  ]);
 
   const infoItems: ListItem[] = useMemo(
     () => [

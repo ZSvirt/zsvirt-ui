@@ -121,7 +121,7 @@ ZSvirt UI 是 ZSvirt 的 Web 管理工作区，将计算、存储、网络、可
 
 - React 18.3.1、TypeScript 5.9.3
 - React Router 7.18.0、React Intl 6.7.0
-- Rsbuild 2.0.0、Rspack 2.0.0、Module Federation 2.8.1
+- Rsbuild 2.2.0、Rspack 2.2.0、Module Federation 2.8.1
 
 **工作区与质量工具**
 
@@ -154,7 +154,7 @@ ZSvirt UI 是 ZSvirt 的 Web 管理工作区，将计算、存储、网络、可
 
 ## 环境要求
 
-- Node.js 22.13 或更高版本。
+- Node.js 22.23.4+、24.22.1+ 或 26.12.1+，限对应主版本，以根目录 `engines.node` 为准。
 - 根目录 `packageManager` 固定的 pnpm 11.9.0。
 - macOS 或 Linux；工作区启动命令使用 POSIX shell。
 

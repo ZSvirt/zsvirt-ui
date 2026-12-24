@@ -20,7 +20,7 @@ import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
 import { IpAndAppointIp, PortGroup, QoS, SecurityGroup } from "./components";
-import { getNetCardType } from "./utils";
+import { getNetCardType, getNicModelChangeFields } from "./utils";
 
 import styles from "./style.module.less";
 
@@ -126,7 +126,11 @@ const NetCard: React.FC<IProps> = ({
       <Item
         noStyle
         shouldUpdate={(pre, cur) => {
-          return pre.runPath !== cur.runPath;
+          return (
+            pre.runPath !== cur.runPath ||
+            pre[`nicType-${index}`] !== cur[`nicType-${index}`] ||
+            pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
+          );
         }}
       >
         {({ getFieldValue }) => {
@@ -147,7 +151,7 @@ const NetCard: React.FC<IProps> = ({
                     reason: "originDriverTypeIsNotSRIOV",
                   }
                 : {
-                    disabled: !isHost && item.label === "SR-IOV",
+                    disabled: item.label === "SR-IOV" && !isHost,
                     reason: "runPathIsNotHost",
                   },
             }),
@@ -160,6 +164,15 @@ const NetCard: React.FC<IProps> = ({
                 defaultMessage: "NIC Model",
               })}
               name={`nicType-${index}`}
+              rules={[
+                {
+                  required: true,
+                  message: intl.formatMessage({
+                    id: "instance.field.nicType.validator.required",
+                    defaultMessage: "Select a NIC model",
+                  }),
+                },
+              ]}
               tooltip={
                 origin?.driverType === "SR-IOV"
                   ? intl.formatMessage({
@@ -186,6 +199,11 @@ const NetCard: React.FC<IProps> = ({
                 }
                 className={styles["width-200"]}
                 width={120}
+                onChange={(value: string) => {
+                  form.setFields(
+                    getNicModelChangeFields(index, value),
+                  );
+                }}
               >
                 {netCardTypeWithDisabled.map((t) => (
                   <Option
@@ -379,9 +397,12 @@ const NetCard: React.FC<IProps> = ({
         source={source}
       />
 
-      <SecurityGroup form={form} index={index} origin={origin} />
-
-      <QoS form={form} index={index} isEdit={isEdit} />
+      {(!origin?.uuid || origin.l3Network?.uuid) && (
+        <>
+          <SecurityGroup form={form} index={index} origin={origin} />
+          <QoS form={form} index={index} isEdit={isEdit} />
+        </>
+      )}
     </div>
   );
 };

@@ -17,6 +17,17 @@ query getAboutLicenseInfo {
     licenseType
     versionOnUI
     prodInfo
+    authorizationInfo {
+      sharedAuthorization
+      licenseServerIp
+      licenseServerStatus
+      usage {
+        available
+        quota
+        quotaType
+        used
+      }
+    }
     usage {
       available
       quota

@@ -287,9 +287,9 @@ describe("CodeEditor 组件", () => {
     vi.clearAllMocks();
   });
 
-  it("应正确渲染基本代码编辑器", () => {
+  it("应正确渲染基本代码编辑器", async () => {
     render(<CodeEditor value="const a = 'hello'" />);
-    const editor = screen.getByTestId("mock-codemirror");
+    const editor = await screen.findByTestId("mock-codemirror");
     expect(editor).toBeDefined();
     expect(editor.textContent).toContain("const a = 'hello'");
   });
@@ -310,37 +310,37 @@ describe("CodeEditor 组件", () => {
     expect(editorElement.className).toContain("custom-editor");
   });
 
-  it("应正确设置可编辑状态", () => {
+  it("应正确设置可编辑状态", async () => {
     const { unmount } = render(<CodeEditor editable={false} />);
-    const editor = screen.getByTestId("mock-codemirror");
+    const editor = await screen.findByTestId("mock-codemirror");
     expect(editor.getAttribute("data-editable")).toBe("false");
 
     unmount();
     render(<CodeEditor editable={true} />);
-    const editorEditable = screen.getByTestId("mock-codemirror");
+    const editorEditable = await screen.findByTestId("mock-codemirror");
     expect(editorEditable.getAttribute("data-editable")).toBe("true");
   });
 
-  it("应响应onChange事件", () => {
+  it("应响应onChange事件", async () => {
     const handleChange = vi.fn();
     render(<CodeEditor onChange={handleChange} />);
 
-    const editor = screen.getByTestId("mock-editor");
+    const editor = await screen.findByTestId("mock-editor");
     fireEvent.change(editor, { target: { value: "updated code" } });
 
     expect(handleChange).toHaveBeenCalledWith("updated code");
   });
 
-  it("应根据language属性加载正确的语言扩展", () => {
+  it("应根据language属性加载正确的语言扩展", async () => {
     render(<CodeEditor language="javascript" />);
-    const editor = screen.getByTestId("mock-codemirror");
+    const editor = await screen.findByTestId("mock-codemirror");
     const extensions = JSON.parse(
       editor.getAttribute("data-extensions") || "[]",
     );
     expect(extensions.length).toBeGreaterThan(0);
   });
 
-  it("应支持添加额外的扩展", () => {
+  it("应支持添加额外的扩展", async () => {
     // 使用any来避免类型冲突
     const customExtensions = [{ name: "customExt" }] as any[];
     render(
@@ -350,17 +350,17 @@ describe("CodeEditor 组件", () => {
       />,
     );
 
-    const editor = screen.getByTestId("mock-codemirror");
+    const editor = await screen.findByTestId("mock-codemirror");
     const extensions = JSON.parse(
       editor.getAttribute("data-extensions") || "[]",
     );
     expect(extensions.length).toBeGreaterThan(1);
   });
 
-  it("值更新时应正确更新编辑器内容", () => {
+  it("值更新时应正确更新编辑器内容", async () => {
     const { rerender } = render(<CodeEditor value="initial code" />);
 
-    const initialEditor = screen.getByTestId("mock-codemirror");
+    const initialEditor = await screen.findByTestId("mock-codemirror");
     expect(initialEditor.textContent).toContain("initial code");
 
     rerender(<CodeEditor value="updated code" />);

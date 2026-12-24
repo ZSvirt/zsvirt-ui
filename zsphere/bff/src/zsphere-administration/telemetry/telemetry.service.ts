@@ -117,7 +117,14 @@ export class TelemetryService {
     try {
       const { inventory } = await this.checkTelemetryUpdateAction.call({});
 
-      return inventory ?? {};
+      if (!inventory?.version?.trim()) {
+        throw new ApolloError(
+          "Telemetry update response is missing its version",
+          "TELEMETRY_UPDATE_RESPONSE_INVALID",
+        );
+      }
+
+      return inventory;
     } catch (error) {
       throw normalizeTelemetryUpdateError(error);
     }

@@ -1,5 +1,12 @@
 import { gql, useLazyQuery } from "@apollo/client";
-import { Alert, Button, Checkbox, Text, Tooltip } from "@zstack/design";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  DocMarkdown,
+  Text,
+  Tooltip,
+} from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { primaryStorageList } from "@zstack/virtualization-resource/src/gql/primary-storage.gql";
 import { getStorageMigrateVmInstancedepends } from "@zstack/virtualization-resource/src/gql/vm.gql";
@@ -80,6 +87,7 @@ import { some as _some, get as _get } from "lodash-es";
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 
+import { isVmEncryptionEnabled } from "../../create/encryption-ui";
 import {
   buildDataVolumeMigratePayload,
   buildDataVolumeMigrateVmPayload,
@@ -98,6 +106,7 @@ import {
   isSystemDiskRangeDisabled,
 } from "./change-primary-storage-helper";
 import ClearOriginDataField from "./components/ClearOriginDataField";
+import MigrationEncryptionField from "./components/MigrationEncryptionField";
 import { getMigrateAlertMessage } from "./utils";
 
 import actionStyles from "../style.module.less";
@@ -188,6 +197,10 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
 
   const isRunning = useMemo(() => {
     return vm?.state === VmInstanceState.Running;
+  }, [vm]);
+
+  const isEncryptedVm = useMemo(() => {
+    return isVmEncryptionEnabled(vm);
   }, [vm]);
 
   const hasAttachedIso = useMemo(() => {
@@ -410,8 +423,19 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
       if (migrateDataVolumeFlag) {
         form.setFieldsValue({ migrateDisk: true });
       }
+      form.setFieldsValue({
+        migrationEncrypt: isEncryptedVm,
+      });
     }
-  }, [form, getDepends, getSnapshoCount, migrateDataVolumeFlag, visible, vm]);
+  }, [
+    form,
+    getDepends,
+    getSnapshoCount,
+    isEncryptedVm,
+    migrateDataVolumeFlag,
+    visible,
+    vm,
+  ]);
 
   const runningVDetachRelateDeviceModal = (
     <DialogWeak
@@ -451,13 +475,13 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
       visible={preConfirmVisible}
       setVisible={setPreConfirmVisible}
       description={
-        <ReactMarkdown>
+        <DocMarkdown>
           {intl.formatMessage({
             id: "vm.modal.change.data.storage.preconfirm.message",
             defaultMessage:
               "To ensure a smooth migration and minimize impact on your applications, we recommend：\n\n- Avoid large-scale data operations during the migration.\n- Reduce non-critical workloads appropriately.\n- Perform migration during off-peak business hours.",
           })}
-        </ReactMarkdown>
+        </DocMarkdown>
       }
     />
   );
@@ -1019,7 +1043,7 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
         }
       }
 
-      const payload: StorageMigratePayload = {
+      const payload: StorageMigratePayload & { enableMigrationTls?: boolean } = {
         vmInstanceUuid: vm.uuid,
         dstHostUuid: vm?.hostUuid,
         volumeMigrationAOs: buildVolumeMigrationAOs(
@@ -1030,6 +1054,9 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
         ),
         bandwidth: Number(bandWidth),
         systemTags,
+        enableMigrationTls: Boolean(
+          isEncryptedVm || values?.migrationEncrypt,
+        ),
       };
 
       doAction({
@@ -1462,6 +1489,11 @@ const Migrate: React.FC<IActionWrapperProps<IVM>> = ({
                       />
                     </Form.Item>
                   )}
+
+                  <MigrationEncryptionField
+                    disabled={isEncryptedVm}
+                    alignWithCardTitle
+                  />
 
                   {vm.state !== VmInstanceState.Stopped && (
                     <Form.Item noStyle>

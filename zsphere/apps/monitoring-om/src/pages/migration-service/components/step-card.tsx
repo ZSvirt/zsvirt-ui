@@ -2,11 +2,12 @@ import { Icon } from "@zstack/icon";
 import { State } from "@zstack/zsphere-components";
 import { Button } from "antd";
 import React from "react";
-import { IntlShape, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
+import type { IntlShape } from "react-intl";
 
 import stepNumber1 from "../assets/step-number-1.webp";
 import stepNumber2 from "../assets/step-number-2.webp";
-import { StepType, TaskStatus } from "../types";
+import type { StepType, TaskStatus } from "../types";
 
 import style from "./style.module.less";
 
@@ -112,7 +113,7 @@ const StepCard: React.FC<StepCardProps> = React.memo(
     const renderActionButtons = () => {
       // 进行中状态
       if (["uploading", "installing"].includes(taskStatus)) {
-        return <></>;
+        return null;
       }
 
       // 失败状态
@@ -149,7 +150,7 @@ const StepCard: React.FC<StepCardProps> = React.memo(
           </Button>,
         );
 
-        return <>{retryButtons}</>;
+        return retryButtons;
       }
 
       // 默认状态

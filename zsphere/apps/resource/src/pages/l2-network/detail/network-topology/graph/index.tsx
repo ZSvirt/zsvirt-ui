@@ -1,4 +1,5 @@
 import { FlowAnalysisGraph } from "@ant-design/charts";
+import { appearance } from "@zstack/zsphere-appearance";
 import { formatTime } from "@zstack/zsphere-utils";
 import {
   useDebounceEffect,
@@ -8,9 +9,19 @@ import {
   useUpdateEffect,
 } from "ahooks";
 import cls from "classnames";
-import { useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useIntl } from "react-intl";
 
+import {
+  applyNetworkTopologyAppearance,
+  getNetworkTopologyPalette,
+} from "./appearance";
 import Legend from "./legend";
 import { registerBehavior, registerEdge, registerNode } from "./register";
 import Toolbar from "./toolbar";
@@ -29,6 +40,8 @@ registerBehavior();
 
 const NetworkTopo = ({
   dataSource,
+  portGroupIdLabel,
+  feedback,
   loading,
   defaultVmVisible = true,
   hostCount,
@@ -51,11 +64,20 @@ const NetworkTopo = ({
   const [tooltipNode, setTooltipNode] = useState<INode>();
   const mouseIsOnNode = useRef<boolean>(false);
   const mouseIsOnTooltip = useRef<boolean>(false);
+  const appearanceSnapshot = useSyncExternalStore(
+    appearance.subscribe,
+    appearance.getSnapshot,
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<any>();
   const canvasSize = useSize(canvasRef);
+  const hasMeasuredCanvas =
+    typeof canvasSize?.width === "number" &&
+    canvasSize.width > 0 &&
+    typeof canvasSize?.height === "number" &&
+    canvasSize.height > 0;
 
   const [fullscreen, { toggleFull: toggleFullscreen }] =
     useFullscreen(containerRef);
@@ -176,7 +198,7 @@ const NetworkTopo = ({
 
   const renderGraph = useMemo(() => {
     const canvas = canvasRef.current;
-    if (!data || !canvas) {
+    if (!data || !canvas || !hasMeasuredCanvas) {
       return null;
     }
     const width = canvas.clientWidth;
@@ -189,7 +211,11 @@ const NetworkTopo = ({
           type: "resource-node",
           nodeStateStyles: undefined,
           style: {
-            noneText: intl.formatMessage({ id: "none", defaultMessage: "None" }),
+            portGroupIdLabel,
+            noneText: intl.formatMessage({
+              id: "none",
+              defaultMessage: "None",
+            }),
           },
         }}
         edgeCfg={{
@@ -208,6 +234,7 @@ const NetworkTopo = ({
         autoFit={false}
         onReady={(graph) => {
           graphRef.current = graph;
+          applyNetworkTopologyAppearance(graph, appearance.getSnapshot());
           graph.on("node:mouseenter", (e: any) => {
             const targetName = e.target.cfg.name;
             if (!["title", "icon"].includes(targetName)) {
@@ -264,7 +291,7 @@ const NetworkTopo = ({
         }}
       />
     );
-  }, [data, intl]);
+  }, [data, hasMeasuredCanvas, intl, portGroupIdLabel]);
 
   const handleZoomIn = () => {
     const graph = graphRef.current;
@@ -286,10 +313,10 @@ const NetworkTopo = ({
       const imageName =
         intl.formatMessage({
           id: "download.topo",
-          defaultMessage: "Download",
+          defaultMessage: "Network Topology",
         }) + formatTime(timestamp);
       graph?.downloadFullImage(imageName, "image/png", {
-        backgroundColor: "white",
+        backgroundColor: getNetworkTopologyPalette().background,
         padding: 20,
       });
       onDownloadImage?.({ success: true, timestamp });
@@ -374,6 +401,20 @@ const NetworkTopo = ({
     onToggleFullscreen?.(fullscreen);
   }, [fullscreen]);
 
+  useEffect(() => {
+    const graph = graphRef.current;
+    if (graph) {
+      applyNetworkTopologyAppearance(graph);
+    }
+  }, [
+    appearanceSnapshot.effective.mode,
+    appearanceSnapshot.effective.brightness,
+    appearanceSnapshot.effective.contrast,
+    appearanceSnapshot.effective.grayscale,
+    appearanceSnapshot.effective.sepia,
+    appearanceSnapshot.theme,
+  ]);
+
   useUpdateEffect(() => {
     const graph = graphRef.current;
     if (graph) {
@@ -420,6 +461,15 @@ const NetworkTopo = ({
       ref={containerRef}
     >
       {renderToolbar}
+      {feedback ? (
+        <div
+          className={cls(style["network-topo-feedback"], {
+            [style.legendCollapsed]: legendCollapsed,
+          })}
+        >
+          {feedback}
+        </div>
+      ) : null}
       {renderLegend}
       <div
         className={cls(style["network-topo-canvas"], {

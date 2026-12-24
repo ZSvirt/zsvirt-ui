@@ -1,7 +1,7 @@
 import { queryL3NetworkList } from "@zstack/virtualization-resource/src/gql/l3-network.gql";
 import { useShare, verifyCancelShare } from "@zstack/zsphere-components";
 import { useActionConfig as useFlatActionConfig } from "@zstack/zsphere-engine/src/flat-network";
-import type { IOption } from "@zstack/zsphere-engine/src/l3-network/useActionConfig";
+import type { IOption } from "@zstack/zsphere-engine/src/flat-network/useActionConfig";
 import type { L3Network } from "@zstack/zsphere-types/graphql";
 import { useIntl } from "react-intl";
 import CancelShare from "zsv_administration_shared/account-information/action/cancel-share";
@@ -25,7 +25,7 @@ import {
   verifySetShareType,
   verifyCreateHostKernelInterface,
 } from "../action/validator";
-import CreateL3Network from "../create";
+import CreatePortGroupModal from "./create-port-group-modal";
 
 function buildL3NetworkActionConfig<T extends Function>(
   useInitActionConfig: T,
@@ -55,11 +55,14 @@ export default () => {
     {
       key: "virtualization.create",
       autoInjectPreValidator: false,
-      ActionWrapper: CreateL3Network,
+      ActionWrapper: CreatePortGroupModal,
     },
     {
       key: "virtualization.edit.config",
-      validators: [(l3) => !verifyShareResource(l3), verifyEditConfig],
+      validators: [
+        (l3) => !verifyShareResource(l3),
+        verifyEditConfig,
+      ],
       ActionWrapper: EditConfig,
     },
     {
@@ -81,7 +84,10 @@ export default () => {
           };
         }
       },
-      validators: [(l3) => !verifyShareResource(l3), verifyAddIpRange],
+      validators: [
+        (l3) => !verifyShareResource(l3),
+        verifyAddIpRange,
+      ],
     },
     {
       key: "virtualization.add.ipv6.ipRange",
@@ -123,12 +129,18 @@ export default () => {
     },
     {
       key: "virtualization.add.dns",
-      validators: [addDNS, (l3) => !verifyShareResource(l3)],
+      validators: [
+        addDNS,
+        (l3) => !verifyShareResource(l3),
+      ],
       ActionWrapper: AddDns,
     },
     {
       key: "virtualization.delete",
-      validators: [(l3) => !verifyShareResource(l3), deleteL3Network],
+      validators: [
+        (l3) => !verifyShareResource(l3),
+        deleteL3Network,
+      ],
       notSupportedModal: (selectedList) => ({
         title: intl.formatMessage({
           id: "l3network.delete.modal.title.not.support",
@@ -148,6 +160,7 @@ export default () => {
     },
     {
       key: "virtualization.create.hostKernelInterface",
+      trigger: "hide",
       validators: [verifyCreateHostKernelInterface],
       ActionWrapper: CreateHostKernelInterface,
     },

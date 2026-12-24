@@ -1,5 +1,5 @@
 import { Text } from "@zstack/design";
-import { queryL3NetworkList } from "@zstack/virtualization-resource/src/gql/l3-network.gql";
+import { queryL3NetworkListForCreateInstance } from "@zstack/virtualization-resource/src/gql/port-group.gql";
 import L3NetworkList from "@zstack/virtualization-resource/src/pages/l3-network/list";
 import { VmNicDefaultNetflowStrategy } from "@zstack/virtualization-resource/src/pages/security-group/components/VmNicNetflowStrategy";
 import SecurityGroupList from "@zstack/virtualization-resource/src/pages/security-group/list";
@@ -78,6 +78,21 @@ const NetCard: React.FC<IProps> = ({
   const intl = useIntl();
   const disabledConfig = useContext(ConfigContext);
 
+  const clearNicAttriAfterL3Change = () => {
+    const fields: Array<{ name: string; value: unknown }> = [
+      { name: `appointIpv4-${index}`, value: false },
+      { name: `appointIpv6-${index}`, value: false },
+      { name: `ipv4-${index}`, value: undefined },
+      { name: `ipv6-${index}`, value: undefined },
+      { name: `netmask-${index}`, value: undefined },
+      { name: `prefixLen-${index}`, value: undefined },
+      { name: `gateway4-${index}`, value: undefined },
+      { name: `gateway6-${index}`, value: undefined },
+    ];
+
+    form.setFields(fields);
+  };
+
   return (
     <div className={styles.content}>
       <Item
@@ -121,7 +136,7 @@ const NetCard: React.FC<IProps> = ({
 
             if (
               l3?.[0]?.l2Network?.attachedClusterUuids?.indexOf(clusterUuid) ===
-              -1
+                -1
             ) {
               form.setFields([
                 {
@@ -257,50 +272,16 @@ const NetCard: React.FC<IProps> = ({
                     l3?.length === 0 &&
                     !isL3Touched
                   }
-                  autoSelectGql={queryL3NetworkList}
+                  autoSelectGql={queryL3NetworkListForCreateInstance}
                   modalWidth={800}
                   disabledItem={l3NetworkUuidsDisabled}
-                  onChange={() => {
-                    form.setFields([
-                      {
-                        name: `appointIpv4-${index}`,
-                        value: false,
-                      },
-                      {
-                        name: `appointIpv6-${index}`,
-                        value: false,
-                      },
-                      {
-                        name: `ipv4-${index}`,
-                        value: undefined,
-                      },
-                      {
-                        name: `ipv6-${index}`,
-                        value: undefined,
-                      },
-                      {
-                        name: `netmask-${index}`,
-                        value: undefined,
-                      },
-                      {
-                        name: `prefixLen-${index}`,
-                        value: undefined,
-                      },
-                      {
-                        name: `gateway4-${index}`,
-                        value: undefined,
-                      },
-                      {
-                        name: `gateway6-${index}`,
-                        value: undefined,
-                      },
-                    ]);
-                  }}
+                  onChange={clearNicAttriAfterL3Change}
                 >
                   <L3NetworkList
                     view="select.virtualization"
                     defaultQuery={defaultQuery}
                     className={styles.l3network}
+                    gql={queryL3NetworkListForCreateInstance}
                   />
                 </PortGroupModalSelect>
               ) : (
@@ -346,49 +327,15 @@ const NetCard: React.FC<IProps> = ({
                   l3?.length === 0 &&
                   !isL3Touched
                 }
-                autoSelectGql={queryL3NetworkList}
+                autoSelectGql={queryL3NetworkListForCreateInstance}
                 modalWidth={800}
-                onChange={() => {
-                  form.setFields([
-                    {
-                      name: `appointIpv4-${index}`,
-                      value: false,
-                    },
-                    {
-                      name: `appointIpv6-${index}`,
-                      value: false,
-                    },
-                    {
-                      name: `ipv4-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `ipv6-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `netmask-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `prefixLen-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `gateway4-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `gateway6-${index}`,
-                      value: undefined,
-                    },
-                  ]);
-                }}
+                onChange={clearNicAttriAfterL3Change}
               >
                 <L3NetworkList
                   view="select.virtualization"
                   defaultQuery={defaultQuery}
                   className={styles.l3network}
+                  gql={queryL3NetworkListForCreateInstance}
                 />
               </PortGroupModalSelect>
             </Item>
@@ -486,7 +433,8 @@ const NetCard: React.FC<IProps> = ({
       <Item
         noStyle
         shouldUpdate={(pre, cur) =>
-          pre[`nicType-${index}`] !== cur[`nicType-${index}`]
+          pre[`nicType-${index}`] !== cur[`nicType-${index}`] ||
+          pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
         }
       >
         {() => {

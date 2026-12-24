@@ -42,6 +42,9 @@ class StorageMigratePayload {
   @Field(() => String, { nullable: true })
   strategy?: string
 
+  @Field(() => Boolean, { nullable: true, defaultValue: false })
+  enableMigrationTls?: boolean
+
   @Field(() => [String], { nullable: true, defaultValue: [] })
   systemTags?: string[]
 

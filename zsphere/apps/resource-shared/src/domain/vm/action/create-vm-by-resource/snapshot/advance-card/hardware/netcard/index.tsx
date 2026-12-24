@@ -47,9 +47,24 @@ const queryL3NetworkListForCreateInstance = gql`
     ) {
       list {
         name
+        l2Network {
+          name
+          uuid
+          virtualNetworkId
+          vSwitchType
+          attachedClusterUuids
+        }
+        vSwitch {
+          name
+          uuid
+          virtualNetworkId
+          vSwitchType
+          attachedClusterUuids
+        }
         portGroup {
           uuid
           vlanId
+          virtualNetworkId
         }
         createDate
         enableIPAM
@@ -276,7 +291,7 @@ const NetCard: React.FC<IProps> = ({
 
             if (
               l3?.[0]?.l2Network?.attachedClusterUuids?.indexOf(clusterUuid) ===
-              -1
+                -1
             ) {
               form.setFields([
                 {
@@ -369,7 +384,6 @@ const NetCard: React.FC<IProps> = ({
                   modalWidth={800}
                   disabledItem={l3NetworkUuidsDisabled}
                   onChange={() => {
-                    console.log("-->>>11");
                     form.setFields([
                       {
                         name: `appointIpv4-${index}`,
@@ -592,7 +606,8 @@ const NetCard: React.FC<IProps> = ({
       <Item
         noStyle
         shouldUpdate={(pre, cur) =>
-          pre[`nicType-${index}`] !== cur[`nicType-${index}`]
+          pre[`nicType-${index}`] !== cur[`nicType-${index}`] ||
+          pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
         }
       >
         {() => {

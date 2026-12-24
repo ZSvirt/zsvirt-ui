@@ -4,15 +4,11 @@ import duration from "dayjs/plugin/duration";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 
+import { getGmainApolloClient } from "../shared/gmain-apollo";
+
 dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.extend(duration);
-
-declare global {
-  interface Window {
-    g_main: any;
-  }
-}
 
 const getCurrentTime = gql`
   query getCurrentTime {
@@ -26,6 +22,13 @@ const getCurrentTime = gql`
     }
   }
 `;
+interface CurrentTimeData {
+  getCurrentTime?: {
+    currentTime?: { MillionSeconds?: number; Seconds?: number } | null;
+    timezone?: string;
+    offset?: number;
+  };
+}
 export class TimeService {
   private timeWorker: Worker;
 
@@ -57,22 +60,23 @@ export class TimeService {
   }
 
   startTimer() {
-    if (typeof window !== "undefined" && window.g_main?.apolloClient) {
-      window.g_main.apolloClient
-        .query({
+    const client = getGmainApolloClient();
+    if (client) {
+      client
+        .query<CurrentTimeData>({
           query: getCurrentTime,
           fetchPolicy: "no-cache",
         })
-        // @ts-expect-error
         .then(({ data }) => {
-          let _timezone = data?.getCurrentTime?.timezone;
+          let _timezone = data?.getCurrentTime?.timezone ?? "";
           if (_timezone === "Asia/Beijing") {
             _timezone = "Asia/Shanghai";
           }
           this.timezone = _timezone;
-          // 发到worker执行会有两秒的延迟，这边手动续2秒
+          // 发到worker执行会有两秒的延迟，这边手动续2秒。
+          // Number() 保持原 any 链路下取不到值时 undefined→NaN 的运行时行为,勿改成 ?? 0
           this.millionSeconds =
-            data?.getCurrentTime.currentTime?.MillionSeconds + 2000;
+            Number(data?.getCurrentTime?.currentTime?.MillionSeconds) + 2000;
           this.timeWorker.postMessage({
             op: "start",
             time: this.millionSeconds,

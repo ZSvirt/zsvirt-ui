@@ -52,6 +52,9 @@ export class UpdateVmInstancePayload {
     description: '内存预留: 如果没有设置就是undefined'
   })
   reservedMemorySize?: number
+
+  @Field(() => Boolean, { nullable: true })
+  vmEncryption?: boolean
 }
 
 @InputType()

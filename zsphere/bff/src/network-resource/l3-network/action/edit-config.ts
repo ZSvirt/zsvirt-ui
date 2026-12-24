@@ -13,6 +13,9 @@ import { UpdateResourceConfigAction } from '@/api/zstack/UpdateResourceConfigAct
 import { ActionService } from '@/base/action-service'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
 import ZQL, { ZOp } from '@/common/zql'
+import { ZnsMutationGuardService } from '@/network-resource/zns-network-projection/zns-mutation-guard.service'
+
+const DHCP_NETWORK_SERVICES = ['VipQos', 'DNS', 'HostRoute', 'DHCP']
 
 @InputType()
 class VlanIdPayload {
@@ -74,6 +77,7 @@ export class EditL3NetworkConfigService extends ActionService {
   attachNetworkServiceToL3NetworkAction: AttachNetworkServiceToL3NetworkAction
   @Inject()
   detachNetworkServiceFromL3NetworkAction: DetachNetworkServiceFromL3NetworkAction
+  @Inject() znsMutationGuardService: ZnsMutationGuardService
   @Inject() zqlService: ZQLService
 
   @Mutation(() => ActionResult)
@@ -96,6 +100,11 @@ export class EditL3NetworkConfigService extends ActionService {
       const actionAndTaskId = {
         actionId,
         taskId
+      }
+
+      await this.znsMutationGuardService.assertL3ProjectionsMutable([l3NetworkUuid])
+      if (vlanIdParams?.uuid) {
+        await this.znsMutationGuardService.assertL2PortGroupsMutable([vlanIdParams.uuid])
       }
 
       if (!isNil(name) || !isNil(description)) {
@@ -128,26 +137,18 @@ export class EditL3NetworkConfigService extends ActionService {
         await this.updateL2NetworkVirtualNetworkIdAction.call(vlanIdParams, actionAndTaskId)
       }
 
-      let dhcpServiceUuid = ''
-      if (!isNil(dhcpService) || dhcpIpv4 || dhcpIpv6) {
+      if (!isNil(dhcpService)) {
         const { results = [] } = await this.zqlService.call(
           ZQL.stringify({
             tableName: 'NetworkServiceProvider',
             fields: ['uuid'],
             condition: {
-              type: {
-                [ZOp.eq]: 'Flat'
-              },
-              networkServiceTypes: {
-                [ZOp.in]: ['DHCP']
-              }
+              type: 'Flat',
+              networkServiceTypes: { [ZOp.in]: ['DHCP'] }
             }
           })
         )
-        dhcpServiceUuid = results[0]?.inventories?.[0]?.uuid ?? ''
-      }
-
-      if (!isNil(dhcpService)) {
+        const dhcpServiceUuid = results[0]?.inventories?.[0]?.uuid ?? ''
         if (dhcpService) {
           const dhcpIpSystemTags = [dhcpIpv4, dhcpIpv6]
             .filter(val => !!val)
@@ -157,7 +158,7 @@ export class EditL3NetworkConfigService extends ActionService {
             {
               l3NetworkUuid,
               networkServices: {
-                [dhcpServiceUuid]: ['DHCP']
+                [dhcpServiceUuid]: DHCP_NETWORK_SERVICES
               },
               systemTags: dhcpIpSystemTags
             },
@@ -167,7 +168,7 @@ export class EditL3NetworkConfigService extends ActionService {
           await this.detachNetworkServiceFromL3NetworkAction.call(
             {
               l3NetworkUuid,
-              [`networkServices.${dhcpServiceUuid}`]: 'DHCP'
+              [`networkServices.${dhcpServiceUuid}`]: DHCP_NETWORK_SERVICES
             },
             actionAndTaskId
           )

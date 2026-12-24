@@ -5,194 +5,74 @@ import { describe, it, expect, vi } from "vitest";
 import { Textarea } from "../../../src/components/primitive/textarea";
 
 describe("Textarea 组件", () => {
-  it("应正确渲染文本区域", () => {
-    render(
-      <Textarea value="测试内容" onChange={() => {}} data-testid="textarea" />,
+  it.each([
+    ["测试内容", "4/256"],
+    ["这是一段长文本测试", "9/256"],
+    [undefined, "0/256"],
+    ["", "0/256"],
+  ])("值 %s 呈现正确字符统计 %s", (value, count) => {
+    render(<Textarea aria-label="描述" value={value} onChange={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "描述" })).toHaveValue(
+      value ?? "",
     );
-
-    const textarea = screen.getByTestId("textarea");
-    expect(textarea).toBeDefined();
-    expect(textarea.tagName).toBe("TEXTAREA");
-    expect((textarea as HTMLTextAreaElement).value).toBe("测试内容");
+    expect(screen.getByText(count)).toBeVisible();
   });
 
-  it("应正确应用className", () => {
-    render(
-      <Textarea
-        value="测试内容"
-        onChange={() => {}}
-        className="custom-class"
-        data-testid="textarea"
-      />,
-    );
-
-    const textarea = screen.getByTestId("textarea");
-    expect(textarea.className).toContain("custom-class");
-    expect(textarea.className).toContain("rounded-sm");
-  });
-
-  it("应默认显示字数统计", () => {
-    render(
-      <Textarea value="测试内容" onChange={() => {}} data-testid="textarea" />,
-    );
-
-    // 检查字数统计是否存在
-    const countText = screen.getByText(/\/256$/);
-    expect(countText).toBeDefined();
-    expect(countText.textContent).toBe("4/256");
-  });
-
-  it("应正确计算字符数", () => {
-    render(
-      <Textarea
-        value="这是一段长文本测试"
-        onChange={() => {}}
-        data-testid="textarea"
-      />,
-    );
-
-    // 检查字数统计，使用更灵活的查询方式
-    const countContainer = screen.getByText(/\/256$/);
-    expect(countContainer).toBeDefined();
-    expect(countContainer.textContent).toBe("9/256");
-  });
-
-  it("当值为undefined时应显示0字符数", () => {
-    render(
-      <Textarea value={undefined} onChange={() => {}} data-testid="textarea" />,
-    );
-
-    // 检查字数统计
-    const countElement = screen.getByText("0/256");
-    expect(countElement).toBeDefined();
-  });
-
-  it("当showCount设为false时不应显示字数统计", () => {
-    render(
-      <Textarea
-        value="测试内容"
-        onChange={() => {}}
-        showCount={false}
-        data-testid="textarea"
-      />,
-    );
-
-    // 尝试查找字数统计（应该不存在）
-    const countElement = screen.queryByText(/\/256$/);
-    expect(countElement).toBeNull();
-  });
-
-  it("应响应输入事件", () => {
-    const handleChange = vi.fn();
-    render(
-      <Textarea
-        value="测试内容"
-        onChange={handleChange}
-        data-testid="textarea"
-      />,
-    );
-
-    const textarea = screen.getByTestId("textarea");
-
+  it("输入和清空内容同步更新消费者值及字符统计", () => {
+    const onChange = vi.fn();
+    function ControlledTextarea() {
+      const [value, setValue] = React.useState("测试内容");
+      return (
+        <Textarea
+          aria-label="描述"
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+            setValue(event.target.value);
+          }}
+        />
+      );
+    }
+    render(<ControlledTextarea />);
+    const textarea = screen.getByRole("textbox", { name: "描述" });
     fireEvent.change(textarea, { target: { value: "更新后的内容" } });
-
-    expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith("更新后的内容");
+    expect(textarea).toHaveValue("更新后的内容");
+    expect(screen.getByText("6/256")).toBeVisible();
+    fireEvent.change(textarea, { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith("");
+    expect(screen.getByText("0/256")).toBeVisible();
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
-  it("应支持disabled状态", () => {
+  it("关闭字符统计不影响编辑内容", () => {
+    const onChange = vi.fn();
     render(
       <Textarea
+        aria-label="描述"
         value="测试内容"
-        onChange={() => {}}
-        disabled
-        data-testid="textarea"
-      />,
-    );
-
-    const textarea = screen.getByTestId("textarea") as HTMLTextAreaElement;
-    expect(textarea.disabled).toBe(true);
-  });
-
-  it("应正确传递placeholder属性", () => {
-    render(
-      <Textarea
-        value=""
-        onChange={() => {}}
-        placeholder="请输入内容"
-        data-testid="textarea"
-      />,
-    );
-
-    const textarea = screen.getByTestId("textarea");
-    expect(textarea.getAttribute("placeholder")).toBe("请输入内容");
-  });
-
-  it("应在禁用状态下应用适当的样式", () => {
-    render(
-      <Textarea
-        value="测试内容"
-        onChange={() => {}}
-        disabled
-        data-testid="textarea"
-      />,
-    );
-
-    const textarea = screen.getByTestId("textarea");
-    expect(textarea.className).toContain("disabled:cursor-not-allowed");
-    expect(textarea.className).toContain("disabled:opacity-50");
-  });
-
-  it("应在聚焦时应用特定样式", () => {
-    render(
-      <Textarea value="测试内容" onChange={() => {}} data-testid="textarea" />,
-    );
-
-    const textarea = screen.getByTestId("textarea");
-    expect(textarea.className).toContain("focus-visible:ring-2");
-    expect(textarea.className).toContain("focus-visible:border-theme-600");
-  });
-
-  it("应在悬停时应用特定样式", () => {
-    render(
-      <Textarea value="测试内容" onChange={() => {}} data-testid="textarea" />,
-    );
-
-    const textarea = screen.getByTestId("textarea");
-    expect(textarea.className).toContain("hover:border-theme-600");
-  });
-
-  it("当showCount为true时应有不同的样式结构", () => {
-    const { container } = render(
-      <Textarea
-        value="测试内容"
-        onChange={() => {}}
-        showCount={true}
-        data-testid="textarea"
-      />,
-    );
-
-    // 检查外层容器
-    const containerDiv = container.querySelector("div.flex.box-border");
-    expect(containerDiv).not.toBeNull();
-
-    // 检查字数容器
-    const countContainer = container.querySelector(
-      "div.justify-end.items-end.flex",
-    );
-    expect(countContainer).not.toBeNull();
-  });
-
-  it("当showCount为false时应直接渲染textarea", () => {
-    const { container } = render(
-      <Textarea
-        value="测试内容"
-        onChange={() => {}}
+        onChange={onChange}
         showCount={false}
-        data-testid="textarea"
       />,
     );
+    expect(screen.queryByText(/\/256$/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "描述" }), {
+      target: { value: "新内容" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
 
-    // 检查直接子元素是否为textarea
-    expect(container.firstChild?.nodeName).toBe("TEXTAREA");
+  it("禁用状态保持当前值", () => {
+    render(
+      <Textarea
+        aria-label="描述"
+        value="测试内容"
+        onChange={vi.fn()}
+        disabled
+      />,
+    );
+    const textarea = screen.getByRole("textbox", { name: "描述" });
+    expect(textarea).toBeDisabled();
+    expect(textarea).toHaveValue("测试内容");
   });
 });

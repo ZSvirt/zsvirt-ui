@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common'
 import DataLoader from 'dataloader'
-import { get as _get, reduce as _reduce } from 'lodash'
+import { get as _get } from 'lodash'
 
 import { QueryParam } from '@/api/zstack/base/query-base'
 import { Op, Condition as ICondition } from '@/api/zstack/base/query-base'
@@ -11,6 +11,7 @@ import { DeleteTagAction } from '@/api/zstack/DeleteTagAction'
 import { GetL3NetworkMtuAction } from '@/api/zstack/GetL3NetworkMtuAction'
 import { GetL3NetworkRouterInterfaceIpAction } from '@/api/zstack/GetL3NetworkRouterInterfaceIpAction'
 import { GetResourceAccountAction } from '@/api/zstack/GetResourceAccountAction'
+import { QueryPortGroupAction } from '@/api/zstack/QueryPortGroupAction'
 import { QuerySystemTagAction } from '@/api/zstack/QuerySystemTagAction'
 import { QueryVirtualRouterOfferingAction } from '@/api/zstack/QueryVirtualRouterOfferingAction'
 import { QueryVpcRouterAction } from '@/api/zstack/QueryVpcRouterAction'
@@ -20,10 +21,18 @@ import { SystemTagInventory } from '@/api/zstack/types'
 import { ActionService } from '@/base/action-service'
 import { MetricDataService } from '@/common/metric-data/metric-data.service'
 import ZQL, { ZOp } from '@/common/zql/index'
+import { publicPortGroupSwitchCondition } from '@/network-resource/zns-network-projection/network-visibility'
+
+interface PortGroupVirtualSwitchInventory {
+  uuid: string
+  vSwitchType: string
+  portGroups: Array<{ uuid: string }>
+}
 
 @Injectable()
 export class L3NetworkService extends ActionService {
   @Inject() querySystemTagAction: QuerySystemTagAction
+  @Inject() queryPortGroupAction: QueryPortGroupAction
   @Inject() deleteTagAction: DeleteTagAction
   @Inject() metricDataService: MetricDataService
   @Inject() getL3NetworkMtuAction: GetL3NetworkMtuAction
@@ -98,23 +107,25 @@ export class L3NetworkService extends ActionService {
     return this.vpcVRouterLoader.load(l3NetworkUuid)
   }
 
-  _getVswitch = async portGroupUuids => {
+  _getVswitch = async (portGroupUuids: readonly string[]) => {
+    if (!portGroupUuids.length) {
+      return []
+    }
+
     const zqlObject = {
       tableName: 'L2VirtualSwitchNetwork',
       condition: {
-        ['portGroups.uuid']: {
+        uuid: publicPortGroupSwitchCondition,
+        'portGroups.uuid': {
           [ZOp.in]: portGroupUuids
         }
       }
     }
     const resp = await this.zqlService.call(ZQL.stringify(zqlObject))
-    const vswitchList = resp.results?.[0]?.inventories
-    return portGroupUuids.map(uuid => {
-      const vswitch = vswitchList.find(
-        item => item?.portGroups.findIndex(group => group.uuid === uuid) > -1
-      )
-      return vswitch ?? null
-    })
+    const vswitchList: PortGroupVirtualSwitchInventory[] = resp.results?.[0]?.inventories ?? []
+    return portGroupUuids.map(
+      uuid => vswitchList.find(item => item.portGroups?.some(group => group.uuid === uuid)) ?? null
+    )
   }
 
   async getVswitch(portGroupUuid) {
@@ -125,26 +136,27 @@ export class L3NetworkService extends ActionService {
     return this.portGroupLoader.load(portGroupUuid)
   }
 
-  _getPortGroup = async portGroupUuids => {
-    const zql = ZQL.stringify({
-      tableName: 'PortGroup'
+  _getPortGroup = async (portGroupUuids: readonly string[]) => {
+    const {
+      inventories = []
+    }: {
+      inventories?: Array<{ uuid: string; [key: string]: unknown }>
+    } = await this.queryPortGroupAction.call({
+      conditions: [
+        {
+          key: 'uuid',
+          op: Op.in,
+          values: [...portGroupUuids]
+        }
+      ]
     })
 
-    const { results } = await this.zqlService.call(zql)
-    const inventories = results[0]?.inventories ?? []
+    if (!inventories.length) {
+      return portGroupUuids.map(() => undefined)
+    }
 
-    const portGroupMap = _reduce(
-      inventories,
-      (obj, portGroup) => {
-        if (!obj[portGroup.uuid]) {
-          obj[portGroup.uuid] = portGroup
-        }
-        return obj
-      },
-      {}
-    )
-
-    return portGroupUuids.map(uuid => portGroupMap[uuid])
+    const portGroupMap = new Map(inventories.map(portGroup => [portGroup.uuid, portGroup]))
+    return portGroupUuids.map(uuid => portGroupMap.get(uuid))
   }
 
   qeuryVpcVRouterByL3Uuid = async l3NetworkUuid => {
@@ -218,7 +230,11 @@ export class L3NetworkService extends ActionService {
       const tags = tagList.filter(ele => ele?.resourceUuid === uuid)
       return tags.length > 0
         ? tags.reduce((acc, { tag }) => {
-            const ip: string = tag.split('::')[2].replace('--', '::')
+            // Flat and ZNS tags have different prefixes; both delimit the IP with these markers.
+            const ip: string = tag
+              .split('DhcpServer::')[1]
+              .split('::ipUuid::')[0]
+              .replace('--', '::')
             ip.includes(':') ? (acc.ipv6 = ip) : (acc.ipv4 = ip)
             return acc
           }, {})

@@ -1,3 +1,4 @@
+import { gql } from "@apollo/client";
 import type { IOption } from "@zstack/zsphere-engine/src/baremetal-chassis/useActionConfig";
 import useActionConfig from "@zstack/zsphere-engine/src/baremetal-chassis/useActionConfig";
 import { useAction } from "@zstack/zsphere-hooks";
@@ -11,10 +12,6 @@ import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import {
-  baremetalChassisList,
-  updateBaremetalChassis,
-} from "../../../gql/baremetal-chassis.gql";
 import { useChangePowerStatus } from "../action/change-power-status";
 import {
   offValidator,
@@ -26,6 +23,79 @@ import {
   verifyCreateBaremetalInstance,
   verifyUpdateIPMIInfo,
 } from "../action/validator";
+
+const BAREMETAL_CHASSIS_LIST = gql`
+  fragment BaremetalChassisFields on BaremetalChassis {
+    uuid
+    name
+    description
+    ipmiAddress
+    ipmiPort
+    ipmiUsername
+    ipmiPassword
+    zoneUuid
+    clusterUuid
+    cluster {
+      uuid
+      name
+    }
+    pxeServerUuid
+    state
+    status
+    powerStatus
+    hardwareInfos {
+      uuid
+      type
+      content
+      chassisUuid
+      createDate
+      lastOpDate
+    }
+    baremetalInstance {
+      uuid
+      name
+      state
+    }
+    zone {
+      uuid
+      name
+    }
+    createDate
+    lastOpDate
+  }
+
+  query baremetalChassisList(
+    $conditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $extraConditions: [Condition!]
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalChassisList(
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      conditions: $conditions
+      extraConditions: $extraConditions
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      total
+      list {
+        ...BaremetalChassisFields
+      }
+    }
+  }
+`;
+
+const UPDATE_BAREMETAL_CHASSIS = gql`
+  mutation updateBaremetalChassis($input: UpdateBaremetalChassisInput!) {
+    updateBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
 
 export const useEnableDisableBtnStyle = () => {
   return {
@@ -62,7 +132,7 @@ export default () => {
       setSelectedList?: (v: Array<IBaremetalChassis>) => void;
     }) => {
       doAction({
-        mutation: updateBaremetalChassis,
+        mutation: UPDATE_BAREMETAL_CHASSIS,
         type: "BaremetalChassis",
         payload: selectedList.map(({ uuid }) => ({
           uuid,
@@ -189,6 +259,6 @@ export default () => {
 
   return {
     ...useActionConfig<IBaremetalChassis>(config),
-    gql: baremetalChassisList,
+    gql: BAREMETAL_CHASSIS_LIST,
   };
 };

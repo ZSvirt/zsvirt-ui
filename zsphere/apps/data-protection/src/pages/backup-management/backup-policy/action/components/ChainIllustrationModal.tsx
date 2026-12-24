@@ -3,24 +3,13 @@ import { DialogBase } from "@zstack/zsphere-design-biz";
 import cls from "classnames";
 import { useIntl } from "react-intl";
 
+import { shouldUseChineseChainIllustration } from "./chain-illustration-locale";
 import style from "./style.module.less";
-
-declare const __ZSV_ENGLISH_ONLY__: boolean | undefined;
 
 export interface IChainIllustrationModalProps {
   visible: boolean;
   setVisible: (value: boolean) => void;
 }
-
-const isZsvEnglishOnlyMode = () => {
-  return typeof __ZSV_ENGLISH_ONLY__ === "boolean"
-    ? __ZSV_ENGLISH_ONLY__
-    : false;
-};
-
-export const shouldUseChineseChainIllustration = (locale: string) => {
-  return !isZsvEnglishOnlyMode() && (locale === "zh-CN" || locale === "zh_CN");
-};
 
 export default function ChainIllustrationModal({
   visible,

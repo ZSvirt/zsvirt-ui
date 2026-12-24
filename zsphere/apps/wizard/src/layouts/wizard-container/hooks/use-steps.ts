@@ -2,6 +2,7 @@ import { getLocaleFromStorage } from "@zstack/zsphere-utils";
 import { useIntl } from "react-intl";
 
 declare const __ZSV_ENGLISH_ONLY__: boolean | undefined;
+declare const __ZSV_RUSSIAN_ONLY__: boolean | undefined;
 
 export interface IStep {
   index: number;
@@ -15,14 +16,16 @@ export interface IStep {
   errorMessage: string;
 }
 
-const isZsvEnglishOnlyMode = () => {
-  return typeof __ZSV_ENGLISH_ONLY__ === "boolean"
-    ? __ZSV_ENGLISH_ONLY__
-    : false;
+const isZsvNonChineseOnlyMode = () => {
+  const englishOnly =
+    typeof __ZSV_ENGLISH_ONLY__ === "boolean" && __ZSV_ENGLISH_ONLY__;
+  const russianOnly =
+    typeof __ZSV_RUSSIAN_ONLY__ === "boolean" && __ZSV_RUSSIAN_ONLY__;
+  return englishOnly || russianOnly;
 };
 
 export const getGuideImage = (key: string) => {
-  const lang = isZsvEnglishOnlyMode()
+  const lang = isZsvNonChineseOnlyMode()
     ? "en-US"
     : getLocaleFromStorage() || "zh-CN";
 

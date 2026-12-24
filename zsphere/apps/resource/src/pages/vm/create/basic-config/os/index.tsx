@@ -8,13 +8,24 @@ import { useMount } from "ahooks";
 import React, { useContext, useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 
+import { getCpuModeAfterOsChange } from "../../hardware-and-config/hardware/cpu/utils";
+
 import styles from "./style.module.less";
 
 // 需要 CPU 兼容模式的 OS 列表
 export const CPU_COMPAT_OS_LIST = new Set([
-  "Rocky Linux 9",
-  "openEuler 24.03",
+  "CentOS Stream 9",
   "RHEL 10",
+  "Kylin 11",
+  "Oracle Linux 9",
+  "Oracle Linux 10",
+  "Rocky Linux 8",
+  "Rocky Linux 9",
+  "Rocky Linux 10",
+  "AlmaLinux 9",
+  "AlmaLinux 10",
+  "Amazon Linux 2023",
+  "openEuler 24.03",
   "WindowsServer 2025",
 ]);
 
@@ -198,14 +209,14 @@ const Os: React.FC<IProps> = ({ form, source }) => {
       form.setFieldsValue({ CPUMode: "none" });
     }
 
-    if (sourceType !== "VmInstance") {
-      const cpuMode = form.getFieldValue("CPUMode");
-      if (
-        (!cpuMode || cpuMode.toLowerCase() === "none") &&
-        CPU_COMPAT_OS_LIST.has(value)
-      ) {
-        form.setFieldsValue({ CPUMode: "host-model" });
-      }
+    if (sourceType !== "VmInstance" && value !== WINDOWS_NT_OS) {
+      form.setFieldsValue({
+        CPUMode: getCpuModeAfterOsChange({
+          currentCpuMode: form.getFieldValue("CPUMode"),
+          requiresCompatibility: CPU_COMPAT_OS_LIST.has(value),
+          runPath: form.getFieldValue("runPath"),
+        }),
+      });
     }
   };
 

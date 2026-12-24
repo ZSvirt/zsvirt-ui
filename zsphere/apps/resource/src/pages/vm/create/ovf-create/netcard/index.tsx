@@ -1,4 +1,5 @@
 import { Text } from "@zstack/design";
+import { queryL3NetworkListForCreateInstance } from "@zstack/virtualization-resource/src/gql/port-group.gql";
 import L3NetworkList from "@zstack/virtualization-resource/src/pages/l3-network/list";
 import { VmNicDefaultNetflowStrategy } from "@zstack/virtualization-resource/src/pages/security-group/components/VmNicNetflowStrategy";
 import SecurityGroupList from "@zstack/virtualization-resource/src/pages/security-group/list";
@@ -89,6 +90,20 @@ const NetCard: React.FC<IProps> = ({
 }) => {
   const intl = useIntl();
 
+  const clearNicAttriAfterL3Change = () => {
+    const fields: Array<{ name: string; value: unknown }> = [
+      { name: `appointIpv4-${index}`, value: false },
+      { name: `appointIpv6-${index}`, value: false },
+      { name: `ipv4-${index}`, value: undefined },
+      { name: `ipv6-${index}`, value: undefined },
+      { name: `netmask-${index}`, value: undefined },
+      { name: `prefixLen-${index}`, value: undefined },
+      { name: `gateway4-${index}`, value: undefined },
+      { name: `gateway6-${index}`, value: undefined },
+    ];
+    form.setFields(fields);
+  };
+
   return (
     <div className={styles.content}>
       <Item
@@ -158,8 +173,8 @@ const NetCard: React.FC<IProps> = ({
             }
 
             if (
-              l3?.[0]?.l2Network?.attachedClusterUuids.indexOf(clusterUuid) ===
-              -1
+              l3?.[0]?.l2Network?.attachedClusterUuids?.indexOf(clusterUuid) ===
+                -1
             ) {
               form.setFields([
                 {
@@ -206,16 +221,14 @@ const NetCard: React.FC<IProps> = ({
           }
 
           if (source?.__typename === "Cluster") {
-            extraConditions = [
-              { key: "clusterUuid", op: Op.eq, value: source?.uuid },
-            ];
+            condition.push({ key: "clusterUuid", op: Op.eq, value: source.uuid });
           }
 
           if (source?.__typename === "HostVO") {
-            extraConditions = [
-              { key: "clusterUuid", op: Op.eq, value: source?.cluster?.uuid },
-              { key: "hostUuid", op: Op.eq, value: source?.uuid },
-            ];
+            condition.push(
+              { key: "clusterUuid", op: Op.eq, value: source.cluster?.uuid },
+              { key: "hostUuid", op: Op.eq, value: source.uuid },
+            );
           }
 
           if (backupStorage && backupStorage?.length !== 0) {
@@ -267,48 +280,15 @@ const NetCard: React.FC<IProps> = ({
                 className={styles["width-200"]}
                 //导入型不需要自动选择
                 autoSelect={false}
+                autoSelectGql={queryL3NetworkListForCreateInstance}
                 modalWidth={800}
-                onChange={() => {
-                  form.setFields([
-                    {
-                      name: `appointIpv4-${index}`,
-                      value: false,
-                    },
-                    {
-                      name: `appointIpv6-${index}`,
-                      value: false,
-                    },
-                    {
-                      name: `ipv4-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `ipv6-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `netmask-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `prefixLen-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `gateway4-${index}`,
-                      value: undefined,
-                    },
-                    {
-                      name: `gateway6-${index}`,
-                      value: undefined,
-                    },
-                  ]);
-                }}
+                onChange={clearNicAttriAfterL3Change}
               >
                 <L3NetworkList
                   view="select.virtualization"
                   defaultQuery={defaultQuery}
                   className={styles.l3network}
+                  gql={queryL3NetworkListForCreateInstance}
                 />
               </PortGroupModalSelect>
             </Item>
@@ -465,7 +445,8 @@ const NetCard: React.FC<IProps> = ({
       <Item
         noStyle
         shouldUpdate={(pre, cur) =>
-          pre[`securityGroup-${index}`] !== cur[`securityGroup-${index}`]
+          pre[`securityGroup-${index}`] !== cur[`securityGroup-${index}`] ||
+          pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
         }
       >
         {({ getFieldValue, setFields }) => {
@@ -569,20 +550,11 @@ The security group rules are ordered by priority. A smaller number indicates a h
         }}
       </Item>
       <Item
-        label={intl.formatMessage({
-          id: "nic.qos",
-          defaultMessage: "NIC QoS",
-        })}
-        name={`netCardQosEnabled-${index}`}
-        valuePropName="checked"
-      >
-        <Switch />
-      </Item>
-      <Item
         noStyle
-        shouldUpdate={(curr, prev) =>
-          curr[`netCardQosEnabled-${index}`] !==
-          prev[`netCardQosEnabled-${index}`]
+        shouldUpdate={(prev, curr) =>
+          prev[`netCardQosEnabled-${index}`] !==
+            curr[`netCardQosEnabled-${index}`] ||
+          prev[`l3NetworkUuids-${index}`] !== curr[`l3NetworkUuids-${index}`]
         }
       >
         {({ getFieldValue }) => {
@@ -606,70 +578,82 @@ The security group rules are ordered by priority. A smaller number indicates a h
             };
             form.setFieldsValue(fields);
           }
-          return enableFlag ? (
+          return (
             <>
-              <ZSVForm.Card showLine className={styles.card}>
-                <Item
-                  name={`outboundBandwidth-${index}`}
-                  label={intl.formatMessage({
-                    id: "sed.boundBandwidth",
-                    defaultMessage: "Transmit Bandwidth",
-                  })}
-                  validateFirst
-                  dependencies={[`inboundBandwidth-${index}`]}
-                  rules={[
-                    {
-                      validator: (_rule, val) =>
-                        validateBandwidth(
-                          val,
-                          intl.formatMessage({
-                            id: "vm.field.outbound.validator.invalid",
-                            defaultMessage: "Invalid upstream bandwidth",
-                          }),
-                        ),
-                    },
-                  ]}
-                >
-                  <InputUnit
-                    unitList={nicBandWidthList}
-                    tooltip={intl.formatMessage({
-                      id: "vm.field.bandwidth.tooltip",
-                      defaultMessage: "Bandwidth range: 8 Kpbs – 30 Gbps",
+              <Item
+                label={intl.formatMessage({
+                  id: "nic.qos",
+                  defaultMessage: "NIC QoS",
+                })}
+                name={`netCardQosEnabled-${index}`}
+                valuePropName="checked"
+              >
+                <Switch />
+              </Item>
+              {enableFlag ? (
+                <ZSVForm.Card showLine className={styles.card}>
+                  <Item
+                    name={`outboundBandwidth-${index}`}
+                    label={intl.formatMessage({
+                      id: "sed.boundBandwidth",
+                      defaultMessage: "Transmit Bandwidth",
                     })}
-                  />
-                </Item>
-                <Item
-                  name={`inboundBandwidth-${index}`}
-                  label={intl.formatMessage({
-                    id: "receive.boundBandwidth",
-                    defaultMessage: "Receive Bandwidth",
-                  })}
-                  validateFirst
-                  dependencies={[`inboundBandwidth-${index}`]}
-                  rules={[
-                    {
-                      validator: (_rule, val) =>
-                        validateBandwidth(
-                          val,
-                          intl.formatMessage({
-                            id: "vm.inbound.validator.invalid",
-                            defaultMessage: "Invalid downstream bandwidth.",
-                          }),
-                        ),
-                    },
-                  ]}
-                >
-                  <InputUnit
-                    unitList={nicBandWidthList}
-                    tooltip={intl.formatMessage({
-                      id: "vm.field.bandwidth.tooltip",
-                      defaultMessage: "Bandwidth range: 8 Kpbs – 30 Gbps",
+                    validateFirst
+                    dependencies={[`inboundBandwidth-${index}`]}
+                    rules={[
+                      {
+                        validator: (_rule, val) =>
+                          validateBandwidth(
+                            val,
+                            intl.formatMessage({
+                              id: "vm.field.outbound.validator.invalid",
+                              defaultMessage: "Invalid upstream bandwidth",
+                            }),
+                          ),
+                      },
+                    ]}
+                  >
+                    <InputUnit
+                      unitList={nicBandWidthList}
+                      tooltip={intl.formatMessage({
+                        id: "vm.field.bandwidth.tooltip",
+                        defaultMessage: "Bandwidth range: 8 Kpbs – 30 Gbps",
+                      })}
+                    />
+                  </Item>
+                  <Item
+                    name={`inboundBandwidth-${index}`}
+                    label={intl.formatMessage({
+                      id: "receive.boundBandwidth",
+                      defaultMessage: "Receive Bandwidth",
                     })}
-                  />
-                </Item>
-              </ZSVForm.Card>
+                    validateFirst
+                    dependencies={[`inboundBandwidth-${index}`]}
+                    rules={[
+                      {
+                        validator: (_rule, val) =>
+                          validateBandwidth(
+                            val,
+                            intl.formatMessage({
+                              id: "vm.inbound.validator.invalid",
+                              defaultMessage: "Invalid downstream bandwidth.",
+                            }),
+                          ),
+                      },
+                    ]}
+                  >
+                    <InputUnit
+                      unitList={nicBandWidthList}
+                      tooltip={intl.formatMessage({
+                        id: "vm.field.bandwidth.tooltip",
+                        defaultMessage: "Bandwidth range: 8 Kpbs – 30 Gbps",
+                      })}
+                    />
+                  </Item>
+                </ZSVForm.Card>
+              ) : null}
             </>
-          ) : null;
+          );
         }}
       </Item>
     </div>

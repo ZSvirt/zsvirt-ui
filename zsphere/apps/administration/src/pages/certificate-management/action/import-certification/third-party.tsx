@@ -1,43 +1,29 @@
-import { Switch, TextArea, Form } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
-import type { FormInstance } from "antd";
+import { SwitchField, TextareaField } from "@zstack/form";
 import React from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
 import ImportButton from "./ImportButton";
+import type { ImportCertificationFormValues } from "./schema";
 
 export interface IProps {
-  form: FormInstance;
+  form: UseFormReturn<ImportCertificationFormValues>;
 }
 
 export default function ThirdParty({ form }: IProps) {
   const intl = useIntl();
-  const { isRequired } = useValidator(intl);
   return (
     <>
-      <Form.Item
+      <TextareaField
+        form={form}
         required
         name="certFile"
         label={intl.formatMessage({
           id: "cert.field.pubkey",
           defaultMessage: "Certificate File",
         })}
-        validateTrigger="onBlur"
-        rules={[
-          isRequired(),
-          {
-            pattern:
-              /^-----BEGIN CERTIFICATE-----.+-----END CERTIFICATE-----$/s,
-            transform: (value) => value?.trim(),
-            message: intl.formatMessage({
-              id: "cert.field.pubkey.validator",
-              defaultMessage: "Certificate content format is incorrect...",
-            }),
-          },
-        ]}
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "cert.field.pubkey.tip",
@@ -46,10 +32,15 @@ export default function ThirdParty({ form }: IProps) {
             })}
           </ReactMarkdown>
         }
-        extra={
+        hint={
           <ImportButton
             accept=".crt,.pem"
-            onload={(certFile) => form.setFieldsValue({ certFile })}
+            onload={(certFile) =>
+              form.setValue("certFile", certFile, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
           >
             {intl.formatMessage({
               id: "cert.field.pubkey.extra",
@@ -57,38 +48,23 @@ export default function ThirdParty({ form }: IProps) {
             })}
           </ImportButton>
         }
-      >
-        <TextArea
-          className="width-320"
-          placeholder={intl.formatMessage({
-            id: "cert.field.pubkey.placeholder",
-            defaultMessage:
-              'Begin with ----BEGIN CERTIFICATE---- and end with ----END CERTIFICATE----',
-          })}
-        />
-      </Form.Item>
-      <Form.Item
+        className="width-320"
+        placeholder={intl.formatMessage({
+          id: "cert.field.pubkey.placeholder",
+          defaultMessage:
+            '证书格式以"----BEGIN CERTIFICATE----"开头，以"----END CERTIFICATE----"结尾。',
+        })}
+        showCount={false}
+      />
+      <TextareaField
+        form={form}
         required
         name="certPrivatekey"
         label={intl.formatMessage({
           id: "cert.field.privatekey",
           defaultMessage: "Certificate Private Key",
         })}
-        validateTrigger="onBlur"
-        rules={[
-          isRequired(),
-          {
-            pattern:
-              /^-----BEGIN .*PRIVATE KEY-----.+-----END .*PRIVATE KEY-----$/s,
-            transform: (value) => value?.trim(),
-            message: intl.formatMessage({
-              id: "cert.field.privatekey.validator",
-              defaultMessage: "Private key content format is incorrect...",
-            }),
-          },
-        ]}
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "cert.field.privatekey.tip",
@@ -97,10 +73,15 @@ export default function ThirdParty({ form }: IProps) {
             })}
           </ReactMarkdown>
         }
-        extra={
+        hint={
           <ImportButton
             accept=".key,.pem"
-            onload={(certPrivatekey) => form.setFieldsValue({ certPrivatekey })}
+            onload={(certPrivatekey) =>
+              form.setValue("certPrivatekey", certPrivatekey, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
           >
             {intl.formatMessage({
               id: "cert.field.privatekey.extra",
@@ -108,24 +89,22 @@ export default function ThirdParty({ form }: IProps) {
             })}
           </ImportButton>
         }
-      >
-        <TextArea
-          className="width-320"
-          placeholder={intl.formatMessage({
-            id: "cert.field.privatekey.placeholder",
-            defaultMessage:
-              'Begin with ----BEGIN (RSAIEC) PRIVATE KEY---- and end with ----END (RSAIEC) PRIVATE KEY----',
-          })}
-        />
-      </Form.Item>
-      <Form.Item
+        className="width-320"
+        placeholder={intl.formatMessage({
+          id: "cert.field.privatekey.placeholder",
+          defaultMessage:
+            '证书私钥格式以"----BEGIN (RSAIEC) PRIVATE KEY----"开头，以"----END (RSAIEC) PRIVATE KEY----"结尾。',
+        })}
+        showCount={false}
+      />
+      <TextareaField
+        form={form}
         name="certChain"
         label={intl.formatMessage({
           id: "cert.field.chain",
           defaultMessage: "Certificate Chain",
         })}
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "cert.field.chain.tip",
@@ -134,10 +113,15 @@ export default function ThirdParty({ form }: IProps) {
             })}
           </ReactMarkdown>
         }
-        extra={
+        hint={
           <ImportButton
             accept=".crt,.pem"
-            onload={(certChain) => form.setFieldsValue({ certChain })}
+            onload={(certChain) =>
+              form.setValue("certChain", certChain, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
           >
             {intl.formatMessage({
               id: "cert.field.chain.extra",
@@ -145,31 +129,27 @@ export default function ThirdParty({ form }: IProps) {
             })}
           </ImportButton>
         }
-      >
-        <TextArea
-          className="width-320"
-          placeholder={intl.formatMessage({
-            id: "cert.field.chain.placeholder",
-            defaultMessage:
-              'Begin with ----BEGIN CERTIFICATE---- and end with ----END CERTIFICATE----',
-          })}
-        />
-      </Form.Item>
-      <Form.Item
+        className="width-320"
+        placeholder={intl.formatMessage({
+          id: "cert.field.chain.placeholder",
+          defaultMessage:
+            '证书格式以"----BEGIN CERTIFICATE----"开头，以"----END CERTIFICATE----"结尾。',
+        })}
+        showCount={false}
+      />
+      <SwitchField
+        form={form}
         name="httpRedirect"
         label={intl.formatMessage({
           id: "cert.field.httpRedirect",
           defaultMessage: "HTTP Redirect",
         })}
-        description={intl.formatMessage({
+        hint={intl.formatMessage({
           id: "cert.field.httpRedirect.description",
           defaultMessage:
             "When enabled, requests are redirected from HTTP address port 80 to HTTPS address port 443 by default.",
         })}
-        valuePropName="checked"
-      >
-        <Switch />
-      </Form.Item>
+      />
     </>
   );
 }

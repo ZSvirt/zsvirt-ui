@@ -1,5 +1,6 @@
 import { gql } from "@apollo/client";
 import { toast } from "@zstack/design";
+import { startTabSession } from "@zstack/zsphere-platform-store";
 import { Identity, Op } from "@zstack/zsphere-types";
 import type { AccountVO } from "@zstack/zsphere-types/graphql";
 import { useCallback, useEffect } from "react";
@@ -134,8 +135,7 @@ const OAuth1Verify = () => {
       zoneUuid?: string;
       projectUuid?: string;
     }) => {
-      localStorage.sessionId = sessionId;
-      localStorage.setItem("sessionId", sessionId);
+      startTabSession(sessionId);
       setSessionId(sessionId);
       localStorage.removeItem(LOCAL_FP_KEY);
 

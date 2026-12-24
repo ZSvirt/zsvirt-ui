@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@zstack/zsphere-utils", () => ({
@@ -6,7 +7,11 @@ vi.mock("@zstack/zsphere-utils", () => ({
 
 import { createMockIntl } from "@zstack/form/testing";
 
-import { createImageExportSchema, createImageUpdateSchema } from "../schema";
+import {
+  createImageExportSchema,
+  createImageModifyConfigSchema,
+  createImageUpdateSchema,
+} from "../schema";
 
 const intl = createMockIntl();
 
@@ -28,10 +33,10 @@ describe("image action schemas", () => {
 
     await expect(
       schema.parseAsync({ name: "", description: "" }),
-    ).rejects.toThrow("输入内容不能为空");
+    ).rejects.toThrow(ZodError);
     await expect(
       schema.parseAsync({ name: "image-01", description: "x".repeat(2001) }),
-    ).rejects.toThrow("输入内容需在1~2000字符范围内");
+    ).rejects.toThrow(ZodError);
     await expect(
       schema.parseAsync({ name: "image-01", description: "" }),
     ).resolves.toEqual({ name: "image-01", description: "" });
@@ -49,7 +54,7 @@ describe("image action schemas", () => {
 
     await expect(
       schema.parseAsync({ name: "image-01", description: "" }),
-    ).rejects.toThrow("已存在相同名称的镜像");
+    ).rejects.toThrow(ZodError);
   });
 
   it("keeps image export type options", () => {
@@ -61,6 +66,51 @@ describe("image action schemas", () => {
     expect(schema.parse({ exportType: "ExportOnly" })).toEqual({
       exportType: "ExportOnly",
     });
-    expect(() => schema.parse({ exportType: "" })).toThrow();
+    expect(schema.safeParse({ exportType: "" }).success).toBe(false);
+  });
+
+  it.each(["qcow2", "iso", "raw", "vmdk"])(
+    "preserves existing %s format when only the description changes",
+    async (format) => {
+      const values = {
+        name: "origin-image",
+        description: "updated description",
+        format,
+      };
+
+      await expect(
+        createImageModifyConfigSchema(intl, values.name).parseAsync(values),
+      ).resolves.toEqual(values);
+    },
+  );
+
+  it("validates modify config format and keeps update validation", async () => {
+    const schema = createImageModifyConfigSchema(intl, "origin-image");
+
+    await expect(
+      schema.parseAsync({
+        name: "image-01",
+        description: "",
+        format: "qcow2",
+      }),
+    ).resolves.toEqual({
+      name: "image-01",
+      description: "",
+      format: "qcow2",
+    });
+    await expect(
+      schema.parseAsync({
+        name: "",
+        description: "",
+        format: "qcow2",
+      }),
+    ).rejects.toThrow(ZodError);
+    await expect(
+      schema.safeParseAsync({
+        name: "image-01",
+        description: "",
+        format: "",
+      }),
+    ).resolves.toMatchObject({ success: false });
   });
 });

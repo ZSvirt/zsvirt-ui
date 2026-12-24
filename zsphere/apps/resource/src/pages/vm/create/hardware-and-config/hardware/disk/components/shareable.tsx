@@ -4,6 +4,11 @@ import React, { useRef, useEffect } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
+import {
+  getDiskEncryptionField,
+  useVmEncryptionUiText,
+} from "../../../../encryption-ui";
+
 const FormCheckbox = React.forwardRef<
   HTMLButtonElement,
   {
@@ -51,7 +56,9 @@ const ShareableContent: React.FC<
   IProps & { isShareable: boolean; qosOn: boolean }
 > = ({ form, index, isRootDisk, originValue, isEdit, isShareable, qosOn }) => {
   const intl = useIntl();
+  const encryptionText = useVmEncryptionUiText();
   const hasSetRef = useRef<boolean>(false);
+  const diskEncryption = Form.useWatch(getDiskEncryptionField(index), form);
 
   // 使用 useEffect 处理副作用，只在 isShareable 从 true 变为 false 时执行一次
   useEffect(() => {
@@ -64,6 +71,12 @@ const ShareableContent: React.FC<
       hasSetRef.current = false;
     }
   }, [isShareable, originValue, form, index]);
+
+  useEffect(() => {
+    if (diskEncryption && form.getFieldValue(`diskSharable-${index}`)) {
+      form.setFieldsValue({ [`diskSharable-${index}`]: false });
+    }
+  }, [diskEncryption, form, index]);
 
   if (isEdit && originValue?.uuid && !isRootDisk) {
     return (
@@ -121,6 +134,10 @@ const ShareableContent: React.FC<
         name={`diskSharable-${index}`}
         valuePropName="checked"
         tooltip={(() => {
+          if (diskEncryption) {
+            return encryptionText.encryptedDiskNotShareable;
+          }
+
           if (qosOn) {
             return intl.formatMessage({
               id: "qosOn.tip",
@@ -144,7 +161,9 @@ const ShareableContent: React.FC<
         })()}
       >
         <FormCheckbox
-          disabled={!!originValue?.uuid || qosOn || !isShareable}
+          disabled={
+            !!originValue?.uuid || qosOn || !isShareable || diskEncryption
+          }
           label={intl.formatMessage({
             id: "virtualization.create.instance.hardware.disk.share.to.others",
             defaultMessage: "Share with other VMs",
@@ -169,7 +188,9 @@ const Shareable: React.FC<IProps> = ({
       shouldUpdate={(prev, curr) =>
         prev[`turnOnQoS-${index}`] !== curr[`turnOnQoS-${index}`] ||
         prev[`busType-${index}`] !== curr[`busType-${index}`] ||
-        prev[`allocationType-${index}`] !== curr[`allocationType-${index}`]
+        prev[`allocationType-${index}`] !== curr[`allocationType-${index}`] ||
+        prev[getDiskEncryptionField(index)] !==
+          curr[getDiskEncryptionField(index)]
       }
     >
       {() => {

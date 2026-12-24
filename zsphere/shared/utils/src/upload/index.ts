@@ -119,7 +119,19 @@ interface Upload {
   offset: number;
 }
 
-export type UploadType = "image" | "storagePackage" | "migrationServicePackage";
+interface HashWorkerTask {
+  offset: number;
+  generation: number;
+  discarded?: boolean;
+  sliceIndex?: number;
+  sliceSize: number;
+}
+
+export type UploadType =
+  | "image"
+  | "storagePackage"
+  | "migrationServicePackage"
+  | "platformServicePackage";
 
 interface UploadTargetBinding {
   artifactUuid: string;
@@ -138,7 +150,12 @@ export interface UploadError {
   offset: number;
   status?: number;
   retryable: boolean;
+  code?: string;
   error?: string;
+  localFileUnavailable?: boolean;
+  longJobUuid?: string;
+  previousLongJobUuid?: string;
+  replacedFromLongJobUuid?: string;
   serverOffset?: number;
   suggestedChunkSize?: number;
 }
@@ -159,6 +176,7 @@ export interface UploadWorkerConfig {
   onComplete?: (context: UploadLifecycleContext) => void;
   onLaunch?: (context: UploadLifecycleContext) => void;
   onRecoverableUploadError?: (context: UploadRecoverableErrorContext) => void;
+  onUnrecoverableUploadError?: (context: UploadRecoverableErrorContext) => void;
   onManualPause?: (context: UploadLifecycleContext) => void;
   onDestroy?: (context: UploadLifecycleContext) => void;
 }
@@ -243,6 +261,23 @@ export class FileUpload {
 
   private staff = new Map<number, Worker>();
 
+  private hashWorkerPoolSize = 4;
+
+  private hashWorkerPool: Worker[] = [];
+
+  private idleHashWorkers: Worker[] = [];
+
+  private hashWorkerTasks = new Map<Worker, HashWorkerTask>();
+
+  private pendingHashTasks: HashWorkerTask[] = [];
+
+  private hashTaskGeneration = 0;
+
+  private discardedHashTaskRules: Array<{
+    generation: number;
+    offset: number;
+  }> = [];
+
   // private employee = 3
 
   private flowWindow: Array<FlowData> = [];
@@ -255,6 +290,10 @@ export class FileUpload {
   private fileHash?: string;
 
   private onRecoverableUploadError?: (
+    context: UploadRecoverableErrorContext,
+  ) => void;
+
+  private onUnrecoverableUploadError?: (
     context: UploadRecoverableErrorContext,
   ) => void;
 
@@ -289,6 +328,8 @@ export class FileUpload {
   private targetUploadTime = DEFAULT_TARGET_UPLOAD_TIME;
 
   private currentChunkIndex = 0;
+
+  private reusableSliceIndexes: number[] = [];
 
   // Web Worker 相关：用于后台持续调度上传任务
   private schedulerWorker: Worker | null = null;
@@ -360,10 +401,12 @@ export class FileUpload {
     this.onComplete = workerConfig?.onComplete;
     this.onLaunch = workerConfig?.onLaunch;
     this.onRecoverableUploadError = workerConfig?.onRecoverableUploadError;
+    this.onUnrecoverableUploadError = workerConfig?.onUnrecoverableUploadError;
     this.onManualPause = workerConfig?.onManualPause;
     this.onDestroy = workerConfig?.onDestroy;
     // 初始化 Worker
     this.initSchedulerWorker();
+    this.initHashWorkerPool();
   }
 
   setTargetUploadTime(targetUploadTime?: number) {
@@ -478,13 +521,75 @@ export class FileUpload {
     };
   }
 
-  private discardGeneratedChunksFromOffset(offset: number) {
-    this.queue = this.queue.filter((upload) => upload.offset < offset);
+  private async assertSourceFileReadable(offset: number) {
+    if (!this.file || this.file.size <= 0) {
+      return;
+    }
 
-    this.pool.forEach((_upload, chunkOffset) => {
+    const start = Math.min(
+      Math.max(offset, 0),
+      Math.max(this.file.size - 1, 0),
+    );
+    const blob = this.file.slice(start, start + 1);
+
+    if (typeof blob.arrayBuffer === "function") {
+      await blob.arrayBuffer();
+      return;
+    }
+
+    await new Promise<ArrayBuffer>((resolve, reject) => {
+      const fileReader = new FileReader();
+      fileReader.onload = () => {
+        resolve(fileReader.result as ArrayBuffer);
+      };
+      fileReader.onerror = () => {
+        reject(fileReader.error ?? new Error("Local file unavailable"));
+      };
+      fileReader.onabort = () => {
+        reject(new Error("Local file read was aborted"));
+      };
+      fileReader.readAsArrayBuffer(blob);
+    });
+  }
+
+  private async createNetworkUploadError(
+    offset: number,
+    errorMessage: string,
+  ): Promise<UploadError> {
+    try {
+      await this.assertSourceFileReadable(offset);
+      return {
+        offset,
+        status: 0,
+        retryable: true,
+        error: errorMessage,
+      };
+    } catch {
+      return {
+        offset,
+        status: 0,
+        retryable: false,
+        error: "Local file unavailable",
+        localFileUnavailable: true,
+      };
+    }
+  }
+
+  private discardGeneratedChunksFromOffset(offset: number) {
+    this.discardHashTasksFromOffset(offset);
+    this.queue = this.queue.filter((upload) => {
+      if (upload.offset < offset) {
+        return true;
+      }
+      this.recycleSliceIndex(upload.sliceIndex);
+      return false;
+    });
+
+    this.pool.forEach((upload, chunkOffset) => {
       if (chunkOffset < offset) {
         return;
       }
+      this.recycleSliceIndex(upload.sliceIndex);
       this.xhrMap.get(chunkOffset)?.abort();
       this.xhrMap.delete(chunkOffset);
       this.pool.delete(chunkOffset);
@@ -498,7 +603,6 @@ export class FileUpload {
         return;
       }
       this.parallel.delete(chunkOffset);
-      this.staff.get(chunkOffset)?.terminate();
       this.staff.delete(chunkOffset);
     });
 
@@ -506,6 +610,15 @@ export class FileUpload {
       if (chunkOffset >= offset) {
         this.completedChunkSizeMap.delete(chunkOffset);
       }
+    });
+  }
+
+  private recyclePendingSliceIndexes() {
+    this.queue.forEach((upload) => {
+      this.recycleSliceIndex(upload.sliceIndex);
+    });
+    this.pool.forEach((upload) => {
+      this.recycleSliceIndex(upload.sliceIndex);
     });
   }
 
@@ -616,17 +729,17 @@ export class FileUpload {
     this.chunkProgressMap.clear();
     this.completedChunkSizeMap.clear();
     this.parallel.clear();
-    this.staff.forEach((worker) => worker.terminate());
-    this.staff.clear();
+    this.destroyHashWorkerPool();
     this.flowWindow = [];
     this.next = offset;
     this.lastSlice = false;
     this.calcComplete = false;
     this.complete = false;
     this.retryRecoveryPending = false;
+    this.reusableSliceIndexes = [];
     this.schedulerStarted = false;
     this.isFirstChunk = offset === 0;
-    this.currentChunkIndex = this.getRestoredChunkIndex(offset);
+    this.restoreSliceIndex(offset);
     this.resetProgressToOffset(offset);
     if (this.useSchedulerWorker && this.schedulerWorker) {
       this.postMessageToScheduler({ type: "PAUSE" });
@@ -704,6 +817,200 @@ export class FileUpload {
     this.schedulerWorker = null;
   }
 
+  private initHashWorkerPool() {
+    if (typeof Worker === "undefined" || this.hashWorkerPool.length > 0) {
+      return;
+    }
+
+    try {
+      for (let index = 0; index < this.hashWorkerPoolSize; index += 1) {
+        const worker = this.createHashWorker();
+        this.hashWorkerPool.push(worker);
+        this.idleHashWorkers.push(worker);
+      }
+    } catch {
+      this.destroyHashWorkerPool();
+    }
+  }
+
+  private createHashWorker() {
+    const worker = new Worker("/vendor/worker.js");
+    worker.onmessage = (event: MessageEvent<Upload>) => {
+      this.handleHashWorkerMessage(worker, event.data);
+    };
+    worker.onerror = () => {
+      this.handleHashWorkerError(worker);
+    };
+    return worker;
+  }
+
+  private destroyHashWorkerPool() {
+    this.discardHashTasksFromOffset(0);
+    this.hashWorkerPool.forEach((worker) => worker.terminate());
+    this.hashWorkerPool = [];
+    this.idleHashWorkers = [];
+    this.hashWorkerTasks.clear();
+    this.pendingHashTasks = [];
+    this.staff.clear();
+  }
+
+  private removeHashWorker(worker: Worker) {
+    this.hashWorkerPool = this.hashWorkerPool.filter((item) => item !== worker);
+    this.idleHashWorkers = this.idleHashWorkers.filter(
+      (item) => item !== worker,
+    );
+    this.hashWorkerTasks.delete(worker);
+    worker.terminate();
+  }
+
+  private releaseHashWorker(worker: Worker) {
+    if (
+      this.hashWorkerPool.includes(worker) &&
+      !this.idleHashWorkers.includes(worker)
+    ) {
+      this.idleHashWorkers.push(worker);
+    }
+  }
+
+  private discardHashTasksFromOffset(offset: number) {
+    this.discardedHashTaskRules.push({
+      generation: this.hashTaskGeneration,
+      offset,
+    });
+    this.hashTaskGeneration += 1;
+    this.pendingHashTasks.forEach((task) => {
+      if (task.offset >= offset) {
+        this.recycleSliceIndex(task.sliceIndex);
+      }
+    });
+    this.pendingHashTasks = this.pendingHashTasks.filter(
+      (task) => task.offset < offset,
+    );
+    this.hashWorkerTasks.forEach((task) => {
+      if (task.offset >= offset) {
+        this.recycleSliceIndex(task.sliceIndex);
+        task.discarded = true;
+        this.staff.delete(task.offset);
+      }
+    });
+  }
+
+  private isHashTaskValid(task: HashWorkerTask) {
+    if (this.abort || task.discarded) {
+      return false;
+    }
+    if (this.parallel.get(task.offset) !== task.sliceSize) {
+      return false;
+    }
+    return !this.discardedHashTaskRules.some(
+      (rule) =>
+        task.generation <= rule.generation && task.offset >= rule.offset,
+    );
+  }
+
+  private calculateHashOnMainThread({
+    discarded,
+    generation,
+    offset,
+    sliceIndex,
+    sliceSize,
+  }: HashWorkerTask) {
+    const blob = this.file.slice(offset, offset + sliceSize);
+    blobToBuffer(blob).then((buf) => {
+      const task = { discarded, generation, offset, sliceIndex, sliceSize };
+      if (!this.isHashTaskValid(task)) {
+        return;
+      }
+      const wordArray = CryptoJS.lib.WordArray.create(new Uint8Array(buf));
+      this.pushQueue({
+        hash: CryptoJS.MD5(wordArray).toString(CryptoJS.enc.Hex),
+        sliceIndex,
+        sliceSize,
+        blob,
+        offset,
+      });
+    });
+  }
+
+  private dispatchHashWorkerTask(task: HashWorkerTask) {
+    if (this.abort) {
+      return;
+    }
+
+    this.initHashWorkerPool();
+    const worker = this.idleHashWorkers.shift();
+    if (!worker) {
+      if (this.hashWorkerPool.length === 0) {
+        this.calculateHashOnMainThread(task);
+        return;
+      }
+      this.pendingHashTasks.push(task);
+      return;
+    }
+
+    this.hashWorkerTasks.set(worker, task);
+    this.staff.set(task.offset, worker);
+    try {
+      /* oxlint-disable unicorn/require-post-message-target-origin -- Worker.postMessage does not accept targetOrigin. */
+      worker.postMessage({
+        type: "one",
+        offset: task.offset,
+        file: this.file,
+        sliceSize: task.sliceSize,
+      });
+      /* oxlint-enable unicorn/require-post-message-target-origin */
+    } catch {
+      this.hashWorkerTasks.delete(worker);
+      this.staff.delete(task.offset);
+      this.idleHashWorkers.push(worker);
+      this.calculateHashOnMainThread(task);
+      this.drainHashWorkerQueue();
+    }
+  }
+
+  private drainHashWorkerQueue() {
+    while (
+      !this.abort &&
+      this.pendingHashTasks.length > 0 &&
+      this.idleHashWorkers.length > 0
+    ) {
+      const task = this.pendingHashTasks.shift();
+      if (task && this.isHashTaskValid(task)) {
+        this.dispatchHashWorkerTask(task);
+      }
+    }
+  }
+
+  private handleHashWorkerMessage(worker: Worker, data: Upload) {
+    const task = this.hashWorkerTasks.get(worker);
+    if (!task) {
+      this.releaseHashWorker(worker);
+      this.drainHashWorkerQueue();
+      return;
+    }
+
+    this.hashWorkerTasks.delete(worker);
+    this.staff.delete(task.offset);
+    if (data.offset === task.offset && this.isHashTaskValid(task)) {
+      this.pushQueue({ ...data, sliceIndex: task.sliceIndex });
+    }
+    this.releaseHashWorker(worker);
+    this.drainHashWorkerQueue();
+  }
+
+  private handleHashWorkerError(worker: Worker) {
+    const task = this.hashWorkerTasks.get(worker);
+    if (task) {
+      this.staff.delete(task.offset);
+      this.hashWorkerTasks.delete(worker);
+    }
+    if (task && this.isHashTaskValid(task)) {
+      this.calculateHashOnMainThread(task);
+    }
+    this.removeHashWorker(worker);
+    this.drainHashWorkerQueue();
+  }
+
   /**
    * Sigmoid 函数，用于平滑地映射速度到分片大小
    * @param x 输入值（归一化后的速度）
@@ -713,8 +1020,48 @@ export class FileUpload {
     return 1 / (1 + Math.exp(-x));
   }
 
-  private getSliceIndex(): number {
-    return this.currentChunkIndex;
+  private resolveSliceIndex(sliceIndex?: number): number {
+    if (this.isValidSliceIndex(sliceIndex)) {
+      this.removeReusableSliceIndex(sliceIndex);
+      this.currentChunkIndex = Math.max(this.currentChunkIndex, sliceIndex + 1);
+      return sliceIndex;
+    }
+
+    const reusableSliceIndex = this.reusableSliceIndexes.shift();
+    if (reusableSliceIndex !== undefined) {
+      return reusableSliceIndex;
+    }
+
+    const nextSliceIndex = this.currentChunkIndex;
+    this.currentChunkIndex += 1;
+    return nextSliceIndex;
+  }
+
+  private isValidSliceIndex(sliceIndex?: number): sliceIndex is number {
+    return (
+      typeof sliceIndex === "number" &&
+      Number.isFinite(sliceIndex) &&
+      sliceIndex >= 0
+    );
+  }
+
+  private recycleSliceIndex(sliceIndex?: number) {
+    if (
+      !this.isValidSliceIndex(sliceIndex) ||
+      this.reusableSliceIndexes.includes(sliceIndex)
+    ) {
+      return;
+    }
+
+    this.reusableSliceIndexes.push(sliceIndex);
+    this.reusableSliceIndexes.sort((left, right) => left - right);
+  }
+
+  private removeReusableSliceIndex(sliceIndex: number) {
+    const index = this.reusableSliceIndexes.indexOf(sliceIndex);
+    if (index >= 0) {
+      this.reusableSliceIndexes.splice(index, 1);
+    }
   }
 
   private getRestoredChunkIndex(offset: number): number {
@@ -724,6 +1071,16 @@ export class FileUpload {
     return Math.ceil(
       Math.min(offset, this.file.size) / (this.minChunkSize * 2),
     );
+  }
+
+  private restoreSliceIndex(offset: number) {
+    if (!Number.isFinite(offset) || offset <= 0) {
+      this.currentChunkIndex = 0;
+      return;
+    }
+    if (this.currentChunkIndex <= 0) {
+      this.currentChunkIndex = this.getRestoredChunkIndex(offset);
+    }
   }
 
   /**
@@ -773,21 +1130,47 @@ export class FileUpload {
     );
   }
 
-  private parseUploadErrorBody(responseText?: string): {
-    serverOffset?: number;
-    suggestedChunkSize?: number;
-  } {
+  private parseUploadErrorBody(responseText?: string): Partial<UploadError> {
     if (!responseText) {
       return {};
     }
     try {
       const body = JSON.parse(responseText) as {
+        code?: unknown;
+        longJobUuid?: unknown;
+        message?: unknown;
+        previousLongJobUuid?: unknown;
+        replacedFromLongJobUuid?: unknown;
         serverOffset?: unknown;
         suggestedChunkSize?: unknown;
       };
       const serverOffset = Number(body.serverOffset);
       const suggestedChunkSize = Number(body.suggestedChunkSize);
+      const code =
+        typeof body.code === "string" && body.code ? body.code : undefined;
+      const error =
+        typeof body.message === "string" && body.message
+          ? body.message
+          : undefined;
+      const longJobUuid =
+        typeof body.longJobUuid === "string" && body.longJobUuid
+          ? body.longJobUuid
+          : undefined;
+      const previousLongJobUuid =
+        typeof body.previousLongJobUuid === "string" && body.previousLongJobUuid
+          ? body.previousLongJobUuid
+          : undefined;
+      const replacedFromLongJobUuid =
+        typeof body.replacedFromLongJobUuid === "string" &&
+        body.replacedFromLongJobUuid
+          ? body.replacedFromLongJobUuid
+          : undefined;
       return {
+        ...(code ? { code } : {}),
+        ...(error ? { error } : {}),
+        ...(longJobUuid ? { longJobUuid } : {}),
+        ...(previousLongJobUuid ? { previousLongJobUuid } : {}),
+        ...(replacedFromLongJobUuid ? { replacedFromLongJobUuid } : {}),
         ...(Number.isFinite(serverOffset) && serverOffset >= 0
           ? { serverOffset }
           : {}),
@@ -889,6 +1272,15 @@ export class FileUpload {
       this.retryRecoveryPending = false;
       return;
     }
+    if (
+      typeof retryObj.sliceIndex === "number" &&
+      Number.isFinite(retryObj.sliceIndex)
+    ) {
+      this.currentChunkIndex = Math.max(
+        this.currentChunkIndex,
+        retryObj.sliceIndex + 1,
+      );
+    }
     this.next = retryObj.offset + retryObj.sliceSize;
     this.pool.set(retryObj.offset, retryObj);
     this.retryRecoveryPending = false;
@@ -922,9 +1314,10 @@ export class FileUpload {
     sliceSize: number,
     blob: Blob,
     offset: number,
-    sliceIndex = this.getSliceIndex(),
+    sliceIndex?: number,
   ): Promise<number> {
     const xhr = new XMLHttpRequest();
+    const requestSliceIndex = this.resolveSliceIndex(sliceIndex);
     const promise = new Promise<number>((resolve, reject) => {
       // 设置超时时间（5分钟，与后端保持一致）
       xhr.timeout = 300000;
@@ -948,12 +1341,16 @@ export class FileUpload {
               error: `HTTP ${xhr.status}`,
               ...this.parseUploadErrorBody(xhr.responseText),
             });
+          } else if (xhr.status === 0) {
+            this.clearChunkProgress(offset);
+            void this.createNetworkUploadError(offset, "Network error").then(
+              reject,
+            );
           } else if (
             xhr.status === 413 ||
             xhr.status === 502 ||
             xhr.status === 504 ||
-            xhr.status >= 500 ||
-            xhr.status === 0
+            xhr.status >= 500
           ) {
             this.clearChunkProgress(offset);
             // 分片过大、网关错误、网络错误或服务端错误，可以重试
@@ -972,6 +1369,7 @@ export class FileUpload {
               status: xhr.status,
               retryable: false,
               error: `HTTP ${xhr.status}`,
+              ...this.parseUploadErrorBody(xhr.responseText),
             });
           }
         }
@@ -993,12 +1391,9 @@ export class FileUpload {
       xhr.onerror = () => {
         this.xhrMap.delete(offset);
         this.clearChunkProgress(offset);
-        reject({
-          offset,
-          status: 0,
-          retryable: true,
-          error: "Network error",
-        });
+        void this.createNetworkUploadError(offset, "Network error").then(
+          reject,
+        );
       };
 
       // 处理请求中止
@@ -1020,6 +1415,7 @@ export class FileUpload {
     const endpointMap = {
       storagePackage: "/api/uploadStoragePackage",
       migrationServicePackage: "/api/uploadMigrationServicePackage",
+      platformServicePackage: "/api/uploadPlatformServicePackage",
       image: "/api/imageupload",
     };
 
@@ -1041,7 +1437,7 @@ export class FileUpload {
     }
     xhr.setRequestHeader("X-SLICE-SIZE", sliceSize as any);
     xhr.setRequestHeader("X-SLICE-OFFSET", offset as any);
-    xhr.setRequestHeader("X-SLICE-INDEX", sliceIndex as any);
+    xhr.setRequestHeader("X-SLICE-INDEX", requestSliceIndex as any);
 
     if (this.uploadType === "image") {
       xhr.setRequestHeader("X-IMAGE-UUID", this.artifactUuid);
@@ -1082,20 +1478,25 @@ export class FileUpload {
       yield;
       return;
     }
-    // 动态计算当前分片大小
-    const dynamicChunkSize = this.calculateChunkSize();
-    const end = this.next + dynamicChunkSize;
-    let sliceSize = dynamicChunkSize;
-    if (end > this.file?.size) {
+    const remainingSize = this.file.size - this.next;
+    if (remainingSize <= 0) {
       this.lastSlice = true;
-      sliceSize = this.file.size - this.next;
+      this.calcComplete = true;
+      yield;
+      return;
     }
 
+    // 动态计算当前分片大小
+    const dynamicChunkSize = this.calculateChunkSize();
+    const sliceSize = Math.min(dynamicChunkSize, remainingSize);
+    if (this.next + sliceSize >= this.file.size) {
+      this.lastSlice = true;
+    }
     // const blob = this.lastSlice ? this.file.slice(this.next) : this.file.slice(this.next, end)
 
     const offset = this.next;
 
-    this.next = Math.min(end, this.file.size);
+    this.next = offset + sliceSize;
     // if (this.staff.size < this.employee) {
 
     // } else {
@@ -1105,10 +1506,8 @@ export class FileUpload {
     //     this.pushQueue({ hash, sliceSize, blob, offset })
     //   })
     // }
-    const sliceIndex = this.currentChunkIndex;
-    this.work(offset, sliceSize, sliceIndex);
     this.parallel.set(offset, sliceSize);
-    this.currentChunkIndex += 1;
+    this.work(offset, sliceSize);
     yield;
   }
 
@@ -1188,50 +1587,18 @@ export class FileUpload {
   }
 
   work(offset: number, sliceSize: number, sliceIndex?: number) {
-    const finish = (data: Upload) => {
-      this.pushQueue(data);
-      this.staff.get(offset)?.terminate();
-      this.staff.delete(offset);
+    const task = {
+      generation: this.hashTaskGeneration,
+      offset,
+      sliceIndex,
+      sliceSize,
     };
-
     if (typeof Worker === "undefined") {
-      const blob = this.file.slice(offset, offset + sliceSize);
-      blobToBuffer(blob).then((buf) => {
-        const wordArray = CryptoJS.lib.WordArray.create(new Uint8Array(buf));
-        finish({
-          hash: CryptoJS.MD5(wordArray).toString(CryptoJS.enc.Hex),
-          sliceIndex,
-          sliceSize,
-          blob,
-          offset,
-        });
-      });
+      this.calculateHashOnMainThread(task);
       return;
     }
 
-    try {
-      const worker = new Worker("/vendor/worker.js");
-      this.staff.set(offset, worker);
-      // eslint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage does not accept targetOrigin.
-      worker.postMessage({ type: "one", offset, file: this.file, sliceSize });
-      worker.onmessage = (e: MessageEvent<Upload>) => {
-        if (e.data.offset === offset) {
-          finish({ ...e.data, sliceIndex });
-        }
-      };
-    } catch {
-      const blob = this.file.slice(offset, offset + sliceSize);
-      blobToBuffer(blob).then((buf) => {
-        const wordArray = CryptoJS.lib.WordArray.create(new Uint8Array(buf));
-        finish({
-          hash: CryptoJS.MD5(wordArray).toString(CryptoJS.enc.Hex),
-          sliceIndex,
-          sliceSize,
-          blob,
-          offset,
-        });
-      });
-    }
+    this.dispatchHashWorkerTask(task);
   }
 
   private markCompleteIfDone() {
@@ -1264,6 +1631,7 @@ export class FileUpload {
     this.abort = false;
     this.schedulerStarted = true;
     this.onLaunch?.({ upload: this });
+    this.initHashWorkerPool();
     this.clearFallbackSchedulerTimer();
     this.addOfflineListener();
     this.addVisibilityListener();
@@ -1291,7 +1659,22 @@ export class FileUpload {
     if (!obj || this.abort) {
       return;
     }
-    const { hash, sliceIndex, sliceSize, blob, offset } = obj;
+    const { hash, sliceSize, blob, offset } = obj;
+    if (sliceSize <= 0 || offset >= this.file.size) {
+      this.pool.delete(offset);
+      this.parallel.delete(offset);
+      this.retryMap.delete(offset);
+      this.clearRetryTimer(offset);
+      this.clearChunkProgress(offset);
+      if (offset >= this.file.size) {
+        this.lastSlice = true;
+        this.calcComplete = true;
+        this.markCompleteIfDone();
+      }
+      return;
+    }
+    const sliceIndex = this.resolveSliceIndex(obj.sliceIndex);
+    obj.sliceIndex = sliceIndex;
     this.request(hash, sliceSize, blob, offset, sliceIndex).then(
       (_offset) => {
         this.pool.delete(_offset);
@@ -1306,6 +1689,21 @@ export class FileUpload {
         const _offset = error?.offset;
         const poolObj = this.pool.get(_offset);
         if (!poolObj || this.abort) {
+          return;
+        }
+
+        if (error.localFileUnavailable) {
+          this.pool.delete(_offset);
+          this.retryMap.delete(_offset);
+          this.clearRetryTimer(_offset);
+          this.clearChunkProgress(_offset);
+          this.abort = true;
+          this.complete = false;
+          this.stopActiveTransfers();
+          if (this.useSchedulerWorker && this.schedulerWorker) {
+            this.postMessageToScheduler({ type: "STOP" });
+          }
+          this.onRecoverableUploadError?.({ upload: this, error });
           return;
         }
 
@@ -1372,6 +1770,8 @@ export class FileUpload {
         }
         if (error.retryable) {
           this.onRecoverableUploadError?.({ upload: this, error });
+        } else {
+          this.onUnrecoverableUploadError?.({ upload: this, error });
         }
       },
     );
@@ -1381,14 +1781,14 @@ export class FileUpload {
     this.abort = true;
     this.speed = 0;
     this.stopActiveTransfers();
+    this.recyclePendingSliceIndexes();
     this.queue = [];
     this.pool.clear();
     this.retryMap.clear();
     this.chunkProgressMap.clear();
     this.refreshSentSize();
     this.parallel.clear();
-    this.staff.forEach((worker) => worker.terminate());
-    this.staff.clear();
+    this.destroyHashWorkerPool();
     if (this.useSchedulerWorker && this.schedulerWorker) {
       this.postMessageToScheduler({ type: "PAUSE" });
     }
@@ -1413,6 +1813,7 @@ export class FileUpload {
     this.abort = true;
     this.speed = 0;
     this.stopActiveTransfers();
+    this.recyclePendingSliceIndexes();
     // Clear queue and pool
     this.queue = [];
     this.pool.clear();
@@ -1420,8 +1821,7 @@ export class FileUpload {
     this.chunkProgressMap.clear();
     this.refreshSentSize();
     this.parallel.clear();
-    this.staff.forEach((worker) => worker.terminate());
-    this.staff.clear();
+    this.destroyHashWorkerPool();
     if (this.useSchedulerWorker && this.schedulerWorker) {
       // 暂停 Worker
       this.postMessageToScheduler({ type: "PAUSE" });
@@ -1445,8 +1845,11 @@ export class FileUpload {
     }
     // If server offset provided, reset state to server's actual position
     if (serverOffset !== undefined) {
-      this.next = serverOffset;
-      this.resetProgressToOffset(serverOffset);
+      const normalizedServerOffset = Number.isFinite(serverOffset)
+        ? Math.min(Math.max(serverOffset, 0), this.file.size)
+        : 0;
+      this.next = normalizedServerOffset;
+      this.resetProgressToOffset(normalizedServerOffset);
       this.lastSlice = false;
       this.calcComplete = false;
       this.complete = false;
@@ -1457,15 +1860,22 @@ export class FileUpload {
       this.chunkProgressMap.clear();
       this.completedChunkSizeMap.clear();
       this.parallel.clear();
-      this.staff.forEach((worker) => worker.terminate());
-      this.staff.clear();
+      this.destroyHashWorkerPool();
       this.flowWindow = [];
       this.retryRecoveryPending = false;
+      this.reusableSliceIndexes = [];
       this.isFirstChunk = false;
-      this.currentChunkIndex = this.getRestoredChunkIndex(serverOffset);
+      this.restoreSliceIndex(normalizedServerOffset);
+      if (normalizedServerOffset >= this.file.size) {
+        this.lastSlice = true;
+        this.calcComplete = true;
+        this.markCompleteIfDone();
+        return;
+      }
     }
     if (this.useSchedulerWorker && this.schedulerWorker) {
       this.onLaunch?.({ upload: this });
+      this.initHashWorkerPool();
       // 恢复 Worker
       this.postMessageToScheduler({ type: "RESUME" });
       return;
@@ -1485,9 +1895,9 @@ export class FileUpload {
     this.retryMap.clear();
     this.chunkProgressMap.clear();
     this.completedChunkSizeMap.clear();
+    this.reusableSliceIndexes = [];
     this.parallel.clear();
-    this.staff.forEach((worker) => worker.terminate());
-    this.staff.clear();
+    this.destroyHashWorkerPool();
     this.destroySchedulerWorker();
     this.removeOfflineListener();
     this.removeVisibilityListener();

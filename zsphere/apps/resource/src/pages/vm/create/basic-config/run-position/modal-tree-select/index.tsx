@@ -76,6 +76,16 @@ function ModalTreeSelect<T extends Item>(
     setSelectedListByOk,
     setSelectedListByCancel,
   } = useSelectedList({ ...props, selectType, visible });
+  const canConfirm =
+    !loading &&
+    selectedList.length > 0 &&
+    selectedList.every((item) =>
+      treeData.some(
+        (cluster) =>
+          cluster.uuid === item.uuid ||
+          cluster.children?.some((host) => host.uuid === item.uuid),
+      ),
+    );
 
   useImperativeHandle(
     ref,
@@ -105,6 +115,9 @@ function ModalTreeSelect<T extends Item>(
     return newSelectedList;
   };
   const onConfirmOk = () => {
+    if (!canConfirm) {
+      return;
+    }
     setInfoModalVisible(false);
     setVisible(false);
     const newSelectedList = setSelectedListByOk();
@@ -114,6 +127,9 @@ function ModalTreeSelect<T extends Item>(
   };
 
   const onFooterOk = () => {
+    if (!canConfirm) {
+      return;
+    }
     // 判断’运行位置‘修改前后，集群信息是否一致
     // 如果不一致，弹框；
     // 一致直接走后续逻辑；
@@ -143,11 +159,7 @@ function ModalTreeSelect<T extends Item>(
       <Button variant="link" onClick={onCancel}>
         {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
       </Button>
-      <Button
-        onClick={onFooterOk}
-        variant="primary"
-        disabled={!selectedList.length}
-      >
+      <Button onClick={onFooterOk} variant="primary" disabled={!canConfirm}>
         {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
       </Button>
     </>

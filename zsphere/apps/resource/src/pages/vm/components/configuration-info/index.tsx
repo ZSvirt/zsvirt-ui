@@ -234,8 +234,7 @@ umount /mnt/cdrom
       >
         {intl.formatMessage({
           id: "vm.modal.install.Guesttools.alert",
-          defaultMessage:
-            "GuestTools cannot be installed on virtual machines that are not in the running state. To install GuestTools, ensure that virtual machines must be in the running state.",
+          defaultMessage: "GuestTools cannot be installed on virtual machines that are not in the running state. To install GuestTools, ensure that virtual machines must be in the running state.",
         })}
       </DialogBase>
     );
@@ -266,8 +265,7 @@ umount /mnt/cdrom
       >
         {intl.formatMessage({
           id: "vm.modal.install.Guesttools.alert.case1",
-          defaultMessage:
-            "No CD/DVD drive detected. Add a CD/DVD drive to this virtual machine before performing this operation.",
+          defaultMessage: "No CD/DVD drive detected. Add a CD/DVD drive to this virtual machine before performing this operation.",
         })}
       </DialogBase>
     );
@@ -358,8 +356,7 @@ umount /mnt/cdrom
               <Article
                 message={intl.formatMessage({
                   id: "vm.modal.install.GuestTools.iso.install.info.freebsd.info1",
-                  defaultMessage:
-                    "VMTools consists of several tools and drivers, including QGA, Cloudbase-Init, advanced monitoring agent, and VirtIO driver.",
+                  defaultMessage: "VMTools consists of several tools and drivers, including QGA, Cloudbase-Init, advanced monitoring agent, and VirtIO driver.",
                 })}
               />
               <Article
@@ -381,23 +378,20 @@ umount /mnt/cdrom
               <Article
                 message={intl.formatMessage({
                   id: "vm.modal.install.GuestTools.iso.install.info.1",
-                  defaultMessage:
-                    "VMTools consists of several tools and drivers, including QGA, Cloudbase-Init, advanced monitoring agent, and VirtIO driver.",
+                  defaultMessage: "VMTools consists of several tools and drivers, including QGA, Cloudbase-Init, advanced monitoring agent, and VirtIO driver.",
                 })}
               />
               <Article
                 message={intl.formatMessage({
                   id: "vm.modal.install.GuestTools.iso.install.info.2",
-                  defaultMessage:
-                    "VMTools installation consists of two steps: Install ISO and Install on VM Console.",
+                  defaultMessage: "VMTools installation consists of two steps: Install ISO and Install on VM Console.",
                 })}
               />
               <Article
                 message={intl.formatMessage(
                   {
                     id: "vm.modal.install.GuestTools.iso.install.info.3",
-                    defaultMessage:
-                      "When attaching the VMTools ISO, the system automatically chooses a CD/DVD drive based on the {selectionRule}.",
+                    defaultMessage: "When attaching the VMTools ISO, the system automatically chooses a CD/DVD drive based on the {selectionRule}.",
                   },
                   {
                     selectionRule: (
@@ -406,8 +400,7 @@ umount /mnt/cdrom
                           <ReactMarkdown>
                             {intl.formatMessage({
                               id: "install.vmtools.modal.cdrom.selection.rule.tooltip",
-                              defaultMessage:
-                                "### Selection Rules\n\nThe CD/DVD drive selections follow these rules:\n\n- When a CD/DVD drive is available, the system automatically selects the first one and attaches the VMTools ISO.\n- When no CD/DVD drive is available, the system automatically detaches the original image on CD/DVD drive 1 and attach the VMTools ISO.",
+                              defaultMessage: "### Selection Rules\n\nThe CD/DVD drive selections follow these rules:\n\n- When a CD/DVD drive is available, the system automatically selects the first one and attaches the VMTools ISO.\n- When no CD/DVD drive is available, the system automatically detaches the original image on CD/DVD drive 1 and attach the VMTools ISO.",
                             })}
                           </ReactMarkdown>
                         }
@@ -502,8 +495,7 @@ umount /mnt/cdrom
                     })}
                     description={intl.formatMessage({
                       id: "vm.modal.install.GuestTools.windows.step1",
-                      defaultMessage:
-                        "Click install VMTools in the VMTools installation prompt to load the image to the virtual CD Drive.",
+                      defaultMessage: "Click install VMTools in the VMTools installation prompt to load the image to the virtual CD Drive.",
                     })}
                   />
                   <Step
@@ -515,8 +507,7 @@ umount /mnt/cdrom
                     })}
                     description={intl.formatMessage({
                       id: "vm.modal.install.GuestTools.windows.step2",
-                      defaultMessage:
-                        "Run the VMTools installation program and install VMTools, commonly-used tools, and VirtIO.",
+                      defaultMessage: "Select the components to install in the setup wizard. VirtIO drivers and QEMU Guest Agent (QGA) are required. Cloudbase-Init and the monitoring agent (ZWatch) are selected by default and can be deselected. During reinstallation, deselecting an installed optional component uninstalls it.",
                     })}
                   />
                   <Step
@@ -528,8 +519,7 @@ umount /mnt/cdrom
                     })}
                     description={intl.formatMessage({
                       id: "vm.modal.install.GuestTools.windows.step3",
-                      defaultMessage:
-                        "Reboot the virtual machine to make the modification take effect after the installation.",
+                      defaultMessage: "Reboot the virtual machine to make the modification take effect after the installation.",
                     })}
                   />
                 </Steps>

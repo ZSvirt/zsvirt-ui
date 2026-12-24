@@ -1,6 +1,6 @@
 import { gql } from "@apollo/client";
 import { Tooltip } from "@zstack/design";
-import { Icon } from "@zstack/icon";
+import { IconAlertTriangleFill } from "@zstack/icon";
 import type { ModalSelectProps } from "@zstack/zsphere-components";
 import { Form, ModalSelect } from "@zstack/zsphere-components";
 import type { Condition, FormCreateType } from "@zstack/zsphere-types";
@@ -35,9 +35,24 @@ const queryL3NetworkListForCreateInstance = gql`
     ) {
       list {
         name
+        l2Network {
+          name
+          uuid
+          virtualNetworkId
+          vSwitchType
+          attachedClusterUuids
+        }
+        vSwitch {
+          name
+          uuid
+          virtualNetworkId
+          vSwitchType
+          attachedClusterUuids
+        }
         portGroup {
           uuid
           vlanId
+          virtualNetworkId
         }
         createDate
         enableIPAM
@@ -450,13 +465,24 @@ export interface IPortGroupModalSelectProps extends ModalSelectProps {
 
 export function PortGroupModalSelect({
   index,
+  children,
+  value,
+  modalHeader,
+  onChange,
   ...props
 }: IPortGroupModalSelectProps) {
   const intl = useIntl();
-
   return (
     <div className={styles.portGroupModalSelectWrapper}>
-      <ModalSelect {...props} />
+      <ModalSelect
+        {...props}
+        onChange={onChange}
+        value={value}
+        modalHeader={modalHeader}
+        autoSelect={!value?.length && props.autoSelect}
+      >
+        {children}
+      </ModalSelect>
       <Item
         noStyle
         shouldUpdate={(prev, curr) =>
@@ -485,7 +511,7 @@ export function PortGroupModalSelect({
               })}
             >
               <span style={{ display: "inline-flex", marginLeft: 8 }}>
-                <Icon style={{ color: "var(--alert-500)" }} type="alert-triangle-fill" />
+                <IconAlertTriangleFill style={{ color: "var(--alert-500)" }} />
               </span>
             </Tooltip>
           );

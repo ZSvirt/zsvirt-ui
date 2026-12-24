@@ -6,8 +6,8 @@ import {
   requiredString,
   uniqueResourceName,
 } from "@zstack/form";
-import { ResourceQueryType } from "@zstack/zsphere-types";
-import { isIP, isPort } from "@zstack/zsphere-utils";
+import { BackupStorageType, ResourceQueryType } from "@zstack/zsphere-types";
+import { isCidr, isIP, isPath, isPort } from "@zstack/zsphere-utils";
 import { z } from "zod";
 
 const ONE_B = 1;
@@ -37,6 +37,18 @@ interface StorageNode {
   hostname?: string | null;
 }
 
+type BackupStorageHostnameValidator = (
+  zoneUuid: string,
+  hostname?: string,
+) => Promise<unknown>;
+
+interface BackupStorageModifyConfigSchemaOptions {
+  currentHostname?: string;
+  hostnameValidator?: BackupStorageHostnameValidator;
+  maxSettingCapacity: number;
+  zoneUuid?: string;
+}
+
 const toBytes = (value: z.infer<typeof inputUnitValueSchema>) => {
   const number = Number(value.number);
 
@@ -64,7 +76,8 @@ export const createBackupStorageUpdateSchema = (
         originName,
         intl.formatMessage({
           id: "backupStorage.field.name.validator.duplicate",
-          defaultMessage: "This name is already in use. Enter a different name.",
+          defaultMessage:
+            "This name is already in use. Enter a different name.",
         }),
         true,
       ),
@@ -136,7 +149,8 @@ export const createBackupStorageAdvancedSettingSchema = (
         {
           message: intl.formatMessage({
             id: "backupStorage.blobDownloadUploadConcurrency.validate.range",
-            defaultMessage: "Input should be an integer number within the range of [1, 16].",
+            defaultMessage:
+              "Input should be an integer number within the range of [1, 16].",
           }),
         },
       ),
@@ -156,7 +170,8 @@ export const createBackupStorageAdvancedSettingSchema = (
         {
           message: intl.formatMessage({
             id: "backupStorage.blobDownloadUploadConcurrency.validate.range",
-            defaultMessage: "Input should be an integer number within the range of [1, 16].",
+            defaultMessage:
+              "Input should be an integer number within the range of [1, 16].",
           }),
         },
       ),
@@ -216,6 +231,126 @@ const sshPortValue = (intl: IntlLike) =>
     }
   });
 
+const optionalCidrString = (
+  intl: IntlLike,
+  message: Parameters<IntlLike["formatMessage"]>[0],
+) =>
+  z
+    .string()
+    .optional()
+    .superRefine((value, ctx) => {
+      if (isBlankValue(value)) {
+        return;
+      }
+
+      if (!isCidr(value ?? "")) {
+        ctx.addIssue({
+          code: "custom",
+          message: intl.formatMessage(message),
+        });
+      }
+    });
+
+const pathString = (intl: IntlLike) =>
+  requiredString(intl).superRefine((value, ctx) => {
+    if (!isPath(value)) {
+      ctx.addIssue({
+        code: "custom",
+        message: intl.formatMessage({
+          id: "backupStorage.field.url.validator.format",
+          defaultMessage: "Invalid mount path.",
+        }),
+      });
+    }
+  });
+
+export const createBackupStorageModifyConfigSchema = (
+  intl: IntlLike,
+  options: BackupStorageModifyConfigSchemaOptions,
+) =>
+  z
+    .object({
+      name: commonNameString(intl),
+      description: longDescriptionString(intl),
+      type: z.nativeEnum(BackupStorageType),
+      zoneUuid: z.string().optional(),
+      importImages: z.boolean().optional(),
+      sshPassword: z.string().optional(),
+      systemTags: z.array(z.unknown()).optional(),
+      hostname: z.string().optional(),
+      sshPort: z.union([z.string(), z.number(), z.undefined()]),
+      username: z.string().optional(),
+      url: z.string().optional(),
+      poolName: z.string().optional(),
+      mons: z
+        .array(
+          z.object({
+            hostname: z.string().optional(),
+            sshPort: z.union([z.string(), z.number(), z.undefined()]),
+            sshUsername: z.string().optional(),
+            sshPassword: z.string().optional(),
+          }),
+        )
+        .optional(),
+      dataNetwork: optionalCidrString(intl, {
+        id: "backupStorage.field.dataNetwork.validator.format",
+        defaultMessage: "Invalid data network",
+      }),
+      syncImageNetwork: optionalCidrString(intl, {
+        id: "backupStorage.field.imageSyncNetwork.validator.format",
+        defaultMessage: "Invalid image synchronization network",
+      }),
+    })
+    .merge(
+      createBackupStorageAdvancedSettingSchema(
+        intl,
+        options.maxSettingCapacity,
+      ),
+    )
+    .superRefine(async (value, ctx) => {
+      if (value.type !== BackupStorageType.ImageStoreBackupStorage) {
+        return;
+      }
+
+      const hostname = value.hostname ?? "";
+      if (hostname !== options.currentHostname) {
+        try {
+          await options.hostnameValidator?.(options.zoneUuid ?? "", hostname);
+        } catch (error) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["hostname"],
+            message: String(error),
+          });
+        }
+      }
+
+      const sshPortResult = sshPortValue(intl).safeParse(value.sshPort);
+      if (!sshPortResult.success) {
+        sshPortResult.error.issues.forEach((issue) =>
+          ctx.addIssue({ ...issue, path: ["sshPort"] }),
+        );
+      }
+
+      if (isBlankValue(value.username)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["username"],
+          message: intl.formatMessage({
+            id: "global.field.validator.input.required",
+            defaultMessage: "This field is required.",
+          }),
+        });
+      }
+
+      const urlResult = pathString(intl).safeParse(value.url ?? "");
+      if (!urlResult.success) {
+        urlResult.error.issues.forEach((issue) =>
+          ctx.addIssue({ ...issue, path: ["url"] }),
+        );
+      }
+    });
+
 export const createBackupStorageSetMonNodeSchema = (
   intl: IntlLike,
   options?: {
@@ -246,6 +381,10 @@ export type UpdateBackupStoragePasswordValues = z.infer<
 
 export type BackupStorageAdvancedSettingValues = z.infer<
   ReturnType<typeof createBackupStorageAdvancedSettingSchema>
+>;
+
+export type BackupStorageModifyConfigValues = z.infer<
+  ReturnType<typeof createBackupStorageModifyConfigSchema>
 >;
 
 export type BackupStorageSetMonNodeFormValues = z.infer<

@@ -265,7 +265,9 @@ export function SgVmNicForm(props: ISgVmNicFormProps) {
           const l3Network: L3Network[] = getFieldValue("l3Network") ?? [];
           const l3NetworkUuids = l3Network?.map((item) => item.uuid) ?? [];
           const l3NetworkType = getFieldValue("l3NetworkType");
-          const vmNicDefaultQuery = getNicDefaultQuery(l3NetworkUuids);
+          const vmNicDefaultQuery = getNicDefaultQuery(
+            l3NetworkType === "all" ? [] : l3NetworkUuids,
+          );
           const disabledBtn = l3NetworkType !== "all" && !l3Network.length;
 
           return (

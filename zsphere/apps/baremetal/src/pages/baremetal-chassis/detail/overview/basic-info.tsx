@@ -1,4 +1,4 @@
-import { useQuery } from "@apollo/client";
+import { gql, useQuery } from "@apollo/client";
 import { Text } from "@zstack/design";
 import { useTime } from "@zstack/hooks";
 import { DraggableCard, State } from "@zstack/zsphere-components";
@@ -10,10 +10,51 @@ import type { BaremetalChassis as IBaremetalChassis } from "@zstack/zsphere-type
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
-import {
-  baremetalChassisNicCount,
-  baremetalChassisDiskCount,
-} from "../../../../gql/baremetal-chassis.gql";
+const BAREMETAL_CHASSIS_NIC_COUNT = gql`
+  query baremetalChassisNicCount(
+    $conditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $extraConditions: [Condition!]
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalChassisNicInfoList(
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      conditions: $conditions
+      extraConditions: $extraConditions
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      total
+    }
+  }
+`;
+
+const BAREMETAL_CHASSIS_DISK_COUNT = gql`
+  query baremetalChassisDiskCount(
+    $conditions: [Condition!]
+    $start: Int
+    $limit: Int
+    $extraConditions: [Condition!]
+    $sortBy: String
+    $sortDirection: SortDirectionValidValues
+  ) {
+    baremetalChassisDiskInfoList(
+      start: $start
+      limit: $limit
+      replyWithCount: true
+      conditions: $conditions
+      extraConditions: $extraConditions
+      sortBy: $sortBy
+      sortDirection: $sortDirection
+    ) {
+      total
+    }
+  }
+`;
 
 export interface IProps {
   detail: IBaremetalChassis;
@@ -32,11 +73,11 @@ const BasicInfo: React.FC<IProps> = ({
 
   const { getServerTime } = useTime();
 
-  const { data } = useQuery(baremetalChassisNicCount, {
+  const { data } = useQuery(BAREMETAL_CHASSIS_NIC_COUNT, {
     variables: { conditions: [{ key: "uuid", value: detail?.uuid }] },
   });
 
-  const { data: diskData } = useQuery(baremetalChassisDiskCount, {
+  const { data: diskData } = useQuery(BAREMETAL_CHASSIS_DISK_COUNT, {
     variables: { conditions: [{ key: "uuid", value: detail?.uuid }] },
   });
 

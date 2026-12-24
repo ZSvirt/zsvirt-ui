@@ -1,4 +1,4 @@
-import { join } from 'path'
+import { join } from 'node:path'
 
 import { ApolloDriver } from '@nestjs/apollo'
 import { HttpModule } from '@nestjs/axios'
@@ -34,14 +34,13 @@ import { UIPrivilegeModule } from './common/ui-privilege/ui-privilege.module'
 import { UIPrivilegeService } from './common/ui-privilege/ui-privilege.service'
 import { ZsKvModule } from './common/zs-kv/zs-kv.module'
 import { CronService } from './cron/cron.service'
-import { ZopsCronService } from './cron/zops-cron.service'
 import { CubeModule } from './cube/cube.module'
+import { ErrorCollectModule } from './error-collect/error-collect.module'
 import { FuzzyQueryModule } from './fuzzy-query/fuzzy-query.module'
 import { GlobalModule } from './global/global.module'
 import { HardwareResourceModule } from './hardware-resource/hardware-resource.module'
 //业务模块
 import { IdentityModule } from './identity/identity.module'
-import { InspectionActionModule } from './maintenance/inspection/action/_module'
 import { NetworkResourceModule } from './network-resource/network-resource.module'
 import { NodeIDController } from './nodeid.controller'
 import { PrivilegeModule } from './privilege/privilege.module'
@@ -74,9 +73,6 @@ const providers: any = [
   UIPrivilegeService
 ]
 providers.push(CronService)
-// 巡检依赖zops服务
-providers.push(ZopsCronService)
-
 if (process.env.GRAPHQL_LOG === 'true') {
   providers.push(LoggingPlugin)
 }
@@ -182,7 +178,7 @@ if (process.env.NODE_ENV !== 'test') {
     SearchModule,
     HttpModule,
     CubeModule,
-    InspectionActionModule,
+    ErrorCollectModule,
     FuzzyQueryModule,
     UIEnvModule,
     UploadSessionModule,

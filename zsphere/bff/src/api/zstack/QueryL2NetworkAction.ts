@@ -2,13 +2,14 @@ import { Injectable } from "@nestjs/common";
 
 import { QueryAdvance } from "./base/query-advance";
 import { QueryParam } from "./base/query-base";
-import { ActionInfo } from "./base/types";
+import { GetActionInfo } from "./base/types";
+import { awaitZnsStrictQuery } from "./zns-strict-query";
 
 @Injectable()
 export class QueryL2NetworkAction extends QueryAdvance {
   async call(
     params: QueryParam,
-    _info: ActionInfo = {},
+    _info: GetActionInfo = {},
     needRecord = true,
   ): Promise<QueryL2NetworkResult> {
     const { actionId, sessionId, apiId, apiRecord } = await this.preAction(
@@ -17,26 +18,25 @@ export class QueryL2NetworkAction extends QueryAdvance {
       QueryL2NetworkAction.name,
       params,
     );
+    const info = { ..._info, apiId, actionId, sessionId };
     const httpRequestPromise = this.zsHttpService.get(
       this.buildQuery("/l2-networks", params),
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
+      info,
     );
-    return this.postAction<QueryL2NetworkResult>(
-      {
-        ..._info,
-        apiId,
-        actionId,
-        sessionId,
-      },
-      httpRequestPromise,
-      needRecord,
-      apiRecord,
-    );
+    return info.throwOnPermissionDenied || info.signal
+      ? awaitZnsStrictQuery<QueryL2NetworkResult>(
+          this,
+          info,
+          httpRequestPromise,
+          needRecord,
+          apiRecord,
+        )
+      : this.postAction<QueryL2NetworkResult>(
+          info,
+          httpRequestPromise,
+          needRecord,
+          apiRecord,
+        );
   }
 }
 

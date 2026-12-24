@@ -1,4 +1,5 @@
 import { Text, Tooltip } from "@zstack/design";
+import { useTime } from "@zstack/hooks";
 import { Icon } from "@zstack/icon";
 import {
   Constant,
@@ -23,7 +24,7 @@ import {
 import { LeftNavType } from "@zstack/zsphere-types";
 import type { HostVO } from "@zstack/zsphere-types/graphql";
 import { formatBytesToSize, formatSecToPeriod } from "@zstack/zsphere-utils";
-import { isEmpty, floor, floor as _floor, pick } from "lodash-es";
+import { floor as _floor, pick } from "lodash-es";
 import qs from "qs";
 import type { FC } from "react";
 import { useCallback, useMemo, useState } from "react";
@@ -33,6 +34,13 @@ import ReactMarkdown from "react-markdown";
 import { useSearchParams } from "react-router";
 
 import style from "./style.module.less";
+
+const HOST_COLUMN_TOOLTIP_Z_INDEX = 1300;
+
+const renderCpuUsageForExport = (host: HostVO): string => {
+  const cpuUsed = host.hostUsage?.cpuUsed;
+  return cpuUsed != null ? `${Number(cpuUsed.toFixed(2))}%` : "";
+};
 
 interface IWebTerminalWrapperProps {
   host: HostVO;
@@ -131,6 +139,7 @@ interface IProps {
 
 export default ({ view }: IProps) => {
   const { zopsSupportable } = usePlatformStore();
+  const { getCurrentServerTimeMillionSeconds } = useTime();
 
   const intl = useIntl();
   const [searchParams] = useSearchParams();
@@ -162,12 +171,19 @@ export default ({ view }: IProps) => {
     </span>
   );
 
-  const renderRuntime = (connectedTime: string) => {
-    const millseconds =
-      window.timeService.getCurrentTime() - parseInt(connectedTime || "0", 10);
-    const seconds = Math.floor(millseconds / 1000);
-    return formatSecToPeriod(seconds, intl);
-  };
+  const renderRuntime = useCallback(
+    (connectedTime?: string | null) => {
+      const connectedTimestamp = Number(connectedTime);
+      if (!Number.isFinite(connectedTimestamp) || connectedTimestamp <= 0) {
+        return "";
+      }
+      const milliseconds =
+        getCurrentServerTimeMillionSeconds() - connectedTimestamp;
+      const seconds = Math.floor(milliseconds / 1000);
+      return formatSecToPeriod(seconds, intl);
+    },
+    [getCurrentServerTimeMillionSeconds, intl],
+  );
 
   const baseOptions: IOption<HostVO> = useMemo(
     () => [
@@ -243,6 +259,7 @@ export default ({ view }: IProps) => {
             </span>
             <Tooltip
               placement="top"
+              zIndex={HOST_COLUMN_TOOLTIP_Z_INDEX}
               title={
                 <ReactMarkdown>
                   {intl.formatMessage({
@@ -280,6 +297,7 @@ export default ({ view }: IProps) => {
             </span>
             <Tooltip
               placement="top"
+              zIndex={HOST_COLUMN_TOOLTIP_Z_INDEX}
               title={
                 <ReactMarkdown>
                   {intl.formatMessage({
@@ -327,6 +345,7 @@ export default ({ view }: IProps) => {
             </span>
             <Tooltip
               placement="top"
+              zIndex={HOST_COLUMN_TOOLTIP_Z_INDEX}
               title={
                 <ReactMarkdown>
                   {intl.formatMessage({
@@ -362,9 +381,8 @@ export default ({ view }: IProps) => {
       },
       {
         key: "runtime",
-        render: ({ connectedTime }: HostVO) =>
-          connectedTime ? renderRuntime(connectedTime) : "",
-        exportToCSVRender: (row) => renderRuntime(row?.connectedTime) ?? "",
+        render: ({ connectedTime }: HostVO) => renderRuntime(connectedTime),
+        exportToCSVRender: ({ connectedTime }) => renderRuntime(connectedTime),
       },
       {
         key: "memorySize",
@@ -376,7 +394,7 @@ export default ({ view }: IProps) => {
       {
         key: "cpuNum",
         formatter: (value) =>
-          !isEmpty(value.cpuNum)
+          value.cpuNum != null
             ? `${value.cpuNum} ${intl.formatMessage({
                 id: "core",
                 defaultMessage: "Cores",
@@ -384,7 +402,7 @@ export default ({ view }: IProps) => {
             : undefined,
       },
     ],
-    [intl, view, getFilteredStatus],
+    [intl, view, getFilteredStatus, renderRuntime],
   );
 
   const memoOptions = useMemo(() => {
@@ -393,33 +411,14 @@ export default ({ view }: IProps) => {
         ...baseOptions,
         {
           key: "average.cpu.usage",
-          gqlKey: "globalConifg",
-          exportToCSVRender: (row) => {
-            if (Number(row?.globalConifg?.totalCpu) <= 0) {
-              return "0%";
-            }
-
-            return `${_floor(
-              Number(
-                Number(
-                  1 -
-                    Number(
-                      row?.globalConifg?.availableCpu < 0
-                        ? 0
-                        : row?.globalConifg?.availableCpu,
-                    ) /
-                      Number(row?.globalConifg?.totalCpu),
-                ) * 100,
-              ),
-              2,
-            )}%`;
-          },
+          gqlKey: "hostUsage",
+          exportToCSVRender: renderCpuUsageForExport,
           render: (current: HostVO) => {
             const totalCpuHz =
               Number(current?.hostSystemInfo?.cpuGHz ?? 0) *
               Number(current?.hostSystemInfo?.cpuProcessorNum ?? 0);
 
-            return current.hostUsage?.cpuUsed ? (
+            return current.hostUsage?.cpuUsed != null ? (
               <Progress.Bar
                 size="middle"
                 format={false}
@@ -535,13 +534,13 @@ export default ({ view }: IProps) => {
         ...baseOptions,
         {
           key: "average.cpu.usage",
-          gqlKey: "globalConifg",
+          gqlKey: "hostUsage",
           render: (current: HostVO) => {
             const totalCpuHz =
               Number(current?.hostSystemInfo?.cpuGHz ?? 0) *
               Number(current?.hostSystemInfo?.cpuProcessorNum ?? 0);
 
-            return current.hostUsage?.cpuUsed ? (
+            return current.hostUsage?.cpuUsed != null ? (
               <Progress.Bar
                 size="middle"
                 format={false}
@@ -576,16 +575,7 @@ export default ({ view }: IProps) => {
               emptyText
             );
           },
-          exportToCSVRender: (row) => {
-            const total = Number(row?.globalConifg?.totalCpu);
-            const available = Number(row?.globalConifg?.availableCpu);
-            if (Number.isNaN(total) || Number.isNaN(available) || total <= 0) {
-              return "0%";
-            }
-            const idle = Math.max(0, available) / total;
-            const used = Math.max(0, 1 - idle) * 100;
-            return `${floor(used, 2)}%`;
-          },
+          exportToCSVRender: renderCpuUsageForExport,
         },
         {
           key: "memory.usage",

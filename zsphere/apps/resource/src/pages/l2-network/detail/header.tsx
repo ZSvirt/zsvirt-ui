@@ -5,7 +5,7 @@ import {
   DetailBreadcrumb,
   useShare,
 } from "@zstack/zsphere-components";
-import type { L2Network as IL2Network } from "@zstack/zsphere-types/graphql";
+import type { L2Network } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
@@ -16,7 +16,7 @@ import style from "./style.module.less";
 const TAG_VERTICAL_ALIGN_STYLE = { verticalAlign: "text-bottom" } as const;
 
 interface IProps {
-  current: IL2Network;
+  current: L2Network;
   refetch?: any;
 }
 

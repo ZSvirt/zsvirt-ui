@@ -139,6 +139,38 @@ describe("upload session client", () => {
     ]);
   });
 
+  it("normalizes uploading payloads with uploading retry status", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => "session-1"),
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ status: "UPLOADING" }),
+      })
+      .mockResolvedValue({
+        ok: true,
+        json: async () => [],
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await updateUploadSession("job-1", { status: "UPLOADING", offset: 128 });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "/api/upload-sessions/job-1",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          status: "UPLOADING",
+          offset: 128,
+          retryStatus: "UPLOADING",
+        }),
+      }),
+    );
+  });
+
   it("queries the server-side offset facade for an upload session", async () => {
     vi.stubGlobal("localStorage", {
       getItem: vi.fn(() => "session-1"),

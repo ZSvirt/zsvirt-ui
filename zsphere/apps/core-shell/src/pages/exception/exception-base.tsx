@@ -60,7 +60,13 @@ const ExceptionBase: FC<ExceptionBaseProps> = ({
             {secondaryAction.to ? (
               <Link to={secondaryAction.to}>{secondaryAction.label}</Link>
             ) : (
-              <a onClick={secondaryAction.onClick}>{secondaryAction.label}</a>
+              <Button
+                variant="link"
+                type="button"
+                onClick={secondaryAction.onClick}
+              >
+                {secondaryAction.label}
+              </Button>
             )}
           </p>
         )}

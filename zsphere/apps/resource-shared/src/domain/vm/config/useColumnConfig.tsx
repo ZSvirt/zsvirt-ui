@@ -14,7 +14,11 @@ import {
   useSearch,
 } from "@zstack/zsphere-components";
 import { ConstantType } from "@zstack/zsphere-constant";
-import { CopyableText } from "@zstack/zsphere-design-biz";
+import {
+  CopyableText,
+  ResourceEncryptionStatusIcon,
+  isEncryptionProtected,
+} from "@zstack/zsphere-design-biz";
 import { useColumnConfig } from "@zstack/zsphere-engine/src/vm";
 import type { IOption } from "@zstack/zsphere-engine/src/vm/useColumnConfig";
 import { formatValue, mergeOptions } from "@zstack/zsphere-engine/utils";
@@ -74,6 +78,24 @@ function getVmFromRecord(record: VmInstance | OVF): VmInstance | null {
   return record as VmInstance;
 }
 
+type VmInstanceWithKeyProviderEncryptionTypes = VmInstance & {
+  keyProviderEncryptionTypes?: Array<string | null>;
+};
+
+function getEncryptionTypeText(
+  vm: VmInstance | null,
+  encryptionTypeLabels: Record<string, string>,
+): string {
+  const keyProviderEncryptionTypes = (
+    vm as VmInstanceWithKeyProviderEncryptionTypes | null
+  )?.keyProviderEncryptionTypes;
+
+  return (keyProviderEncryptionTypes ?? [])
+    .map((type) => (type ? encryptionTypeLabels[type] : undefined))
+    .filter((label): label is string => !!label)
+    .join(" / ");
+}
+
 export default (args: any) => {
   //TreeName
   const searchObj = qs.parse(window.location.search, {
@@ -83,6 +105,13 @@ export default (args: any) => {
   const shareTypeFilters = useShareTypeFilters();
   const openConsole = useOpenConsoleAction();
   const intl = useIntl();
+  const encryptionTypeLabels = useMemo(
+    () => ({
+      VTPM: intl.formatMessage({ id: "vtpm", defaultMessage: "VTPM" }),
+      DISK: intl.formatMessage({ id: "disk", defaultMessage: "硬盘" }),
+    }),
+    [intl],
+  );
 
   const { getServerTime } = useTime();
   const guestNameEnum = useGetGuestNameEnum();
@@ -184,8 +213,8 @@ export default (args: any) => {
               microAppName: "virtualization-resource",
               path: "vm",
             },
-            render: (current: VmInstance) =>
-              nameNotShowLink ? (
+            render: (current: VmInstance) => {
+              const node = nameNotShowLink ? (
                 <Text>{current?.name}</Text>
               ) : (
                 <ResourceName
@@ -200,7 +229,23 @@ export default (args: any) => {
                     keepState: false,
                   }}
                 />
-              ),
+              );
+
+              if (!isEncryptionProtected(current)) {
+                return node;
+              }
+
+              return (
+                <div className={style.nameWrapper}>
+                  {node}
+                  <ResourceEncryptionStatusIcon
+                    className={style.encryptionIcon}
+                    resource={current}
+                    size={16}
+                  />
+                </div>
+              );
+            },
           },
 
           {
@@ -232,6 +277,21 @@ export default (args: any) => {
               );
             },
             exportToCSVRender: () => "",
+          },
+          {
+            key: "encryption.type",
+            formatter: (current: VmInstance) => {
+              return getEncryptionTypeText(
+                getVmFromRecord(current),
+                encryptionTypeLabels,
+              );
+            },
+            exportToCSVRender: (current: VmInstance) => {
+              return getEncryptionTypeText(
+                getVmFromRecord(current),
+                encryptionTypeLabels,
+              );
+            },
           },
           {
             key: "group",
@@ -1283,23 +1343,17 @@ export default (args: any) => {
           {
             key: "retention.Period",
             title: (
-              <div style={{ display: "flex", alignItems: "center" }}>
+              <div className="flex items-center gap-1">
                 {intl.formatMessage({
                   id: "retention.period",
                   defaultMessage: "Retention Period",
                 })}
-                <Tooltip
-                  placement="top"
-                  title={intl.formatMessage({
+                <InfoPopover
+                  content={intl.formatMessage({
                     id: "vm.field.retention.period.tooltip",
                     defaultMessage: `The system checks for expired resources at the specified interval and automatically cleans them up. You can specify the time interval through Recycle Bin Expired Resources Cleanup Interval in the System Parameter. `,
                   })}
-                >
-                  <Icon
-                    type="info"
-                    style={{ marginLeft: 5, color: "#C8CACD" }}
-                  />
-                </Tooltip>
+                />
               </div>
             ),
             render: () => {
@@ -1391,6 +1445,7 @@ export default (args: any) => {
     [
       deletionPolicy,
       emptyText,
+      encryptionTypeLabels,
       getFilteredState,
       getServerTime,
       guestNameEnum,

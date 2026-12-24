@@ -33,6 +33,7 @@ const QUERY_VOLUME_SNAP_SHOT_LIST = gql`
       total
       list {
         uuid
+        encrypted
         name
         description
         volumeUuid
@@ -55,6 +56,7 @@ const QUERY_VOLUME_SNAP_SHOT_LIST = gql`
         }
         volume {
           uuid
+          encrypted
           size
           name
           rootImageUuid
@@ -71,12 +73,16 @@ const QUERY_VOLUME_SNAP_SHOT_LIST = gql`
             name
             state
             type
+            encrypted
+            hasEncryptionResource
+            keyLastOpDate
             zoneUuid
           }
         }
         snapshotType
         group {
           uuid
+          incomplete
           name
           description
           snapshotCount
@@ -87,6 +93,9 @@ const QUERY_VOLUME_SNAP_SHOT_LIST = gql`
             name
             state
             type
+            encrypted
+            hasEncryptionResource
+            keyLastOpDate
             rootVolumeUuid
             attachedShareableVolumeUuidList
             haveScsiLun
@@ -100,6 +109,7 @@ const QUERY_VOLUME_SNAP_SHOT_LIST = gql`
               uuid
               lastAttachDate
               isShareable
+              encrypted
             }
             primaryStorage {
               type

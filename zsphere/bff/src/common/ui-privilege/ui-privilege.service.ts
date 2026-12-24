@@ -1,7 +1,12 @@
-import { existsSync } from 'fs'
-import { join } from 'path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-import { Injectable, Inject, UnauthorizedException } from '@nestjs/common'
+import {
+  Injectable,
+  Inject,
+  InternalServerErrorException,
+  UnauthorizedException
+} from '@nestjs/common'
 import { CONTEXT } from '@nestjs/graphql'
 import { InjectModel } from '@nestjs/sequelize'
 import * as _ from 'lodash'
@@ -21,9 +26,29 @@ import { Identity } from '@/identity/model/login.model'
 import { ZsRolePrivilege } from '@/model/zs-role-privilege.model'
 import { ZsSession } from '@/model/zs-session.model'
 
-import { isSodOrResourceViewerRole, isVirtualMachineUserRole } from './utils'
+
+import {
+  isSodOrResourceViewerRole,
+  isVirtualMachineUserRole,
+  LANGUAGE_PACK_LIST_PRIVILEGE
+} from './utils'
 
 type AuthMap = Record<string, string>
+
+const OEM_AUTH_TYPES: Record<string, true> = {
+  action: true,
+  field: true,
+  view: true,
+  block: true,
+  menu: true
+}
+const OEM_AUTH_MODES: Record<string, true> = {
+  hidden: true,
+  tooltip: true,
+  placeholder: true,
+  strike: true,
+  redirect: true
+}
 
 @Injectable()
 export class UIPrivilegeService {
@@ -32,6 +57,7 @@ export class UIPrivilegeService {
   @Inject() zqlService: ZQLService
   @InjectModel(ZsRolePrivilege) private zsRolePrivilege: typeof ZsRolePrivilege
   @Inject() getRolePolicyActions: GetRolePolicyActionsAction
+
 
   // @Cache 装饰器通过 this.cacheService 在运行时访问
   @Inject() private cacheService: CacheService
@@ -51,6 +77,7 @@ export class UIPrivilegeService {
 
     return true
   }
+
 
   /**
    * 获取用户权限的主入口
@@ -189,17 +216,30 @@ export class UIPrivilegeService {
 
   async getOemAuth(): Promise<Array<[string, string]> | undefined> {
     const oemAuthPath = join(__dirname, '../../auth/oem/oem.json')
-
     if (!existsSync(oemAuthPath)) {
       return undefined
     }
 
     try {
-      const authData = require(oemAuthPath)
-      return this.toAuthEntries(authData)
+      const authData: unknown = JSON.parse(readFileSync(oemAuthPath, 'utf8'))
+      if (!authData || typeof authData !== 'object' || Array.isArray(authData)) {
+        throw new Error(`OEM authorization must be an object: ${oemAuthPath}`)
+      }
+      return Object.entries(authData).map(([key, mode]: [string, unknown]): [string, string] => {
+        const parts = key.split('||')
+        if (
+          parts.length !== 3 ||
+          parts.some(part => !part) ||
+          !Object.prototype.hasOwnProperty.call(OEM_AUTH_TYPES, parts[1]) ||
+          typeof mode !== 'string' ||
+          !Object.prototype.hasOwnProperty.call(OEM_AUTH_MODES, mode)
+        ) {
+          throw new Error(`Invalid OEM authorization entry in ${oemAuthPath}: ${key}`)
+        }
+        return [key, mode]
+      })
     } catch (error) {
-      console.error(`[Auth Server]: Failed to load OEM auth`, error)
-      return undefined
+      throw new InternalServerErrorException('Failed to load OEM authorization', { cause: error })
     }
   }
 
@@ -254,6 +294,16 @@ export class UIPrivilegeService {
       this.getUserAuth(session),
       this.getOemAuth()
     ])
+
+    if (
+      session.type === 'Account' &&
+      session.identity === Identity.Admin &&
+      session.accountId === Constant.zsvRoleMap.ADMIN_UUID
+    ) {
+      roleAuth[LANGUAGE_PACK_LIST_PRIVILEGE] = 'hidden'
+    } else {
+      delete roleAuth[LANGUAGE_PACK_LIST_PRIVILEGE]
+    }
 
     const roleAuthEntries = this.toAuthEntries(roleAuth)
     const authList = oemAuth?.length ? [roleAuthEntries, oemAuth] : [roleAuthEntries]

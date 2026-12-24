@@ -191,7 +191,6 @@ export class RecordActionService {
     this.zsAction.update(
       {
         status: 'Suspended',
-        progress: 100,
         lastOpDate: new Date()
       },
       {

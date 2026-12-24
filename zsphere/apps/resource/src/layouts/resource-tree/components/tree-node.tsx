@@ -3,6 +3,7 @@ import { useApolloClient, gql } from "@apollo/client";
 import { Text } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { IconState } from "@zstack/zsphere-components";
+import { ResourceEncryptionStatusIcon } from "@zstack/zsphere-design-biz";
 import type { ActionTaskResult } from "@zstack/zsphere-types/graphql";
 import { getNeutralColor } from "@zstack/zsphere-utils";
 import React, { useMemo, useState, useEffect } from "react";
@@ -52,6 +53,10 @@ interface IProps {
   type?: TreeResourceType;
   state?: string;
   iconType?: string;
+  encryptionResource?: {
+    hasEncryptionResource?: boolean | null;
+    keyLastOpDate?: string | null;
+  } | null;
   extra?: React.ReactNode;
 }
 
@@ -63,6 +68,7 @@ const TreeNodeTitle: React.FC<IProps> = React.memo(
     state: iconState,
     iconType,
     type = "vm",
+    encryptionResource,
     extra,
   }) => {
     //对应的资源状态
@@ -106,6 +112,13 @@ const TreeNodeTitle: React.FC<IProps> = React.memo(
           <div className={style.title}>
             <Text>{(titleNode as any) ?? treeTitle}</Text>
           </div>
+          {type === "vm" && (
+            <ResourceEncryptionStatusIcon
+              className={style.encryptionIcon}
+              resource={encryptionResource}
+              size={16}
+            />
+          )}
         </div>
         {extra}
       </div>

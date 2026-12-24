@@ -3,6 +3,7 @@ import { Mutation, Args, InputType, Field, ObjectType } from '@nestjs/graphql'
 
 import { ActionService } from '@/base/action-service'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
+import { resolveSoftwarePackageUploadSystemTags } from '@/common/upload-package/software-package-upload-system-tags'
 
 import LongJobExtend from './long-job-extend'
 
@@ -61,7 +62,10 @@ export class AddMigrationServicePackageService extends ActionService {
       jobData,
       actionId,
       url,
-      'MigrationService'
+      'MigrationService',
+      {
+        systemTags: resolveSoftwarePackageUploadSystemTags(url, input.payload.hash)
+      }
     )
     return rs
   }

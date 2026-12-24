@@ -19,6 +19,7 @@ fragment volumeFields on Volume {
   isHaveSnapshot
   lastOpDate
   isShareable
+  encrypted
   volumeQos
   backupTaskType
   backupStatus
@@ -31,6 +32,7 @@ fragment volumeFields on Volume {
     uuid
     name
     type
+    defaultProtocol
     availableCapacity
     primaryStorageCapacity {
       availablePhysicalCapacity
@@ -72,6 +74,9 @@ fragment volumeFields on Volume {
     uuid
     state
     type
+    encrypted
+    hasEncryptionResource
+    keyLastOpDate
     zoneUuid
     hypervisorType
     clusterUuid

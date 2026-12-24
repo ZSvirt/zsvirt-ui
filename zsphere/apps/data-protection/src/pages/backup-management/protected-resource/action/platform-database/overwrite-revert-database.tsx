@@ -1,3 +1,4 @@
+import { useInitializationBlocker } from "@zstack/zsphere-platform-store";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { BackupData, BackupDatabase } from "@zstack/zsphere-types/graphql";
 import React from "react";
@@ -16,6 +17,9 @@ const Action: React.FC<
   IActionWrapperProps<BackupData | BackupDatabase> & IWizardProps
 > = (props) => {
   const [consoleVis, setConsoleVis] = React.useState(false);
+  useInitializationBlocker(
+    Boolean(props.getParams) && (props.visible || consoleVis),
+  );
   const [consoleStatus, setConsoleStatus] =
     React.useState<RecoverDatabaseStatus>();
 

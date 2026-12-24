@@ -45,10 +45,27 @@ export const _vmInstanceList = gql`
         cpuNum
         memorySize
         hostUuid
-        host
+        host {
+          uuid
+          name
+          state
+          status
+          managementIp
+          cpuNum
+          clusterUuid
+        }
         clusterUuid
-        cluster
-        owner
+        cluster {
+          name
+          state
+          uuid
+        }
+        owner {
+          uuid
+          name
+          type
+          linkedAccountUuid
+        }
         createDate
       }
     }

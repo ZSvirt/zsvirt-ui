@@ -48,4 +48,4 @@ export interface DiscoverStrangePrimaryStorageActionParam {
 }
 
 export interface DiscoverStrangePrimaryStorageResult {
-  inventories?: any[];}
+  inventories?: any[];  resetVgUuidRequiredUuids?: any[];}

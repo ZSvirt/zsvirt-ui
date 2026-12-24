@@ -533,12 +533,6 @@ mutation addKVMHostFromConfigFile($input: AddKVMHostFromConfigFileInput!) {
   }
 }
 
-mutation addKVMHostFromScan($input: AddKVMHostFromScanInput!) {
-  addKVMHostFromScan(input: $input) {
-    actionId
-  }
-}
-
 mutation closeHostIommu($input: CloseHostIommuInput!) {
   closeHostIommu(input: $input) {
     actionId

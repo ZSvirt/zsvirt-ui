@@ -13,6 +13,9 @@
     "strict": true,
     "skipLibCheck": true,
     "paths": {
+      "@zstack/zsphere-design-biz/upload-confirm-dialog": [
+        "../design-biz/src/components/dialog/upload-confirm-dialog.tsx"
+      ],
       "@/*": ["src/*"]
     },
     "allowSyntheticDefaultImports": true

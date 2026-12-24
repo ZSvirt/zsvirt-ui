@@ -261,6 +261,7 @@ const MigrationStrategy: React.FC<IProps> = () => {
       <>
         {canEdit && (
           <Button
+            variant="secondary"
             icon={<Icon type="edit" />}
             onClick={() => {
               setVisible(true);

@@ -1,9 +1,8 @@
-import { Text, Tooltip, Badge } from "@zstack/design";
+import { Text, Badge } from "@zstack/design";
 import {
   Constant,
   ResourceName,
   ResourceUsageProgress,
-  Link,
 } from "@zstack/zsphere-components";
 import { ConstantEnum } from "@zstack/zsphere-constant";
 import { CopyableText } from "@zstack/zsphere-design-biz";
@@ -11,52 +10,17 @@ import { useColumnConfig } from "@zstack/zsphere-engine/src/vm-nic";
 import type { IOption } from "@zstack/zsphere-engine/src/vm-nic/useColumnConfig";
 import { LeftNavType } from "@zstack/zsphere-types";
 import { NavView } from "@zstack/zsphere-types";
-import type {
-  L3Network,
-  VmNic,
-  SecurityGroup as ISecurityGroup,
-} from "@zstack/zsphere-types/graphql";
+import type { L3Network, VmNic } from "@zstack/zsphere-types/graphql";
 import { formatBytesToSize } from "@zstack/zsphere-utils";
 import classnames from "classnames";
-import { isNil, isEmpty as _isEmpty, orderBy as _orderBy } from "lodash-es";
+import { isNil } from "lodash-es";
 import React from "react";
 import { useIntl } from "react-intl";
 
 import styles from "./style.module.less";
 
-enum DriverType {
-  virtio = "virtio",
-  e1000 = "e1000",
-  rtl8139 = "rtl8139",
-}
-
-enum NicType {
-  VF = "VF",
-  VNIC = "VNIC",
-  vDPA = "vDPA",
-}
-
 const useColumnConfigI = (options: IOption<VmNic> = []) => {
   const intl = useIntl();
-
-  const renderEipName = (nic: VmNic) => {
-    const eipList = nic?.eip || [];
-    return eipList?.length ? (
-      eipList?.map((it, index: number) => (
-        <Link
-          key={it?.uuid}
-          microAppName="virtualization-resource"
-          to={`/eip/detail?uuid=${it?.uuid}`}
-        >
-          {index === 0 ? it?.vipIp : `，${it?.vipIp}`}
-        </Link>
-      ))
-    ) : (
-      <span className={styles.none}>
-        {intl.formatMessage({ id: "empty", defaultMessage: "Empty" })}
-      </span>
-    );
-  };
 
   const formatBandwidth = (
     nic: VmNic,
@@ -135,14 +99,6 @@ const useColumnConfigI = (options: IOption<VmNic> = []) => {
       },
     },
     {
-      key: "driverType",
-      filterOptions: DriverType,
-    },
-    {
-      key: "type",
-      filterOptions: NicType,
-    },
-    {
       key: "nicName",
       formatter: (nic) => nic.internalName,
     },
@@ -167,90 +123,12 @@ const useColumnConfigI = (options: IOption<VmNic> = []) => {
         nic.usedIps?.find((ip: any) => ip.ipVersion === 6)?.ip,
     },
     {
-      key: "eip",
-      render: (nic) => renderEipName(nic),
-    },
-    {
-      key: "securityGroup",
-      render: (nic: VmNic) => {
-        if (_isEmpty(nic.securityGroup)) {
-          return "-";
-        }
-
-        const links = _orderBy(nic?.securityGroup ?? [], "priority")?.map(
-          (sg: ISecurityGroup, index) => {
-            return (
-              <Link
-                key={sg.uuid}
-                microAppName="security-group"
-                to={`/security-group/detail?uuid=${sg.uuid}`}
-              >
-                {index === 0 ? sg.name : `,${sg.name}`}
-              </Link>
-            );
-          },
-        );
-        return (
-          <div className={styles.links}>
-            <Tooltip title={<div className={styles.linksToolTip}>{links}</div>}>
-              <Text>{links as any}</Text>
-            </Tooltip>
-          </div>
-        );
-      },
-    },
-    {
-      key: "inboundBandwidth",
-      render: (nic: VmNic) => (
-        <span
-          className={
-            nic?.nicBandWidth?.inboundBandwidth === -1 ||
-            isNil(nic?.nicBandWidth?.inboundBandwidth)
-              ? styles.none
-              : undefined
-          }
-        >
-          {formatBandwidth(nic, "inboundBandwidth")}
-        </span>
-      ),
-      authKey: "inboundBandwidth",
-    },
-    {
-      key: "outboundBandwidth",
-      render: (nic: VmNic) => (
-        <span
-          className={
-            nic?.nicBandWidth?.outboundBandwidth === -1 ||
-            isNil(nic?.nicBandWidth?.outboundBandwidth)
-              ? styles.none
-              : undefined
-          }
-        >
-          {formatBandwidth(nic, "outboundBandwidth")}
-        </span>
-      ),
-      authKey: "outboundBandwidth",
-    },
-    {
       key: "inboundBandwidth.in.router",
       formatter: (nic) => formatBandwidth(nic, "inboundBandwidth"),
     },
     {
       key: "outboundBandwidth.in.router",
       formatter: (nic) => formatBandwidth(nic, "outboundBandwidth"),
-    },
-    {
-      key: "cidr",
-      formatter: (nic) =>
-        (nic.l3Network as L3Network)?.ipRanges?.[0]?.networkCidr,
-    },
-    {
-      key: "snat",
-      dataIndex: "snat",
-      formatter: (enabled) =>
-        enabled
-          ? intl.formatMessage({ id: "open" })
-          : intl.formatMessage({ id: "close" }),
     },
     {
       key: "ipv4Cidr",
@@ -263,10 +141,6 @@ const useColumnConfigI = (options: IOption<VmNic> = []) => {
       formatter: (nic) =>
         (nic.l3Network as L3Network)?.ipRanges?.find((ip) => ip.ipVersion === 6)
           ?.networkCidr,
-    },
-    {
-      key: "ipCapacity",
-      render: renderCapacity,
     },
     {
       key: "ipv4Capacity",

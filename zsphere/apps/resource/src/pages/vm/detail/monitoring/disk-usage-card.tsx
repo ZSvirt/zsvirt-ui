@@ -13,11 +13,9 @@ interface IProps {
   monitorKeys: string[];
   monitorProps: IBusinessMonitorProps;
   cardProps: IDraggableCardProps;
-  zwatchState?: string;
 }
 
 const DiskUsageCard: FC<IProps> = ({
-  zwatchState,
   monitorKeys,
   monitorProps,
   cardProps,
@@ -52,7 +50,6 @@ const DiskUsageCard: FC<IProps> = ({
         labelName={labelName}
         labels={labels}
         isEmpty={labels.length === 0}
-        zwatchState={zwatchState}
         {...monitorProps}
       />
     </MonitorCard>

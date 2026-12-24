@@ -11,6 +11,8 @@ import type { VmInstance as IVM } from "@zstack/zsphere-types/graphql";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
+import { getVmPortGroupLink } from "./vm-port-group-link";
+
 import styles from "./style.module.less";
 
 interface IProps {
@@ -111,14 +113,9 @@ const RelativeResource: React.FC<IProps> = ({
             value={detail.vmNics?.map((vmnic) => (
               <ResourceName
                 key={vmnic.uuid}
-                value={vmnic.l3Network?.name}
+                value={vmnic.l3Network?.name ?? vmnic.l3NetworkUuid ?? undefined}
                 icon={<Icon type="dportgroup" />}
-                link={{
-                  uuid: vmnic.l3Network?.uuid,
-                  to: "/l3-network",
-                  microAppName: "virtualization-resource",
-                  leftnav: LeftNavType.Network,
-                }}
+                link={getVmPortGroupLink(vmnic.l3Network)}
               />
             ))}
           />

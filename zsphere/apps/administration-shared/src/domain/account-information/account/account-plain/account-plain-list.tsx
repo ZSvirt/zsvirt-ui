@@ -32,6 +32,7 @@ const ACCOUNT_LIST = gql`
         name
         description
         type
+        source
         state
         accountQuotaInfo {
           volumeNum
@@ -68,18 +69,22 @@ export interface IAccountPlainListProps extends Omit<
   toolbar?: ITableListProps<IAccount>["toolbar"];
   gql?: DocumentNode;
   columnKeys?: Array<keyof IAccount>;
+  disableTypeFilter?: boolean;
 }
 
 const AccountPlainList: React.FC<IAccountPlainListProps> = ({
   columnConfig,
   actionConfig,
   queryConfig,
+  disableTypeFilter,
   ...props
 }) => {
   const defaultQueryConfig = useQueryConfig();
   const defaultActionConfig =
     useActionConfig() as unknown as ITableListProps<IAccount>["actionConfig"];
-  const defaultColumnConfig = useColumnConfig();
+  const defaultColumnConfig = useColumnConfig({
+    disableTypeFilter,
+  });
 
   return (
     <TableList

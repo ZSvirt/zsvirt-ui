@@ -33,6 +33,7 @@ const CONFIG_FILE_LIST = gql`
         path
         architecture
         hostUuid
+        regenerateUuidRequired
       }
     }
   }

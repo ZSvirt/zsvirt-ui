@@ -283,9 +283,19 @@
       margin-right: unset;
       width: auto;
       flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
 
       &:first-child {
         margin-left: 0;
+      }
+
+      :global(.ant-typography) {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
     }
 
@@ -315,6 +325,17 @@
     .num {
       margin-left: 4px;
       white-space: nowrap;
+    }
+
+    .encryptionIcon {
+      margin-left: 4px;
+      margin-right: 4px;
+    }
+
+    .stateIconWrapper {
+      display: flex;
+      flex: none;
+      align-items: center;
     }
   }
 

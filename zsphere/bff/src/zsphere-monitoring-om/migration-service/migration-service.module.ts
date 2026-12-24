@@ -9,11 +9,13 @@ import {
   GatewayVmInstanceResolver
 } from './migration-service.resolver'
 import { MigrationServiceService } from './migration-service.service'
+import { VddkUploadStatusQueryService } from './query/vddk-upload-status-query.service'
 
 @Module({
   imports: [MigrationServiceActionModule],
   providers: [
     MigrationServiceService,
+    VddkUploadStatusQueryService,
     MigrationServicePackageResolver,
     MigrationServiceInfoResolver,
     ZMigrateRuntimeConfigResolver,

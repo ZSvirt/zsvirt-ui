@@ -1,5 +1,7 @@
 import Constant from '@/common/const'
 
+export const LANGUAGE_PACK_LIST_PRIVILEGE = 'virtualization.language.pack||view||list'
+
 /**
  * 判断是否为三权分立（SOD）角色：系统管理员、安全管理员、审计管理员
  * 注意：只读角色（ResourceViewer）不属于 SOD 角色

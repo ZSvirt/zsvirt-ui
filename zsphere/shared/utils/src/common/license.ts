@@ -324,9 +324,17 @@ export const translateLicenseType = (
       id: "about.pro.xinchuang.zsv",
       defaultMessage: "Enhanced",
     }),
+    [ProdInfo.ProXinChuangZSV]: intl.formatMessage({
+      id: "about.pro.xinchuang.zsv",
+      defaultMessage: "信创增强版",
+    }),
     [ProdInfo.EnterpriseXinChuangCloud]: intl.formatMessage({
       id: "about.xinchuang",
       defaultMessage: " ",
+    }),
+    [ProdInfo.EnterpriseXinChuangZSV]: intl.formatMessage({
+      id: "about.enterprise",
+      defaultMessage: "Enterprise",
     }),
     [ProdInfo.AdvancedZSV]: intl.formatMessage({
       id: "about.advanced.zsv",

@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'create.account' | 'edit' | 'editor.password' | 'bind.to.price.table' | 'modify.price.table' | 'delete' | 'virtualization.new.user' | 'enable' | 'disabled' | 'virtualization.edit.user.info' | 'modify.config' | 'virtualization.edit.password' | 'change.to.administrator.user' | 'bind.role' | 'join.user.group' | 'share.resource' | 'add.user' | 'remove.user' | 'shared' | 'recall' | 'virtualization.delete'
+type IKey = 'virtualization.new.user' | 'enable' | 'disabled' | 'virtualization.edit.user.info' | 'modify.config' | 'virtualization.edit.password' | 'change.to.administrator.user' | 'bind.role' | 'join.user.group' | 'share.resource' | 'add.user' | 'remove.user' | 'shared' | 'recall' | 'virtualization.delete'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,63 +17,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
-      {
-        key: 'create.account',
-        name: intl.formatMessage({ id: 'create.subAccount', defaultMessage: 'Create User' }),
-        auth: {
-          authKey: 'create.account',
-          resource: 'account.information',
-          type: 'action'
-        },
-        icon: 'plus',
-      },
-      {
-        key: 'edit',
-        name: intl.formatMessage({ id: 'edit', defaultMessage: 'Edit' }),
-        auth: {
-          authKey: 'edit',
-          resource: 'account.information',
-          type: 'action'
-        },
-      },
-      {
-        key: 'editor.password',
-        name: intl.formatMessage({ id: 'change.password', defaultMessage: 'Change Password' }),
-        auth: {
-          authKey: 'editor.password',
-          resource: 'account.information',
-          type: 'action'
-        },
-      },
-      {
-        key: 'bind.to.price.table',
-        name: intl.formatMessage({ id: 'bind.accountInformation', defaultMessage: 'Bind User' }),
-        auth: {
-          authKey: 'bind.to.price.table',
-          resource: 'account.information',
-          type: 'action'
-        },
-      },
-      {
-        key: 'modify.price.table',
-        name: intl.formatMessage({ id: 'change.pricingList', defaultMessage: 'Change Pricing List' }),
-        auth: {
-          authKey: 'modify.price.table',
-          resource: 'account.information',
-          type: 'action'
-        },
-      },
-      {
-        key: 'delete',
-        name: intl.formatMessage({ id: 'delete', defaultMessage: 'Delete' }),
-        auth: {
-          authKey: 'delete',
-          resource: 'account.information',
-          type: 'action'
-        },
-      },
       {
         key: 'virtualization.new.user',
         name: intl.formatMessage({ id: 'virtualization.new.user', defaultMessage: 'New User' }),
@@ -229,34 +173,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: [],
-        activeKeys: ['edit', 'editor.password', 'modify.price.table', 'delete'],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: ['edit', 'editor.password', 'modify.price.table', 'delete'],
-      },
-      'main/toolbar': {
-        extraKeys: ['create.account'],
-        activeKeys: ['modify.price.table', 'delete'],
-      },
-      'sub.billings.price.table/row': {
-        extraKeys: [],
-        activeKeys: ['modify.price.table'],
-      },
-      'sub.billings.price.table/toolbar': {
-        extraKeys: ['bind.to.price.table', 'modify.price.table'],
-        activeKeys: [],
-      },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: ['create.account', 'modify.price.table', 'delete'],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: ['modify.price.table', 'delete'],
-      },
       'virtualization.main/header': {
         extraKeys: [],
         activeKeys: ['enable', 'disabled', 'modify.config', 'virtualization.edit.password', 'change.to.administrator.user', 'virtualization.delete'],
@@ -291,19 +207,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('account-information', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

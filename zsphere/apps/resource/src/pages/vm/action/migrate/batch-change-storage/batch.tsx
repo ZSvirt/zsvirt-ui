@@ -32,7 +32,8 @@ import ReactMarkdown from "react-markdown";
 import ClearOriginDataField from "../components/ClearOriginDataField";
 import TableInForm from "../components/table-in-form";
 import { getMigrateAlertMessage } from "../utils";
-
+import { isVmEncryptionEnabled } from "../../../create/encryption-ui";
+import MigrationEncryptionField from "../components/MigrationEncryptionField";
 import style from "./style.module.less";
 
 const FormCheckbox = React.forwardRef<
@@ -145,6 +146,29 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
   useEffect(() => {
     setDataInBatchTable(selectedList);
   }, [selectedList]);
+
+  const hasEncryptedVm = useMemo(
+    () => selectedList.some((vm) => isVmEncryptionEnabled(vm)),
+    [selectedList],
+  );
+
+  console.log(hasEncryptedVm, "hasEncryptedVm");
+
+  useEffect(() => {
+    if (visible) {
+      form.setFieldsValue({
+        migrationEncrypt: hasEncryptedVm,
+      });
+    }
+  }, [visible, form, hasEncryptedVm]);
+
+  useEffect(() => {
+    if (visible && hasEncryptedVm) {
+      form.setFieldsValue({
+        migrationEncrypt: true,
+      });
+    }
+  }, [visible, form, hasEncryptedVm]);
 
   const [getSnapshoCount, { data: currentVmSnapshotList = {} }] = useLazyQuery(
     GET_VM_SNAPSHOT_COUNT,
@@ -411,8 +435,12 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
 
     const isWithDataVolumes = value.migrateDisk;
     const bandwidth = value.bandWidth;
+    const enableMigrationTls = Boolean(
+      hasEncryptedVm || value.migrationEncrypt,
+    );
     delete value.migrateDisk;
     delete value.bandWidth;
+    delete value.migrationEncrypt;
 
     const selectedVmList = filter(selectedList, (vm: IVM) =>
       includes(selectedRowKeys, vm?.uuid),
@@ -444,6 +472,7 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
         withDataVolumes: isWithDataVolumes,
         withSnapshots: vm?.state !== VmInstanceState.Running,
         bandwidth: Number(bandwidth),
+        enableMigrationTls,
         systemTags,
       };
     });
@@ -588,6 +617,10 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
             <Form.Item noStyle name="primaryStorageTrashWarning">
               <ClearOriginDataField />
             </Form.Item>
+            <MigrationEncryptionField
+              disabled={hasEncryptedVm}
+              alignWithCardTitle
+            />
           </ZSVForm.Card>
           <ZSVForm.Card
             title={intl.formatMessage({

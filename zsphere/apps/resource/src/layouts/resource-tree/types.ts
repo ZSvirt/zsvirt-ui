@@ -1,23 +1,7 @@
+import { VirRscTreeType } from "@zstack/zsphere-types";
 import React from "react";
 
-export enum LeftNavType {
-  ClusterHost = "virtualization.cluster.host",
-  Network = "virtualization.network",
-  TemplateVm = "virtualization.template.vm",
-  DataStorage = "virtualization.data.storage",
-  BareMetal = "virtualization.bare.metal",
-  //VmTemplate = 'virtualization.vm.template'
-}
-
-export enum VirRscTreeType {
-  ClusterHost = "virtualization.cluster.host",
-  Network = "virtualization.network",
-  TemplateVm = "virtualization.template.vm", //模板镜像
-  DataStorage = "virtualization.data.storage",
-  Directory = "virtualization.directory",
-  VmTemplate = "virtualization.vm.template", //虚拟机模板，这个名字起的会与上面的“TemplateVm”有些相像，修改bug时不要改错了
-  BareMetal = "virtualization.bare.metal", //裸金属
-}
+export { LeftNavType, NavView, VirRscTreeType } from "@zstack/zsphere-types";
 
 export const TREE_STRUCTURE = {
   [VirRscTreeType.ClusterHost]: ["root-node", "zone", "cluster", "host", "vm"],
@@ -34,12 +18,6 @@ export const TREE_STRUCTURE = {
     "bm-instance",
   ],
 };
-
-export enum NavView {
-  Group = "group",
-  Resource = "resource",
-  Template = "template",
-}
 
 export type TreeResourceType =
   | "root-node"
@@ -75,6 +53,8 @@ export interface VirtualizationDirDataNode {
   name?: string;
   key: string;
   iconType?: string;
+  hasEncryptionResource?: boolean;
+  keyLastOpDate?: string;
   isLeaf?: boolean;
   resourceType?: TreeResourceType;
   attr?: any;

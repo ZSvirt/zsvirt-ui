@@ -1,6 +1,10 @@
 import { gql, useQuery } from "@apollo/client";
 import { InfoPopover } from "@zstack/design";
-import NetworkCard from "@zstack/virtualization-resource/src/pages/host/detail/monitoring/network-card";
+import { CPUReadyCard } from "@zstack/virtualization-resource/src/pages/host/detail/monitoring/cpu-card";
+import { DiskLatencyCard } from "@zstack/virtualization-resource/src/pages/host/detail/monitoring/disk-card";
+import NetworkCard, {
+  NetworkDroppedPacketsCard,
+} from "@zstack/virtualization-resource/src/pages/host/detail/monitoring/network-card";
 import type {
   IBusinessMonitorTimeRefs,
   IDraggableCardProps,
@@ -182,6 +186,29 @@ const Monitoring: React.FC<IProps> = ({ uuid }) => {
       },
       {
         label: intl.formatMessage({
+          id: "cpu.ready",
+          defaultMessage: "CPU 就绪",
+        }),
+        value: "cpu.ready",
+        options: [
+          {
+            label: intl.formatMessage({
+              id: "CPUReadyTimeMilliseconds",
+              defaultMessage: "CPU 就绪时间",
+            }),
+            value: "CPUReadyTimeMilliseconds",
+          },
+          {
+            label: intl.formatMessage({
+              id: "CPUReadinessPercent",
+              defaultMessage: "CPU 就绪率",
+            }),
+            value: "CPUReadinessPercent",
+          },
+        ],
+      },
+      {
+        label: intl.formatMessage({
           id: "disk.performance",
           defaultMessage: "Disk Performance",
         }),
@@ -242,6 +269,22 @@ const Monitoring: React.FC<IProps> = ({ uuid }) => {
       },
       {
         label: intl.formatMessage({
+          id: "disk.latency",
+          defaultMessage: "IO 延迟",
+        }),
+        value: "disk.latency",
+        options: [
+          {
+            label: intl.formatMessage({
+              id: "disk.latency",
+              defaultMessage: "IO 延迟",
+            }),
+            value: "DiskAverageReadLatencyMilliseconds",
+          },
+        ],
+      },
+      {
+        label: intl.formatMessage({
           id: "network.monitor",
           defaultMessage: "NIC Monitoring",
         }),
@@ -267,6 +310,22 @@ const Monitoring: React.FC<IProps> = ({ uuid }) => {
               defaultMessage: "NIC Packet Discard Rate",
             }),
             value: "NetworkOutErrors",
+          },
+        ],
+      },
+      {
+        label: intl.formatMessage({
+          id: "network.dropped.packets",
+          defaultMessage: "网卡丢包数",
+        }),
+        value: "network.dropped.packets",
+        options: [
+          {
+            label: intl.formatMessage({
+              id: "network.dropped.packets",
+              defaultMessage: "网卡丢包数",
+            }),
+            value: "NetworkReceiveDroppedPackets",
           },
         ],
       },
@@ -306,12 +365,27 @@ const Monitoring: React.FC<IProps> = ({ uuid }) => {
                   return <CPUCard {...resourceProps} />;
                 case "memory":
                   return <MemoryCard {...resourceProps} />;
+                case "cpu.ready":
+                  return (
+                    <CPUReadyCard contractResource="vm" {...resourceProps} />
+                  );
                 case "disk.performance":
                   return <DiskPerformanceCard {...resourceProps} />;
                 case "disk.usage":
                   return <DiskUsageCard {...resourceProps} />;
+                case "disk.latency":
+                  return (
+                    <DiskLatencyCard contractResource="vm" {...resourceProps} />
+                  );
                 case "network":
                   return <NetworkCard {...resourceProps} />;
+                case "network.dropped.packets":
+                  return (
+                    <NetworkDroppedPacketsCard
+                      contractResource="vm"
+                      {...resourceProps}
+                    />
+                  );
                 default:
                   return <></>;
               }

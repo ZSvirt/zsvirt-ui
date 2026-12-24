@@ -4,6 +4,7 @@ import { parseNumber } from "@zstack/zsphere-utils";
 import { compact, includes, replace } from "lodash-es";
 
 import { CPU_COMPAT_OS_LIST } from "../constant";
+import { getDiskEncryptionField } from "../encryption-ui";
 import { getSystemTagsFromNoIPAMInput } from "../hooks";
 import {
   SetDiskQosType,
@@ -11,6 +12,49 @@ import {
 } from "./advance-card/hardware/disk";
 import { nicBandWidthList } from "./advance-card/hardware/netcard";
 import { TpmConfigMethodEnum } from "./advance-card/hardware/tpm";
+
+interface VolumeSnapshotEncryptionParam {
+  volumeSnapshotUuid: string;
+  encrypted: boolean;
+}
+
+const buildVolumeSnapshotEncryptions = (
+  params: Record<string, any>,
+  realSource: any,
+): VolumeSnapshotEncryptionParam[] => {
+  const volumeSnapshotRefs =
+    realSource?.group?.volumeSnapshotRefs ?? realSource?.volumeSnapshotRefs;
+
+  if (!Array.isArray(volumeSnapshotRefs)) {
+    return [];
+  }
+
+  const diskIndexByVolumeUuid = Object.entries(params).reduce<
+    Record<string, number>
+  >((result, [key, value]) => {
+    if (key.startsWith("diskUuid-") && typeof value === "string") {
+      const index = Number(key.split("-")[1]);
+      if (!Number.isNaN(index)) {
+        result[value] = index;
+      }
+    }
+    return result;
+  }, {});
+
+  return volumeSnapshotRefs
+    .map((ref: any, index: number) => {
+      const volumeSnapshotUuid = ref?.volumeSnapshotUuid;
+      if (!volumeSnapshotUuid) return undefined;
+
+      const diskIndex = diskIndexByVolumeUuid[ref?.volumeUuid] ?? index;
+
+      return {
+        volumeSnapshotUuid,
+        encrypted: Boolean(params[getDiskEncryptionField(diskIndex)]),
+      };
+    })
+    .filter(Boolean) as VolumeSnapshotEncryptionParam[];
+};
 
 export const transformParams = (
   params: any,
@@ -36,6 +80,7 @@ export const transformParams = (
   const payload: any = {
     volumeSnapshotGroupUuid: realSource?.group?.uuid ?? realSource?.uuid, //快照 uuid
     name,
+    vmEncryption: params.vmEncryption,
     memorySize: parseNumber(memorySize?.number, memorySize?.unit) ?? 0,
     cpuNum: totalCoreNum,
     strategy: strategy
@@ -44,6 +89,15 @@ export const transformParams = (
     rootVolumeSystemTags: [],
     systemTags: [],
   };
+
+  const volumeSnapshotEncryptions = buildVolumeSnapshotEncryptions(
+    params,
+    realSource,
+  );
+
+  if (volumeSnapshotEncryptions.length) {
+    payload.volumeSnapshotEncryptions = volumeSnapshotEncryptions;
+  }
 
   if (CPUMode) {
     payload.systemTags.push(`resourceConfig::kvm::vm.cpuMode::${CPUMode}`);
@@ -368,6 +422,17 @@ export const transformParams = (
       dataDiskList[Number(key.split("-")[1])].diskSharable = diskShare;
     }
 
+    if (key.indexOf("diskEncryption-") !== -1) {
+      const diskEncryption = params[key];
+      const diskIndex = Number(key.split("-")[1]);
+      if (params[`diskCreateType-${diskIndex}`] !== "rdm") {
+        if (!dataDiskList[diskIndex]) {
+          dataDiskList[diskIndex] = {};
+        }
+        dataDiskList[diskIndex].encrypted = diskEncryption;
+      }
+    }
+
     if (key.indexOf("allocationType-") !== -1) {
       const diskAllocationType = params[key];
       if (!dataDiskList[Number(key.split("-")[1])]) {
@@ -397,14 +462,10 @@ export const transformParams = (
 
     //nicConfig
     if (key.indexOf("l3NetworkUuids-") !== -1) {
-      if (vmNicConfigList[Number(key.split("-")[1])]) {
-        vmNicConfigList[Number(key.split("-")[1])].l3NetworkUuid =
-          params[key]?.[0]?.uuid;
-      } else {
-        vmNicConfigList[Number(key.split("-")[1])] = {};
-        vmNicConfigList[Number(key.split("-")[1])].l3NetworkUuid =
-          params[key]?.[0]?.uuid;
-      }
+      const index = Number(key.split("-")[1]);
+      const network = params[key]?.[0];
+      const nic = (vmNicConfigList[index] ??= {});
+      nic.l3NetworkUuid = network?.uuid;
     }
 
     //网卡设备 sriov
@@ -728,6 +789,9 @@ export const transformParams = (
             if (item?.diskSize) {
               newResult.size = item.diskSize;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -746,6 +810,9 @@ export const transformParams = (
             if (item?.templateUuid) {
               newResult.templateUuid = item.templateUuid;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -758,6 +825,9 @@ export const transformParams = (
 
             if (item?.createDiskUuid) {
               newResult.sourceUuid = item?.createDiskUuid;
+            }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
             }
             return newResult;
           }

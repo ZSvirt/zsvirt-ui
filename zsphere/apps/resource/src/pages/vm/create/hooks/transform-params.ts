@@ -131,6 +131,7 @@ export const transformParams = (
   const payload: CreateInstancePayload = {
     name,
     count,
+    vmEncryption: params.vmEncryption,
     platform: guest,
     guestOsType: os,
 
@@ -259,6 +260,10 @@ export const transformParams = (
   const rootVolumeSystemTags = [];
   const rootDiskCreateType = params["diskCreateType-0"];
   const rootPrimaryStorage = params["storePath-0"];
+
+  if (typeof params["diskEncryption-0"] === "boolean") {
+    payload.rootVolumeEncrypted = params["diskEncryption-0"];
+  }
 
   if (rootPrimaryStorage?.[0]?.uuid) {
     payload.rootPrimaryStorageUuid = rootPrimaryStorage?.[0]?.uuid;
@@ -570,6 +575,16 @@ export const transformParams = (
         dataDiskList[Number(key.split("-")[1])] = {};
       }
       dataDiskList[Number(key.split("-")[1])].diskSharable = diskShare;
+    }
+    if (key.indexOf("diskEncryption-") !== -1) {
+      const diskEncryption = params[key];
+      const diskIndex = Number(key.split("-")[1]);
+      if (params[`diskCreateType-${diskIndex}`] !== "rdm") {
+        if (!dataDiskList[diskIndex]) {
+          dataDiskList[diskIndex] = {};
+        }
+        dataDiskList[diskIndex].encrypted = diskEncryption;
+      }
     }
 
     if (key.indexOf("volumeStoragePool-") !== -1) {
@@ -980,6 +995,9 @@ export const transformParams = (
             if (item?.diskSize) {
               newResult.size = item.diskSize;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -998,6 +1016,9 @@ export const transformParams = (
             if (item?.templateUuid) {
               newResult.templateUuid = item.templateUuid;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -1010,6 +1031,9 @@ export const transformParams = (
 
             if (item?.createDiskUuid) {
               newResult.sourceUuid = item?.createDiskUuid;
+            }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
             }
             return newResult;
           }

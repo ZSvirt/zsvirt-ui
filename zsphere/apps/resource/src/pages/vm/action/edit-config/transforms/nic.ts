@@ -30,12 +30,11 @@ export const nicTransform = (
   );
   const removeList = _.keys(originNicList).filter(
     (key: string) =>
-      originValues?.[`removenetcard-${key}`] &&
-      originValues?.[`nicUuid-${key}`],
+      nicValues?.[`removenetcard-${key}`] && originValues?.[`nicUuid-${key}`],
   );
   const updateList = _.keys(originNicList).filter(
     (key: string) =>
-      !originValues?.[`removenetcard-${key}`] && !Number.isNaN(Number(key)),
+      !nicValues?.[`removenetcard-${key}`] && !Number.isNaN(Number(key)),
   );
 
   addList.forEach((key: string) => {
@@ -45,7 +44,8 @@ export const nicTransform = (
       return;
     }
 
-    const systemTags = [];
+    const driverType = value[`nicType-${key}`];
+    const systemTags: string[] = [];
     if (value[`securityGroup-${key}`]?.length) {
       systemTags.push(
         `l3::${value[`l3NetworkUuids-${key}`]?.[0]?.uuid}::SecurityGroupUuids::${value[
@@ -87,7 +87,7 @@ export const nicTransform = (
         vmNicParams: JSON.stringify({
           l3NetworkUuid: value[`l3NetworkUuids-${key}`]?.[0]?.uuid,
           state: value[`netCardState-${key}`] ? "enable" : "disable",
-          driverType: value[`nicType-${key}`],
+          driverType,
           mac: value[`customMac-${key}`] || undefined,
           ip: ip && (enableIPAM || appointIpv4) ? ip : undefined,
           ip6: ip6 && (enableIPAM || appointIpv6) ? ip6 : undefined,
@@ -114,7 +114,7 @@ export const nicTransform = (
             : undefined,
           vfParentUuid: value[`nicDevice-${key}`]?.[0]?.uuid,
         }),
-        driverType: value[`nicType-${key}`],
+        driverType,
         systemTags,
       },
     ]);
@@ -154,41 +154,37 @@ export const nicTransform = (
     });
 
     // qos 设置
-    const qoskeys = updateKeys.filter(
+    const qosChanged = updateKeys.some(
       (_key) =>
-        [
-          "outboundBandwidth",
-          "inboundBandwidth",
-          "netCardQosEnabled",
-        ].findIndex((props) => _key.indexOf(props) > -1) > -1,
+        _key === `outboundBandwidth-${key}` ||
+        _key === `inboundBandwidth-${key}` ||
+        _key === `netCardQosEnabled-${key}`,
     );
-    if (qoskeys?.length) {
-      payload.setNicQosPayload = (payload.setNicQosPayload ?? []).concat([
-        {
-          uuid: nicUuid,
-          outboundBandwidth:
-            value?.[`netCardQosEnabled-${key}`] &&
-            value?.[`outboundBandwidth-${key}`]?.number
-              ? parseNumber(
-                  Number(value?.[`outboundBandwidth-${key}`]?.number || 0),
-                  value?.[`outboundBandwidth-${key}`]?.unit || "",
-                )
-              : undefined,
-          inboundBandwidth:
-            value?.[`netCardQosEnabled-${key}`] &&
-            value?.[`inboundBandwidth-${key}`]?.number
-              ? parseNumber(
-                  Number(value?.[`inboundBandwidth-${key}`]?.number),
-                  value?.[`inboundBandwidth-${key}`]?.unit || "",
-                )
-              : undefined,
-        },
-      ]);
+    if (qosChanged) {
+      const getBandwidth = (
+        formValues: typeof value,
+        direction: "outbound" | "inbound",
+      ) => {
+        const bandwidth = formValues[`${direction}Bandwidth-${key}`];
+        return formValues[`netCardQosEnabled-${key}`] && bandwidth?.number
+          ? parseNumber(Number(bandwidth.number), bandwidth.unit || "")
+          : undefined;
+      };
+      const outboundBandwidth = getBandwidth(value, "outbound");
+      const inboundBandwidth = getBandwidth(value, "inbound");
+      if (
+        outboundBandwidth !== getBandwidth(originValue, "outbound") ||
+        inboundBandwidth !== getBandwidth(originValue, "inbound")
+      ) {
+        payload.setNicQosPayload = (payload.setNicQosPayload ?? []).concat([
+          { uuid: nicUuid, outboundBandwidth, inboundBandwidth },
+        ]);
+      }
     }
 
     // 修改网卡网络配置
     if (updateKeys.some((_key) => _key.indexOf("l3NetworkUuids-") === 0)) {
-      const systemTags = [];
+      const systemTags: string[] = [];
       if (value[`securityGroup-${key}`]?.length) {
         systemTags.push(
           `l3::${value[`l3NetworkUuids-${key}`]?.[0]?.uuid}::SecurityGroupUuids::${value[

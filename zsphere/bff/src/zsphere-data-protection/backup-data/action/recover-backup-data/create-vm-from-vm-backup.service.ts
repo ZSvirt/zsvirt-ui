@@ -57,7 +57,8 @@ export class CreateVmFromVmBackupService {
       primaryStorageUuidForDataVolume,
       dataVolumeSystemTags,
       diskAOs,
-      resetTpm
+      resetTpm,
+      vmEncryption
     } = param
 
     return {
@@ -80,7 +81,8 @@ export class CreateVmFromVmBackupService {
       zoneUuid,
       clusterUuid,
       diskAOs,
-      resetTpm
+      resetTpm,
+      vmEncryption
     }
   }
 

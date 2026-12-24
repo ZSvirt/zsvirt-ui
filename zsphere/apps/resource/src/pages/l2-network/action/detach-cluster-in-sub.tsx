@@ -1,7 +1,7 @@
 import { detachL2NetworkFromCluster } from "@zstack/virtualization-resource/src/gql/cluster.gql";
 import { ETabType } from "@zstack/virtualization-resource/src/pages/cluster/constant";
 import { formatDoActionParams } from "@zstack/virtualization-resource/src/pages/cluster/utils";
-import { DialogP0 } from "@zstack/zsphere-design-biz";
+import { DialogP1 } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { Cluster, L2Network } from "@zstack/zsphere-types/graphql";
@@ -74,7 +74,7 @@ const DetachClusterInSub: React.FC<IActionWrapperProps<Cluster>> = ({
   };
 
   return (
-    <DialogP0
+    <DialogP1
       bannerMessage={alert?.alertMessage}
       onConfirm={onOk}
       visible={visible}
@@ -82,10 +82,6 @@ const DetachClusterInSub: React.FC<IActionWrapperProps<Cluster>> = ({
       title={title}
       resourceType={resourceName}
       resourceNames={selectedList.map((r) => r.name ?? r.uuid)}
-      guide={intl.formatMessage({
-        id: "detach",
-        defaultMessage: "Detach",
-      })}
     />
   );
 };

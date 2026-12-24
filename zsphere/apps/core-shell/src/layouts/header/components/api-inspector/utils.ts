@@ -1,4 +1,4 @@
-import { ApiInspectorMethod } from "@zstack/zsphere-types";
+import { ApiInspectorMethod, ApiInspectorType } from "@zstack/zsphere-types";
 import type { ApiInspectorDetail } from "@zstack/zsphere-types/graphql";
 import dayjs from "dayjs";
 
@@ -20,11 +20,43 @@ const isObject = (value: unknown): value is object => {
 export type StatusType = "Pending" | "WaitingWebHook" | "Done";
 
 export interface ApiInspectorDetailExtend extends Partial<ApiInspectorDetail> {
-  webHookResponse?: string;
+  webHookResponse?: ApiInspectorDetail["response"];
   responseTime?: number;
   children?: ApiInspectorDetailExtend[];
   status?: StatusType;
   height?: number;
+}
+
+export function applyInspectorReply(
+  entries: ApiInspectorDetailExtend[],
+  payload: ApiInspectorDetail,
+): ApiInspectorDetailExtend[] {
+  const waiting = payload.type === ApiInspectorType.WaitingWebHook;
+  if (!waiting && payload.type !== ApiInspectorType.Response) return entries;
+
+  let updated: ApiInspectorDetailExtend[] | undefined;
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    // The webhook can complete a request before its HTTP receipt is published.
+    if (entry.apiId !== payload.apiId || (waiting && entry.status === "Done")) {
+      continue;
+    }
+
+    updated ??= entries.slice();
+    updated[index] = waiting
+      ? {
+          ...entry,
+          status: "WaitingWebHook",
+          webHookResponse: payload.response,
+        }
+      : {
+          ...entry,
+          status: "Done",
+          response: payload.response,
+          responseTime: (payload.timestamp ?? 0) - (entry.timestamp ?? 0),
+        };
+  }
+  return updated ?? entries;
 }
 
 export interface MnLogInfo {

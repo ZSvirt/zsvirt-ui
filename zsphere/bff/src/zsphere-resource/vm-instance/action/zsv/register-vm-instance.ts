@@ -45,6 +45,12 @@ class RegisterVmInstancePayload {
   hostUuid?: string
 
   @Field(() => Boolean, {
+    nullable: true,
+    description: 'Whether to regenerate the VM UUID'
+  })
+  regenerateUuid?: boolean
+
+  @Field(() => Boolean, {
     description: '是否强制忽略版本不匹配'
   })
   forceVersionMismatch: boolean

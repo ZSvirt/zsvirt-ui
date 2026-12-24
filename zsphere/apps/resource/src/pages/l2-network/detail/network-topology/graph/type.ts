@@ -23,7 +23,9 @@ export interface INode {
 }
 
 export interface INetworkTopoProps {
+  portGroupIdLabel: string;
   dataSource?: IData[];
+  feedback?: React.ReactNode;
   hostCount?: number;
   clusterCount?: number;
   l2Count?: number;

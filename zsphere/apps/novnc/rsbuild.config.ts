@@ -10,12 +10,15 @@ import {
   getOutput,
   getServerPort,
   getCodeInspectorConfig,
+  getI18nBuildPlugin,
 } from "@zstack/zsphere-mf-hub";
 
 const APP_NAME = "zsv-novnc";
 
 export default defineConfig({
+  html: { crossorigin: "anonymous" },
   plugins: [
+    getI18nBuildPlugin(),
     pluginReact(),
     pluginLess(),
     pluginSvgr(),

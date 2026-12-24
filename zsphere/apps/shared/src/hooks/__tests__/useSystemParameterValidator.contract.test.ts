@@ -211,6 +211,14 @@ describe("useSystemParameterValidator MF Contract", () => {
       ).rejects.toBeDefined();
     });
 
+    it("validPasswordStrategyLockLoginTimes: should reject with English default message for values outside [1, 10]", async () => {
+      const { result } = renderHook(() => useValidator(), { wrapper });
+
+      await expect(
+        result.current.validPasswordStrategyLockLoginTimes(null, { number: 0 }),
+      ).rejects.toBe("The input must be an integer in the range [1, 10].");
+    });
+
     it("validPSCapacity: should reject zero values even when decimal precision is valid", async () => {
       const { result } = renderHook(() => useValidator(), { wrapper });
 

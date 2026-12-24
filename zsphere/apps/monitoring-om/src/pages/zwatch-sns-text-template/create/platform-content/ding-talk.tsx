@@ -1,15 +1,13 @@
-import { Form } from "@zstack/zsphere-components";
+import { Textarea } from "@zstack/design";
 import { useValidator } from "@zstack/zsphere-hooks";
-import { Input } from "antd";
 import { get } from "lodash-es";
 import React from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import styles from "./style.module.less";
+import { TemplateFormItem as Item } from "../template-form-item";
 
-const { Item } = Form;
-const { TextArea } = Input;
+import styles from "./style.module.less";
 
 interface IProps {
   isResourceAlarm: boolean;
@@ -216,7 +214,7 @@ When an alarm is triggered, the platform sends alarm messages to the selected en
         }
         rules={[isRequired()]}
       >
-        <Input.TextArea
+        <Textarea
           rows={3}
           className={styles["width-480"]}
           placeholder={subjectPlaceholder}
@@ -258,7 +256,7 @@ When an alarm is triggered, the platform sends alarm messages to the selected en
         }
         rules={[isRequired()]}
       >
-        <TextArea
+        <Textarea
           rows={15}
           className={styles["width-480"]}
           placeholder={alarmMessageTextShouldShow}
@@ -303,7 +301,7 @@ When a monitored resource recovers from an alarm status, the platform sends alar
             }
             rules={[isRequired()]}
           >
-            <Input.TextArea
+            <Textarea
               rows={3}
               className={styles["width-480"]}
               placeholder={intl.formatMessage({
@@ -355,7 +353,7 @@ When a monitored resource recovers from an alarm status, the platform sends alar
             name={["zwatchSNSTextTemplate", "dingTalk", "recoveryTemplate"]}
             rules={[isRequired()]}
           >
-            <TextArea
+            <Textarea
               rows={15}
               placeholder={defaultRecoveryMessageText}
               className={styles["width-480"]}

@@ -228,6 +228,10 @@ export class CreateInstanceFromOvfService extends LongJobService {
     input.payload.jsonCreateVmParam.vmNicConfig.forEach(vmNic => {
       l3NetworkUuids.push(vmNic.l3NetworkUuid)
 
+      if (vmNic.systemTags?.length) {
+        systemTags.push(...vmNic.systemTags)
+      }
+
       if (vmNic.enableSRIOV) {
         systemTags.push(`enableSRIOV::${vmNic.l3NetworkUuid}`)
       }

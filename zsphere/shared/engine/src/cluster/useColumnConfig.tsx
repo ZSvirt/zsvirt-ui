@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'uuid' | 'architecture' | 'vtepCidr' | 'hypervisorType' | 'networkHp' | 'vCenter' | 'hostNum' | 'baremetalChassisNum' | 'cpuUsedRate' | 'memoryUsedRate' | 'primaryStorageUsedRate' | 'state' | 'drsState' | 'haVmHaLevel' | 'cross.cluster.ha' | 'createDate' | '__action__'
+type IKey = 'name' | 'uuid' | 'architecture' | 'vtepCidr' | 'hypervisorType' | 'vCenter' | 'hostNum' | 'baremetalChassisNum' | 'cpuUsedRate' | 'memoryUsedRate' | 'primaryStorageUsedRate' | 'state' | 'drsState' | 'haVmHaLevel' | 'cross.cluster.ha' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -146,33 +144,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Constant value={ val } /> : null
           }
           const renderExtra = getOption('hypervisorType', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'networkHp', defaultMessage: 'Network Acceleration Support' }),
-        i18nKey: 'networkHp',
-        key: 'networkHp',
-        width: 140,filters: [],
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('networkHp', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('networkHp', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -488,22 +459,15 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'architecture', 'hypervisorType', 'networkHp', 'hostNum', 'cpuUsedRate', 'memoryUsedRate', 'state', 'createDate'],
-      'select': [],
-      'select.baremetalpxeservice.baremetal': ['name', 'hypervisorType', 'state', 'createDate'],
       'select.iscsi.server': ['name', 'hypervisorType', 'createDate'],
       'select.iscsi.server.attach': ['name', 'hypervisorType', 'hostNum', 'state', 'createDate'],
       'select.l2.network.attach': ['name', 'hypervisorType', 'createDate'],
       'select.primary.storage': ['name', 'hypervisorType', 'hostNum', 'createDate'],
-      'select.storage.init.config.cluster': ['name', 'hypervisorType', 'hostNum', 'state', 'createDate'],
-      'select.virtualization.iscsi.server': ['name', 'hypervisorType', 'hostNum', 'state', 'createDate'],
-      'sub': [],
-      'sub.pxe.server': ['name', 'hypervisorType', 'state', 'createDate'],
       'sub.vcenter.network': ['name', 'state', 'createDate'],
       'sub.virtualization.iscsi.server': ['name', 'hypervisorType', 'hostNum', 'state', 'createDate'],
       'sub.virtualization.l2.network': ['name', 'hypervisorType', 'hostNum', 'baremetalChassisNum', 'createDate'],
-      'sub.virtualization.l2.network.baremetal': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
       'sub.virtualization.l2.network.normal': ['name', 'hypervisorType', 'hostNum', 'createDate'],
+      'sub.virtualization.l2.network.baremetal': ['name', 'hypervisorType', 'baremetalChassisNum', 'createDate'],
       'sub.virtualization.nvme': ['name', 'hypervisorType', 'hostNum', 'state', 'createDate'],
       'sub.virtualization.primary.storage': ['name', 'architecture', 'hostNum', 'cpuUsedRate', 'memoryUsedRate', 'primaryStorageUsedRate', 'createDate'],
       'sub.virtualization.zone': ['name', 'architecture', 'hostNum', 'cpuUsedRate', 'memoryUsedRate', 'primaryStorageUsedRate', 'drsState', 'haVmHaLevel', 'cross.cluster.ha', 'createDate'],

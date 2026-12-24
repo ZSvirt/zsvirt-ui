@@ -90,7 +90,6 @@ fragment clusterFields on Cluster {
     name
     uuid
   }
-  networkHp
   resourceConfigValue {
     hostCpuOverProvisioningRatio
     mevocoOverProvisioningMemory

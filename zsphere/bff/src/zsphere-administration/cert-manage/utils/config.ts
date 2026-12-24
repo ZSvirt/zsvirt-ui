@@ -1,4 +1,3 @@
-import { execSync } from 'child_process'
 import * as fs from 'fs'
 
 import { HttpService } from '@nestjs/axios'
@@ -78,12 +77,12 @@ export class Config {
     )
   }
 
-  getCertPathSync(defaultCertPath = '') {
-    try {
-      return execSync('sudo zstack-ctl get_configuration consoleProxyCertFile').toString().trim()
-    } catch {
-      return defaultCertPath
-    }
+  async getCertPath() {
+    const { stdout } = await exec(
+      'sudo -n zstack-ctl get_configuration consoleProxyCertFile',
+      { timeout: 10_000 }
+    )
+    return stdout.trim()
   }
 
   updateWebSshCert() {

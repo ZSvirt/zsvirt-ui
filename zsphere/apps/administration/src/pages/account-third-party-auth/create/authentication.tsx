@@ -1,68 +1,110 @@
-import { RadioGroup } from "@zstack/design";
-import { Form, Input, TextArea, Alert } from "@zstack/zsphere-components";
-import { ZSVForm, Switch } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
+import {
+  Alert,
+  AutoComplete,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  Info,
+  Input,
+  Switch,
+  Text,
+  Tooltip,
+} from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  InputPasswordField,
+  RadioGroupField,
+  TextareaField,
+} from "@zstack/form";
+import { cn } from "@zstack/utils";
 import type { ThirdPartyAuthVO as IThirdPartyAuthVO } from "@zstack/zsphere-types/graphql";
-import { isIP, isPort, isUrl } from "@zstack/zsphere-utils";
-import { AutoComplete } from "antd";
-import type { FormInstance } from "antd/lib/form";
-import { omit as _omit } from "lodash-es";
-import React, { useEffect, useMemo, useImperativeHandle } from "react";
+import React, { useMemo } from "react";
+import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import CONSTANT, { SSO_URL_TEMPLATE, ServerType } from "../constant";
+import type { CreateThirdPartyAuthFormValues } from "../action/schema";
+import CONSTANT, { ServerType } from "../constant";
 import { useServerType } from "../hooks";
 
 import style from "./style.module.less";
 
-const STYLE_MARGIN_BOTTOM_14 = { marginBottom: "14px" } as const;
+const FIELD_ROW_CLASS = "flex min-h-8 flex-row gap-2";
+const FIELD_LABEL_CLASS =
+  "box-border flex h-8 w-40 min-w-40 items-center gap-1 text-sm text-neutral-600";
 
-export interface IProps {
-  form: FormInstance;
-  isCreate?: boolean;
+interface FormSectionProps {
+  title: React.ReactNode;
+  children: React.ReactNode;
 }
 
-interface IComponentRef {
-  form?: FormInstance;
-  transform?: (data: any) => any;
+export const FormSection: React.FC<FormSectionProps> = ({
+  title,
+  children,
+}) => (
+  <section className={style["form-section"]}>
+    <div className={style["form-section-title"]}>
+      <span className={style["form-section-marker"]} aria-hidden="true" />
+      <span>{title}</span>
+    </div>
+    <div className={style["form-section-content"]}>
+      <FieldStack>{children}</FieldStack>
+    </div>
+  </section>
+);
+
+interface StaticFormRowProps {
+  label: React.ReactNode;
+  children?: React.ReactNode;
+  required?: boolean;
+  labelTooltip?: React.ReactNode;
+  className?: string;
 }
 
-export const OIDCConfig: React.FC<IProps> = () => {
+export const StaticFormRow: React.FC<StaticFormRowProps> = ({
+  label,
+  children,
+  required,
+  labelTooltip,
+  className,
+}) => (
+  <div className={cn(FIELD_ROW_CLASS, className)}>
+    <div className={FIELD_LABEL_CLASS}>
+      <Text>{label}</Text>
+      {required && <span className="text-danger-500">*</span>}
+      {labelTooltip && <Info info={labelTooltip} className="ml-0" />}
+    </div>
+    {children ? (
+      <div className="flex min-h-8 items-center">{children}</div>
+    ) : null}
+  </div>
+);
+
+interface OIDCConfigProps<TFieldValues extends FieldValues> {
+  form: UseFormReturn<TFieldValues>;
+}
+
+export const OIDCConfig = <TFieldValues extends FieldValues>({
+  form,
+}: OIDCConfigProps<TFieldValues>) => {
   const intl = useIntl();
-
-  const { lengthRange, commonRegexChecker, isRequiredString } =
-    useValidator(intl);
 
   return (
     <>
-      <Form.Item
+      <InputField
+        form={form}
         label={intl.formatMessage({
           id: "sso.client.id",
           defaultMessage: "Client ID",
         })}
         required
-        name="clientId"
-        rules={[
-          lengthRange(1, 128),
-          commonRegexChecker(RegExp("[^\u4e00-\u9fa5]+"), "Client ID"),
-          {
-            validator(rule, value: string) {
-              void rule;
-              if (!value) {
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "global.field.validator.input.required",
-                    defaultMessage: "This field is required.",
-                  }),
-                );
-              }
-              return Promise.resolve();
-            },
-          },
-        ]}
-        icon="info"
-        iconTooltip={
+        name={"clientId" as Path<TFieldValues>}
+        size="m"
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "third.party.auth.create.oidc.or.oauth2.client.id.warning",
@@ -72,37 +114,18 @@ The unique ID that the authentication system assigns to the platform.`,
             })}
           </ReactMarkdown>
         }
-      >
-        <Input className="width-320" />
-      </Form.Item>
+      />
 
-      <Form.Item
+      <InputPasswordField
+        form={form}
         label={intl.formatMessage({
           id: "sso.client.secret",
           defaultMessage: "Client Secret",
         })}
-        name="clientSecret"
         required
-        rules={[
-          lengthRange(1, 128),
-          commonRegexChecker(RegExp("[^\u4e00-\u9fa5]+"), "Client Secret"),
-          {
-            validator(rule, value: string) {
-              void rule;
-              if (!value) {
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "global.field.validator.input.required",
-                    defaultMessage: "This field is required.",
-                  }),
-                );
-              }
-              return Promise.resolve();
-            },
-          },
-        ]}
-        icon="info"
-        iconTooltip={
+        name={"clientSecret" as Path<TFieldValues>}
+        size="m"
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "third.party.auth.oidc.create.clientSecret.warning",
@@ -112,45 +135,18 @@ The secret that the authentication system assigns to the platform.`,
             })}
           </ReactMarkdown>
         }
-      >
-        <Input.Password className="width-320" />
-      </Form.Item>
+      />
 
-      <Form.Item
+      <InputField
+        form={form}
         label={intl.formatMessage({
           id: "sso.authorizationUrl",
           defaultMessage: "Authorization Request URL",
         })}
-        name="authorizationUrl"
         required
-        rules={[
-          lengthRange(1, 128),
-          {
-            validator(rule, value: string) {
-              void rule;
-              if (!value) {
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "global.field.validator.input.required",
-                    defaultMessage: "This field is required.",
-                  }),
-                );
-              }
-
-              if (!isUrl(value)) {
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "authorization.request.field.url.validator.format",
-                    defaultMessage: "Invalid authorization request URL.",
-                  }),
-                );
-              }
-              return Promise.resolve();
-            },
-          },
-        ]}
-        icon="info"
-        iconTooltip={
+        name={"authorizationUrl" as Path<TFieldValues>}
+        size="m"
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "third.party.auth.oidc.create.authorizationUrl.warning",
@@ -160,45 +156,18 @@ The request URL used to obtain an authorization grant in authorization code mode
             })}
           </ReactMarkdown>
         }
-      >
-        <Input className="width-320" />
-      </Form.Item>
+      />
 
-      <Form.Item
+      <InputField
+        form={form}
         label={intl.formatMessage({
           id: "sso.tokenUrl",
           defaultMessage: "Token Request URL",
         })}
-        name="tokenUrl"
         required
-        rules={[
-          lengthRange(1, 128),
-          {
-            validator(rule, value: string) {
-              void rule;
-              if (!value) {
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "global.field.validator.input.required",
-                    defaultMessage: "This field is required.",
-                  }),
-                );
-              }
-
-              if (!isUrl(value)) {
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "token.request.field.url.validator.format",
-                    defaultMessage: "Invalid token request URL.",
-                  }),
-                );
-              }
-              return Promise.resolve();
-            },
-          },
-        ]}
-        icon="info"
-        iconTooltip={
+        name={"tokenUrl" as Path<TFieldValues>}
+        size="m"
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "third.party.auth.create.tokenUrl.warning",
@@ -208,17 +177,14 @@ The request URL used to obtain an access token from the authentication server.`,
             })}
           </ReactMarkdown>
         }
-      >
-        <Input className="width-320" />
-      </Form.Item>
+      />
 
-      <Form.Item
+      <StaticFormRow
         label={intl.formatMessage({
           id: "user.syncMappingRules",
           defaultMessage: "User Mapping Rule",
         })}
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "3rdPartyAuthentication.field.sso.sync.mapping.rules.tooltip",
@@ -230,80 +196,90 @@ The rule used to map SSO attributes of an SSO user to local attributes. Through 
         }
       />
       <div className={style["config-container"]}>
-        <Form.Item
-          className={style["config-properties"]}
+        <InputField
+          form={form}
+          rowClassName={style["config-properties"]}
+          labelClassName="!w-[148px] !min-w-[148px]"
           label={intl.formatMessage({
             id: "account.information.name",
             defaultMessage: "Name",
           })}
-          labelWidth={148}
-          name={["base", "name"]}
           required
-          rules={[isRequiredString]}
-        >
-          <Input className="width-320" />
-        </Form.Item>
+          name={"base.name" as Path<TFieldValues>}
+          size="m"
+        />
       </div>
     </>
   );
 };
 
-export const OIDC: React.FC<IProps> = ({ form }) => {
+export const OIDC: React.FC<{
+  form: UseFormReturn<CreateThirdPartyAuthFormValues>;
+}> = ({ form }) => {
   const intl = useIntl();
 
   return (
-    <>
-      <ZSVForm.Card
-        title={intl.formatMessage({
-          id: "config.info",
-          defaultMessage: "Configurations",
-        })}
-      >
-        <OIDCConfig form={form} />
-      </ZSVForm.Card>
-    </>
+    <FormSection
+      title={intl.formatMessage({
+        id: "config.info",
+        defaultMessage: "配置信息",
+      })}
+    >
+      <OIDCConfig form={form} />
+    </FormSection>
   );
 };
 
-export const LdapServerConfig: React.FC<
-  IProps & {
-    current?: IThirdPartyAuthVO;
-  }
-> = ({ form, isCreate, current }) => {
+interface AutoCompleteFieldProps<TFieldValues extends FieldValues> {
+  form: UseFormReturn<TFieldValues>;
+  name: Path<TFieldValues>;
+  options: Array<{ value: string; label: string }>;
+  className?: string;
+}
+
+const AutoCompleteField = <TFieldValues extends FieldValues>({
+  form,
+  name,
+  options,
+  className,
+}: AutoCompleteFieldProps<TFieldValues>) => (
+  <FormField
+    control={form.control}
+    name={name}
+    render={({ field }) => (
+      <FormItem>
+        <FormControl>
+          <AutoComplete
+            className={className}
+            options={options}
+            triggerMode="focus"
+            name={field.name}
+            value={(field.value as string | undefined) ?? ""}
+            onBlur={field.onBlur}
+            onChange={field.onChange}
+          />
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    )}
+  />
+);
+
+export const LdapServerConfig = <TFieldValues extends FieldValues>({
+  form,
+  isCreate,
+  serverType,
+}: {
+  form: UseFormReturn<TFieldValues>;
+  isCreate?: boolean;
+  current?: IThirdPartyAuthVO;
+  serverType?: ServerType;
+}) => {
   const intl = useIntl();
-  const { isRequired } = useValidator(intl);
-
-  const serverType: ServerType = isCreate
-    ? form.getFieldValue("type")
-    : current?.serverType;
-
-  useEffect(() => {
-    if (!isCreate) {
-      const fields = [
-        {
-          name: ["configInfo", "base"],
-          value: current?.base,
-        },
-        {
-          name: ["configInfo", "username"],
-          value: current?.username,
-        },
-        {
-          name: "usernameProperty",
-          value: current?.usernameProperty,
-        },
-        {
-          name: "filter",
-          value: current?.filter,
-        },
-      ];
-
-      form.setFields(fields);
-    }
-  }, [isCreate, current, form]);
+  const currentServerType = serverType ?? ServerType.LDAP;
 
   const translateBaseDnTooltip = useMemo(() => {
-    if (serverType === ServerType.AD) {
+    if (currentServerType === ServerType.AD) {
       return (
         <ReactMarkdown>
           {intl.formatMessage({
@@ -326,10 +302,10 @@ Specifies the root for searching AD/LDAP users and defining the range of synchro
         })}
       </ReactMarkdown>
     );
-  }, [intl, serverType]);
+  }, [intl, currentServerType]);
 
-  const translateUserDnTooltip = useMemo(() => {
-    return (
+  const translateUserDnTooltip = useMemo(
+    () => (
       <ReactMarkdown>
         {intl.formatMessage(
           {
@@ -339,15 +315,16 @@ Specifies the root for searching AD/LDAP users and defining the range of synchro
 A particular user who owns all user permissions to check the base DN range. It can be used to access {type} servers and obtain associated data.`,
           },
           {
-            type: serverType === ServerType.AD ? "AD" : "LDAP",
+            type: currentServerType === ServerType.AD ? "AD" : "LDAP",
           },
         )}
       </ReactMarkdown>
-    );
-  }, [intl, serverType]);
+    ),
+    [intl, currentServerType],
+  );
 
-  const translateFilteringRulesTooltip = useMemo(() => {
-    return (
+  const translateFilteringRulesTooltip = useMemo(
+    () => (
       <ReactMarkdown>
         {intl.formatMessage(
           {
@@ -368,39 +345,36 @@ By default, the filter is disabled. You can set a filter rule to filter user inf
 3. If this parameter is left unconfigured, the system will add a (objectClass=person) rule by default.`,
           },
           {
-            type: serverType === ServerType.AD ? "AD" : "LDAP",
+            type: currentServerType === ServerType.AD ? "AD" : "LDAP",
           },
         )}
       </ReactMarkdown>
-    );
-  }, [intl, serverType]);
+    ),
+    [intl, currentServerType],
+  );
 
-  const translateFilterRuleAlertInfo = useMemo(() => {
-    return (
-      <Alert
-        className={style.alert}
-        display="weak"
-        type="warning"
-        message={
-          <ReactMarkdown>
-            {intl.formatMessage(
-              {
-                id: "3rdPartyAuthentication.field.filterRule.alert.warning",
-                defaultMessage:
-                  "The filter rule length is subject to the {type} server configurations. Make sure the user-defined length falls within the length.",
-              },
-              {
-                type: serverType === ServerType.AD ? "AD" : "LDAP",
-              },
-            )}
-          </ReactMarkdown>
-        }
-      />
-    );
-  }, [intl, serverType]);
+  const translateFilterRuleAlertInfo = useMemo(
+    () => (
+      <Alert className={style.alert} display="weak" variant="warning">
+        <ReactMarkdown>
+          {intl.formatMessage(
+            {
+              id: "3rdPartyAuthentication.field.filterRule.alert.warning",
+              defaultMessage:
+                "过滤规则输入长度受{type}服务器配置限制，超出限制可能导致过滤规则不生效，请提前确认。",
+            },
+            {
+              type: currentServerType === ServerType.AD ? "AD" : "LDAP",
+            },
+          )}
+        </ReactMarkdown>
+      </Alert>
+    ),
+    [intl, currentServerType],
+  );
 
   const translateLoginPropertiesTooltip = useMemo(() => {
-    if (serverType === ServerType.AD) {
+    if (currentServerType === ServerType.AD) {
       return (
         <ReactMarkdown>
           {intl.formatMessage({
@@ -427,66 +401,63 @@ Specifies AD/LDAP user attributes for platform logins.
         })}
       </ReactMarkdown>
     );
-  }, [intl, serverType]);
+  }, [intl, currentServerType]);
 
-  const translateLoginPropertiesAlertInfo = useMemo(() => {
-    return intl.formatMessage(
-      {
-        id: "3rdPartyAuthentication.field.loginProperties.alert.info",
-        defaultMessage: "Specifies {type} authentication.",
-      },
-      {
-        type: ServerType.AD === serverType ? "AD" : "LDAP",
-      },
-    );
-  }, [intl, serverType]);
+  const translateLoginPropertiesAlertInfo = useMemo(
+    () =>
+      intl.formatMessage(
+        {
+          id: "3rdPartyAuthentication.field.loginProperties.alert.info",
+          defaultMessage: "用于{type}认证",
+        },
+        {
+          type: ServerType.AD === currentServerType ? "AD" : "LDAP",
+        },
+      ),
+    [intl, currentServerType],
+  );
 
-  const { logonAttributeList } = CONSTANT[serverType as keyof typeof CONSTANT];
-
-  const autoCompleteFilterOption = (inputValue: any, option: any) => {
-    return (
-      option?.value
-        ?.toUpperCase()
-        ?.indexOf(inputValue && inputValue?.toString()?.toUpperCase()) !== -1
-    );
-  };
+  const { logonAttributeList } =
+    CONSTANT[currentServerType as keyof typeof CONSTANT];
+  const logonAttributeOptions = logonAttributeList.map(({ value }) => ({
+    value,
+    label: value,
+  }));
 
   return (
     <>
-      <Form.Item
-        label={intl.formatMessage({ id: "baseDn", defaultMessage: "Base DN" })}
-        name={["configInfo", "base"]}
-        icon="info"
-        iconTooltip={translateBaseDnTooltip}
-        tooltip={intl.formatMessage({
+      <InputField
+        form={form}
+        label={intl.formatMessage({ id: "baseDn", defaultMessage: "基本DN" })}
+        name={"configInfo.base" as Path<TFieldValues>}
+        labelTooltip={translateBaseDnTooltip}
+        inputTooltip={intl.formatMessage({
           id: "3rdPartyAuthentication.field.baseDn.hover",
           defaultMessage: "ou=people,dc=example",
         })}
-        rules={[isRequired()]}
-      >
-        <Input className={style["width-320"]} />
-      </Form.Item>
+        required
+        size="m"
+      />
 
-      <Form.Item
-        label={intl.formatMessage({ id: "userDn", defaultMessage: "User DN" })}
-        name={["configInfo", "username"]}
-        icon="info"
-        iconTooltip={translateUserDnTooltip}
-        tooltip={intl.formatMessage({
+      <InputField
+        form={form}
+        label={intl.formatMessage({ id: "userDn", defaultMessage: "用户DN" })}
+        name={"configInfo.username" as Path<TFieldValues>}
+        labelTooltip={translateUserDnTooltip}
+        inputTooltip={intl.formatMessage({
           id: "3rdPartyAuthentication.field.userDn.hover",
           defaultMessage: "cn=AA,ou=BB,dc=CC,dc=DD",
         })}
-        rules={[isRequired()]}
-      >
-        <Input className={style["width-320"]} />
-      </Form.Item>
+        required
+        size="m"
+      />
 
       {isCreate && (
-        <Form.Item
-          label={intl.formatMessage({ id: "password", defaultMessage: "Password" })}
-          name={["configInfo", "password"]}
-          icon="info"
-          iconTooltip={
+        <InputPasswordField
+          form={form}
+          label={intl.formatMessage({ id: "password", defaultMessage: "密码" })}
+          name={"configInfo.password" as Path<TFieldValues>}
+          labelTooltip={
             <ReactMarkdown>
               {intl.formatMessage({
                 id: "3rdPartyAuthentication.field.password.tooltip",
@@ -496,341 +467,305 @@ Specifies the login password associated with the user DN.`,
               })}
             </ReactMarkdown>
           }
-          rules={[isRequired()]}
-        >
-          <Input.Password className={style["width-320"]} />
-        </Form.Item>
+          required
+          size="m"
+        />
       )}
 
-      <Form.Item
+      <TextareaField
+        form={form}
         label={intl.formatMessage({
           id: "filteringRules",
           defaultMessage: "Filter Rule",
         })}
-        icon="info"
-        iconTooltip={translateFilteringRulesTooltip}
-        description={translateFilterRuleAlertInfo}
-        name="filter"
-        rules={[
-          {
-            validator(rule, value: string) {
-              void rule;
-              if (!value) {
-                return Promise.resolve();
-              }
-
-              if (value.includes("（") || value.includes("）")) {
-                return Promise.reject(
-                  intl.formatMessage({
-                    id: "3rdPartyAuthentication.field.filteringRules.validator.format",
-                    defaultMessage: "Invalid filter rule.",
-                  }),
-                );
-              }
-              return Promise.resolve();
-            },
-          },
-        ]}
-        tooltip={intl.formatMessage({
+        labelTooltip={translateFilteringRulesTooltip}
+        hint={translateFilterRuleAlertInfo}
+        name={"filter" as Path<TFieldValues>}
+        rows={4}
+        size="m"
+        showCount={false}
+        textareaTooltip={intl.formatMessage({
           id: "3rdPartyAuthentication.field.filteringRules.hover",
           defaultMessage: "(&(name=filterName)(description=departure))",
         })}
-        initialValue="(objectClass=person)"
-      >
-        <TextArea
-          rows={4}
-          className={style["width-320"]}
-          placeholder={intl.formatMessage({
-            id: "3rdPartyAuthentication.field.filter.placeholder",
-            defaultMessage: `(&(name=filterName)
+        placeholder={intl.formatMessage({
+          id: "3rdPartyAuthentication.field.filter.placeholder",
+          defaultMessage: `(&(name=filterName)
 (description=departure))
           `,
-          })}
-        />
-      </Form.Item>
+        })}
+      />
 
-      <Form.Item
+      <StaticFormRow
         label={intl.formatMessage({
           id: "loginProperties",
           defaultMessage: "Login Attribute",
         })}
-        icon="info"
-        iconTooltip={translateLoginPropertiesTooltip}
+        labelTooltip={translateLoginPropertiesTooltip}
         required
-        style={STYLE_MARGIN_BOTTOM_14}
+        className="mb-0.5"
       >
-        <Form.Item name="usernameProperty" rules={[isRequired()]}>
-          <AutoComplete
+        <div className="flex flex-col">
+          <AutoCompleteField
+            form={form}
+            name={"usernameProperty" as Path<TFieldValues>}
+            options={logonAttributeOptions}
             className={style["width-320"]}
-            options={logonAttributeList}
-            getPopupContainer={(triggerNode) =>
-              triggerNode.parentElement || document.body
-            }
-            filterOption={(inputValue, option) =>
-              autoCompleteFilterOption(inputValue, option)
-            }
           />
-        </Form.Item>
-        <div className={style.caption}>{translateLoginPropertiesAlertInfo}</div>
-      </Form.Item>
+          <div className={style.caption}>
+            {translateLoginPropertiesAlertInfo}
+          </div>
+        </div>
+      </StaticFormRow>
     </>
   );
 };
 
-export const LdapServer: React.FC<IProps> = ({ form, isCreate }) => {
-  const intl = useIntl();
-  const { isRequired } = useValidator(intl);
+const ServerEndpointFields: React.FC<{
+  form: UseFormReturn<CreateThirdPartyAuthFormValues>;
+  ipName: Path<CreateThirdPartyAuthFormValues>;
+  portName: Path<CreateThirdPartyAuthFormValues>;
+  ipPlaceholder: string;
+  portPlaceholder: string;
+}> = ({ form, ipName, portName, ipPlaceholder, portPlaceholder }) => (
+  <div className="flex items-start gap-1">
+    <FormField
+      control={form.control}
+      name={ipName}
+      render={({ field }) => (
+        <FormItem className={style["width-160"]}>
+          <FormControl>
+            <Input
+              className={style["width-160"]}
+              placeholder={ipPlaceholder}
+              name={field.name}
+              ref={field.ref}
+              value={(field.value as string | undefined) ?? ""}
+              onBlur={field.onBlur}
+              onChange={field.onChange}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+    <span className={style.split}>-</span>
+    <FormField
+      control={form.control}
+      name={portName}
+      render={({ field }) => (
+        <FormItem className={style["width-80"]}>
+          <FormControl>
+            <Input
+              className={style["width-80"]}
+              placeholder={portPlaceholder}
+              name={field.name}
+              ref={field.ref}
+              value={(field.value as string | undefined) ?? ""}
+              onBlur={field.onBlur}
+              onChange={field.onChange}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  </div>
+);
 
-  useEffect(() => {
-    if (isCreate) {
-      form.setFields([
-        {
-          name: "encryption",
-          value: true,
-        },
-        {
-          name: "masterServerPort",
-          value: "636",
-        },
-      ]);
-    }
-  }, [form, isCreate]);
+const EncryptionField: React.FC<{
+  form: UseFormReturn<CreateThirdPartyAuthFormValues>;
+}> = ({ form }) => {
+  const intl = useIntl();
+
+  return (
+    <FormField
+      control={form.control}
+      name="encryption"
+      render={({ field }) => (
+        <FormItem className="flex min-h-8 flex-row items-center gap-2">
+          <FormLabel className="flex h-8">
+            {intl.formatMessage({
+              id: "accountThirdPartyAuth.field.encryption",
+              defaultMessage: "SSL/TLS加密",
+            })}
+          </FormLabel>
+          <div className="flex flex-col">
+            <FormControl>
+              <Switch
+                checked={Boolean(field.value)}
+                name={field.name}
+                onBlur={field.onBlur}
+                onCheckedChange={(checked) => {
+                  field.onChange(checked);
+                  form.setValue("masterServerPort", checked ? "636" : "389", {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  });
+                }}
+              />
+            </FormControl>
+            <FormMessage />
+          </div>
+        </FormItem>
+      )}
+    />
+  );
+};
+
+export const LdapServer: React.FC<{
+  form: UseFormReturn<CreateThirdPartyAuthFormValues>;
+  isCreate?: boolean;
+  serverType: ServerType;
+}> = ({ form, isCreate, serverType }) => {
+  const intl = useIntl();
 
   return (
     <>
-      <ZSVForm.Card
+      <FormSection
         title={intl.formatMessage({
           id: "accountThirdPartyAuth.serverInfo.title",
           defaultMessage: "Server Info",
         })}
       >
-        <Form.Item
-          name="encryption"
-          label={intl.formatMessage({
-            id: "accountThirdPartyAuth.field.encryption",
-            defaultMessage: "SSL/TLS Encryption",
-          })}
-          valuePropName="checked"
-        >
-          <Switch
-            onChange={(checked) => {
-              const masterServerPort = checked ? "636" : "389";
+        <EncryptionField form={form} />
 
-              form.setFields([
-                {
-                  name: "masterServerPort",
-                  value: masterServerPort,
-                },
-              ]);
-            }}
-          />
-        </Form.Item>
-
-        <Form.Item
+        <StaticFormRow
           label={intl.formatMessage({
             id: "master.server.ip",
             defaultMessage: "Primary Server IP/Domain",
           })}
-          required={true}
+          required
         >
-          <div className="flex items-center gap-1">
-            <Form.Item
-              name="masterServerIp"
-              rules={[
-                isRequired(),
-                () => ({
-                  validator(rule, values) {
-                    void rule;
-                    if (!values || isIP(values)) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(
-                      Error(
-                        intl.formatMessage({
-                          id: "3rdPartyAuthentication.field.primaryServerIp.validator.format",
-                          defaultMessage: "Invalid IP address.",
-                        }),
-                      ),
-                    );
-                  },
-                }),
-              ]}
-            >
-              <Input
-                className={style["width-160"]}
-                placeholder={intl.formatMessage({
-                  id: "ipAddress",
-                  defaultMessage: "IP Address",
-                })}
-              />
-            </Form.Item>
+          <ServerEndpointFields
+            form={form}
+            ipName="masterServerIp"
+            portName="masterServerPort"
+            ipPlaceholder={intl.formatMessage({
+              id: "ipAddress",
+              defaultMessage: "IP地址",
+            })}
+            portPlaceholder={intl.formatMessage({
+              id: "ipPort",
+              defaultMessage: "IP端口",
+            })}
+          />
+        </StaticFormRow>
 
-            <span className={style.split}>-</span>
-
-            <Form.Item
-              name="masterServerPort"
-              rules={[
-                isRequired(),
-                () => ({
-                  validator(rule, values) {
-                    void rule;
-                    if (!values || isPort(values)) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(
-                      Error(
-                        intl.formatMessage({
-                          id: "3rdPartyAuthentication.field.primaryServerPort.validator.format",
-                          defaultMessage: "Incorrect port format.",
-                        }),
-                      ),
-                    );
-                  },
-                }),
-              ]}
-            >
-              <Input
-                className={style["width-80"]}
-                placeholder={intl.formatMessage({
-                  id: "ipPort",
-                  defaultMessage: "IP Port",
-                })}
-              />
-            </Form.Item>
-          </div>
-        </Form.Item>
-
-        <Form.Item
+        <StaticFormRow
           label={intl.formatMessage({
             id: "secondaryServer.ip/domain",
             defaultMessage: "Secondary Server IP/Domain",
           })}
         >
-          <div className="flex items-center gap-1">
-            <Form.Item
-              name="standbyServerIp"
-              rules={[
-                () => ({
-                  validator(rule, values) {
-                    void rule;
-                    if (!values || isIP(values)) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(
-                      Error(
-                        intl.formatMessage({
-                          id: "3rdPartyAuthentication.field.secondaryServerIp.validator.format",
-                          defaultMessage: "Invalid IP address.",
-                        }),
-                      ),
-                    );
-                  },
-                }),
-              ]}
-            >
-              <Input
-                className={style["width-160"]}
-                placeholder={intl.formatMessage({
-                  id: "ipAddress",
-                  defaultMessage: "IP Address",
-                })}
-              />
-            </Form.Item>
+          <ServerEndpointFields
+            form={form}
+            ipName="standbyServerIp"
+            portName="standbyServerPort"
+            ipPlaceholder={intl.formatMessage({
+              id: "ipAddress",
+              defaultMessage: "IP地址",
+            })}
+            portPlaceholder={intl.formatMessage({
+              id: "ipPort",
+              defaultMessage: "IP端口",
+            })}
+          />
+        </StaticFormRow>
+      </FormSection>
 
-            <span className={style.split}>-</span>
-
-            <Form.Item
-              name="standbyServerPort"
-              rules={[
-                () => ({
-                  validator(rule, values) {
-                    void rule;
-                    if (!values || isPort(values)) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(
-                      Error(
-                        intl.formatMessage({
-                          id: "3rdPartyAuthentication.field.secondaryServerPort.validator.format",
-                          defaultMessage: "Incorrect port format.",
-                        }),
-                      ),
-                    );
-                  },
-                }),
-              ]}
-            >
-              <Input
-                className={style["width-80"]}
-                placeholder={intl.formatMessage({
-                  id: "ipPort",
-                  defaultMessage: "IP Port",
-                })}
-              />
-            </Form.Item>
-          </div>
-        </Form.Item>
-      </ZSVForm.Card>
-
-      <ZSVForm.Card
+      <FormSection
         title={intl.formatMessage({
           id: "config.info",
           defaultMessage: "Configurations",
         })}
       >
-        <LdapServerConfig form={form} isCreate={isCreate} />
-      </ZSVForm.Card>
+        <LdapServerConfig
+          form={form}
+          isCreate={isCreate}
+          serverType={serverType}
+        />
+      </FormSection>
     </>
   );
 };
 
-const Config: React.FC<IProps> = ({ form, isCreate }) => {
+interface AuthenticationProps {
+  form: UseFormReturn<CreateThirdPartyAuthFormValues>;
+  isCreate: boolean;
+  existingTypes?: ServerType[];
+}
+
+const Config: React.FC<AuthenticationProps> = ({
+  form,
+  isCreate,
+  existingTypes = [],
+}) => {
   const intl = useIntl();
-
-  const { commonNameRules, commonDescriptionRules } = useValidator(intl);
-
   const { serverTypeList } = useServerType();
+  const type = useWatch({ control: form.control, name: "type" });
+  const selectedType = type as ServerType;
+  const existingTypeSet = useMemo(
+    () => new Set(existingTypes),
+    [existingTypes],
+  );
+  const typeExistsTip = intl.formatMessage({
+    id: "account.third.party.auth.type.exists.tip",
+    defaultMessage: "已存在同类型的统一认证服务器，请检查后重试。",
+  });
+  const serverTypeOptions = useMemo(
+    () =>
+      serverTypeList.map((serverType) => {
+        const disabled = existingTypeSet.has(serverType.key);
 
-  useEffect(() => {
-    form.setFields([
-      {
-        name: "type",
-        value: ServerType.OIDC,
-      },
-    ]);
-  }, []);
+        return {
+          value: serverType.key,
+          disabled,
+          label: disabled ? (
+            <Tooltip title={typeExistsTip}>
+              <span>{serverType.label}</span>
+            </Tooltip>
+          ) : (
+            serverType.label
+          ),
+        };
+      }),
+    [existingTypeSet, serverTypeList, typeExistsTip],
+  );
 
   return (
     <>
-      <ZSVForm.Card
+      <FormSection
         title={intl.formatMessage({
           id: "basic.info",
           defaultMessage: "Basic Info",
         })}
       >
-        <Form.Item
-          label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+        <InputField
+          form={form}
+          label={intl.formatMessage({ id: "name", defaultMessage: "名称" })}
           name="name"
-          rules={commonNameRules}
-        >
-          <Input className="width-320" />
-        </Form.Item>
-        <Form.Item
+          size="m"
+          required
+        />
+        <TextareaField
+          form={form}
           name="description"
-          rules={commonDescriptionRules}
           label={intl.formatMessage({
             id: "introduction",
             defaultMessage: "Description",
           })}
-        >
-          <TextArea limit={256} rows={4} isShowLimit className="width-320" />
-        </Form.Item>
-        <Form.Item
+          rows={4}
+          limit={256}
+          size="m"
+          showCount
+        />
+        <RadioGroupField
+          form={form}
           name="type"
           label={intl.formatMessage({ id: "type", defaultMessage: "Type" })}
           required
-          icon="info"
-          iconTooltip={
+          labelTooltip={
             <ReactMarkdown>
               {intl.formatMessage({
                 id: "account.third.party.auth.create.type.tip",
@@ -844,99 +779,21 @@ const Config: React.FC<IProps> = ({ form, isCreate }) => {
               })}
             </ReactMarkdown>
           }
-        >
-          <RadioGroup
-            options={serverTypeList.map((it) => ({
-              value: it.key,
-              label: it.label,
-            }))}
-          />
-        </Form.Item>
-      </ZSVForm.Card>
+          options={serverTypeOptions}
+        />
+      </FormSection>
 
-      <Form.Item noStyle shouldUpdate={(prev, curr) => prev.type !== curr.type}>
-        {() => {
-          const type = form.getFieldValue("type");
+      {selectedType === ServerType.OIDC && <OIDC form={form} />}
 
-          if (type === ServerType.OIDC) {
-            return <OIDC form={form} />;
-          }
-
-          if ([ServerType.AD, ServerType.LDAP].includes(type)) {
-            return <LdapServer form={form} isCreate={isCreate} />;
-          }
-
-          return null;
-        }}
-      </Form.Item>
+      {(selectedType === ServerType.AD || selectedType === ServerType.LDAP) && (
+        <LdapServer form={form} isCreate={isCreate} serverType={selectedType} />
+      )}
     </>
   );
 };
 
-const Authentication: React.ForwardRefRenderFunction<
-  { form?: FormInstance },
-  { isCreate: boolean }
-> = (_, ref) => {
-  const [form] = Form.useForm();
-
-  useImperativeHandle<IComponentRef, IComponentRef>(ref, () => ({
-    form,
-    transform: (formData) => {
-      const { type, base, ...rest } = formData || {};
-
-      if (type === ServerType.OIDC) {
-        return {
-          ..._omit(formData, ["base"]),
-          usernameProperty: base.name,
-          clientType: type,
-          urlTemplate: SSO_URL_TEMPLATE,
-        };
-      }
-
-      if ([ServerType.AD, ServerType.LDAP].includes(type)) {
-        const systemTags: string[] = [];
-        const tagList: string[] = [];
-
-        if (rest.standbyServerIp && rest.standbyServerPort) {
-          tagList.push(
-            `ldapUrls::ldap://${rest.standbyServerIp}:${rest.standbyServerPort}`,
-          );
-        }
-
-        return {
-          ...rest.configInfo,
-          ..._omit(rest, [
-            "encryption",
-            "masterServerIp",
-            "masterServerPort",
-            "configInfo",
-            "standbyServerIp",
-            "standbyServerPort",
-            "filter",
-          ]),
-          type,
-          encryption: rest.encryption ? "TLS" : "None",
-          systemTags,
-          serverType: type === ServerType.LDAP ? "OpenLdap" : "WindowsAD",
-          url: `ldap://${rest.masterServerIp}:${rest.masterServerPort}`,
-          tagList,
-          filter: rest.filter || undefined,
-        };
-      }
-
-      return {
-        ...formData,
-      };
-    },
-  }));
-
-  return (
-    <Form form={form}>
-      <Config form={form} isCreate={_.isCreate} />
-    </Form>
-  );
-};
-
-export default React.forwardRef<{ form?: FormInstance }, { isCreate: boolean }>(
-  Authentication,
+const Authentication: React.FC<AuthenticationProps> = (props) => (
+  <Config {...props} />
 );
+
+export default Authentication;

@@ -1,12 +1,27 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+  InputNumber,
+} from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { PhysicalNic } from "@zstack/zsphere-types/graphql";
-import { Slider, InputNumber } from "antd";
+import { Slider } from "antd";
 import React, { useState, useMemo, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
+
+import {
+  createPhysicalNicSriovGenerateSchema,
+  type PhysicalNicSriovGenerateFormValues,
+} from "./schema";
 
 const generateSriovPciDevices = gql`
   mutation generateSriovPciDevices($input: GenerateSriovPciDeviceInput!) {
@@ -26,13 +41,28 @@ const SriovGenerateAction: React.FC<IActionWrapperProps<PhysicalNic>> = ({
   const intl = useIntl();
   const doAction = useAction();
 
-  const [form] = Form.useForm();
-  const [inputValue, setInputValue] = useState<number>(1);
   const [marks, setMarks] = useState<{ [key: number]: string }>();
 
   const maxPartNum = useMemo(() => {
     return selectedList?.[0]?.pciDevice?.physicalNicDeviceMaxPartNum ?? 10;
   }, [selectedList]);
+  const defaultValues = useMemo<PhysicalNicSriovGenerateFormValues>(
+    () => ({
+      virtPartNum: maxPartNum,
+    }),
+    [maxPartNum],
+  );
+  const formSchema = useMemo(
+    () => createPhysicalNicSriovGenerateSchema(intl, maxPartNum),
+    [intl, maxPartNum],
+  );
+  const form = useForm<PhysicalNicSriovGenerateFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+  const virtPartNum = form.watch("virtPartNum");
 
   useEffect(() => {
     const middNum: number = Math.round(maxPartNum / 2);
@@ -41,12 +71,22 @@ const SriovGenerateAction: React.FC<IActionWrapperProps<PhysicalNic>> = ({
       [middNum]: String(middNum),
       [maxPartNum]: String(maxPartNum),
     });
-    setInputValue(maxPartNum);
-  }, [maxPartNum]);
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, maxPartNum, visible]);
 
-  const onOk = () => {
+  const setVirtPartNum = (value: number | "") => {
+    form.setValue("virtPartNum", value, {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate: true,
+    });
+  };
+
+  const onOk = (values: PhysicalNicSriovGenerateFormValues) => {
     const payload = {
-      virtPartNum: Number(inputValue),
+      virtPartNum: Number(values.virtPartNum),
       pciDeviceUuid: selectedList![0].pciDevice?.uuid,
     };
     doAction({
@@ -67,7 +107,7 @@ const SriovGenerateAction: React.FC<IActionWrapperProps<PhysicalNic>> = ({
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       alertType="warning"
@@ -82,28 +122,45 @@ const SriovGenerateAction: React.FC<IActionWrapperProps<PhysicalNic>> = ({
         defaultMessage: "SR-IOV",
       })}
     >
-      <Form form={form}>
-        <div className="flex justify-center">
-          <div className="w-1/2">
-            <Slider
-              marks={marks}
-              min={1}
-              max={maxPartNum}
-              onChange={setInputValue}
-              value={typeof inputValue === "number" ? inputValue : 1}
-              defaultValue={maxPartNum}
-            />
-          </div>
-          <div className="w-[16.67%]">
-            <InputNumber
-              min={1}
-              max={maxPartNum}
-              style={{ margin: "0 16px" }}
-              value={inputValue}
-              onChange={setInputValue as any}
-            />
-          </div>
-        </div>
+      <Form {...form}>
+        <FormField
+          control={form.control}
+          name="virtPartNum"
+          render={({ field }) => (
+            <FormItem>
+              <div className="flex justify-center">
+                <div className="w-1/2">
+                  <Slider
+                    marks={marks}
+                    min={1}
+                    max={maxPartNum}
+                    onChange={(value) =>
+                      setVirtPartNum(
+                        Array.isArray(value) ? (value[0] ?? "") : value,
+                      )
+                    }
+                    value={typeof virtPartNum === "number" ? virtPartNum : 1}
+                    defaultValue={maxPartNum}
+                  />
+                </div>
+                <div className="w-[16.67%]">
+                  <FormControl>
+                    <InputNumber
+                      name={field.name}
+                      onBlur={field.onBlur}
+                      min={1}
+                      max={maxPartNum}
+                      className="mx-4"
+                      value={virtPartNum}
+                      onValueChange={(value) => setVirtPartNum(value)}
+                    />
+                  </FormControl>
+                </div>
+              </div>
+              <FormMessage role="alert" className="mx-auto w-2/3" />
+            </FormItem>
+          )}
+        />
       </Form>
     </DialogForm>
   );

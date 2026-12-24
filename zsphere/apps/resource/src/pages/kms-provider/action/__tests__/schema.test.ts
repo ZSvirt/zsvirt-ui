@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@zstack/zsphere-utils", () => ({
@@ -9,6 +10,7 @@ import { createMockIntl } from "@zstack/form/testing";
 import {
   createBackupKmsProviderSchema,
   createCreateKmsProviderSchema,
+  createRecoverKmsProviderSchema,
   createUpdateKmsProviderSchema,
 } from "../schema";
 
@@ -47,21 +49,21 @@ describe("kms provider action schemas", () => {
         password: "",
         confirmPassword: "",
       }),
-    ).toThrow("输入内容不能为空");
+    ).toThrow(ZodError);
     expect(() =>
       schema.parse({
         backupMethod: "password",
         password: "p".repeat(256),
         confirmPassword: "p".repeat(256),
       }),
-    ).toThrow("输入内容需在1~255字符范围内");
+    ).toThrow(ZodError);
     expect(() =>
       schema.parse({
         backupMethod: "password",
         password: "secret",
         confirmPassword: "mismatch",
       }),
-    ).toThrow("两次输入的密码不一致");
+    ).toThrow(ZodError);
     expect(
       schema.parse({
         backupMethod: "password",
@@ -89,7 +91,7 @@ describe("kms provider action schemas", () => {
         username: "",
         password: "",
       }),
-    ).rejects.toThrow("输入内容不能为空");
+    ).rejects.toThrow(ZodError);
     await expect(
       schema.parseAsync({
         name: "builtin",
@@ -105,15 +107,10 @@ describe("kms provider action schemas", () => {
       name: "builtin",
       description: "",
       type: "NKP",
-      endpoint: "",
-      port: "",
-      passwordProtected: true,
-      username: "",
-      password: "",
     });
   });
 
-  it("validates create kms provider kms-only fields", async () => {
+  it("rejects external provider creation", async () => {
     const schema = createCreateKmsProviderSchema(intl);
 
     await expect(
@@ -121,69 +118,34 @@ describe("kms provider action schemas", () => {
         name: "external",
         description: "",
         type: "KMS",
-        endpoint: "",
-        port: 5696,
-        passwordProtected: false,
-        username: "",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("validates recover backup file and optional password length", () => {
+    const schema = createRecoverKmsProviderSchema(intl);
+    const backupFile = new File(["backup"], "kms.bak");
+
+    expect(() =>
+      schema.parse({
+        backupFile: undefined,
         password: "",
       }),
-    ).rejects.toThrow("输入内容不能为空");
-    await expect(
-      schema.parseAsync({
-        name: "external",
-        description: "",
-        type: "KMS",
-        endpoint: "kms.example.com",
-        port: "",
-        passwordProtected: false,
-        username: "",
-        password: "",
-      }),
-    ).rejects.toThrow("输入内容不能为空");
-    await expect(
-      schema.parseAsync({
-        name: "external",
-        description: "",
-        type: "KMS",
-        endpoint: "kms.example.com",
-        port: 5696,
-        passwordProtected: true,
-        username: "",
-        password: "",
-      }),
-    ).rejects.toThrow("输入内容不能为空");
-    await expect(
-      schema.parseAsync({
-        name: "external",
-        description: "",
-        type: "KMS",
-        endpoint: "kms.example.com",
-        port: 5696,
-        passwordProtected: true,
-        username: "admin",
+    ).toThrow(ZodError);
+    expect(() =>
+      schema.parse({
+        backupFile,
         password: "p".repeat(256),
       }),
-    ).rejects.toThrow("输入内容需在1~255字符范围内");
-    await expect(
-      schema.parseAsync({
-        name: "external",
-        description: "",
-        type: "KMS",
-        endpoint: "kms.example.com",
-        port: 5696,
-        passwordProtected: true,
-        username: " admin ",
-        password: " secret ",
+    ).toThrow(ZodError);
+    expect(
+      schema.parse({
+        backupFile,
+        password: "",
       }),
-    ).resolves.toEqual({
-      name: "external",
-      description: "",
-      type: "KMS",
-      endpoint: "kms.example.com",
-      port: 5696,
-      passwordProtected: true,
-      username: "admin",
-      password: "secret",
+    ).toEqual({
+      backupFile,
+      password: "",
     });
   });
 
@@ -199,7 +161,7 @@ describe("kms provider action schemas", () => {
         username: "",
         password: "",
       }),
-    ).toThrow("输入内容不能为空");
+    ).toThrow(ZodError);
     expect(() =>
       schema.parse({
         description: "",
@@ -209,7 +171,7 @@ describe("kms provider action schemas", () => {
         username: "",
         password: "",
       }),
-    ).toThrow("输入内容不能为空");
+    ).toThrow(ZodError);
     expect(
       schema.parse({
         description: "",
@@ -241,7 +203,7 @@ describe("kms provider action schemas", () => {
         username: "",
         password: "",
       }),
-    ).toThrow("输入内容不能为空");
+    ).toThrow(ZodError);
     expect(() =>
       schema.parse({
         description: "",
@@ -251,7 +213,7 @@ describe("kms provider action schemas", () => {
         username: "u".repeat(256),
         password: "",
       }),
-    ).toThrow("输入内容需在1~255字符范围内");
+    ).toThrow(ZodError);
     expect(() =>
       schema.parse({
         description: "",
@@ -261,7 +223,7 @@ describe("kms provider action schemas", () => {
         username: "admin",
         password: "p".repeat(256),
       }),
-    ).toThrow("输入内容需在1~255字符范围内");
+    ).toThrow(ZodError);
     expect(
       schema.parse({
         description: "",

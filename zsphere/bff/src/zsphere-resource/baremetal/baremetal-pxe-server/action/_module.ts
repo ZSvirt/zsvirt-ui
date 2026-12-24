@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common'
 
-import { AttachBaremetalPxeServerService } from './attach-baremetal-cluster'
 import { CreateBaremetalPxeServerService } from './create-baremetal-pxe-server'
 import { DeleteBaremetalPxeServerService } from './delete-baremetal-pxe-server'
 import { DetachBaremetalPxeServerService } from './detach-baremetal-cluster'
@@ -15,7 +14,6 @@ import { UpdateBaremetalPxeServerService } from './update-baremetal-pxe-server'
     StartBaremetalPxeServerService,
     ReconnectBaremetalPxeServerService,
     DeleteBaremetalPxeServerService,
-    AttachBaremetalPxeServerService,
     DetachBaremetalPxeServerService,
     CreateBaremetalPxeServerService,
     UpdateBaremetalPxeServerService

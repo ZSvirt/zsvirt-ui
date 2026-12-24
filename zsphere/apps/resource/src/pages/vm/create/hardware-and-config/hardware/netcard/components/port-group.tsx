@@ -1,5 +1,5 @@
 import { Tooltip } from "@zstack/design";
-import { Icon } from "@zstack/icon";
+import { IconAlertTriangleFill } from "@zstack/icon";
 import { queryL3NetworkListForCreateInstance } from "@zstack/virtualization-resource/src/gql/port-group.gql";
 import L3NetworkList from "@zstack/virtualization-resource/src/pages/l3-network/list";
 import type { ModalSelectProps } from "@zstack/zsphere-components";
@@ -32,8 +32,9 @@ const { Item } = Form;
 const updateExtraConditions = (
   source: any,
   runPath: any,
-  extraConditions: Condition[],
+  baseConditions: Condition[],
 ): Condition[] => {
+  const extraConditions = [...baseConditions];
   if (runPath && ["Cluster", "HostVO"].indexOf(source?.__typename) === -1) {
     let clusterUuid = "";
     if (runPath?.[0]?.__typename === "Cluster") {
@@ -111,21 +112,8 @@ const PortGroup: React.FC<IProps> = ({
     ];
   }, [zoneUuid]);
 
-  // 计算 autoSelect 条件 - 使用 useMemo 来优化性能
-  const shouldAutoSelect = useMemo(() => {
-    const l3NetworkUuids = form.getFieldValue(`l3NetworkUuids-${index}`) ?? [];
-    const isL3Touched = form.isFieldTouched(`l3NetworkUuids-${index}`);
-
-    return (
-      source?.__typename !== "VmInstance" &&
-      index === 0 &&
-      l3NetworkUuids?.length === 0 &&
-      !isL3Touched
-    );
-  }, [form, index, source]);
-
   const clearNicAttriAfterL3Change = () => {
-    form.setFields([
+    const fields: Array<{ name: string; value: unknown }> = [
       {
         name: `appointIpv4-${index}`,
         value: false,
@@ -158,7 +146,9 @@ const PortGroup: React.FC<IProps> = ({
         name: `gateway6-${index}`,
         value: undefined,
       },
-    ]);
+    ];
+
+    form.setFields(fields);
   };
 
   // 处理runPath变化时清空端口组的逻辑
@@ -203,12 +193,21 @@ const PortGroup: React.FC<IProps> = ({
         return (
           prev.runPath !== curr.runPath ||
           l3networkKeys.some((key) => prev[key] !== curr[key]) ||
+          prev[`l3NetworkUuids-${index}`] !== curr[`l3NetworkUuids-${index}`] ||
           prev[`nicType-${index}`] !== curr[`nicType-${index}`]
         );
       }}
     >
       {() => {
         const runPath = form.getFieldValue("runPath");
+        const selectedNetworks =
+          form.getFieldValue(`l3NetworkUuids-${index}`) ?? [];
+        const isL3Touched = form.isFieldTouched(`l3NetworkUuids-${index}`);
+        const shouldAutoSelect =
+          source?.__typename !== "VmInstance" &&
+          index === 0 &&
+          selectedNetworks.length === 0 &&
+          !isL3Touched;
         const l3NetworkUuidsDisabled: boolean = origin?.driverType === "SR-IOV";
         const values = form.getFieldsValue(true);
 
@@ -296,7 +295,7 @@ const PortGroup: React.FC<IProps> = ({
                 autoSelectGql={queryL3NetworkListForCreateInstance}
                 modalWidth={800}
                 disabledItem={l3NetworkUuidsDisabled}
-                onChange={() => clearNicAttriAfterL3Change()}
+                onChange={clearNicAttriAfterL3Change}
               >
                 <L3NetworkList
                   view="select.virtualization"
@@ -348,7 +347,7 @@ const PortGroup: React.FC<IProps> = ({
               autoSelect={shouldAutoSelect && !!runPath?.[0]}
               autoSelectGql={queryL3NetworkListForCreateInstance}
               modalWidth={800}
-              onChange={() => clearNicAttriAfterL3Change()}
+              onChange={clearNicAttriAfterL3Change}
             >
               <L3NetworkList
                 view="select.virtualization"
@@ -372,13 +371,24 @@ export interface IPortGroupModalSelectProps extends ModalSelectProps {
 
 export function PortGroupModalSelect({
   index,
+  children,
+  value,
+  modalHeader,
+  onChange,
   ...props
 }: IPortGroupModalSelectProps) {
   const intl = useIntl();
-
   return (
     <div className={styles.portGroupModalSelectWrapper}>
-      <ModalSelect {...props} />
+      <ModalSelect
+        {...props}
+        onChange={onChange}
+        value={value}
+        modalHeader={modalHeader}
+        autoSelect={!value?.length && props.autoSelect}
+      >
+        {children}
+      </ModalSelect>
       <Item
         noStyle
         shouldUpdate={(prev, curr) =>
@@ -407,7 +417,7 @@ export function PortGroupModalSelect({
               })}
             >
               <span style={{ display: "inline-flex", marginLeft: 8 }}>
-                <Icon style={{ color: "var(--alert-500)" }} type="alert-triangle-fill" />
+                <IconAlertTriangleFill style={{ color: "var(--alert-500)" }} />
               </span>
             </Tooltip>
           );

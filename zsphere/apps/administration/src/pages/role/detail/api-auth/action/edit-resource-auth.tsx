@@ -1,20 +1,16 @@
 import { gql } from "@apollo/client";
-import { Button, Text } from "@zstack/design";
+import { Button, Form, Text } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { Icon } from "@zstack/icon";
-import { ZSVForm, Switch, Form, Table } from "@zstack/zsphere-components";
+import { ZSVForm, Switch, Table } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import { useDebounceFn } from "ahooks";
 import { Input } from "antd";
 import cls from "classnames";
 import { difference as _difference } from "lodash-es";
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useRef,
-  useCallback,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 import { collectApis } from "zsv_administration_shared/role/utils";
 
@@ -93,7 +89,12 @@ const EditResourceAuth: React.FC<IEditResourceAuthProps> = ({
   title,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
+  const defaultValues = useMemo<Record<string, never>>(() => ({}), []);
+  const form = useForm<Record<string, never>>({
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
   const doAction = useAction();
   const [currentKey, setCurrentKey] = useState<string>("");
   const [editTitle, setEditTitle] = useState<string>("");
@@ -103,7 +104,13 @@ const EditResourceAuth: React.FC<IEditResourceAuthProps> = ({
   const [dataSource, setDataSource] = useState<any[]>([]);
   const [enableButtonDisabled, setEnableButtonDisabled] = useState(true);
   const [disableButtonDisabled, setDisableButtonDisabled] = useState(true);
-  const dataSourceRef = useRef<any[]>([]);
+  const [searchValue, setSearchValue] = useState("");
+  const filteredDataSource = useMemo(() => {
+    const search = searchValue.toLowerCase();
+    return search
+      ? dataSource.filter((item) => item.name.toLowerCase().includes(search))
+      : dataSource;
+  }, [dataSource, searchValue]);
 
   useEffect(() => {
     if (visible && selectedList?.length > 0) {
@@ -123,7 +130,7 @@ const EditResourceAuth: React.FC<IEditResourceAuthProps> = ({
           };
         }),
       }));
-      dataSourceRef.current = newData;
+      setSearchValue("");
       setDataSource(newData);
     }
   }, [selectedList, visible]);
@@ -160,22 +167,9 @@ const EditResourceAuth: React.FC<IEditResourceAuthProps> = ({
     setDataSource(newData);
   };
 
-  const filterAndUpdateDataSource = useCallback((input: string) => {
-    const sourceData = dataSourceRef.current;
-    const filteredData = input
-      ? sourceData.filter((item: { name: string }) =>
-          item.name.toLowerCase().includes(input.toLowerCase()),
-        )
-      : sourceData;
-    setDataSource(filteredData);
-  }, []);
-
-  const { run: debouncedFilterAndUpdate } = useDebounceFn(
-    filterAndUpdateDataSource,
-    {
-      wait: 300,
-    },
-  );
+  const { run: debouncedFilterAndUpdate } = useDebounceFn(setSearchValue, {
+    wait: 300,
+  });
 
   const handleInputChange = useCallback(
     (value: string) => {
@@ -358,7 +352,7 @@ const EditResourceAuth: React.FC<IEditResourceAuthProps> = ({
   return (
     <>
       <DialogForm
-        form={form}
+        form={dialogForm}
         visible={visible}
         setVisible={setVisible}
         title={intl.formatMessage(
@@ -374,7 +368,7 @@ const EditResourceAuth: React.FC<IEditResourceAuthProps> = ({
         onCancel={handleCancel}
         onOk={onFinish}
       >
-        <Form form={form}>
+        <Form {...form}>
           <Card
             title={intl.formatMessage({
               id: "auth.api",
@@ -412,7 +406,7 @@ const EditResourceAuth: React.FC<IEditResourceAuthProps> = ({
                 rowKey="key"
                 className={styles["table-form"]}
                 columns={columns}
-                dataSource={dataSource}
+                dataSource={filteredDataSource}
                 rowSelection={rowSelection}
                 showClear={false}
                 fixHeaderOnTop={false}

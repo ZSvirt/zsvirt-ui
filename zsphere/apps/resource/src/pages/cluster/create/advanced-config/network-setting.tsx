@@ -1,46 +1,34 @@
-import { Form, Input } from "@zstack/zsphere-components";
-import { IIsRequiredType, useValidator } from "@zstack/zsphere-hooks";
-import { validCidr } from "@zstack/zsphere-utils";
-import type { FormInstance } from "antd/es/form";
-import React from "react";
+import { FieldStack, InputField } from "@zstack/form";
+import type { FC } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import { isExist, validCidr0 } from "./utils";
-
-import style from "./style.module.less";
+import type { ClusterConfigFormValues } from "../../action/schema";
 
 export interface IProps {
-  form?: FormInstance;
+  form: UseFormReturn<ClusterConfigFormValues>;
+  requireDisplayNetworkCidr?: boolean;
+  requireMigrateNetworkCidr?: boolean;
 }
 
-const NetworkSetting: React.FC<IProps> = ({ form }) => {
+const NetworkSetting: FC<IProps> = ({
+  form,
+  requireDisplayNetworkCidr,
+  requireMigrateNetworkCidr,
+}) => {
   const intl = useIntl();
 
-  const [formData, setFormData] = React.useState<any>({});
-
-  React.useEffect(() => {
-    new Promise<any>((resolve) => {
-      setTimeout(() => {
-        resolve(form?.getFieldsValue());
-      }, 0);
-    }).then((data) => {
-      setFormData(data);
-    });
-  }, [form]);
-
-  const { isRequired } = useValidator(intl);
-
   return (
-    <>
-      <Form.Item
+    <FieldStack>
+      <InputField
+        form={form}
+        name="displayNetworkCidr"
         label={intl.formatMessage({
           id: "vdiNetwork",
           defaultMessage: "VDI Network",
         })}
-        name="displayNetworkCidr"
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "cluster.field.vdiNetwork.tooltip",
@@ -51,33 +39,17 @@ const NetworkSetting: React.FC<IProps> = ({ form }) => {
             })}
           </ReactMarkdown>
         }
-        rules={[
-          {
-            required: isExist(formData?.displayNetworkCidr),
-            message: isRequired(IIsRequiredType.input).message,
-          },
-          {
-            validator: (rule, value) => {
-              return validCidr(rule, value, intl);
-            },
-          },
-          {
-            validator: (rule, value) => {
-              return validCidr0(rule, value, intl);
-            },
-          },
-        ]}
-      >
-        <Input className={style["width-320"]} />
-      </Form.Item>
-      <Form.Item
+        required={requireDisplayNetworkCidr}
+        size="m"
+      />
+      <InputField
+        form={form}
+        name="migrateNetworkCidr"
         label={intl.formatMessage({
           id: "migrateNetwork",
           defaultMessage: "Migration Network",
         })}
-        name="migrateNetworkCidr"
-        icon="info"
-        iconTooltip={
+        labelTooltip={
           <ReactMarkdown>
             {intl.formatMessage({
               id: "cluster.field.migrateNetwork.tooltip",
@@ -88,26 +60,10 @@ const NetworkSetting: React.FC<IProps> = ({ form }) => {
             })}
           </ReactMarkdown>
         }
-        rules={[
-          {
-            required: isExist(formData?.migrateNetworkCidr),
-            message: isRequired(IIsRequiredType.input).message,
-          },
-          {
-            validator: (rule, value) => {
-              return validCidr(rule, value, intl);
-            },
-          },
-          {
-            validator: (rule, value) => {
-              return validCidr0(rule, value, intl);
-            },
-          },
-        ]}
-      >
-        <Input className={style["width-320"]} />
-      </Form.Item>
-    </>
+        required={requireMigrateNetworkCidr}
+        size="m"
+      />
+    </FieldStack>
   );
 };
 

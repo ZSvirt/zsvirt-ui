@@ -74,6 +74,8 @@ export interface ResizableLayoutProps {
   disableAutoSave?: boolean;
   /** 是否隐藏内置手柄样式（当使用自定义 handleClassName 时可设为 true） */
   hideDefaultHandle?: boolean;
+  /** 仅从可视手柄开始调整，避免整条边缘遮挡子内容的滚动条 */
+  resizeFromHandleOnly?: boolean;
 }
 
 /**
@@ -129,6 +131,7 @@ export const ResizableLayout: React.FC<ResizableLayoutProps> = ({
   size: controlledSize,
   disableAutoSave = false,
   hideDefaultHandle = false,
+  resizeFromHandleOnly = false,
 }) => {
   const [resizing, setResizing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -351,6 +354,7 @@ export const ResizableLayout: React.FC<ResizableLayoutProps> = ({
   const handleWrapperStyle: React.CSSProperties = {
     position: "absolute",
     zIndex: 10,
+    pointerEvents: resizeFromHandleOnly ? "none" : undefined,
     ...(resizeEdge === "right" && {
       right: 0,
       top: 0,
@@ -392,6 +396,7 @@ export const ResizableLayout: React.FC<ResizableLayoutProps> = ({
     justifyContent: "center",
     transition: "opacity 0.2s",
     opacity: resizing ? 1 : 0.6,
+    pointerEvents: resizeFromHandleOnly ? "auto" : undefined,
     ...(isHorizontal
       ? {
           // 水平方向：垂直排列的点
@@ -453,6 +458,7 @@ export const ResizableLayout: React.FC<ResizableLayoutProps> = ({
         ) : (
           // 使用自定义样式
           <div
+            style={{ pointerEvents: resizeFromHandleOnly ? "auto" : undefined }}
             className={cn(
               handleClassName,
               resizing && showResizingState && handleActiveClassName,

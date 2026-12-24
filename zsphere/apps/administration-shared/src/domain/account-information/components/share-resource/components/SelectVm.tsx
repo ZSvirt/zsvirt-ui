@@ -39,6 +39,7 @@ const SelectVm: React.FC<ISelectVmProps> = ({ form }) => {
             return (
               <Form.Item className={styles.emptyForm} name="vm">
                 <Button
+                  type="button"
                   style={STYLE_LINK_BUTTON}
                   variant="link"
                   icon={<Icon type="plus" />}
@@ -95,6 +96,7 @@ const SelectVm: React.FC<ISelectVmProps> = ({ form }) => {
                 </>
               </Form.Item>
               <Button
+                type="button"
                 className={styles.addBtnOutside}
                 variant="link"
                 icon={<Icon type="plus" />}

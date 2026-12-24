@@ -1,18 +1,21 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
-import type {
-  Cluster as ICluster,
-  ClusterResourceConfig,
-} from "@zstack/zsphere-types/graphql";
-import { getModifedValues, formatResourceName } from "@zstack/zsphere-utils";
-import { usePersistFn } from "ahooks";
-import _ from "lodash-es";
-import React from "react";
+import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
+import { formatResourceName } from "@zstack/zsphere-utils";
+import React, { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import {
+  createClusterConfigSchema,
+  createClusterConfigValuesFromResource,
+  type ClusterConfigFormValues,
+} from "../../../action/schema";
 import NetworkSetting from "../../../create/advanced-config/network-setting";
 
 import style from "./style.module.less";
@@ -25,10 +28,6 @@ const modifyClusterConfig = gql`
   }
 `;
 
-export const useInitialValues = () => {
-  return {};
-};
-
 export interface IProps {
   title?: string;
   width?: number;
@@ -36,18 +35,13 @@ export interface IProps {
 
 const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
   title: _title,
-  width,
   visible,
   setVisible,
   selectedList,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
-
-  const current = React.useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
-
-  const _initialValues = useInitialValues();
+  const current = useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
 
   const title =
     _title ||
@@ -58,78 +52,61 @@ const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
       defaultMessage: "Cluster Network",
     })}`;
 
-  const initialValues: any = React.useMemo(
-    () => ({
-      ..._initialValues,
-      displayNetworkCidr: current?.displayNetworkCidr,
-      migrateNetworkCidr: current?.migrateNetworkCidr,
-    }),
-    [_initialValues, current],
+  const defaultValues = useMemo(
+    () => createClusterConfigValuesFromResource(current),
+    [current],
   );
-
-  React.useEffect(() => {
-    if (visible) {
-      form.setFields(
-        _.keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
-    }
-  }, [initialValues, visible]);
-
-  const buildParams = usePersistFn((data: any) => {
-    const modifiedData = getModifedValues(initialValues, data);
-
-    // collect resource config
-    const keys = Object.keys(modifiedData).filter((key) => key.includes("-"));
-
-    const resourceConfigs: ClusterResourceConfig[] = [];
-
-    keys.forEach((key) => {
-      const [category, name] = key.split("-");
-
-      const value = data[key]?.number ?? data[key];
-
-      if (!_.isNil(value)) {
-        resourceConfigs.push({
-          category,
-          name,
-          value: String(value),
-        });
-      }
-    });
-
-    // remove resource config from modifiedData
-    const _data: any = _.omit(modifiedData, keys);
-
-    return {
-      ..._data,
-      clusterUuid: current.uuid,
-      resourceConfigList: resourceConfigs,
-    };
+  const formSchema = useMemo(
+    () =>
+      createClusterConfigSchema(intl, {
+        originName: current.name,
+        requireDisplayNetworkCidr: Boolean(current.displayNetworkCidr),
+        requireMigrateNetworkCidr: Boolean(current.migrateNetworkCidr),
+        validateOverProvision: false,
+        validateReservedMemory: false,
+      }),
+    [
+      current.displayNetworkCidr,
+      current.migrateNetworkCidr,
+      current.name,
+      intl,
+    ],
+  );
+  const form = useForm<ClusterConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
   });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
-  const submitHandle = React.useCallback(
-    async (data: any) => {
-      const params = buildParams(data);
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
 
-      try {
-        doAction({
-          mutation: modifyClusterConfig,
-          payload: params,
-          name: title,
-          total: 1,
-          type: "Cluster",
-        });
-      } catch {}
-    },
-    [doAction],
-  );
+  const submitHandle = async (values: ClusterConfigFormValues) => {
+    doAction({
+      mutation: modifyClusterConfig,
+      payload: {
+        ...(values.displayNetworkCidr !== defaultValues.displayNetworkCidr
+          ? { displayNetworkCidr: values.displayNetworkCidr }
+          : {}),
+        ...(values.migrateNetworkCidr !== defaultValues.migrateNetworkCidr
+          ? { migrateNetworkCidr: values.migrateNetworkCidr }
+          : {}),
+        clusterUuid: current.uuid,
+        resourceConfigList: [],
+      },
+      name: title,
+      total: 1,
+      type: "Cluster",
+    });
+  };
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       title={title}
@@ -139,8 +116,14 @@ const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
       className={style["create-modal"]}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form form={form} className={style.form}>
-        <NetworkSetting form={form} />
+      <Form {...form}>
+        <div className={style.form}>
+          <NetworkSetting
+            form={form}
+            requireDisplayNetworkCidr={Boolean(current.displayNetworkCidr)}
+            requireMigrateNetworkCidr={Boolean(current.migrateNetworkCidr)}
+          />
+        </div>
       </Form>
     </DialogForm>
   );

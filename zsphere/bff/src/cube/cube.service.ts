@@ -5,14 +5,69 @@ import { ConfigService } from '@nestjs/config'
 import { QueryHostAction } from '@/api/zstack/QueryHostAction'
 import { execCommand } from '@/utils'
 
+import { CubeConfigService } from './cube-config.service'
+
+interface CubeDeploymentCacheEntry {
+  expiresAt: number
+  pending?: Promise<boolean>
+  value?: boolean
+}
+
+const CUBE_DEPLOYMENT_CACHE_TTL_MS = 60 * 1000
+
 @Injectable()
 export class CubeService {
+  // QueryHostAction can make this provider request-scoped; share only physical detection per worker.
+  private static deploymentCache?: CubeDeploymentCacheEntry
+
   @Inject() private configService: ConfigService
   @Inject() private readonly httpService: HttpService
   @Inject() queryHostAction: QueryHostAction
+  @Inject() private cubeConfigService: CubeConfigService
 
-  // 判断是否是cube环境
-  async isCube() {
+  async getCubeState() {
+    const forceCube = await this.cubeConfigService.getForceCube()
+    return {
+      configured: { forceCube },
+      effective: {
+        isCube: forceCube || (await this.getCubeDeployment()),
+        source: forceCube ? 'database-override' : 'auto-detection'
+      }
+    }
+  }
+
+  async isCube(): Promise<boolean> {
+    return (await this.getCubeState()).effective.isCube
+  }
+
+  private getCubeDeployment(): boolean | Promise<boolean> {
+    const cached = CubeService.deploymentCache
+    if (cached?.value !== undefined && cached.expiresAt > Date.now()) {
+      return cached.value
+    }
+    if (cached?.pending) {
+      return cached.pending
+    }
+
+    const pending = this.detectCubeDeployment()
+      .then(value => {
+        CubeService.deploymentCache = {
+          value,
+          expiresAt: Date.now() + CUBE_DEPLOYMENT_CACHE_TTL_MS
+        }
+        return value
+      })
+      .catch(error => {
+        if (CubeService.deploymentCache?.pending === pending) {
+          CubeService.deploymentCache = undefined
+        }
+        throw error
+      })
+    CubeService.deploymentCache = { pending, expiresAt: 0 }
+    return pending
+  }
+
+  private async detectCubeDeployment(): Promise<boolean> {
     let result: boolean
     try {
       const { stdout } = await execCommand('bootstrap is_deployed')

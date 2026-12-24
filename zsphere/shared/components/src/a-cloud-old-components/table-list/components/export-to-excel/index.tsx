@@ -5,7 +5,13 @@ import { getGQL } from "@zstack/zsphere-utils";
 import { Button, Dropdown, Tooltip } from "antd";
 import dayjs from "dayjs";
 import { cloneDeep, flattenDeep, intersectionBy, uniq } from "lodash-es";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import ReactDOMServer from "react-dom/server";
 import { useIntl } from "react-intl";
 
@@ -256,6 +262,7 @@ function BaseExportToExcel<T extends Item, U extends Item>(
   const { constant, RawIntlProvider } = React.useContext(ConfigContext);
   const intl = useIntl() as any;
   const [customModalVisible, setCustomModalVisible] = useState(false);
+  const exportPendingRef = useRef(false);
 
   const customColumnPath = `${resource}.${view}`;
 
@@ -369,7 +376,8 @@ function BaseExportToExcel<T extends Item, U extends Item>(
   );
 
   useEffect(() => {
-    if (list.length === total && total > 0) {
+    if (exportPendingRef.current && list.length === total && total > 0) {
+      exportPendingRef.current = false;
       const columns = newColumns.map(({ key }) => key);
       const csv = serializeCsv(columns, [
         transformHeader(newColumns),
@@ -404,6 +412,7 @@ function BaseExportToExcel<T extends Item, U extends Item>(
   const downloadFile = useCallback(
     (type: ILimitType, _query?: IQuery) => {
       const args = _query ?? newQuery;
+      exportPendingRef.current = true;
       getData({
         variables: {
           ...args,

@@ -38,8 +38,12 @@ export class SubmitLongJobAction extends ActionBase {
       },
       info,
     );
-    const returnPromise = new Promise((resolve, rejects) => {
-      this.webhookCallbackService.set(info.apiId, resolve, rejects);
+    const returnPromise = new Promise((resolve) => {
+      this.webhookCallbackService.set(
+        info.apiId,
+        (value) => resolve({ callbackState: "fulfilled", value }),
+        (error) => resolve({ callbackState: "rejected", error }),
+      );
     });
     const rt = await httpRequestPromise;
     let { apiTimeout } = rt.data;
@@ -62,7 +66,14 @@ export class SubmitLongJobAction extends ActionBase {
             _reject(timeoutError);
           }, apiTimeout);
         });
-        const resp = await Promise.race([returnPromise, pro]);
+        const callbackResult = await Promise.race([returnPromise, pro]);
+        if (callbackResult?.callbackState === "rejected") {
+          throw callbackResult.error;
+        }
+        const resp =
+          callbackResult?.callbackState === "fulfilled"
+            ? callbackResult.value
+            : callbackResult;
         if (needRecord) {
           this.recordSuccess(resp, apiRecord, info);
         }

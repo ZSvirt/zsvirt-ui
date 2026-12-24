@@ -75,7 +75,6 @@ const currentPlaceholder = {
 
   zoneUuid: "",
   zone: { __typename: "Zone", name: "", uuid: "" },
-  networkHp: false,
   resourceConfigValue: {
     __typename: "ClusterResourceConfigValue",
     hostCpuOverProvisioningRatio: "4",

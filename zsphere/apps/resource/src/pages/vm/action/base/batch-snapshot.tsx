@@ -16,7 +16,6 @@ import type {
   VolumeSnapshot as IVolumeSnapshot,
   VolumeSnapshotGroup as IVolumeSnapshotGroup,
 } from "@zstack/zsphere-types/graphql";
-import { genUuid } from "@zstack/zsphere-utils";
 import dayjs from "dayjs";
 import type React from "react";
 import { useMemo, useState, useEffect } from "react";
@@ -119,7 +118,6 @@ const BatchCreateSnapshotAction: React.FC<IProps> = ({
         id: "batch.create.snapshot.alertmessage",
         defaultMessage: "The snapshot of the virtual machine created will use a unified name for simplicity.",
       })}
-      key={genUuid()}
       resourceName={resourceNum}
     >
       <Form {...form}>

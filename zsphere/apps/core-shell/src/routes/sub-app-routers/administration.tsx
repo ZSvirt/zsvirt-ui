@@ -51,6 +51,9 @@ const EmailServerList = React.lazy(
 const EmailServerDetail = React.lazy(
   () => import("zsv_administration/src/pages/email-server/detail"),
 );
+const LanguagePackIndex = React.lazy(
+  () => import("zsv_administration/src/pages/language-pack"),
+);
 const LicenseManagementIndex = React.lazy(
   () => import("zsv_administration/src/pages/license-management"),
 );
@@ -162,6 +165,13 @@ export const administrationRoutes = (
       <Route path="list" element={withSuspense(EmailServerList)} />
       <Route path="detail" element={withSuspense(EmailServerDetail)} />
     </Route>
+
+    <Route
+      path="language-pack"
+      element={
+        <SystemAdminOnly>{withSuspense(LanguagePackIndex)}</SystemAdminOnly>
+      }
+    />
 
     <Route
       path="license-management"

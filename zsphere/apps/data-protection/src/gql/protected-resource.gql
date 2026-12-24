@@ -100,6 +100,12 @@ query backupDataList(
         name
         uuid
         state
+        hasEncryptionResource
+        keyLastOpDate
+        allVolumes {
+          uuid
+          encrypted
+        }
         rootVolumeUuid
         zoneUuid
         backupTaskType
@@ -163,6 +169,15 @@ query backupDataTreeList(
       groupUuid
       attachedVmName
       vmInstanceUuid
+      vmInstance {
+        uuid
+        hasEncryptionResource
+        keyLastOpDate
+        allVolumes {
+          uuid
+          encrypted
+        }
+      }
     }
     total
   }
@@ -181,6 +196,12 @@ query backupDataTreeList(
         uuid
         name
         state
+        hasEncryptionResource
+        keyLastOpDate
+        allVolumes {
+          uuid
+          encrypted
+        }
       }
     }
   }
@@ -189,6 +210,12 @@ query backupDataTreeList(
       uuid
       name
       state
+      hasEncryptionResource
+      keyLastOpDate
+      allVolumes {
+        uuid
+        encrypted
+      }
     }
     total
   }
@@ -231,4 +258,3 @@ query getVolumeBackupDataSize(
     incrementalDependency
   }
 }
-

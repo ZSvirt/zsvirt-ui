@@ -61,6 +61,7 @@ export interface IPlatformStoreState {
   fileResume: Record<string, any>;
   storagePackageResume: Record<string, any>;
   migrationServicePackageResume: Record<string, any>;
+  platformServicePackageResume: Record<string, any>;
   authMap: Map<string, string>;
   currentEnv: Env;
   currentStorage: Record<string, any>;
@@ -95,6 +96,7 @@ export interface IPlatformStoreAction {
   setFileResume: Setter<Record<string, any>>;
   setStoragePackageResume: Setter<Record<string, any>>;
   setMigrationServicePackageResume: Setter<Record<string, any>>;
+  setPlatformServicePackageResume: Setter<Record<string, any>>;
   setCurrentEnv: Setter<Env>;
   setAuthMap: Setter<Map<string, string>> | undefined;
   setCurrentStorage: Setter<Record<string, any>>;

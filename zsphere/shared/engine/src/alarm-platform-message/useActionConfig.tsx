@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'mark.as.readed.single' | 'all.mark.read' | 'handle.message' | 'recover.alarm'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'mark.as.readed.single',
@@ -79,22 +78,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['mark.as.readed.single'],
         activeKeys: ['all.mark.read', 'recover.alarm'],
       },
-      'sub.global.alert': {
-        extraKeys: [],
-        activeKeys: ['all.mark.read', 'handle.message', 'recover.alarm'],
-      },
-      'sub.global.alert/row': {
-        extraKeys: [],
-        activeKeys: ['handle.message', 'recover.alarm'],
-      },
-      'sub.monitor.group/row': {
-        extraKeys: [],
-        activeKeys: ['handle.message', 'recover.alarm'],
-      },
-      'sub.monitor.group/toolbar': {
-        extraKeys: ['recover.alarm'],
-        activeKeys: [],
-      },
       'sub.virtualization/row': {
         extraKeys: [],
         activeKeys: ['mark.as.readed.single', 'handle.message', 'recover.alarm'],
@@ -117,19 +100,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('alarm-platform-message', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

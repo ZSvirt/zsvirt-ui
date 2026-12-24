@@ -1,10 +1,8 @@
 import alova from "@zstack/alova-instance";
 import type { ThemeConfig } from "@zstack/zsphere-platform-store";
-import type { Color } from "@zstack/zsphere-utils";
-import { changeTheme, setTailwindVariable } from "@zstack/zsphere-utils";
 
 import {
-  getZsvEffectiveLocale,
+  getZsvCompanionLocale,
   ZSV_DEFAULT_LOCALE,
   ZSV_ENGLISH_LOCALE,
 } from "./locale-mode";
@@ -12,8 +10,6 @@ import {
   applyZSvirtDefaultBranding,
   getFaviconLinkAttributes,
 } from "./zsvirt-brand";
-
-const DEFAULT_THEME_LOCALES = new Set([ZSV_DEFAULT_LOCALE, ZSV_ENGLISH_LOCALE]);
 
 const getFallbackThemeConfig = (locale: string): ThemeConfig => {
   const effectiveLocale =
@@ -43,16 +39,7 @@ const getFallbackThemeConfig = (locale: string): ThemeConfig => {
 };
 
 export const normalizeDefaultThemeLocale = (locale?: string) => {
-  const effectiveLocale = getZsvEffectiveLocale(locale || ZSV_DEFAULT_LOCALE);
-  return DEFAULT_THEME_LOCALES.has(effectiveLocale)
-    ? effectiveLocale
-    : ZSV_DEFAULT_LOCALE;
-};
-
-const getColor = async (mode: string, theme: string) => {
-  return await alova
-    .Get<Record<string, string>>(`/color/${mode}/${theme}.json`)
-    .send();
+  return getZsvCompanionLocale(locale || ZSV_DEFAULT_LOCALE);
 };
 
 export const loadDefaultThemeConfig = async (locale?: string) => {
@@ -80,12 +67,7 @@ export const loadDefaultThemeConfig = async (locale?: string) => {
   return applyZSvirtDefaultBranding(fallbackConfig);
 };
 
-export const applyThemeConfig = async (themeConfig: ThemeConfig) => {
-  const mode = (themeConfig.themeMode || "light") as Color.IMode;
-  const theme = (themeConfig.themeColor || "blue") as Color.ITheme;
-
-  changeTheme({ mode, theme });
-
+export const applyThemeConfig = (themeConfig: ThemeConfig) => {
   document.title = themeConfig.browserTitle || "";
 
   if (themeConfig.favicon) {
@@ -97,35 +79,5 @@ export const applyThemeConfig = async (themeConfig: ThemeConfig) => {
     document.head.appendChild(link);
   }
 
-  try {
-    const [themeColors, neutralColors, semanticColors] = await Promise.all([
-      getColor(mode, theme),
-      getColor(mode, "neutral"),
-      getColor(mode, "semantic"),
-    ]);
-
-    [themeColors, neutralColors, semanticColors].forEach((item) => {
-      Object.entries(item).forEach(([name, value]) => {
-        const cssVariable = name.replace("@", "--");
-        document.body.style.setProperty(cssVariable, value);
-        setTailwindVariable(cssVariable, value);
-      });
-    });
-  } catch (error) {
-    console.warn("Failed to apply default theme color variables:", error);
-  }
-
-  if (mode === "dark") {
-    document.body.classList.add("dark");
-  } else {
-    document.body.classList.remove("dark");
-  }
-
   localStorage.setItem("themeConfig", JSON.stringify(themeConfig));
-};
-
-export const applyDefaultTheme = async (locale?: string) => {
-  const themeConfig = await loadDefaultThemeConfig(locale);
-  await applyThemeConfig(themeConfig);
-  return themeConfig;
 };

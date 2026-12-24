@@ -10,6 +10,8 @@ export interface IProps {
   onChange?: (file: File | null) => void;
   accept?: string;
   className?: string;
+  useCustomPicker?: boolean;
+  onCustomPick?: () => void;
 }
 
 export default function UploadSelect({
@@ -17,15 +19,32 @@ export default function UploadSelect({
   onChange,
   className,
   accept,
+  useCustomPicker,
+  onCustomPick,
 }: IProps) {
   return (
-    <label className={cls(style.wrapper, className)}>
+    <label
+      className={cls(style.wrapper, className)}
+      onClickCapture={(e) => {
+        if (!useCustomPicker) {
+          return;
+        }
+        const target = e.target as HTMLElement;
+        if (target.closest("[data-upload-select-clear]")) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        onCustomPick?.();
+      }}
+    >
       <div className={style.content}>
         <div className={style.text}>
           <Text value={value?.name} />
         </div>
         {value && (
           <div
+            data-upload-select-clear
             className={style.closeIcon}
             onClick={(e) => {
               e.stopPropagation();

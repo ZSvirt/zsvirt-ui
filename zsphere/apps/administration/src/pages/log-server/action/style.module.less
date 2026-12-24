@@ -4,6 +4,11 @@
   width: 100%;
   justify-content: flex-end;
   align-items: center;
+  .test-connection-action {
+    display: flex;
+    align-items: center;
+    padding-right: 24px;
+  }
   .add-modal-actions {
     display: flex;
     gap: 8px;
@@ -12,7 +17,7 @@
   .test-not-ok {
     border: 0;
     background: transparent;
-    padding-right: 24px;
+    padding: 0;
   }
   .test-ok {
     color: @color-600;
@@ -22,6 +27,30 @@
     color: @neutral-500;
     cursor: text;
   }
+}
+
+.test-tip-icon {
+  display: inline-flex;
+  align-items: center;
+  color: @neutral-500;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  margin-left: 4px;
+  vertical-align: middle;
+
+  &:hover {
+    color: @color-600;
+  }
+}
+
+.test-connection-menu-button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
 }
 
 .width-320 {

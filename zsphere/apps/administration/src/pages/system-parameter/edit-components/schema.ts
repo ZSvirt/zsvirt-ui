@@ -19,6 +19,18 @@ type LegacyRuleMap = Record<string, LegacyRuleLike[] | undefined>;
 
 export type DynamicGlobalConfigFormValues = Record<string, unknown>;
 
+export const createDynamicDefaultValues = (
+  name: string | string[],
+  value: unknown,
+): DynamicGlobalConfigFormValues => {
+  const path = Array.isArray(name) ? name : name.split(".");
+
+  return path.reduceRight<unknown>(
+    (current, key) => ({ [key]: current }),
+    value,
+  ) as DynamicGlobalConfigFormValues;
+};
+
 export const getDynamicValue = (
   values: DynamicGlobalConfigFormValues,
   name: string | string[],

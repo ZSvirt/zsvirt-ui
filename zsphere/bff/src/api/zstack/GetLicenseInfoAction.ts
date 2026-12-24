@@ -52,6 +52,8 @@ export class GetLicenseInfoAction extends QueryAdvance {
 
 export interface GetLicenseInfoActionParam {
   additionSession?: string;
+  localOnly?: boolean;
+  licenseServerOnly?: boolean;
   systemTags?: any[];
   userTags?: any[];
   requestIp?: string;

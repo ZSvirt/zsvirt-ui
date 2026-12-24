@@ -3,6 +3,7 @@ fragment accountFields on AccountVO {
   name
   description
   type
+  source
   state
   accountQuotaInfo {
     volumeNum
@@ -69,6 +70,7 @@ query twoFactorAuthenticationList(
   ) {
     list {
       secret
+      status
     }
   }
 }

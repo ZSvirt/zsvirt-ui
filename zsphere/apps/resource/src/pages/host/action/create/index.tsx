@@ -1,5 +1,7 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -11,15 +13,17 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import { intToIp, ipToInt } from "@zstack/zsphere-utils";
 import { usePersistFn } from "ahooks";
-import { keys, map } from "lodash-es";
+import { map } from "lodash-es";
 import type { FC } from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import BasicConfig from "./basic-config";
 import FormContext from "./context";
 import HostConfig from "./host-config";
 import OtherConfig from "./other-config";
+import { createHostCreateSchema, type HostCreateFormValues } from "./schema";
 
 const addKvmHost = gql`
   mutation addKvmHost($input: AddKVMHostInput!) {
@@ -39,7 +43,6 @@ const Action: FC<IActionWrapperProps<IHost, ISource>> = ({
   source,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const [eptVisible, setEptVisible] = useState(false);
   const doAction = useAction();
 
@@ -52,39 +55,47 @@ const Action: FC<IActionWrapperProps<IHost, ISource>> = ({
   const cluster =
     source?.__typename === "Cluster" ? (source as ICluster) : undefined;
 
-  useEffect(() => {
-    if (cluster) {
-      const supportEpt = cluster.architecture === "x86_64";
-      setEptVisible(supportEpt);
-    }
-  }, [cluster]);
+  const defaultValues = useMemo<HostCreateFormValues>(
+    () => ({
+      addMode: "single",
+      name: "",
+      description: undefined,
+      clusterUuid: cluster?.uuid ?? "",
+      tags: [],
+      managementIp: "",
+      startIp: "",
+      endIp: "",
+      username: "root",
+      sshPort: "22",
+      password: "",
+      iommu: false,
+      ept: true,
+    }),
+    [cluster?.uuid],
+  );
+
+  const schema = useMemo(() => createHostCreateSchema(intl), [intl]);
+
+  const form = useForm<HostCreateFormValues>({
+    defaultValues,
+    resolver: zodResolver(schema),
+    mode: "onChange",
+  });
+
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+  const formContextValue = useMemo(
+    () => ({ eptVisible, setEptVisible }),
+    [eptVisible],
+  );
 
   useEffect(() => {
     if (visible) {
-      let initialValues: Record<string, any> = {
-        addMode: "single",
-        username: "root",
-        sshPort: 22,
-        iommu: false,
-      };
-      if (cluster) {
-        initialValues = {
-          ...initialValues,
-          ept: true,
-          clusterUuid: cluster.uuid,
-        };
-      }
-
-      form.setFields(
-        keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
+      setEptVisible(cluster?.architecture === "x86_64");
+      form.reset(defaultValues);
     }
-  }, [form, cluster, visible]);
+  }, [cluster?.architecture, defaultValues, form, visible]);
 
-  const onOk = usePersistFn(async (currentValues: any) => {
+  const onOk = usePersistFn((currentValues: HostCreateFormValues) => {
     const {
       name,
       description,
@@ -105,7 +116,8 @@ const Action: FC<IActionWrapperProps<IHost, ISource>> = ({
     if (iommu) {
       systemTags.push("iommuState::Enabled");
     }
-    if (!ept) {
+    // The old form only submitted mounted fields, even when hidden values were retained.
+    if (!eptVisible || !ept) {
       systemTags.push("pageTableExtensionDisabled");
     }
 
@@ -114,7 +126,7 @@ const Action: FC<IActionWrapperProps<IHost, ISource>> = ({
       description,
       clusterUuid,
       tagUuids,
-      sshPort,
+      sshPort: Number(sshPort),
       username,
       password,
       systemTags,
@@ -153,7 +165,7 @@ const Action: FC<IActionWrapperProps<IHost, ISource>> = ({
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       title={title}
       visible={visible}
       setVisible={setVisible}
@@ -161,11 +173,11 @@ const Action: FC<IActionWrapperProps<IHost, ISource>> = ({
       onOk={onOk}
       onCancel={() => setVisible(false)}
     >
-      <FormContext.Provider value={{ eptVisible, setEptVisible }}>
-        <Form form={form}>
-          <BasicConfig isCreate cluster={cluster} zone={zone} />
-          <HostConfig />
-          <OtherConfig />
+      <FormContext.Provider value={formContextValue}>
+        <Form {...form}>
+          <BasicConfig form={form} isCreate cluster={cluster} zone={zone} />
+          <HostConfig form={form} />
+          <OtherConfig form={form} />
         </Form>
       </FormContext.Provider>
     </DialogForm>

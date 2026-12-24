@@ -9,6 +9,7 @@ import {
 import { ActionService } from '@/base/action-service'
 import { Op } from '@/common/enum'
 import { ActionInput, ActionResult } from '@/common/model/action.model'
+import { callExternalPrimaryStorageActionWithEncryptedRecord } from '@/hardware-resource/primary-storage/action/external-primary-storage-request-record'
 import { Decrypt } from '@/utils/aesCipher'
 
 import { PrimaryStorageQueryService } from '../../primary-storage/primary-storage-query/primary-storage-query.service'
@@ -138,7 +139,9 @@ export class UpdateCbdMdsService extends ActionService {
     }
 
     // 调用API更新主存储
-    const result = await this.updateExternalPrimaryStorageAction.call(
+    const result = await callExternalPrimaryStorageActionWithEncryptedRecord(
+      this.updateExternalPrimaryStorageAction,
+      UpdateExternalPrimaryStorageAction.name,
       {
         uuid: payload.uuid,
         config: JSON.stringify(updatedConfig)

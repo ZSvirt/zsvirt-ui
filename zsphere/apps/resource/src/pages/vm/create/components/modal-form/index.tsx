@@ -11,13 +11,15 @@ import {
   DialogBody,
 } from "@zstack/design";
 import { Text } from "@zstack/design";
-import { Icon, type IconTypes } from "@zstack/icon";
+import { useDialogHookFormAdapter } from "@zstack/form";
+import type { IconTypes } from "@zstack/icon";
+import { Icon } from "@zstack/icon";
 import { DialogWeak } from "@zstack/zsphere-design-biz";
 import { useDebounceFn } from "ahooks";
 import { ConfigProvider } from "antd";
-import type { FormInstance } from "antd/es/form";
 import cls from "classnames";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import "./style.module.less";
@@ -25,9 +27,10 @@ import type { IModalFormContext } from "./context";
 import { ModalFormContext, useModalFormContext } from "./context";
 import { translateValidateFailedLable } from "./translate";
 
-export interface IValues {
-  [name: string]: any;
-}
+type ValidationErrorFields = {
+  name: (string | number)[];
+  errors: string[];
+}[];
 
 type AlertType = "error" | "info" | "warning";
 
@@ -39,19 +42,19 @@ const typeToVariant = {
 } as const;
 type AlertTypeKey = keyof typeof typeToVariant;
 
-export interface IProps {
+export interface IProps<TFieldValues extends FieldValues> {
   visible: boolean;
   setVisible: (visible: boolean) => void;
   alertType?: AlertType | AlertType[];
   alertMessage?: string | React.ReactNode | string[] | React.ReactNode[];
-  form: FormInstance;
+  form: UseFormReturn<TFieldValues>;
   children?: React.ReactChild;
-  beforeOnOk?: () => Promise<any>; // 处理异步逻辑
-  onOk?: (values: IValues) => void;
+  beforeOnOk?: () => Promise<unknown>; // 处理异步逻辑
+  onOk?: (values: TFieldValues) => void | Promise<void>;
   onCancel?: (e?: React.MouseEvent<HTMLElement, MouseEvent>) => void;
   icon?: IconTypes;
   iconTooltip?: React.ReactChild;
-  needValidate?: boolean | ((values: any) => boolean);
+  needValidate?: boolean | ((values: TFieldValues) => boolean);
   validatePassword?: (password: string) => Promise<boolean>;
   needResetFields?: boolean;
   controlledVisible?: boolean;
@@ -63,15 +66,19 @@ export interface IProps {
   width?: number | string;
   zIndex?: number;
   footer?: React.ReactNode;
+  okButtonProps?: React.ComponentPropsWithoutRef<typeof Button>;
+  getContainer?: NonNullable<
+    React.ComponentPropsWithoutRef<typeof DialogContent>["dialogPortalProps"]
+  >["container"];
 
-  beforeValidateModalOpen?: () => any;
+  beforeValidateModalOpen?: () => unknown;
 
   //这俩参数是为了解决 zsv创建虚拟机，多个表单层叠后，提示校验失败的字段 的问题
   showValidateFailedFields?: boolean; //是否展示校验失败字段的Modal
   notValidateFieldsList?: string[]; //哪些字段不需要校验
 }
 
-const ModalZSV = ({
+const ModalZSV = <TFieldValues extends FieldValues>({
   className,
   style,
   alertType: _alertType,
@@ -92,12 +99,16 @@ const ModalZSV = ({
   context,
   zIndex,
   width = 600,
-}: IProps) => {
+  okButtonProps,
+  getContainer,
+}: IProps<TFieldValues>) => {
   const intl = useIntl();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogForm = useDialogHookFormAdapter(form, form.getValues());
 
   const [validateFailedModalVisible, setValidateFailedModalVisible] =
     useState(false);
-  const [errorFields, setErrorFields] = useState([]);
+  const [errorFields, setErrorFields] = useState<ValidationErrorFields>([]);
 
   const alertTypes = Array.isArray(_alertType) ? _alertType : [_alertType];
 
@@ -130,10 +141,9 @@ const ModalZSV = ({
       await beforeOnOk();
     }
     if (onOk) {
-      form
+      return dialogForm
         .validateFields()
-        .then(() => {
-          const values = form.getFieldsValue(true);
+        .then((values) => {
           // tips：注意setVisible和onOk顺序
           if (!controlledVisible) {
             setVisible(false);
@@ -141,14 +151,19 @@ const ModalZSV = ({
           }
           onOk(values);
           if (needResetFields) {
-            form.resetFields();
+            form.reset();
           }
         })
-        .catch((errorInfo) => {
+        .catch((errorInfo: Error & { errorFields: ValidationErrorFields }) => {
+          if (!errorInfo.errorFields) {
+            throw errorInfo;
+          }
           setErrorFields(errorInfo.errorFields);
           setValidateFailedModalVisible(true);
-          const path = errorInfo.errorFields[0].name;
-          form.scrollToField(path);
+          const path = errorInfo.errorFields[0]?.name;
+          if (path && dialogRef.current) {
+            dialogForm.scrollToField(path, dialogRef.current);
+          }
         });
     }
   };
@@ -157,7 +172,7 @@ const ModalZSV = ({
   const runOk = async () => {
     const showValidate =
       typeof needValidate === "function"
-        ? needValidate?.(form.getFieldsValue(true))
+        ? needValidate(form.getValues())
         : needValidate;
     if (showValidate) {
       if (onOk) {
@@ -172,12 +187,12 @@ const ModalZSV = ({
 
   const validateFailedContent = useMemo(() => {
     //这里的样式估计是 要改的
-    return errorFields.map((t: any, index: number) => (
+    return errorFields.map((t, index) => (
       <div
         key={index}
-      >{`${translateValidateFailedLable(intl, t.name[0])}: ${t.errors[0]}`}</div>
+      >{`${translateValidateFailedLable(intl, String(t.name[0]))}: ${t.errors[0]}`}</div>
     ));
-  }, [errorFields]);
+  }, [errorFields, intl]);
 
   const contextValue = useMemo(() => {
     const { source = {}, selectedList = [] } = context ?? {};
@@ -196,7 +211,7 @@ const ModalZSV = ({
       setVisible(false);
     }
     if (needResetFields) {
-      form.resetFields();
+      form.reset();
     }
   };
 
@@ -204,9 +219,11 @@ const ModalZSV = ({
     <ModalFormContext.Provider value={contextValue}>
       <Dialog open={visible}>
         <DialogContent
+          ref={dialogRef}
           className={cls(className)}
           zIndex={zIndex}
           style={{ width, ...style }}
+          dialogPortalProps={{ container: getContainer }}
         >
           <ConfigProvider
             getPopupContainer={(trigger) =>
@@ -256,6 +273,7 @@ const ModalZSV = ({
                 {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
               </Button>
               <Button
+                {...okButtonProps}
                 id="modal-ok"
                 variant="primary"
                 onClick={runOk}
@@ -276,6 +294,7 @@ const ModalZSV = ({
           }),
         )}
         type="warning"
+        dialogPortalProps={{ container: getContainer }}
         visible={validateFailedModalVisible}
         setVisible={setValidateFailedModalVisible}
         onConfirm={() => setValidateFailedModalVisible(false)}

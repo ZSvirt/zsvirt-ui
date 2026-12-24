@@ -71,7 +71,6 @@ export enum AppName {
   MONITOR = "monitor",
   CRYPTO_COMPLIANCE = "crypto-compliance",
   ACCESS_CONTROL = "access-control",
-  INSPECTION = "inspection",
   AI_STORE = "ai-store",
   NOVNC = "novnc",
   WIZARD = "wizard",

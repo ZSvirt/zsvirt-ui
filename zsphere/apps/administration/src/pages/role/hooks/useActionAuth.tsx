@@ -5,71 +5,71 @@ function getActionAuth(intl: any) {
     "root.node": {
       create: intl.formatMessage({
         id: "virtualization.create.zone",
-        defaultMessage: "New Data Center",
+        defaultMessage: "新建数据中心",
       }),
-      settings: intl.formatMessage({ id: "settings", defaultMessage: "Settings" }),
+      settings: intl.formatMessage({ id: "settings", defaultMessage: "设置" }),
     },
     vm: {
-      recover: intl.formatMessage({ id: "recover", defaultMessage: "Recover" }),
+      recover: intl.formatMessage({ id: "recover", defaultMessage: "还原" }),
       expunge: intl.formatMessage({
         id: "expunge",
-        defaultMessage: "Expunge",
+        defaultMessage: "彻底删除",
       }),
       "virtualization.attach.scsi.lun": intl.formatMessage({
         id: "scsiLun.attach.vm",
-        defaultMessage: "Attach VM Instance to LUN",
+        defaultMessage: "Lun加载虚拟机",
       }),
       "virtualization.detach.scsi.lun": intl.formatMessage({
         id: "scsiLun.detach.vm",
-        defaultMessage: "Detach VM Instance from LUN",
+        defaultMessage: "Lun卸载虚拟机",
       }),
       "attach.alarm": intl.formatMessage({
         id: "add.alarm",
-        defaultMessage: "Add Alarm",
+        defaultMessage: "添加报警器",
       }),
       "detach.alarm": intl.formatMessage({
         id: "remove.alarm",
-        defaultMessage: "Remove Alarm",
+        defaultMessage: "移除报警器",
       }),
       "volume.attach.vm": intl.formatMessage({
         id: "volume.attach.vm",
-        defaultMessage: "Attach Disk to Virtual Machine",
+        defaultMessage: "云盘加载云主机",
       }),
       "volume.detach.vm": intl.formatMessage({
         id: "volume.detach.vm",
-        defaultMessage: "Detach Disk from Virtual Machine",
+        defaultMessage: "云盘卸载云主机",
       }),
       "vm.export.url": intl.formatMessage({
         id: "vm.export.url",
-        defaultMessage: "Copy URL",
+        defaultMessage: "复制URL",
       }),
       "vm.export.download": intl.formatMessage({
         id: "vm.export.download",
-        defaultMessage: "Download",
+        defaultMessage: "下载",
       }),
       "vm.export.delete": intl.formatMessage({
         id: "vm.export.delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除导出云主机记录",
       }),
       "vm.group.add.vm": intl.formatMessage({
         id: "vm.group.add.vm",
-        defaultMessage: "Add Virtual Machine",
+        defaultMessage: "云主机调度组添加云主机",
       }),
       "vm.group.remove.vm": intl.formatMessage({
         id: "vm.group.remove.vm",
-        defaultMessage: "Remove Virtual Machine",
+        defaultMessage: "云主机调度组移除云主机",
       }),
       "virtualization.create.instance": intl.formatMessage({
         id: "virtualization.create.instance",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "创建虚拟机",
       }),
       "virtualization.start": intl.formatMessage({
         id: "power.start",
-        defaultMessage: "Power On",
+        defaultMessage: "开机",
       }),
       "virtualization.stop": intl.formatMessage({
         id: "power.stop",
-        defaultMessage: "Shut Down",
+        defaultMessage: "关机",
       }),
       "virtualization.reboot": intl.formatMessage({
         id: "reboot",
@@ -93,7 +93,7 @@ function getActionAuth(intl: any) {
       }),
       "virtualization.console": intl.formatMessage({
         id: "openConsole",
-        defaultMessage: "Launch Console",
+        defaultMessage: "打开控制台",
       }),
       "virtualization.install.guest.tool": intl.formatMessage({
         id: "virtualization.install.guest.tool",
@@ -105,7 +105,7 @@ function getActionAuth(intl: any) {
       }),
       "virtualization.batch.create.snapshot": intl.formatMessage({
         id: "batch.create.snapshot",
-        defaultMessage: "Create Snapshot",
+        defaultMessage: "批量创建快照",
       }),
       "virtualization.clone": intl.formatMessage({
         id: "virtualization.clone.to.vm",
@@ -137,19 +137,19 @@ function getActionAuth(intl: any) {
       }),
       "virtualization.batch.migrate.host": intl.formatMessage({
         id: "virtualization.batchMigrate.host",
-        defaultMessage: "Change Host in Bulk	",
+        defaultMessage: "批量更改主机",
       }),
       "virtualization.batch.change.data.storage": intl.formatMessage({
         id: "virtualization.batchChange.data.storage",
-        defaultMessage: "Change Data Storage in Bulk",
+        defaultMessage: "批量更改数据存储",
       }),
       "virtualization.batch.change.host.and.data.storage": intl.formatMessage({
         id: "virtualization.batchChange.host.and.data.storage	",
-        defaultMessage: "Batch Change Host and Data Storage",
+        defaultMessage: "批量更改主机和数据存储",
       }),
       "virtualization.vm.flatten": intl.formatMessage({
         id: "virtualization.vm.flatten",
-        defaultMessage: "Flatten",
+        defaultMessage: "扁平合并",
       }),
       "virtualization.create.backup.vm": intl.formatMessage({
         id: "create.vmBackup",
@@ -169,15 +169,15 @@ function getActionAuth(intl: any) {
       }),
       "virtualization.assign.start.host": intl.formatMessage({
         id: "virtualization.assign.start.host",
-        defaultMessage: "Specify Host to Start",
+        defaultMessage: "指定主机启动",
       }),
       "virtualization.edit.name.and.description": intl.formatMessage({
         id: "edit.name.and.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "virtualization.edit.config": intl.formatMessage({
         id: "virtualization.edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.tag.management": intl.formatMessage({
         id: "tag.management",
@@ -201,7 +201,7 @@ function getActionAuth(intl: any) {
       }),
       "set.share.type": intl.formatMessage({
         id: "set.share.type",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
       "virtualization.change.group": intl.formatMessage({
         id: "change.group",
@@ -241,341 +241,175 @@ function getActionAuth(intl: any) {
       }),
       "share.resource": intl.formatMessage({
         id: "share.resource",
-        defaultMessage: "Share Resource",
+        defaultMessage: "共享资源",
       }),
       "cancel.share": intl.formatMessage({
         id: "cancel.share",
-        defaultMessage: "Unshare",
+        defaultMessage: "取消共享",
       }),
       "virtualization.move.to.trash": intl.formatMessage({
         id: "move.to.trash",
-        defaultMessage: "Move to Recycle Bin",
+        defaultMessage: "移到回收站",
       }),
       "virtualization.tag.attach.vm": intl.formatMessage({
         id: "virtualization.associate.vm",
-        defaultMessage: "Attach Tag to VM",
+        defaultMessage: "标签绑定虚拟机",
       }),
       "virtualization.tag.detach.vm": intl.formatMessage({
         id: "virtualization.disassociate.vm",
-        defaultMessage: "Detach Tag from VM",
+        defaultMessage: "标签解绑虚拟机",
       }),
       "virtualization.backup.job.enable": intl.formatMessage({
         id: "virtualization.enable.backup.job.for.vm",
-        defaultMessage: "Enable VM Backup Job",
+        defaultMessage: "虚拟机启用备份任务",
       }),
       "virtualization.backup.job.disable": intl.formatMessage({
         id: "virtualization.disable.backup.job.for.vm",
-        defaultMessage: "Disable VM Backup Job",
+        defaultMessage: "虚拟机停用备份任务",
       }),
       editBackupPriority: intl.formatMessage({
         id: "virtualization.edit.buckup.job.priority",
-        defaultMessage: "Modify Backup Plan Priority",
+        defaultMessage: "修改备份计划优先级",
       }),
       backupPolicyAttachVm: intl.formatMessage({
         id: "virtualization.bind.vm",
-        defaultMessage: "Associate Virtual Machine",
+        defaultMessage: "绑定虚拟机",
       }),
       backupPolicyDetachVm: intl.formatMessage({
         id: "virtualization.unbind.vm",
-        defaultMessage: "Disassociate Virtual Machine",
+        defaultMessage: "解绑虚拟机",
       }),
       "virtualization.snapshotStrategy.attachVm": intl.formatMessage({
         id: "add.vm",
-        defaultMessage: "Add Virtual Machine",
+        defaultMessage: "添加虚拟机",
       }),
       "virtualization.snapshotStrategy.detachVm": intl.formatMessage({
         id: "remove.vm",
-        defaultMessage: "Remove Virtual Machine",
+        defaultMessage: "移除虚拟机",
       }),
       "virtualization.console.shortcut.paste": intl.formatMessage({
         id: "virtualization.console.shortcut.paste",
-        defaultMessage: "Console/Local Tool Paste Command",
+        defaultMessage: "控制台/本地工具粘贴命令",
       }),
       "virtualization.console.shortcut.command": intl.formatMessage({
         id: "virtualization.console.shortcut.command",
-        defaultMessage: "Console/Command Tool",
+        defaultMessage: "控制台/命令工具",
       }),
       "virtualization.console.shortcut.power": intl.formatMessage({
         id: "virtualization.console.shortcut.power",
-        defaultMessage: "Console/Power Tool",
+        defaultMessage: "控制台/电源工具",
       }),
       "virtualization.console.shortcut.settings": intl.formatMessage({
         id: "virtualization.console.shortcut.settings",
-        defaultMessage: "Console/Read-only Mode",
-      }),
-      "attach.gpu.device": intl.formatMessage({
-        id: "vm.attach.gpuDevice",
-        defaultMessage: "Attach Physical GPU Device to VM Instance",
-      }),
-      "dettach.gpu.device": intl.formatMessage({
-        id: "vm.detach.gpuDevice",
-        defaultMessage: "Attach Physical GPU Device to VM Instance",
-      }),
-      "attach.pci.device": intl.formatMessage({
-        id: "vm.attach.pcidevice",
-        defaultMessage: "Attach Other Devices to VM Instance",
-      }),
-      "detach.pci.device": intl.formatMessage({
-        id: "vm.detach.pcidevice",
-        defaultMessage: "Detach Other Devices from VM Instance",
-      }),
-      "vm.scsi.lun.attach.vm": intl.formatMessage({
-        id: "vm.attach.scsi.lun",
-        defaultMessage: "Attach LUN to VM Instance",
-      }),
-      "vm.scsi.lun.detach.vm": intl.formatMessage({
-        id: "vm.detach.scsi.lun",
-        defaultMessage: "Detach LUN from VM",
-      }),
-      "vm.attach.usb": intl.formatMessage({
-        id: "vm.attach.usb.in.sub",
-        defaultMessage: "Attach",
-      }),
-      "vm.detach.usb": intl.formatMessage({
-        id: "vm.detach.usb.in.sub",
-        defaultMessage: "Detach",
-      }),
-      "attach.vgpu.device": intl.formatMessage({
-        id: "vm.attach.vgpuDevice",
-        defaultMessage: "Attach vGPUs to VM",
-      }),
-      "detach.vgpu.device": intl.formatMessage({
-        id: "vm.detach.vgpuDevice",
-        defaultMessage: "Detach vGPUs from VM",
-      }),
-      "enable.nic.in.vm": intl.formatMessage({
-        id: "enable.nic",
-        defaultMessage: "Enable NIC",
-      }),
-      "disable.nic.in.vm": intl.formatMessage({
-        id: "disable.nic",
-        defaultMessage: "Disable NIC",
-      }),
-      "attach.nic.in.vm": intl.formatMessage({
-        id: "attach.nic",
-        defaultMessage: "Attach NIC",
-      }),
-      "set.default.network": intl.formatMessage({
-        id: "set.default.network",
-        defaultMessage: "Set Default Network",
-      }),
-      "set.nic.type": intl.formatMessage({
-        id: "set.nicType",
-        defaultMessage: "Set NIC Type",
-      }),
-      "set.mac": intl.formatMessage({
-        id: "set.mac",
-        defaultMessage: "Set MAC",
-      }),
-      "set.ip": intl.formatMessage({
-        id: "set.network.and.ip.address",
-        defaultMessage: "Set Network and IP Address",
-      }),
-      "sync.config": intl.formatMessage({
-        id: "sync.config",
-        defaultMessage: "Synchronize Configurations",
-      }),
-      "set.nic.drive.type": intl.formatMessage({
-        id: "set.nicDriveType",
-        defaultMessage: "Set NIC Model",
-      }),
-      "set.qos": intl.formatMessage({
-        id: "set.nicQos",
-        defaultMessage: "Set NIC QoS",
-      }),
-      "vmNic.set.securityGroup": intl.formatMessage({
-        id: "vmNic.set.securityGroup",
-        defaultMessage: "Set Security Group",
-      }),
-      "detach.nic.in.vm": intl.formatMessage({
-        id: "detach.nic",
-        defaultMessage: "Detach NIC",
-      }),
-      "vm.nic.bind.eip": intl.formatMessage({
-        id: "vm.nic.bind.eip",
-        defaultMessage: "Attach EIP",
-      }),
-      "vm.nic.unbind.eip": intl.formatMessage({
-        id: "vm.nic.unbind.eip",
-        defaultMessage: "Detach EIP",
+        defaultMessage: "控制台/只读模式",
       }),
     },
     cluster: {
       "add.host": intl.formatMessage({
         id: "add.host",
-        defaultMessage: "Add Host",
+        defaultMessage: "添加主机",
       }),
       "virtualization.create.instance": intl.formatMessage({
         id: "virtualization.create.instance.from.cluster",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "创建虚拟机",
       }),
       "create.l3Network": intl.formatMessage({
         id: "virtualization.cluster.create.l3Network",
-        defaultMessage: "New Distributed Switch",
+        defaultMessage: "新建分布式交换机",
       }),
       "add.dataStorage": intl.formatMessage({
         id: "add.dataStorage",
-        defaultMessage: "Add Data Storage",
+        defaultMessage: "添加数据存储",
       }),
       "virtualization.create.cluster": intl.formatMessage({
         id: "virtualization.create.cluster",
-        defaultMessage: "New Cluster",
+        defaultMessage: "创建集群",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "modify.config": intl.formatMessage({
         id: "modify.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.modify.network.setting": intl.formatMessage({
         id: "virtualization.modify.network.setting",
-        defaultMessage: "Edit Cluster Network",
+        defaultMessage: "修改集群网络",
       }),
       "virtualization.modify.resource.config": intl.formatMessage({
         id: "virtualization.modify.resource.config",
-        defaultMessage: "Edit Cluster Overcommit",
+        defaultMessage: "修改集群超配",
       }),
       "virtualization.modify.host.setting": intl.formatMessage({
         id: "virtualization.modify.host.setting",
-        defaultMessage: "Edit Host Settings",
+        defaultMessage: "修改主机设置",
       }),
       "virtualization.modify.vm.setting": intl.formatMessage({
         id: "virtualization.modify.vm.setting",
-        defaultMessage: "Edit VM Settings",
+        defaultMessage: "修改虚拟机设置",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
       "attach.in.virtualization.primary.storage": intl.formatMessage({
         id: "attach",
-        defaultMessage: "Attach",
+        defaultMessage: "加载",
       }),
       "detach.in.virtualization.primary.storage": intl.formatMessage({
         id: "detach",
-        defaultMessage: "Detach",
+        defaultMessage: "卸载",
       }),
       "virtualization.attach.to.l2.network": intl.formatMessage({
         id: "virtualization.attach.cluster",
-        defaultMessage: "Attach Cluster",
+        defaultMessage: "加载",
       }),
       "virtualization.detach.from.l2.network": intl.formatMessage({
         id: "virtualization.detach.cluster",
-        defaultMessage: "Detach Cluster",
+        defaultMessage: "卸载",
       }),
       "virtualization.iscsi.server.attach.cluster": intl.formatMessage({
         id: "attach",
-        defaultMessage: "Attach",
+        defaultMessage: "加载",
       }),
       "virtualization.iscsi.server.detach.cluster": intl.formatMessage({
         id: "detach",
-        defaultMessage: "Detach",
+        defaultMessage: "卸载",
       }),
       "virtualization.attach.l2.network": intl.formatMessage({
         id: "virtualization.attach.l2.network",
-        defaultMessage: "Loading Distributed Switch.",
+        defaultMessage: "加载分布式交换机",
       }),
       "virtualization.detach.l2.network": intl.formatMessage({
         id: "virtualization.detach.l2.network",
-        defaultMessage: "Uninstall Distributed Switch.",
+        defaultMessage: "卸载分布式交换机",
       }),
       "virtualization.attach.primaryStorage": intl.formatMessage({
         id: "virtualization.attach.primaryStorage",
-        defaultMessage: "Attach Data Storage",
+        defaultMessage: "加载数据存储",
       }),
       "virtualization.detach.primaryStorage": intl.formatMessage({
         id: "virtualization.detach.primaryStorage",
-        defaultMessage: "Detach Data Storage",
+        defaultMessage: "卸载数据存储",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       "virtualization.nvmeServer.attach.cluster": intl.formatMessage({
         id: "virtualization.attach",
-        defaultMessage: "Attach",
+        defaultMessage: "加载",
       }),
       "virtualization.nvmeServer.detach.cluster": intl.formatMessage({
         id: "virtualization.detach",
-        defaultMessage: "Detach",
-      }),
-      "cluster.gpu.enable": intl.formatMessage({
-        id: "enable",
-        defaultMessage: "Enable ",
-      }),
-      "cluster.gpu.disable": intl.formatMessage({
-        id: "disable",
-        defaultMessage: "Disable",
-      }),
-      "cluster.gpu.set.share.type": intl.formatMessage({
-        id: "set.shareMode",
-        defaultMessage: "Set Sharing Mode",
-      }),
-      "cluster.gpu.generate": intl.formatMessage({
-        id: "virtual.generate",
-        defaultMessage: "Virtualization",
-      }),
-      "cluster.gpu.ungenerate": intl.formatMessage({
-        id: "virtual.ungenerate",
-        defaultMessage: "Virtualization Restoration",
-      }),
-      "cluster.pcidevice.enable": intl.formatMessage({
-        id: "enable",
-        defaultMessage: "Enable ",
-      }),
-      "cluster.pcidevice.disable": intl.formatMessage({
-        id: "disable",
-        defaultMessage: "Disable",
-      }),
-      "cluster.phynic.sriov.generate": intl.formatMessage({
-        id: "sriovGenerate",
-        defaultMessage: "SR-IOV",
-      }),
-      "cluster.phynic.sriov.ungenerate": intl.formatMessage({
-        id: "sriovUngenerate",
-        defaultMessage: "SR-IOV Ungenerate",
-      }),
-      "cluster.usb.rename": intl.formatMessage({
-        id: "update.usb",
-        defaultMessage: "Edit Device Name",
-      }),
-      "cluster.usb.start": intl.formatMessage({
-        id: "enable",
-        defaultMessage: "Enable ",
-      }),
-      "cluster.usb.stop": intl.formatMessage({
-        id: "disbale",
-        defaultMessage: "Disbale",
-      }),
-      "cluster.usb.attach.vm": intl.formatMessage({
-        id: "attach.vm",
-        defaultMessage: "Attach Virtual Machine",
-      }),
-      "cluster.usb.detach.vm": intl.formatMessage({
-        id: "detach.vm",
-        defaultMessage: "Detach Virtual Machine",
-      }),
-      "cluster.vgpu.enable": intl.formatMessage({
-        id: "enable",
-        defaultMessage: "Enable ",
-      }),
-      "cluster.vgpu.disable": intl.formatMessage({
-        id: "disable",
-        defaultMessage: "Disable",
-      }),
-      "cluster.vgpu.set.share.type": intl.formatMessage({
-        id: "set.shareType",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "卸载",
       }),
     },
     host: {
       "create.instance": intl.formatMessage({
         id: "create.instance",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "新建虚拟机",
       }),
       "virtualization.add.host": intl.formatMessage({
         id: "virtualization.add.host",
-        defaultMessage: "Add Host",
+        defaultMessage: "添加主机",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       reconnection: intl.formatMessage({
         id: "reconnect",
-        defaultMessage: "Reconnect",
+        defaultMessage: "重连",
       }),
       "power.control.power.on": intl.formatMessage({
         id: "power.on",
@@ -591,24 +425,24 @@ function getActionAuth(intl: any) {
       }),
       maintenance: intl.formatMessage({
         id: "enter.maintenanceMode",
-        defaultMessage: "Enter Maintenance Mode",
+        defaultMessage: "进入维护模式",
       }),
       "exit.maintenanceMode": intl.formatMessage({
         id: "exit.maintenanceMode",
-        defaultMessage: "Exit Maintenance Mode",
+        defaultMessage: "退出维护模式",
       }),
       "enter.web.terminal": intl.formatMessage({
         id: "enter.web.terminal",
-        defaultMessage: "Enter Web Terminal",
+        defaultMessage: "进入Web终端",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "edit.config": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.zskernel.create": intl.formatMessage({
         id: "virtualization.zskernel.create",
-        defaultMessage: "New Kernel Adapter",
+        defaultMessage: "新建Kernel适配器",
       }),
       "tag.management": intl.formatMessage({
         id: "tag.management",
@@ -618,236 +452,216 @@ function getActionAuth(intl: any) {
         id: "set.resource.attribute",
         defaultMessage: "",
       }),
-      "add.bond": intl.formatMessage({
-        id: "add.AggPort",
-        defaultMessage: "Add Bond",
-      }),
       "update.ipmi.info": intl.formatMessage({
         id: "update.ipmi.info",
-        defaultMessage: "Modify IPMI Info",
+        defaultMessage: "更新IPMI信息",
       }),
       "update.ssh.info": intl.formatMessage({
         id: "update.ssh.info",
-        defaultMessage: "Update SSH Information",
+        defaultMessage: "更新SSH信息",
       }),
       "modify.password": intl.formatMessage({
         id: "update.ssh.password",
-        defaultMessage: "Update SSH Password",
+        defaultMessage: "更新SSH密码",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       "attach.alarm": intl.formatMessage({
         id: "attach.alarm",
-        defaultMessage: "Add Host to Alarm",
+        defaultMessage: "报警器添加物理机",
       }),
       "detach.alarm": intl.formatMessage({
         id: "detach.alarm",
-        defaultMessage: "Remove Host form Alarm",
+        defaultMessage: "报警器移除物理机",
       }),
       "host.group.add.host": intl.formatMessage({
         id: "host.group.add.host",
-        defaultMessage: "Add Host",
+        defaultMessage: "物理机调度组添加物理",
       }),
       "host.group.remove.host": intl.formatMessage({
         id: "host.group.remove.host",
-        defaultMessage: "Remove Host",
+        defaultMessage: "物理机调度组移除物理机",
       }),
       "virtualization.tag.attach.host": intl.formatMessage({
         id: "associate",
-        defaultMessage: "Associate",
+        defaultMessage: "绑定",
       }),
       "virtualization.tag.detach.tag": intl.formatMessage({
         id: "disassociate",
-        defaultMessage: "Disassociate",
+        defaultMessage: "解绑",
       }),
       "attach.to.l2VSwitch": intl.formatMessage({
         id: "join.bond",
-        defaultMessage: "Join Uplink",
+        defaultMessage: "加入上行链路",
       }),
       "host.gpu.enable": intl.formatMessage({
         id: "enable",
-        defaultMessage: "Enable ",
+        defaultMessage: "启用",
       }),
       "host.gpu.disable": intl.formatMessage({
         id: "disable",
-        defaultMessage: "Disable",
+        defaultMessage: "停用",
       }),
       "host.gpu.set.share.type": intl.formatMessage({
         id: "set.shareMode",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
       "host.gpu.generate": intl.formatMessage({
         id: "virtual.generate",
-        defaultMessage: "Virtualization",
+        defaultMessage: "虚拟化切割",
       }),
       "host.gpu.ungenerate": intl.formatMessage({
         id: "virtual.ungenerate",
-        defaultMessage: "Virtualization Restoration",
-      }),
-      "host.pcidevice.enable": intl.formatMessage({
-        id: "enable",
-        defaultMessage: "Enable ",
-      }),
-      "host.pcidevice.disable": intl.formatMessage({
-        id: "disable",
-        defaultMessage: "Disable",
+        defaultMessage: "虚拟化还原",
       }),
       "virtualization.toggle.passthrough": intl.formatMessage({
         id: "toggle.passthrough",
-        defaultMessage: "Toggle Passthrough",
+        defaultMessage: "直通切换",
       }),
       "edit.physicalNic": intl.formatMessage({
         id: "edit.description",
-        defaultMessage: "Edit Description",
+        defaultMessage: "编辑简介",
       }),
       "edit.ip.address": intl.formatMessage({
         id: "modify.ip.address",
-        defaultMessage: "Modify IP Address",
+        defaultMessage: "修改IP地址",
       }),
       "host.phynic.sriov.generate": intl.formatMessage({
         id: "sriovGenerate",
-        defaultMessage: "SR-IOV",
+        defaultMessage: "SR-IOV切割",
       }),
       "host.phynic.sriov.ungenerate": intl.formatMessage({
         id: "sriovUngenerate",
-        defaultMessage: "SR-IOV Ungenerate",
+        defaultMessage: "SR-IOV还原",
       }),
       "edit.lldpMode": intl.formatMessage({
         id: "edit.lldpMode",
-        defaultMessage: "Modify",
+        defaultMessage: "修改",
       }),
       "batche.modify.lldpMode": intl.formatMessage({
         id: "batche.modify.lldpMode",
-        defaultMessage: "Modify LLDP Mode in Bulk",
+        defaultMessage: "批量修改LLDP模式",
       }),
       "modify.lldpMode": intl.formatMessage({
         id: "modify.lldpMode",
-        defaultMessage: "Modify LLDP Mode",
+        defaultMessage: "修改网卡LLDP模式",
       }),
       "config.sriov": intl.formatMessage({
         id: "config.sriov",
-        defaultMessage: "Configure SR-IOV",
-      }),
-      "host.scsi.lun.attach.vm": intl.formatMessage({
-        id: "attach.vm",
-        defaultMessage: "Attach Virtual Machine",
-      }),
-      "host.scsi.lun.detach.vm": intl.formatMessage({
-        id: "detach.vm",
-        defaultMessage: "Detach Virtual Machine",
+        defaultMessage: "配置SR-IOV",
       }),
       "virtualization.edit": intl.formatMessage({
         id: "host.edit.iqn.nqn",
-        defaultMessage: "Modify Identifier",
+        defaultMessage: "修改标识符",
       }),
       "host.usb.rename": intl.formatMessage({
         id: "update.usb",
-        defaultMessage: "Edit Device Name",
+        defaultMessage: "修改设备名",
       }),
       "host.usb.start": intl.formatMessage({
         id: "enable",
-        defaultMessage: "Enable ",
+        defaultMessage: "启用",
       }),
       "host.usb.stop": intl.formatMessage({
         id: "disbale",
-        defaultMessage: "Disbale",
+        defaultMessage: "停用",
       }),
       "set.shareType": intl.formatMessage({
         id: "set.share.type",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
       "host.usb.attach.vm": intl.formatMessage({
         id: "attach.vm",
-        defaultMessage: "Attach Virtual Machine",
+        defaultMessage: "加载云主机",
       }),
       "host.usb.detach.vm": intl.formatMessage({
         id: "detach.vm",
-        defaultMessage: "Detach Virtual Machine",
+        defaultMessage: "卸载云主机",
       }),
       "host.vgpu.enable": intl.formatMessage({
         id: "enable",
-        defaultMessage: "Enable ",
+        defaultMessage: "启用",
       }),
       "host.vgpu.disable": intl.formatMessage({
         id: "disable",
-        defaultMessage: "Disable",
+        defaultMessage: "停用",
       }),
       "host.vgpu.set.share.type": intl.formatMessage({
         id: "set.shareMode",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
     },
     zone: {
       "virtualization.create.cluster": intl.formatMessage({
         id: "virtualization.create.cluster",
-        defaultMessage: "New Cluster",
+        defaultMessage: "新建集群",
       }),
       "virtualization.create.baremetal.clsuter": intl.formatMessage({
         id: "create.baremetal.clsuter",
-        defaultMessage: "New Bare Metal Cluster",
+        defaultMessage: "新建裸金属集群",
       }),
       "virtualization.add.dataStore": intl.formatMessage({
         id: "virtualization.add.dataStore",
-        defaultMessage: "Add Data Storage",
+        defaultMessage: "添加数据存储",
       }),
       "virtualization.add.imageStore": intl.formatMessage({
         id: "virtualization.add.imageStore",
-        defaultMessage: "Add Image Storage",
+        defaultMessage: "添加镜像存储",
       }),
       "virtualization.create.l2network": intl.formatMessage({
         id: "virtualization.create.l2network",
-        defaultMessage: "New Distributed Switch",
+        defaultMessage: "新建分布式交换机",
       }),
       "virtualization.create.instance.group": intl.formatMessage({
         id: "virtualization.create.instance.group",
-        defaultMessage: "New VM Group",
+        defaultMessage: "新建虚拟机分组",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "create.zone": intl.formatMessage({
         id: "create.zone",
-        defaultMessage: "New Data Center",
+        defaultMessage: "创建区域",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       load: intl.formatMessage({
         id: "remoteBackupServer.attach.zone",
-        defaultMessage: "Attach Zone to Remote Server",
+        defaultMessage: "远端服务器加载区域",
       }),
       uninstall: intl.formatMessage({
         id: "remoteBackupServer.detach.zone",
-        defaultMessage: "Detach Zone from Remote Server",
+        defaultMessage: "远端服务器卸载区域",
       }),
       create: intl.formatMessage({
         id: "virtualization.create.zone",
-        defaultMessage: "New Data Center",
+        defaultMessage: "新建数据中心",
       }),
     },
     "vm.dir.group": {
       "virtualization.create.sub.directory": intl.formatMessage({
         id: "create.sub.directory",
-        defaultMessage: "Creat Sub-Group",
+        defaultMessage: "新建子分组",
       }),
       "virtualization.create.vm": intl.formatMessage({
         id: "create.vm",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "新建虚拟机",
       }),
-      edit: intl.formatMessage({ id: "edit.name", defaultMessage: "Edit Name" }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      edit: intl.formatMessage({ id: "edit.name", defaultMessage: "编辑名称" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "vm.spec": {
       "virtualization.create.vm.spec": intl.formatMessage({
         id: "create.vm.spec",
-        defaultMessage: "New VM Specification",
+        defaultMessage: "新建虚拟机规范",
       }),
       "virtualization.edit.name.desc": intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "virtualization.edit.config": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.delete": intl.formatMessage({
         id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "kms.provider": {
@@ -874,464 +688,451 @@ function getActionAuth(intl: any) {
     "backup.storage": {
       "add.backup.storage": intl.formatMessage({
         id: "add.backupStorage",
-        defaultMessage: "Add Image Storage",
+        defaultMessage: "添加镜像服务器",
       }),
       "add.image": intl.formatMessage({
         id: "add.image",
-        defaultMessage: "Add Image",
+        defaultMessage: "添加镜像",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       reconnect: intl.formatMessage({
         id: "reconnect",
-        defaultMessage: "Reconnect",
+        defaultMessage: "重连",
       }),
       "virtualization.edit.nameandDescription": intl.formatMessage({
         id: "virtualization.edit.nameandDescription",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "modify.config": intl.formatMessage({
         id: "modify.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "modify.advance.settings": intl.formatMessage({
         id: "modify.advance.settings",
-        defaultMessage: "Modify Advanced Settings",
+        defaultMessage: "修改高级设置",
       }),
       "data.clean": intl.formatMessage({
         id: "data.clean",
-        defaultMessage: "Cleanup Data",
+        defaultMessage: "数据清理",
       }),
       "update.password": intl.formatMessage({
         id: "update.password",
-        defaultMessage: "Update Password",
+        defaultMessage: "更新密码",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
-      "attach.alarm": intl.formatMessage({ id: "add", defaultMessage: "Add" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
+      "attach.alarm": intl.formatMessage({ id: "add", defaultMessage: "添加" }),
       "detach.alarm": intl.formatMessage({
         id: "remove",
-        defaultMessage: "Remove",
+        defaultMessage: "移除",
       }),
       "backup.storage.add.ceph.mon": intl.formatMessage({
         id: "add.monNode",
-        defaultMessage: "Add Monitoring Node",
+        defaultMessage: "添加监控节点",
       }),
       "backup.storage.modify.ssh.username": intl.formatMessage({
         id: "change.sshUsername",
-        defaultMessage: "Modify SSH Username",
+        defaultMessage: "修改SSH用户名",
       }),
       "backup.storage.modify.ssh.password": intl.formatMessage({
         id: "change.sshPassword",
-        defaultMessage: "Modify SSH Password",
+        defaultMessage: "修改SSH密码",
       }),
       "backup.storage.modify.ssh.port": intl.formatMessage({
         id: "change.sshPort",
-        defaultMessage: "Edit SSH Port",
+        defaultMessage: "修改SSH端口",
       }),
       "backup.storage.modify.mon.port": intl.formatMessage({
         id: "change.monPort",
-        defaultMessage: "Modify Mon Port",
+        defaultMessage: "修改Mon端口",
       }),
       "backup.storage.delete.ceph.mon": intl.formatMessage({
         id: "delete.monNode",
-        defaultMessage: "Delete Monitoring Node",
+        defaultMessage: "删除监控节点",
       }),
       "backup.storage.cleanup": intl.formatMessage({
         id: "cleanup",
-        defaultMessage: "Cleanup",
+        defaultMessage: "清理",
       }),
     },
     image: {
       "add.image": intl.formatMessage({
         id: "add.image",
-        defaultMessage: "Add Image",
+        defaultMessage: "添加镜像",
       }),
       "virtualization.create.vm": intl.formatMessage({
         id: "virtualization.create.vm",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "创建虚拟机",
       }),
       "export.image": intl.formatMessage({
         id: "export.image",
-        defaultMessage: "Export Image",
+        defaultMessage: "导出",
       }),
       "sync.image": intl.formatMessage({
         id: "sync.image",
-        defaultMessage: "Synchronize Image",
+        defaultMessage: "同步镜像",
       }),
       "virtualization.edit.nameandDescription": intl.formatMessage({
         id: "virtualization.edit.nameandDescription",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "modify.config": intl.formatMessage({
         id: "modify.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "storage.migrate": intl.formatMessage({
         id: "image.migrate.changeBackupStorage",
-        defaultMessage: "Change Image Storage",
+        defaultMessage: "更改镜像服务器",
       }),
       "set.share.type": intl.formatMessage({
         id: "set.shareMode",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
       "share.resource": intl.formatMessage({
         id: "share.resource",
-        defaultMessage: "Share Resource",
+        defaultMessage: "共享资源",
       }),
       "cancel.share": intl.formatMessage({
         id: "cancel.share",
-        defaultMessage: "Unshare",
+        defaultMessage: "取消共享",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
-      recover: intl.formatMessage({ id: "recover", defaultMessage: "Recover" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
+      recover: intl.formatMessage({ id: "recover", defaultMessage: "还原" }),
       expunge: intl.formatMessage({
         id: "expunge",
-        defaultMessage: "Expunge",
+        defaultMessage: "彻底删除",
       }),
-      download: intl.formatMessage({ id: "download", defaultMessage: "Download" }),
+      download: intl.formatMessage({ id: "download", defaultMessage: "下载" }),
       "copy.url": intl.formatMessage({
         id: "copy.url",
-        defaultMessage: "Copy URL",
+        defaultMessage: "复制URL",
       }),
       "delete.exported": intl.formatMessage({
         id: "export.list.delete",
-        defaultMessage: "Delete Export List",
+        defaultMessage: "导出清单删除",
       }),
     },
     "vm.template": {
       "create.instance": intl.formatMessage({
         id: "create.instance",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "新建虚拟机",
       }),
       "transform.to.instance": intl.formatMessage({
         id: "transform.to.instance",
-        defaultMessage: "Convert to Virtual Machine",
+        defaultMessage: "转换为虚拟机",
       }),
       edit: intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "edit.config": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "set.share.type": intl.formatMessage({
         id: "set.share.type",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
       "change.owner": intl.formatMessage({
         id: "change.owner",
-        defaultMessage: "Change Owner",
+        defaultMessage: "更改所有者",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       "share.resource": intl.formatMessage({
         id: "share.resource",
-        defaultMessage: "Share Resource",
+        defaultMessage: "共享资源",
       }),
       "cancel.share": intl.formatMessage({
         id: "cancel.share",
-        defaultMessage: "Unshare",
+        defaultMessage: "取消共享",
       }),
     },
     "primary.storage": {
       "add.data.storage": intl.formatMessage({
         id: "add.data.storage",
-        defaultMessage: "Add Data Storage",
+        defaultMessage: "添加数据存储",
       }),
       "register.vm": intl.formatMessage({
         id: "register.vm",
-        defaultMessage: "Register VM",
+        defaultMessage: "注册虚拟机",
       }),
-      start: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      stop: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      start: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      stop: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       reconnection: intl.formatMessage({
         id: "reconnection",
-        defaultMessage: "Reconnect",
+        defaultMessage: "重连",
       }),
       maintenance: intl.formatMessage({
         id: "enter.maintenanceMode",
-        defaultMessage: "Enter Maintenance Mode",
+        defaultMessage: "进入维护模式",
       }),
       "set.ceph.token": intl.formatMessage({
         id: "set.ceph.access.token",
-        defaultMessage: "Set  Distributed Storage  Enterprise Access Token",
+        defaultMessage: "设置Ceph企业版访问令牌",
       }),
       "edit.name.description": intl.formatMessage({
         id: "edit.name.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
+      }),
+      "update.password": intl.formatMessage({
+        id: "update.password",
+        defaultMessage: "更新密码",
       }),
       "virtualization.modify.advanced.config": intl.formatMessage({
         id: "virtualization.modify.advanced.config",
-        defaultMessage: "Modify Advanced Settings",
+        defaultMessage: "修改高级设置",
       }),
       "virtualization.set.resource.attribute": intl.formatMessage({
         id: "set.resource.attribute",
-        defaultMessage: "Set Custom Attribute",
+        defaultMessage: "设置自定义属性",
       }),
       "consistency.check": intl.formatMessage({
         id: "consistency.check",
-        defaultMessage: "Consistency Check",
+        defaultMessage: "一致性检查",
       }),
       "virtualization.primarystorage.attach.to.cluster": intl.formatMessage({
         id: "attach.cluster",
-        defaultMessage: "Attach Cluster",
+        defaultMessage: "加载集群",
       }),
       "virtualization.detach.from.cluster": intl.formatMessage({
         id: "detach.cluster",
-        defaultMessage: "Detach Cluster",
+        defaultMessage: "卸载集群",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
-      "attach.in.cluster": intl.formatMessage({
-        id: "cluster.attach.primaryStorage",
-        defaultMessage: "Attach Primary Storage to Cluster",
-      }),
-      "detach.in.cluster": intl.formatMessage({
-        id: "cluster.detach.primaryStorage",
-        defaultMessage: "Detach Primary Storage from Cluster",
-      }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       "attach.alarm": intl.formatMessage({
         id: "alarm.add.primaryStorage",
-        defaultMessage: "Add Primary Storage to Alarm",
+        defaultMessage: "报警器添加主存储",
       }),
       "detach.alarm": intl.formatMessage({
         id: "alarm.remove.primaryStorage",
-        defaultMessage: "Remove Primary Storage from Alarm",
+        defaultMessage: "报警器移除主存储",
       }),
       "primary.storage.add.ceph.mon": intl.formatMessage({
         id: "add.monNode",
-        defaultMessage: "Add Monitoring Node",
+        defaultMessage: "添加监控节点",
       }),
       "primary.storage.modify.ssh.username": intl.formatMessage({
         id: "change.sshUsername",
-        defaultMessage: "Modify SSH Username",
+        defaultMessage: "修改SSH用户名",
       }),
       "primary.storage.modify.ssh.password": intl.formatMessage({
         id: "change.sshPassword",
-        defaultMessage: "Modify SSH Password",
+        defaultMessage: "修改SSH密码",
       }),
       "primary.storage.modify.ssh.port": intl.formatMessage({
         id: "change.sshPort",
-        defaultMessage: "Edit SSH Port",
+        defaultMessage: "修改SSH端口",
       }),
       "primary.storage.modify.mon.port": intl.formatMessage({
         id: "change.monPort",
-        defaultMessage: "Modify Mon Port",
+        defaultMessage: "修改Mon端口",
       }),
       "primary.storage.delete.ceph.mon": intl.formatMessage({
         id: "delete.monNode",
-        defaultMessage: "Delete Monitoring Node",
+        defaultMessage: "删除监控节点",
       }),
       "primary.storage.cleanup": intl.formatMessage({
         id: "cleanup",
-        defaultMessage: "Cleanup",
+        defaultMessage: "清理",
       }),
     },
     "l2.network": {
       "virtualization.create.l2.network": intl.formatMessage({
         id: "virtualization.create.l2.network",
-        defaultMessage: "New Distributed Switch",
+        defaultMessage: "创建分布式交换机",
       }),
       "attach.in.baremetal.cluster": intl.formatMessage({
         id: "baremetal.cluster.attach.l2Network",
-        defaultMessage: "Attach Distributed Switch to Bare Metal Cluster",
+        defaultMessage: "裸金属集群加载二层网络",
       }),
       "detach.in.baremetal.cluster": intl.formatMessage({
         id: "baremetal.cluster.detach.l2Network",
-        defaultMessage: "Detach Distributed Switch from Bare Metal Cluster",
+        defaultMessage: "裸金属集群卸载二层网络",
       }),
       "virtualization.create.l3network": intl.formatMessage({
         id: "virtualization.create.l3network",
-        defaultMessage: "New Distributed Port Group",
+        defaultMessage: "新建分布式端口组",
       }),
       "virtualization.edit.nameandDescription": intl.formatMessage({
         id: "edit.nameandDescription",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "virtualization.set.resource.attribute": intl.formatMessage({
         id: "set.resource.attribute",
-        defaultMessage: "Set Custom Attribute",
+        defaultMessage: "设置自定义属性",
       }),
       "virtualization.set.shareType": intl.formatMessage({
         id: "set.shareType",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
       "share.resource": intl.formatMessage({
         id: "share.resource",
-        defaultMessage: "Share Resource",
+        defaultMessage: "共享资源",
       }),
       "cancel.share": intl.formatMessage({
         id: "cancel.share",
-        defaultMessage: "Unshare",
+        defaultMessage: "取消共享",
       }),
       "virtualization.attach.cluster": intl.formatMessage({
         id: "add.cluster",
-        defaultMessage: "Attach Cluster",
+        defaultMessage: "加载集群",
       }),
       "virtualization.detach.cluster": intl.formatMessage({
         id: "detach.cluster",
-        defaultMessage: "Detach Cluster",
+        defaultMessage: "卸载集群",
       }),
       "virtualization.delete": intl.formatMessage({
         id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "flat.network": {
       "virtualization.create": intl.formatMessage({
         id: "newCreate",
-        defaultMessage: "New Distributed Port Group",
+        defaultMessage: "新建分布式端口组",
       }),
       "virtualization.add.ipv4.range": intl.formatMessage({
         id: "add.Ipv4NetworkRange",
-        defaultMessage: "Add IPv4 Range",
+        defaultMessage: "添加IPV4网络段",
       }),
       "virtualization.add.ipv6.ipRange": intl.formatMessage({
         id: "add.ipv6NetworkRange",
-        defaultMessage: "Add Pv6 Range",
+        defaultMessage: "添加IPv6网络段",
       }),
       "virtualization.add.dns": intl.formatMessage({
         id: "add.dns",
-        defaultMessage: "Add DNS",
+        defaultMessage: "添加DNS",
       }),
       "virtualization.create.hostKernelInterface": intl.formatMessage({
         id: "virtualization.create.hostKernelInterface",
-        defaultMessage: "New Kernel Adapter",
+        defaultMessage: "创建ZSKernel适配器",
       }),
       "virtualization.edit.name.and.description": intl.formatMessage({
         id: "edit.name.and.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "virtualization.edit.config": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.set.resource.attribute": intl.formatMessage({
         id: "set.resource.attribute",
-        defaultMessage: "Set Custom Attribute",
+        defaultMessage: "设置自定义属性",
       }),
       "virtualization.set.shareType": intl.formatMessage({
         id: "set.shareType",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
       "share.resource": intl.formatMessage({
         id: "share.resource",
-        defaultMessage: "Share Resource",
+        defaultMessage: "共享资源",
       }),
       "cancel.share": intl.formatMessage({
         id: "cancel.share",
-        defaultMessage: "Unshare",
+        defaultMessage: "取消共享",
       }),
       "virtualization.delete": intl.formatMessage({
         id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
       "virtualization.create.l3network": intl.formatMessage({
         id: "virtualization.create.l3network",
-        defaultMessage: "New Distributed Port Group",
+        defaultMessage: "新建分布式端口组",
       }),
     },
     "security.group": {
       "create.security.group": intl.formatMessage({
         id: "create.securityGroup",
-        defaultMessage: "Create Security Group",
+        defaultMessage: "新建安全组",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       "virtualization.edit.nameandDescription": intl.formatMessage({
         id: "edit.nameandDescription",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "import.secrurityGroup.rules": intl.formatMessage({
         id: "import.secrurityGroup.rules",
-        defaultMessage: "Import Rule",
+        defaultMessage: "导入规则",
       }),
       "export.secrurityGroup.rules": intl.formatMessage({
         id: "export.secrurityGroup.rules",
-        defaultMessage: "Export Rule",
+        defaultMessage: "导出规则",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       "bind.nic": intl.formatMessage({
         id: "securityGroup.bind.nic",
-        defaultMessage: "Bind NIC to Security Group",
+        defaultMessage: "安全组绑定网卡",
       }),
       "unbind.nic": intl.formatMessage({
         id: "securityGroup.unbind.nic",
-        defaultMessage: "Detach NIC from Security Group",
+        defaultMessage: "安全组解绑网卡",
       }),
     },
     "baremetal.cluster": {
       "add.baremetal.chassis": intl.formatMessage({
         id: "add.baremetal.chassis",
-        defaultMessage: "Add Bare Metal Chassis",
+        defaultMessage: "添加裸金属设备",
       }),
       "add.baremetal.instance": intl.formatMessage({
         id: "add.baremetal.instance",
-        defaultMessage: "New Bare Metal Instance",
+        defaultMessage: "新建裸金属主机",
       }),
       "create.baremetal.cluster": intl.formatMessage({
         id: "create.baremetal.cluster",
-        defaultMessage: "New Bare Metal Cluster",
+        defaultMessage: "创建裸金属集群",
       }),
       edit: intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       "create.l2Network": intl.formatMessage({
         id: "create.l2Network",
-        defaultMessage: "New Distributed Switch",
+        defaultMessage: "新建分布式交换机",
       }),
       "attach.l2network": intl.formatMessage({
         id: "attach.l2Network",
-        defaultMessage: "Attach Distributed Switch",
+        defaultMessage: "加载二层网络",
       }),
       "detach.l2network": intl.formatMessage({
         id: "detach.l2Network",
-        defaultMessage: "Detach Distributed Switch",
+        defaultMessage: "卸载二层网络",
       }),
       "config.pxeServer": intl.formatMessage({
         id: "config.pxeServer",
-        defaultMessage: "Attach Deployment Server",
+        defaultMessage: "配置部署服务器",
       }),
       "reconnect.pxe.server": intl.formatMessage({
         id: "reconnect.pxe.server",
-        defaultMessage: "Reconnect Deployment Server",
+        defaultMessage: "重连部署服务器",
       }),
       "detach.pxe.server": intl.formatMessage({
         id: "detach.pxeServer",
-        defaultMessage: "Detach Deployment Server",
+        defaultMessage: "卸载部署服务器",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       "attach.in.pxe.server": intl.formatMessage({
         id: "pxe.server.attach.baremetalCluster",
-        defaultMessage: "Attach Baremetal Cluster to Deployment Server",
+        defaultMessage: "部署服务器加载裸金属集群",
       }),
       "detach.in.pxe.server": intl.formatMessage({
         id: "pxe.server.detach.baremetalCluster",
-        defaultMessage: "Detach Baremetal Cluster from Deployment Server",
-      }),
-      "attach.in.l2network": intl.formatMessage({
-        id: "l2network.attach.baremetalCluster",
-        defaultMessage: "Attach Baremetal Cluster to L2 Network",
-      }),
-      "detach.in.l2network": intl.formatMessage({
-        id: "l2network.detach.baremetalCluster",
-        defaultMessage: "Detach Baremetal Cluster from L2 Network",
+        defaultMessage: "部署服务器卸载裸金属集群",
       }),
     },
     "baremetal.chassis": {
       "add.baremetal.chassis": intl.formatMessage({
         id: "add.baremetalChassis",
-        defaultMessage: "Add Bare Metal Chassis",
+        defaultMessage: "添加裸金属设备",
       }),
       "add.baremetal.instance": intl.formatMessage({
         id: "add.baremetal.instance",
-        defaultMessage: "New Bare Metal Instance",
+        defaultMessage: "新建裸金属主机",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       "power.on.chassis": intl.formatMessage({
         id: "powerOn",
         defaultMessage: "",
@@ -1346,578 +1147,514 @@ function getActionAuth(intl: any) {
       }),
       "open.console": intl.formatMessage({
         id: "open.console",
-        defaultMessage: "Launch Console",
+        defaultMessage: "打开控制台",
       }),
       edit: intl.formatMessage({
         id: "edit.name.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑",
       }),
       "get.hardware.info": intl.formatMessage({
         id: "get.hardwareInfo",
-        defaultMessage: "Obtain Hardware Information",
+        defaultMessage: "获取硬件信息",
       }),
       "update.bareMetalChassis.ipmiInfo": intl.formatMessage({
         id: "update.bareMetalChassis.ipmiInfo",
-        defaultMessage: "Update IPMI Info",
+        defaultMessage: " 更新IPMI信息",
       }),
       "delete.baremetal.chassis": intl.formatMessage({
         id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "baremetal.instance": {
       "creat.baremetal.instance": intl.formatMessage({
         id: "create.baremetalInstance",
-        defaultMessage: "New Bare Metal Instance",
+        defaultMessage: "创建裸金属主机",
       }),
-      start: intl.formatMessage({ id: "start", defaultMessage: "Start" }),
-      stop: intl.formatMessage({ id: "stop", defaultMessage: "Stop" }),
-      rebort: intl.formatMessage({ id: "rebort", defaultMessage: "Reboot" }),
+      start: intl.formatMessage({ id: "start", defaultMessage: "启动" }),
+      stop: intl.formatMessage({ id: "stop", defaultMessage: "停止" }),
+      rebort: intl.formatMessage({ id: "rebort", defaultMessage: "重启" }),
       "open.console": intl.formatMessage({
         id: "open.console",
-        defaultMessage: "Launch Console",
+        defaultMessage: "打开控制台",
       }),
       edit: intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "tag.management": intl.formatMessage({
         id: "tag.management",
-        defaultMessage: "Tag Management",
+        defaultMessage: "标签管理",
       }),
       "virtualization.set.resource.attribute": intl.formatMessage({
         id: "set.resource.attribute",
         defaultMessage: "",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
-      recover: intl.formatMessage({ id: "recover", defaultMessage: "Recover" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
+      recover: intl.formatMessage({ id: "recover", defaultMessage: "还原" }),
       expunge: intl.formatMessage({
         id: "expunge",
-        defaultMessage: "Expunge",
+        defaultMessage: "彻底删除",
       }),
       "attach.alarm": intl.formatMessage({
         id: "alarm.attach.baremetalInstance",
-        defaultMessage: "Remove Bare Metal Instance from Alarm",
+        defaultMessage: "报警器添加裸金属主机",
       }),
       "detach.alarm": intl.formatMessage({
         id: "alarm.detach.baremetalInstance",
-        defaultMessage: "Remove Bare Metal Instance from Alarm",
+        defaultMessage: "报警器移除裸金属主机",
       }),
     },
     "pre.config.template": {
       edit: intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑",
       }),
       "add.preconfigurationTemplate": intl.formatMessage({
         id: "add.preConfigurationTemplate",
-        defaultMessage: "Add Bare Metal Template",
+        defaultMessage: "添加预配置模板",
       }),
-      start: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      stop: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
-      donwload: intl.formatMessage({ id: "download", defaultMessage: "Download" }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      start: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      stop: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
+      donwload: intl.formatMessage({ id: "download", defaultMessage: "下载" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
+    "storage.overview": {},
+    "storage.pool": {},
+    "storage.pool.v6": {},
+    "topology.management": {},
+    "topology.management.v6": {},
+    "storage.node": {},
+    "storage.node.v6": {},
+    "data.disk": {},
+    "data.disk.v6": {},
+    "cache.disk": {},
+    "partitions.v6": {},
+    "physical.disk": {},
+    "storage.bucket": {},
+    "storage.policy": {},
+    "object.gateway": {},
+    "object.user": {},
     "mn.monitoring": {},
     "dynamic.resource.ispatch.strategy": {
       "virtualization.enabled": intl.formatMessage({
         id: "virtualization.open",
-        defaultMessage: "Enable",
+        defaultMessage: "开启",
       }),
       "virtualization.closed": intl.formatMessage({
         id: "virtualization.closed",
-        defaultMessage: "Disabled",
+        defaultMessage: "关闭",
       }),
       "close.dynamic.resource.ispatch": intl.formatMessage({
         id: "close.dynamic.resource.ispatch",
-        defaultMessage: "Disable DRS",
+        defaultMessage: "关闭动态资源调度",
       }),
       stateScan: intl.formatMessage({
         id: "stateScan",
-        defaultMessage: "Scan Status",
+        defaultMessage: "状态扫描",
       }),
       "change.strategy": intl.formatMessage({
         id: "change.strategy",
-        defaultMessage: "Modify Policy",
+        defaultMessage: "修改策略",
       }),
     },
     "vm.scheduling.rule": {
       "create.vmSchedulingRule": intl.formatMessage({
         id: "create.vmSchedulingRule",
-        defaultMessage: "New VM Scheduling Policy",
+        defaultMessage: "创建云主机调度策略",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       "modify.config": intl.formatMessage({
         id: " virtualization.modifyConfig",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
-      "modify.excuteMode": intl.formatMessage({
-        id: "modify.excuteMode",
-        defaultMessage: "Change Execution Mechanism",
-      }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "vm.group": {
       "create.vm.group": intl.formatMessage({
         id: "create.vmGroup",
-        defaultMessage: "New VM Scheduling Group",
+        defaultMessage: "创建云主机调度组",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "add.vm": intl.formatMessage({
         id: "add.vm",
-        defaultMessage: "Add Virtual Machine",
+        defaultMessage: "添加云主机",
       }),
       "remove.vm": intl.formatMessage({
         id: "remove.vm",
-        defaultMessage: "Remove Virtual Machine",
+        defaultMessage: "移除云主机",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "host.group": {
       "create.host.group": intl.formatMessage({
         id: "create.hostGroup",
-        defaultMessage: "New Host Scheduling Group",
+        defaultMessage: "创建物理机调度组",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "add.host": intl.formatMessage({
         id: "add.host",
-        defaultMessage: "Add Host",
+        defaultMessage: "添加物理机",
       }),
       "remove.host": intl.formatMessage({
         id: "remove.host",
-        defaultMessage: "Remove Host",
+        defaultMessage: "移除物理机",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "ha.strategic": {},
     snapshot: {
       "create.snapshot": intl.formatMessage({
         id: "create.snapshot",
-        defaultMessage: "Create Snapshot",
+        defaultMessage: "创建快照",
       }),
       "create.vm": intl.formatMessage({
         id: "create.vm",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "创建云主机",
       }),
       "edit.name.description": intl.formatMessage({
         id: "edit.name.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
-      revert: intl.formatMessage({ id: "revert", defaultMessage: "Revert" }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
-      start: intl.formatMessage({ id: "start", defaultMessage: "Start" }),
-      stop: intl.formatMessage({ id: "stop", defaultMessage: "Stop" }),
+      revert: intl.formatMessage({ id: "revert", defaultMessage: "恢复" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
+      start: intl.formatMessage({ id: "start", defaultMessage: "启动" }),
+      stop: intl.formatMessage({ id: "stop", defaultMessage: "停止" }),
     },
     "snapshot.strategy": {
       "virtualization.create": intl.formatMessage({
         id: "create.snapshot.strategy",
-        defaultMessage: "New Snapshot Policy",
+        defaultMessage: "新建快照策略",
       }),
       "virtualization.enable": intl.formatMessage({
         id: "enable.zsv",
-        defaultMessage: "Enable",
+        defaultMessage: "启用",
       }),
       "virtualization.disable": intl.formatMessage({
         id: "disable.zsv",
-        defaultMessage: "Disable",
+        defaultMessage: "停用",
       }),
       "virtualization.editNameDescription": intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "virtualization.edit": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.delete": intl.formatMessage({
         id: "delete.zsv",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
       "virtualization.snapshotStrategy.attachVm": intl.formatMessage({
         id: "add.vm",
-        defaultMessage: "Add Virtual Machine",
+        defaultMessage: "添加虚拟机",
       }),
       "virtualization.snapshotStrategy.detachVm": intl.formatMessage({
         id: "remove.vm",
-        defaultMessage: "Remove Virtual Machine",
+        defaultMessage: "移除虚拟机",
       }),
     },
-    "disaster.recovery.service.deployment": {},
     "zsv.backup.data": {
       "create.backup": intl.formatMessage({
         id: "create.backup",
-        defaultMessage: "Create Backup",
+        defaultMessage: "创建备份",
       }),
       "overwrite.recovery": intl.formatMessage({
         id: "overwrite.recovery",
-        defaultMessage: "Restore",
+        defaultMessage: "覆盖恢复",
       }),
       "create.vm": intl.formatMessage({
         id: "create.vm",
-        defaultMessage: "New Virtual Machine",
+        defaultMessage: "新建虚拟机",
       }),
       "sync.to.remote.backup.storage": intl.formatMessage({
         id: "sync.to.remote.backup.storage",
-        defaultMessage: "Sync to Remote Backup Storage",
+        defaultMessage: "同步到异地备份存储",
       }),
       "sync.to.local.backup.storage": intl.formatMessage({
         id: "sync.to.local.backup.storage",
-        defaultMessage: "Sync to Local Backup Storage",
+        defaultMessage: "同步到本地备份存储",
       }),
       "change.owner": intl.formatMessage({
         id: "change.owner",
-        defaultMessage: "Change Owner",
+        defaultMessage: "更改所有者",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "local.backup.data.db": {
       "cover.revert": intl.formatMessage({
         id: "cover.revert",
-        defaultMessage: "Restore",
+        defaultMessage: "覆盖恢复",
       }),
-      recover: intl.formatMessage({ id: "restore", defaultMessage: "Restore" }),
+      recover: intl.formatMessage({ id: "restore", defaultMessage: "还原" }),
       scan: intl.formatMessage({
         id: "scan.database.backup",
-        defaultMessage: "Scan Platform Database Backup",
+        defaultMessage: "扫描数据库备份",
       }),
-      export: intl.formatMessage({ id: "export", defaultMessage: "Export " }),
+      export: intl.formatMessage({ id: "export", defaultMessage: "导出" }),
       "sync.db.to.remote": intl.formatMessage({
         id: "sync.to.remote",
-        defaultMessage: "Sync to Remote",
+        defaultMessage: "同步到远端",
       }),
       "sync.to.local.backupStorage": intl.formatMessage({
         id: "sync.to.local.backupStorage",
-        defaultMessage: "Sync to Local Backup Storage",
+        defaultMessage: "同步到本地备份存储",
       }),
       "sync.to.remote.backupStorage": intl.formatMessage({
         id: "sync.to.remote.backupStorage",
-        defaultMessage: "Sync to Remote Backup Storage",
+        defaultMessage: "同步到异地备份存储",
       }),
-      "delete.db": intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      "delete.db": intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "backup.job": {
       create: intl.formatMessage({
         id: "create.backup.policy",
-        defaultMessage: "New Backup Plan",
+        defaultMessage: "新建备份计划",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
       triggerNow: intl.formatMessage({
         id: "backup.now",
-        defaultMessage: "Backup Now",
+        defaultMessage: "立即备份",
       }),
       editNameDesc: intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       editBasicConfig: intl.formatMessage({
         id: "edit.basic.config",
-        defaultMessage: "Modify Basic Settings",
+        defaultMessage: "修改基础配置",
       }),
       editBackupPolicy: intl.formatMessage({
         id: "edit.backup.policy",
-        defaultMessage: "Modify Backup Policy",
+        defaultMessage: "修改备份策略",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "zsv.backup.storage": {
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
-      reconnet: intl.formatMessage({ id: "reconnet", defaultMessage: "Reconnect" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
+      reconnet: intl.formatMessage({ id: "reconnet", defaultMessage: "重连" }),
       "scan.backup.data": intl.formatMessage({
         id: "scan.backup.data",
-        defaultMessage: "Scan Backup Data",
+        defaultMessage: "扫描备份数据",
       }),
       "data.clear": intl.formatMessage({
         id: "data.clear",
-        defaultMessage: "Cleanup Data",
+        defaultMessage: "数据清理",
       }),
       "edit.name.and.desc": intl.formatMessage({
         id: "edit.name.and.desc",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "modify.config": intl.formatMessage({
         id: "modify.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "update.password": intl.formatMessage({
         id: "update.password",
-        defaultMessage: "Update Password",
+        defaultMessage: "更新密码",
       }),
       "create.backup.storage": intl.formatMessage({
         id: "create.backup.storage",
-        defaultMessage: "Add Backup Storage",
+        defaultMessage: "创建备份存储",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
+    "platform.service.allServices": {},
+    "zcenter.service": {},
+    "disaster.recovery.service.deployment": {},
     "alarm.platform.message": {
       "mark.as.readed.single": intl.formatMessage({
         id: "alarm.message.mark.as.confirmed",
-        defaultMessage: "Acknowledge",
+        defaultMessage: "确认",
       }),
       "all.mark.read": intl.formatMessage({
         id: "all.markRead",
-        defaultMessage: "Mark All as Read",
+        defaultMessage: "全部确认",
       }),
       "handle.message": intl.formatMessage({
         id: "handle.message",
-        defaultMessage: "Set Silence Period",
+        defaultMessage: "设置沉默周期",
       }),
       "recover.alarm": intl.formatMessage({
         id: "recover.alarm",
-        defaultMessage: "Restore Alarm",
+        defaultMessage: "恢复报警",
       }),
     },
     "third.party.alert": {
       "virtualization.mark.as.readed.single": intl.formatMessage({
         id: "alarm.message.mark.as.confirmed",
-        defaultMessage: "Acknowledge",
+        defaultMessage: "确认",
       }),
       "mark.all.as.read": intl.formatMessage({
         id: "mark.all.as.read",
-        defaultMessage: "Mark All as Read",
+        defaultMessage: "全部确认",
       }),
     },
     "zwatch.alarm.resource": {
       "create.reource.alarm": intl.formatMessage({
         id: "create.resourceAlarm",
-        defaultMessage: "New Resource Alarm",
+        defaultMessage: "创建资源报警器",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
       "enable.zsv": intl.formatMessage({
         id: "enable.zsv",
-        defaultMessage: "Enable",
+        defaultMessage: "启用",
       }),
       "disable.zsv": intl.formatMessage({
         id: "disable.zsv",
-        defaultMessage: "Disable",
+        defaultMessage: "停用",
       }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "edit.zsv": intl.formatMessage({
         id: "virtualization.edit.name.and.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       editConfig: intl.formatMessage({
         id: "editConfig",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "add.alarm": intl.formatMessage({
         id: "add.alarm",
-        defaultMessage: "Add Alarm",
+        defaultMessage: "添加报警器",
       }),
       "remove.alarm": intl.formatMessage({
         id: "remove.alarm",
-        defaultMessage: "Remove Alarm",
+        defaultMessage: "移除报警器",
       }),
       "add.endpoint.to.resource.alarm": intl.formatMessage({
         id: "add.endpoint",
-        defaultMessage: "Add Endpoint",
+        defaultMessage: "添加通知对象",
       }),
       "remove.endpoint.from.resource.alarm": intl.formatMessage({
         id: "remove.endpoint",
-        defaultMessage: "Remove Endpoint",
+        defaultMessage: "移除通知对象",
       }),
       "delete.resource.alarm": intl.formatMessage({
         id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "zwatch.alarm.event": {
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
-      "add.endpoint.to.event.alarm": intl.formatMessage({
-        id: "add.endpoint",
-        defaultMessage: "Add Endpoint",
-      }),
-      "remove.endpoint.from.event.alarm": intl.formatMessage({
-        id: "remove.endpoint",
-        defaultMessage: "Remove Endpoint",
-      }),
-      "create.event.alarm": intl.formatMessage({
-        id: "create.eventAlarm",
-        defaultMessage: "New Event Alarm",
-      }),
       editConfig: intl.formatMessage({
         id: "virtualization.modifyConfig",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "create.zsv": intl.formatMessage({
         id: "create.zsv",
-        defaultMessage: "New Event Alarm",
+        defaultMessage: "创建事件报警器",
       }),
       "enable.zsv": intl.formatMessage({
         id: "enable.zsv",
-        defaultMessage: "Enable",
+        defaultMessage: "启用",
       }),
       "disable.zsv": intl.formatMessage({
         id: "disable.zsv",
-        defaultMessage: "Disable",
+        defaultMessage: "停用",
       }),
       "modifyconfig.zsv": intl.formatMessage({
         id: "modifyconfig.zsv",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "add.endpoint.zsv": intl.formatMessage({
         id: "add.endpoint.zsv",
-        defaultMessage: "Add Endpoint",
+        defaultMessage: "添加通知对象",
       }),
       "remove.endpoint.zsv": intl.formatMessage({
         id: "remove.endpoint.zsv",
-        defaultMessage: "Remove Endpoint",
-      }),
-      "delete.event.alarm": intl.formatMessage({
-        id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "移除通知对象",
       }),
       "delete.zsv": intl.formatMessage({
         id: "delete.zsv",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "zwatch.alarm.storage": {
-      refetch: intl.formatMessage({ id: "refetch", defaultMessage: "Refresh" }),
+      refetch: intl.formatMessage({ id: "refetch", defaultMessage: "刷新" }),
       "virtualization.enable": intl.formatMessage({
         id: "virtualization.enable",
-        defaultMessage: "Enable",
+        defaultMessage: "启用",
       }),
       "virtualization.disable": intl.formatMessage({
         id: "virtualization.disable",
-        defaultMessage: "Disable",
+        defaultMessage: "停用",
       }),
       "virtualization.edit.config": intl.formatMessage({
         id: "virtualization.edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
     },
-    "monitor.template": {
-      "create.monitor.template": intl.formatMessage({
-        id: "create.monitorTemplate",
-        defaultMessage: "Create Alarm Template",
-      }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
-      clone: intl.formatMessage({ id: "clone", defaultMessage: "Clone" }),
-      "set.share.type": intl.formatMessage({
-        id: "set.shareType",
-        defaultMessage: "Set Sharing Mode",
-      }),
-      "attach.tag": intl.formatMessage({
-        id: "attach.tag",
-        defaultMessage: "Attach Tag",
-      }),
-      "detach.tag": intl.formatMessage({
-        id: "detach.tag",
-        defaultMessage: "Detach Tag",
-      }),
-      "attach.monitor.group": intl.formatMessage({
-        id: "associate.MonitorGroup",
-        defaultMessage: "Attach Resource Group",
-      }),
-      "detach.monitor.group": intl.formatMessage({
-        id: "disassociate.monitorGroup",
-        defaultMessage: "Detach Resource Group",
-      }),
-      "modify.alarmRule": intl.formatMessage({
-        id: "modify.alarmRule",
-        defaultMessage: "Modify Alarm Rules",
-      }),
-      "sync.rule.to.group": intl.formatMessage({
-        id: "sync.rule.to.group",
-        defaultMessage: "Sync Rules to Resource Group",
-      }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
-      "attach.resource.tag": intl.formatMessage({
-        id: "bind",
-        defaultMessage: "Associate",
-      }),
-      detach: intl.formatMessage({
-        id: "disassociate",
-        defaultMessage: "Disassociate",
-      }),
-    },
+    "monitor.template": {},
     "zwatch.endpoint": {
       "create.zwatchEndpoint": intl.formatMessage({
         id: "create.zwatchEndpoint",
-        defaultMessage: "New Endpoint",
+        defaultMessage: "新建通知对象",
       }),
-      enable: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      disable: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      enable: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      disable: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "edit.zsv": intl.formatMessage({
         id: "virtualization.edit.name.and.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称和简介",
       }),
       editConfig: intl.formatMessage({
         id: "editConfig",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "add.alarm": intl.formatMessage({
         id: "add.alarm",
-        defaultMessage: "Add Alarm",
+        defaultMessage: "添加报警器",
       }),
       "remove.alarm": intl.formatMessage({
         id: "remove.alarm",
-        defaultMessage: "Remove Alarm",
+        defaultMessage: "移除报警器",
       }),
       "remove.endpoint.in.resource.row": intl.formatMessage({
         id: "remove.endpoint",
-        defaultMessage: "Remove Endpoint",
+        defaultMessage: "移除通知对象",
       }),
       "remove.endpoint.in.event.row": intl.formatMessage({
         id: "remove.endpoint",
-        defaultMessage: "Remove Endpoint",
+        defaultMessage: "移除通知对象",
       }),
       "test.message": intl.formatMessage({
         id: "test.message",
-        defaultMessage: "Test Text Message",
+        defaultMessage: "测试短信",
       }),
       "send.testMsg": intl.formatMessage({
         id: "send.testMsg",
-        defaultMessage: "Send Test Message",
+        defaultMessage: "发送测试消息",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
       "add.in.alarm.resource": intl.formatMessage({
         id: "resource.alarm.add.zwatchEndpoint",
-        defaultMessage: "Add Endpoint to Resource Alarm",
+        defaultMessage: "资源报警器添加接收端",
       }),
       "remove.in.alarm.resource": intl.formatMessage({
         id: "resource.alarm.remove.zwatchEndpoint",
-        defaultMessage: "Remove Endpoint from Resource Alarm",
+        defaultMessage: "资源报警器移除接收端",
       }),
       "add.in.alarm.event": intl.formatMessage({
         id: "event.alarm.add.zwatchEndpoint",
-        defaultMessage: "Add Endpoint to Event Alarm",
+        defaultMessage: "事件报警器添加接收端",
       }),
       "remove.in.alarm.event": intl.formatMessage({
         id: "event.alarm.remove.zwatchEndpoint",
-        defaultMessage: "Remove Endpoint from Event Alarm",
-      }),
-      "add.in.alarm.third.party": intl.formatMessage({
-        id: "third.party.alarm.add.zwatchEndpoint",
-        defaultMessage: "Add Endpoint to Extended Alarm",
-      }),
-      "remove.in.alarm.third.party": intl.formatMessage({
-        id: "third.party.alarm.remove.zwatchEndpoint",
-        defaultMessage: "Remove Endpoint from Extended Alarm",
-      }),
-      "add.in.monitor.group": intl.formatMessage({
-        id: "monitor.group.add.zwatchEndpoint",
-        defaultMessage: "Add Endpoint to Resource Group",
-      }),
-      "remove.in.monitor.group": intl.formatMessage({
-        id: "monitor.group.remove.zwatchEndpoint",
-        defaultMessage: "Remove Endpoint from Resource Group",
+        defaultMessage: "事件报警器移除接收端",
       }),
     },
     "operation.log": {
       cancelTask: intl.formatMessage({
         id: "cancel.task",
-        defaultMessage: "Cancel Task",
+        defaultMessage: "取消任务",
       }),
-      suspend: intl.formatMessage({ id: "pause", defaultMessage: "Pause" }),
-      goingOn: intl.formatMessage({ id: "going.on", defaultMessage: "Continue" }),
+      suspend: intl.formatMessage({ id: "pause", defaultMessage: "暂停" }),
+      goingOn: intl.formatMessage({ id: "going.on", defaultMessage: "继续" }),
     },
     "migrate.log": {},
     "scheduling.task": {},
@@ -1925,44 +1662,44 @@ function getActionAuth(intl: any) {
     "log.collect": {
       "collect.log": intl.formatMessage({
         id: "collect.log",
-        defaultMessage: "Collect Log",
+        defaultMessage: "收集日志",
       }),
       "delete.all.log": intl.formatMessage({
         id: "delete.all.log",
-        defaultMessage: "Delete All Logs",
+        defaultMessage: "删除所有日志",
       }),
-      download: intl.formatMessage({ id: "download", defaultMessage: "Download" }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      download: intl.formatMessage({ id: "download", defaultMessage: "下载" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     tag: {
       "virtualization.create.tag": intl.formatMessage({
         id: "virtualization.create.tag",
-        defaultMessage: "New Tag",
+        defaultMessage: "创建标签",
       }),
       "virtualization.bind.resource": intl.formatMessage({
         id: "virtualization.bind.resource",
-        defaultMessage: "Attach Resource",
+        defaultMessage: "绑定资源",
       }),
       "virtualization.edit.tag": intl.formatMessage({
         id: "virtualization.edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "resource.attribute.key": {
       create: intl.formatMessage({
         id: "create.resource.attribute.key",
-        defaultMessage: "New Custom Attribute",
+        defaultMessage: "新建自定义属性",
       }),
       edit: intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "add.value": intl.formatMessage({
         id: "add.resource.attribute.value",
-        defaultMessage: "Add Attribute Value",
+        defaultMessage: "添加属性值",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "migration.service": {},
     "zmigrate.resource": {},
@@ -1970,288 +1707,243 @@ function getActionAuth(intl: any) {
     "script.library": {},
     "xml.hook": {},
     "account.information": {
-      "create.account": intl.formatMessage({
-        id: "create.subAccount",
-        defaultMessage: "Create User",
-      }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
-      "editor.password": intl.formatMessage({
-        id: "change.password",
-        defaultMessage: "Change Password",
-      }),
-      "bind.to.price.table": intl.formatMessage({
-        id: "bind.accountInformation",
-        defaultMessage: "Bind User",
-      }),
-      "modify.price.table": intl.formatMessage({
-        id: "change.pricingList",
-        defaultMessage: "Change Pricing List",
-      }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
       "virtualization.new.user": intl.formatMessage({
         id: "virtualization.new.user",
-        defaultMessage: "New User",
+        defaultMessage: "新建用户",
       }),
-      enable: intl.formatMessage({ id: "enable.zsv", defaultMessage: "Enable" }),
+      enable: intl.formatMessage({ id: "enable.zsv", defaultMessage: "启用" }),
       disabled: intl.formatMessage({
         id: "disabled.zsv",
-        defaultMessage: "Disable",
+        defaultMessage: "停用",
       }),
       "virtualization.edit.user.info": intl.formatMessage({
         id: "virtualization.edit.user.info",
-        defaultMessage: "Edit User Information",
+        defaultMessage: "编辑用户信息",
       }),
       "modify.config": intl.formatMessage({
         id: "modify.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.edit.password": intl.formatMessage({
         id: "virtualization.edit.password",
-        defaultMessage: "Change Password",
+        defaultMessage: "修改密码",
       }),
       "change.to.administrator.user": intl.formatMessage({
         id: "change.to.administrator.user",
-        defaultMessage: "Change to Admin User",
+        defaultMessage: "变更为管理员用户",
       }),
       "bind.role": intl.formatMessage({
         id: "bind.role",
-        defaultMessage: "Assign Role",
+        defaultMessage: "绑定角色",
       }),
       "join.user.group": intl.formatMessage({
         id: "join.user.group",
-        defaultMessage: "Join User Group",
+        defaultMessage: "加入用户组",
       }),
       "share.resource": intl.formatMessage({
         id: "share.resource",
-        defaultMessage: "Share Resource",
+        defaultMessage: "共享资源",
       }),
       "add.user": intl.formatMessage({
         id: "add.user",
-        defaultMessage: "Add User",
+        defaultMessage: "添加用户",
       }),
       "remove.user": intl.formatMessage({
         id: "remove.user",
-        defaultMessage: "Remove User",
+        defaultMessage: "移除用户",
       }),
-      shared: intl.formatMessage({ id: "shared", defaultMessage: "Share" }),
-      recall: intl.formatMessage({ id: "recall", defaultMessage: "Unshare" }),
+      shared: intl.formatMessage({ id: "shared", defaultMessage: "共享" }),
+      recall: intl.formatMessage({ id: "recall", defaultMessage: "召回" }),
       "virtualization.delete": intl.formatMessage({
         id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "zsv.user.group": {
       "create.user.group": intl.formatMessage({
         id: "create.user.group",
-        defaultMessage: "New User Group",
+        defaultMessage: "新建用户组",
       }),
       "add.user": intl.formatMessage({
         id: "add.user",
-        defaultMessage: "Add User",
+        defaultMessage: "添加用户",
       }),
       "bind.role": intl.formatMessage({
         id: "bind.role",
-        defaultMessage: "Assign Role",
+        defaultMessage: "绑定角色",
       }),
       "virtualization.sharedResource": intl.formatMessage({
         id: "virtualization.sharedResource",
-        defaultMessage: "Share Resource",
+        defaultMessage: "共享资源",
       }),
       "modifyconfig.zsv": intl.formatMessage({
         id: "modifyconfig.zsv",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
-      share: intl.formatMessage({ id: "share", defaultMessage: "Share" }),
-      recall: intl.formatMessage({ id: "recall", defaultMessage: "Unshare" }),
+      share: intl.formatMessage({ id: "share", defaultMessage: "共享" }),
+      recall: intl.formatMessage({ id: "recall", defaultMessage: "召回" }),
       "join.userGroup": intl.formatMessage({
         id: "virtualization.join.user.group",
-        defaultMessage: "Join User Group",
+        defaultMessage: "加入用户组",
       }),
       "remove.from.user.group": intl.formatMessage({
         id: "remove.from.user.group",
-        defaultMessage: "Remove from User Group",
+        defaultMessage: "从用户组移除",
       }),
       "virtualization.delete": intl.formatMessage({
         id: "virtualization.delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "zsv.role": {
       "create.role": intl.formatMessage({
         id: "create.role",
-        defaultMessage: "New Role",
+        defaultMessage: "新建角色",
       }),
       "virtualization.edit.config": intl.formatMessage({
         id: "virtualization.edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "clone.role": intl.formatMessage({
         id: "clone.role",
-        defaultMessage: "Clone Role",
+        defaultMessage: "克隆角色",
       }),
       "virtualization.delete": intl.formatMessage({
         id: "virtualization.delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
     },
     "account.third.party.auth": {
-      sync: intl.formatMessage({ id: "sync", defaultMessage: "Synchronize" }),
+      sync: intl.formatMessage({ id: "sync", defaultMessage: "同步" }),
       testConnect: intl.formatMessage({
         id: "test.connect",
-        defaultMessage: "Test Connection",
+        defaultMessage: "测试连接",
       }),
       "virtualization.edit.name.and.description": intl.formatMessage({
         id: "edit.name.and.description",
-        defaultMessage: "Edit Name and Description",
+        defaultMessage: "编辑名称简介",
       }),
       "virtualization.edit.config": intl.formatMessage({
         id: "virtualization.edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "virtualization.edit.info": intl.formatMessage({
         id: "edit.config.info",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置信息",
       }),
       "modify.rulesMapping": intl.formatMessage({
         id: "modify.rulesMapping",
-        defaultMessage: "Modify Mapping Rule",
+        defaultMessage: "修改映射规则",
       }),
       "virtualization.delete": intl.formatMessage({
         id: "delete",
-        defaultMessage: "Delete",
+        defaultMessage: "删除",
       }),
       "virtualization.create": intl.formatMessage({
         id: "create",
-        defaultMessage: "Create",
+        defaultMessage: "创建",
       }),
     },
     "access.control.rule": {
       "virtualization.add.accessControlRule": intl.formatMessage({
         id: "virtualization.add.accessControlRule",
-        defaultMessage: "Add IP Allowlist/Blocklist",
+        defaultMessage: "添加IP黑白名单",
       }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "modify.config": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "https.certificate": {
       "virtualization.import.certification": intl.formatMessage({
         id: "virtualization.import.certification",
-        defaultMessage: "Import New Certificate",
+        defaultMessage: "导入新证书",
       }),
       "virtualization.restore.default": intl.formatMessage({
         id: "virtualization.restore.http",
-        defaultMessage: "Switch to HTTP",
+        defaultMessage: "切换为HTTP",
       }),
       "virtualization.import.certification.http": intl.formatMessage({
         id: "virtualization.import.certification.http",
-        defaultMessage: "Certificate of Import",
+        defaultMessage: "导入证书",
       }),
     },
     "login.policy": {},
     "accesskey.management.local": {
       create: intl.formatMessage({
         id: "generate.accesskey",
-        defaultMessage: "Generate AccessKey",
+        defaultMessage: "生成AccessKey",
       }),
-      start: intl.formatMessage({ id: "enbale", defaultMessage: "Enable" }),
-      stop: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      start: intl.formatMessage({ id: "enbale", defaultMessage: "启用" }),
+      stop: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
-    "console.proxy": {
-      "reconnect.consoleproxy": intl.formatMessage({
-        id: "reconnect.consoleproxy",
-        defaultMessage: "Reconnect",
-      }),
-      "update.consoleproxy": intl.formatMessage({
-        id: "set.consoleproxy.adress",
-        defaultMessage: "Set Console Proxy Address",
-      }),
-    },
+    "console.proxy": {},
     snmp: {
       "edit.config": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "download.mib.file": intl.formatMessage({
         id: "download.mib.file",
-        defaultMessage: "Download MIB",
+        defaultMessage: "下载MIB文件",
       }),
-      disable: intl.formatMessage({ id: "disabled", defaultMessage: "Disabled" }),
+      disable: intl.formatMessage({ id: "disabled", defaultMessage: "停用" }),
     },
     "time.server": {
       "edit.config": intl.formatMessage({
         id: "edit.config",
-        defaultMessage: "Modify Configuration",
+        defaultMessage: "修改配置",
       }),
       "ntp.sync.time": intl.formatMessage({
         id: "ntp.sync.time",
-        defaultMessage: "Sync Time",
+        defaultMessage: "同步时间",
       }),
     },
     "log.server": {
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
       "create.logServer": intl.formatMessage({
         id: "add.logServer",
-        defaultMessage: "Add Log Server",
+        defaultMessage: "添加日志服务器",
       }),
       test: intl.formatMessage({
         id: "test.connect",
-        defaultMessage: "Test Connection",
+        defaultMessage: "测试连接",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
+    },
+    telemetry: {
+      edit: intl.formatMessage({
+        id: "telemetry.action.edit.name",
+        defaultMessage: "Join/Leave the Experience Improvement Program",
+      }),
     },
     "email.server": {
       "create.emailServerSetting": intl.formatMessage({
         id: "add.emailServer",
-        defaultMessage: "Add Email Server",
+        defaultMessage: "添加邮箱服务器",
       }),
-      start: intl.formatMessage({ id: "enable", defaultMessage: "Enable " }),
-      stop: intl.formatMessage({ id: "disable", defaultMessage: "Disable" }),
-      edit: intl.formatMessage({ id: "edit", defaultMessage: "Edit" }),
-      validate: intl.formatMessage({ id: "test", defaultMessage: "Test" }),
+      start: intl.formatMessage({ id: "enable", defaultMessage: "启用" }),
+      stop: intl.formatMessage({ id: "disable", defaultMessage: "停用" }),
+      edit: intl.formatMessage({ id: "edit", defaultMessage: "编辑" }),
+      validate: intl.formatMessage({ id: "test", defaultMessage: "测试" }),
       changeOwner: intl.formatMessage({
         id: "change.owner",
-        defaultMessage: "Change Owner",
+        defaultMessage: "更改所有者",
       }),
       "set.share.mode": intl.formatMessage({
         id: "set.share.mode",
-        defaultMessage: "Set Sharing Mode",
+        defaultMessage: "设置共享模式",
       }),
-      delete: intl.formatMessage({ id: "delete", defaultMessage: "Delete" }),
-      "cancel.share": intl.formatMessage({
-        id: "cancel.share",
-        defaultMessage: "Unshare",
-      }),
+      delete: intl.formatMessage({ id: "delete", defaultMessage: "删除" }),
     },
     "system.parameter": {},
     "license.management": {},
   };
 
   const subActionConfig: any = {
-    "load.balancer": {
-      "backend.server": {
-        name: intl.formatMessage({
-          id: "backend.server",
-          defaultMessage: "***",
-        }),
-        keys: ["add.backend.server", "remove"],
-      },
-      "forwarding.strategy": {
-        name: intl.formatMessage({
-          id: "forwarding.strategy",
-          defaultMessage: "***",
-        }),
-        keys: ["add.acl", "add.rule", "delete"],
-      },
-      "vm.nic": {
-        name: intl.formatMessage({ id: "vm.nic", defaultMessage: "***" }),
-        keys: ["attach.nic.in.load.balancer", "detach.nic.in.load.balancer"],
-      },
-    },
     "primary.storage": {
       "ceph.mon": {
         name: intl.formatMessage({ id: "ceph.mon", defaultMessage: "***" }),
@@ -2286,47 +1978,7 @@ function getActionAuth(intl: any) {
         keys: ["backup.storage.cleanup"],
       },
     },
-    cluster: {
-      "gpu.device": {
-        name: intl.formatMessage({ id: "gpu.device", defaultMessage: "***" }),
-        keys: [
-          "cluster.gpu.enable",
-          "cluster.gpu.disable",
-          "cluster.gpu.set.share.type",
-          "cluster.gpu.generate",
-          "cluster.gpu.ungenerate",
-        ],
-      },
-      "pci.device": {
-        name: intl.formatMessage({ id: "pci.device", defaultMessage: "***" }),
-        keys: ["cluster.pcidevice.enable", "cluster.pcidevice.disable"],
-      },
-      "physical.nic": {
-        name: intl.formatMessage({ id: "physical.nic", defaultMessage: "***" }),
-        keys: [
-          "cluster.phynic.sriov.generate",
-          "cluster.phynic.sriov.ungenerate",
-        ],
-      },
-      usb: {
-        name: intl.formatMessage({ id: "usb", defaultMessage: "***" }),
-        keys: [
-          "cluster.usb.rename",
-          "cluster.usb.start",
-          "cluster.usb.stop",
-          "cluster.usb.attach.vm",
-          "cluster.usb.detach.vm",
-        ],
-      },
-      "vgpu.device": {
-        name: intl.formatMessage({ id: "vgpu.device", defaultMessage: "***" }),
-        keys: [
-          "cluster.vgpu.enable",
-          "cluster.vgpu.disable",
-          "cluster.vgpu.set.share.type",
-        ],
-      },
-    },
+    cluster: {},
     host: {
       "gpu.device": {
         name: intl.formatMessage({ id: "gpu.device", defaultMessage: "***" }),
@@ -2340,11 +1992,7 @@ function getActionAuth(intl: any) {
       },
       "pci.device": {
         name: intl.formatMessage({ id: "pci.device", defaultMessage: "***" }),
-        keys: [
-          "host.pcidevice.enable",
-          "host.pcidevice.disable",
-          "virtualization.toggle.passthrough",
-        ],
+        keys: ["virtualization.toggle.passthrough"],
       },
       "physical.nic": {
         name: intl.formatMessage({ id: "physical.nic", defaultMessage: "***" }),
@@ -2358,10 +2006,6 @@ function getActionAuth(intl: any) {
           "modify.lldpMode",
           "config.sriov",
         ],
-      },
-      "scsi.lun": {
-        name: intl.formatMessage({ id: "scsi.lun", defaultMessage: "***" }),
-        keys: ["host.scsi.lun.attach.vm", "host.scsi.lun.detach.vm"],
       },
       "storage.adapter": {
         name: intl.formatMessage({
@@ -2391,26 +2035,6 @@ function getActionAuth(intl: any) {
       },
     },
     vm: {
-      "gpu.device": {
-        name: intl.formatMessage({ id: "gpu.device", defaultMessage: "***" }),
-        keys: ["attach.gpu.device", "dettach.gpu.device"],
-      },
-      "pci.device": {
-        name: intl.formatMessage({ id: "pci.device", defaultMessage: "***" }),
-        keys: ["attach.pci.device", "detach.pci.device"],
-      },
-      "scsi.lun": {
-        name: intl.formatMessage({ id: "scsi.lun", defaultMessage: "***" }),
-        keys: ["vm.scsi.lun.attach.vm", "vm.scsi.lun.detach.vm"],
-      },
-      usb: {
-        name: intl.formatMessage({ id: "usb", defaultMessage: "***" }),
-        keys: ["vm.attach.usb", "vm.detach.usb"],
-      },
-      "vgpu.device": {
-        name: intl.formatMessage({ id: "vgpu.device", defaultMessage: "***" }),
-        keys: ["attach.vgpu.device", "detach.vgpu.device"],
-      },
       "vm.nic": {
         name: intl.formatMessage({ id: "vm.nic", defaultMessage: "***" }),
         keys: [
@@ -2437,78 +2061,16 @@ function getActionAuth(intl: any) {
         keys: ["virtualization.create.l3network"],
       },
     },
-    "ipsec.tunnel": {
-      "local.cidr": {
-        name: intl.formatMessage({ id: "local.cidr", defaultMessage: "***" }),
-        keys: ["localCidr.attach", "localCidr.detach"],
-      },
-      "peer.cidr": {
-        name: intl.formatMessage({ id: "peer.cidr", defaultMessage: "***" }),
-        keys: ["peerCidr.create", "peerCidr.delete"],
-      },
-    },
-    "vpc.vrouter": {
-      "ospf.tab": {
-        name: intl.formatMessage({ id: "ospf.tab", defaultMessage: "***" }),
-        keys: [
-          "ospf.add.area",
-          "ospf.quit.area",
-          "ospf.attach.network",
-          "ospf.detach.network",
-        ],
-      },
-      "vm.nic": {
-        name: intl.formatMessage({ id: "vm.nic", defaultMessage: "***" }),
-        keys: [
-          "create.vpc.network",
-          "vpcrouter.enable.nic",
-          "vpcrouter.disable.nic",
-          "attach.to.vpcrouter",
-          "detach.from.vpcrouter",
-          "set.qos.in.router",
-          "delete.vpc.network",
-          "set.snat",
-        ],
-      },
-    },
-    "physical.network": {
-      "physical.network.bond": {
-        name: intl.formatMessage({
-          id: "physical.network.bond",
-          defaultMessage: "***",
-        }),
-        keys: ["modify.physicalNetwork.type"],
-      },
-      "physical.network.interface": {
-        name: intl.formatMessage({
-          id: "physical.network.interface",
-          defaultMessage: "***",
-        }),
-        keys: ["modify.physicalNetwork.type"],
-      },
-    },
     bond: {
       "physical.nic": {
         name: intl.formatMessage({ id: "physical.nic", defaultMessage: "***" }),
         keys: ["add.physical.nic", "remove.physical.nic"],
       },
     },
-    vip: {
-      qos: {
-        name: intl.formatMessage({ id: "qos", defaultMessage: "***" }),
-        keys: ["create.qos", "delete.qos"],
-      },
-    },
     zone: {
       "root.node": {
         name: intl.formatMessage({ id: "root.node", defaultMessage: "***" }),
         keys: ["create"],
-      },
-    },
-    "route.table": {
-      "route.entry": {
-        name: intl.formatMessage({ id: "route.entry", defaultMessage: "***" }),
-        keys: ["create.route.entry", "delete.route.entry"],
       },
     },
     "database.backup": {
@@ -2520,15 +2082,6 @@ function getActionAuth(intl: any) {
         keys: ["database.backup.history.detail"],
       },
     },
-    "scheduled.job": {
-      "scheduler.job.history": {
-        name: intl.formatMessage({
-          id: "scheduler.job.history",
-          defaultMessage: "***",
-        }),
-        keys: ["scheduled.job.history.detail"],
-      },
-    },
     "snapshot.strategy": {
       vm: {
         name: intl.formatMessage({ id: "vm", defaultMessage: "***" }),
@@ -2538,22 +2091,24 @@ function getActionAuth(intl: any) {
         ],
       },
     },
-    "vcenter.vm": {
+    "vpc.vrouter": {
       "vm.nic": {
         name: intl.formatMessage({ id: "vm.nic", defaultMessage: "***" }),
-        keys: ["attach.nic.in.vcenter.vm", "detach.nic.vcenter.vm"],
+        keys: [
+          "create.vpc.network",
+          "vpcrouter.enable.nic",
+          "vpcrouter.disable.nic",
+          "attach.to.vpcrouter",
+          "detach.from.vpcrouter",
+          "set.qos.in.router",
+          "delete.vpc.network",
+        ],
       },
     },
     "baremetal2.instance": {
       "vm.nic": {
         name: intl.formatMessage({ id: "vm.nic", defaultMessage: "***" }),
-        keys: [
-          "attach.in.baremetal2.instance",
-          "detach.in.baremetal2.instance",
-          "set.default.nic",
-          "add.aggregated.nic",
-          "remove.aggregated.nic",
-        ],
+        keys: [],
       },
     },
     "security.group": {

@@ -107,18 +107,21 @@ By default, all event records on the platform are displayed. If you have customi
 
         return {
           ...v,
-          extraConditions: (v.extraConditions || []).concat([
-            {
-              key: "startTime",
-              op: Op.eq,
-              value: String(MillionSeconds - timeOffset),
-            },
-            {
-              key: "endTime",
-              op: Op.eq,
-              value: String(MillionSeconds),
-            },
-          ]),
+          // The toolbar may have already initialized the time range.
+          extraConditions: (v.extraConditions || [])
+            .filter(({ key }) => key !== "startTime" && key !== "endTime")
+            .concat([
+              {
+                key: "startTime",
+                op: Op.eq,
+                value: String(MillionSeconds - timeOffset),
+              },
+              {
+                key: "endTime",
+                op: Op.eq,
+                value: String(MillionSeconds),
+              },
+            ]),
         };
       });
       setInit(true);

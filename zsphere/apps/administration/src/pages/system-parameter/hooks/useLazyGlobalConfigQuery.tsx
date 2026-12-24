@@ -1,10 +1,9 @@
 import { useLazyQuery } from "@apollo/client";
+import { globalConfigList } from "@zstack/zsphere-hooks";
 import { Op } from "@zstack/zsphere-types";
 import type { GlobalConfigList } from "@zstack/zsphere-types/graphql";
 import _ from "lodash-es";
 import React from "react";
-
-import { globalConfigList } from "../../../gql/global-config.gql";
 
 export type globalConfigConfigList = Array<{
   category: string;

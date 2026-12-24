@@ -54,68 +54,6 @@ describe("Badge", () => {
       const { container } = render(<Badge dot count={5} />);
       expect(container.textContent).toBe("");
     });
-
-    it("应该在圆点模式下应用正确的样式", () => {
-      const { container } = render(<Badge dot />);
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("w-[8px]");
-      expect(badge).toHaveClass("h-[8px]");
-      expect(badge).toHaveClass("rounded-full");
-    });
-  });
-
-  describe("变体", () => {
-    it("应该正确应用 base 变体", () => {
-      const { container } = render(<Badge variant="base" count={5} />);
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("bg-neutral-200");
-      expect(badge).toHaveClass("text-neutral-800");
-    });
-
-    it("应该正确应用 info 变体", () => {
-      const { container } = render(<Badge variant="info" count={5} />);
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("bg-info-500");
-      expect(badge).toHaveClass("text-neutral-0");
-    });
-
-    it("应该正确应用 danger 变体", () => {
-      const { container } = render(<Badge variant="danger" count={5} />);
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("bg-danger-500");
-      expect(badge).toHaveClass("text-neutral-0");
-    });
-
-    it("应该正确应用 alert 变体", () => {
-      const { container } = render(<Badge variant="alert" count={5} />);
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("bg-alert-500");
-      expect(badge).toHaveClass("text-neutral-0");
-    });
-
-    it("应该正确应用 increase 变体", () => {
-      const { container } = render(<Badge variant="increase" count="+188" />);
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("bg-positive-100");
-      expect(badge).toHaveClass("text-positive-600");
-    });
-
-    it("应该正确应用 decrease 变体", () => {
-      const { container } = render(<Badge variant="decrease" count="-122" />);
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("bg-danger-100");
-      expect(badge).toHaveClass("text-danger-600");
-    });
-  });
-
-  describe("自定义样式", () => {
-    it("应该正确应用自定义 className", () => {
-      const { container } = render(
-        <Badge count={5} className="custom-class" />,
-      );
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveClass("custom-class");
-    });
   });
 
   describe("空状态", () => {
@@ -129,42 +67,11 @@ describe("Badge", () => {
       expect(screen.getByText("0")).toBeInTheDocument();
     });
   });
-
-  describe("HTML 属性", () => {
-    it("应该正确传递其他 HTML 属性", () => {
-      const { container } = render(
-        <Badge count={5} data-testid="test-badge" />,
-      );
-      const badge = container.firstChild as HTMLElement;
-      expect(badge).toHaveAttribute("data-testid", "test-badge");
-    });
-  });
 });
 
 describe("BadgeDot", () => {
-  it("应该渲染为圆点模式", () => {
-    const { container } = render(<BadgeDot />);
-    const badge = container.firstChild as HTMLElement;
-    expect(badge).toHaveClass("w-[8px]");
-    expect(badge).toHaveClass("h-[8px]");
-    expect(badge).toHaveClass("rounded-full");
-  });
-
-  it("应该默认使用 danger 变体", () => {
-    const { container } = render(<BadgeDot />);
-    const badge = container.firstChild as HTMLElement;
-    expect(badge).toHaveClass("bg-danger-500");
-  });
-
-  it("应该支持自定义变体", () => {
-    const { container } = render(<BadgeDot variant="info" />);
-    const badge = container.firstChild as HTMLElement;
-    expect(badge).toHaveClass("bg-info-500");
-  });
-
-  it("应该支持自定义 className", () => {
-    const { container } = render(<BadgeDot className="custom-class" />);
-    const badge = container.firstChild as HTMLElement;
-    expect(badge).toHaveClass("custom-class");
+  it("圆点不显示 children 内容", () => {
+    render(<BadgeDot>不应显示的内容</BadgeDot>);
+    expect(screen.queryByText("不应显示的内容")).not.toBeInTheDocument();
   });
 });

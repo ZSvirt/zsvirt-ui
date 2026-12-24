@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client";
 import { Input, RadioGroup } from "@zstack/design";
 import { ModalSelect, Form } from "@zstack/zsphere-components";
-import { DialogForm } from "@zstack/zsphere-design-biz";
+import { DialogForm, isEncryptionProtected } from "@zstack/zsphere-design-biz";
 import {
   IIsRequiredType,
   useAction,
@@ -93,9 +93,18 @@ const CreateBackupData: React.FC<IActionWrapperProps<IVM>> = ({
 
   const currentVm =
     source?.__typename === "VmInstance" ? source : selectedList[0];
+  const remoteBackupDisabled = isEncryptionProtected(currentVm);
+  const remoteBackupDisabledTooltip = remoteBackupDisabled
+    ? intl.formatMessage({
+        id: "backup.remote.encrypted.disabled.tooltip",
+        defaultMessage:
+          "Encrypted VMs cannot be synchronized to remote backup storage.",
+      })
+    : undefined;
 
   const onOk = (values: any) => {
     const { name, backupStorage, remoteBackupStorage, syncRemote } = values;
+    const shouldSyncRemote = !remoteBackupDisabled && !!syncRemote;
     if (values.mode !== "full") {
       delete values.mode;
     }
@@ -106,9 +115,9 @@ const CreateBackupData: React.FC<IActionWrapperProps<IVM>> = ({
       volumeUuidForTargetResourceUuid: currentVm?.rootVolumeUuid,
       isBackupVm: true,
       backupWithDataVolume: true,
-      sync: !!syncRemote,
+      sync: shouldSyncRemote,
       backupStorageUuid: backupStorage ? backupStorage?.[0].uuid : "",
-      remoteBackupStorageUuid: remoteBackupStorage
+      remoteBackupStorageUuid: shouldSyncRemote
         ? remoteBackupStorage?.uuid
         : "",
       mode: values.mode,
@@ -232,7 +241,12 @@ const CreateBackupData: React.FC<IActionWrapperProps<IVM>> = ({
           </ModalSelect>
         </Item>
         <Form.Item noStyle>
-          <RemoteBackupSwitch form={form} zoneUuid={currentVm?.zoneUuid} />
+          <RemoteBackupSwitch
+            form={form}
+            zoneUuid={currentVm?.zoneUuid}
+            disabled={remoteBackupDisabled}
+            disabledTooltip={remoteBackupDisabledTooltip}
+          />
         </Form.Item>
       </Form>
     </DialogForm>

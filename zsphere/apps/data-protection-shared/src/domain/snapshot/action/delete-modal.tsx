@@ -31,26 +31,14 @@ const getSnapshotDeleteNeedSize = gql`
   }
 `;
 
-interface IProps extends IActionWrapperProps<
-  IVolumeSnapshot | IVolumeSnapshotGroup
-> {
-  view: "main" | "sub.vm" | "sub.volume" | "sub.single" | "sub.group";
-}
-
 export interface ILocation {
   fromGroupDetail?: boolean;
   uuid?: string;
 }
 
-const DeleteAction: React.FC<IProps> = ({
-  visible,
-  setVisible,
-  selectedList = [],
-  setSelectedList,
-  view,
-}) => {
-  const isSubSingleAction = /sub.*single/i.test(view);
-
+const DeleteAction: React.FC<
+  IActionWrapperProps<IVolumeSnapshot | IVolumeSnapshotGroup>
+> = ({ visible, setVisible, selectedList = [], setSelectedList }) => {
   const intl = useIntl();
 
   const doAction = useAction();
@@ -152,10 +140,7 @@ const DeleteAction: React.FC<IProps> = ({
   const onOk = () => {
     setVisible(false);
 
-    // 单个快照删除，都视为单盘快照删除，调用BatchDeleteVolumeSnapshot
-    const type = isSubSingleAction
-      ? SnapshotType.Single
-      : selectedList[0].snapshotType;
+    const type = selectedList[0].snapshotType;
     let uuids = selectedList.map((item) => item.uuid).reverse();
     if (type === SnapshotType.Group) {
       uuids = selectedList.map(
@@ -195,7 +180,9 @@ const DeleteAction: React.FC<IProps> = ({
       onConfirm={onOk}
       title={alarmMsg.title}
       bannerMessage={
-        <ReactMarkdown>{alarmMsg.alertMessage as string}</ReactMarkdown>
+        <ReactMarkdown className="[&_ol]:list-decimal [&_ol]:pl-5">
+          {alarmMsg.alertMessage as string}
+        </ReactMarkdown>
       }
       resourceType={intl.formatMessage({
         id: "snapshotGroup",

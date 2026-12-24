@@ -1,37 +1,60 @@
 import { gql, useQuery } from "@apollo/client";
-import { RadioGroup } from "@zstack/design";
-import { Checkbox } from "@zstack/design";
-import { ZSVForm } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  Checkbox,
   Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
   Input,
-  InputNumber,
-  Modal,
-  Select,
-  TextArea,
-} from "@zstack/zsphere-components";
-import { DialogForm } from "@zstack/zsphere-design-biz";
+} from "@zstack/design";
 import {
-  IIsRequiredType,
-  useAction,
-  useValidator,
-} from "@zstack/zsphere-hooks";
+  FieldStack,
+  InputField,
+  InputNumberField,
+  InputPasswordField,
+  RadioGroupField,
+  SelectField,
+  TextareaField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
+import { ZSVForm } from "@zstack/zsphere-components";
+import { DialogForm } from "@zstack/zsphere-design-biz";
+import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import { Op } from "@zstack/zsphere-types";
 import type { BaremetalChassis } from "@zstack/zsphere-types/graphql";
-import { isIP, isUint } from "@zstack/zsphere-utils";
 import _ from "lodash-es";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import {
-  createBaremetalChassis,
-  inspectBaremetalChassis,
-} from "../../../gql/baremetal-chassis.gql";
 import { intToIp, ipToInt } from "../utils";
+import {
+  createBaremetalChassisManualSchema,
+  type BaremetalChassisManualFormValues,
+} from "./schema";
 
 import style from "./style.module.less";
+
+const CREATE_BAREMETAL_CHASSIS = gql`
+  mutation createBaremetalChassis($input: CreateBaremetalChassisInput!) {
+    createBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
+
+const INSPECT_BAREMETAL_CHASSIS = gql`
+  mutation inspectBaremetalChassis($input: InspectBaremetalChassisInput!) {
+    inspectBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
 
 const FormCheckbox = React.forwardRef<
   HTMLButtonElement,
@@ -65,14 +88,21 @@ const FormCheckbox = React.forwardRef<
   );
 });
 
+FormCheckbox.displayName = "FormCheckbox";
+
 export const initialValues = {
-  type: "ip",
+  type: "ip" as const,
+  name: "",
+  description: undefined,
+  clusterUuid: "",
+  ipmiAddress: "",
   ipmiPort: 623,
+  ipmiUsername: "",
+  ipmiPassword: "",
   restartAfterAdding: false,
 };
 
 const { Card } = ZSVForm;
-const { Item } = Form;
 
 const startIpItemStyle: React.CSSProperties = {
   display: "inline-block",
@@ -153,15 +183,32 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
   visible,
   setVisible,
   selectedList: _selectedList,
-  refetch,
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
-  const { isRequired, commonNameRules, commonDescriptionRules } =
-    useValidator(intl);
 
-  const onOk = async (values: any) => {
+  const formSchema = useMemo(
+    () => createBaremetalChassisManualSchema(intl),
+    [intl],
+  );
+  const form = useForm<BaremetalChassisManualFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const addType = form.watch("type");
+
+  useEffect(() => {
+    if (addType === "ip") {
+      form.resetField("startIpmiAddress");
+      form.resetField("endIpmiAddress");
+      return;
+    }
+    form.resetField("ipmiAddress");
+  }, [addType, form]);
+
+  const onOk = (values: BaremetalChassisManualFormValues) => {
     try {
       const payload = transformManualAddData({
         type: values?.type,
@@ -171,7 +218,7 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
       const restartAfterAddingUuids: string[] = [];
 
       doAction({
-        mutation: createBaremetalChassis,
+        mutation: CREATE_BAREMETAL_CHASSIS,
         payload,
         name: intl.formatMessage({
           id: "add.baremetalChassis",
@@ -203,7 +250,7 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
           );
 
           doAction({
-            mutation: inspectBaremetalChassis,
+            mutation: INSPECT_BAREMETAL_CHASSIS,
             payload: restartAfterAddingPayload,
             name: intl.formatMessage({
               id: "provision.baremetalChassis",
@@ -251,58 +298,55 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
         id: "baremetalChassis.modal.title.add",
         defaultMessage: "Add Bare Metal Chassis",
       })}
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={onOk}
     >
-      <Form form={form} initialValues={initialValues}>
+      <Form {...form}>
         <Card
           title={intl.formatMessage({
             id: "basic.info",
             defaultMessage: "Basic Info",
           })}
         >
-          <Item
-            label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
-            tooltip={intl.formatMessage({
-              id: "global.field.name.hover",
-              defaultMessage:
-                "Names must be 1-128 characters in length and can contain Chinese characters, letters, digits, hyphens (\"-\"), underscores (\"_\"), periods (\".\"), parenthesis (\"()\"), colons (\":\"), and plus signs (\"+\").",
-            })}
-            name="name"
-            rules={commonNameRules}
-          >
-            <Input className="width-320" />
-          </Item>
-
-          <Item
-            label={intl.formatMessage({
-              id: "description",
-              defaultMessage: "Description",
-            })}
-            name="description"
-            rules={commonDescriptionRules}
-          >
-            <TextArea
-              rows={4}
-              className="width-320"
-              maxLength={256}
-              isShowLimit
+          <FieldStack>
+            <InputField
+              form={form}
+              label={intl.formatMessage({ id: "name", defaultMessage: "Name" })}
+              labelTooltip={intl.formatMessage({
+                id: "global.field.name.hover",
+                defaultMessage: "Names must be 1-128 characters in length and can contain Chinese characters, letters, digits, hyphens (\"-\"), underscores (\"_\"), periods (\".\"), parenthesis (\"()\"), colons (\":\"), and plus signs (\"+\").",
+              })}
+              name="name"
+              required
+              size="m"
             />
-          </Item>
 
-          <Item
-            label={intl.formatMessage({
-              id: "baremetalCluster",
-              defaultMessage: "Bare Metal Cluster",
-            })}
-            name="clusterUuid"
-            required
-            rules={[isRequired(IIsRequiredType.select)]}
-          >
-            <Select options={clusterListMemo} className="width-320" />
-          </Item>
+            <TextareaField
+              form={form}
+              label={intl.formatMessage({
+                id: "description",
+                defaultMessage: "Description",
+              })}
+              name="description"
+              rows={4}
+              limit={256}
+              size="m"
+            />
+
+            <SelectField
+              form={form}
+              label={intl.formatMessage({
+                id: "baremetalCluster",
+                defaultMessage: "Bare Metal Cluster",
+              })}
+              name="clusterUuid"
+              required
+              options={clusterListMemo ?? []}
+              className="width-320"
+            />
+          </FieldStack>
         </Card>
 
         <Card
@@ -312,14 +356,14 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
           })}
           className={style.configCard}
         >
-          <Item
-            label={intl.formatMessage({
-              id: "add.method",
-              defaultMessage: "Addition Method",
-            })}
-            name="type"
-          >
-            <RadioGroup
+          <FieldStack>
+            <RadioGroupField
+              form={form}
+              label={intl.formatMessage({
+                id: "add.method",
+                defaultMessage: "Addition Method",
+              })}
+              name="type"
               options={[
                 {
                   value: "ip",
@@ -337,266 +381,144 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
                 },
               ]}
             />
-          </Item>
 
-          <Item noStyle shouldUpdate={(prev, curr) => prev.type !== curr.type}>
-            {({ getFieldValue }) => {
-              return (
-                <>
-                  {getFieldValue("type") === "ip" ? (
-                    <Item
-                      label={intl.formatMessage({
-                        id: "ipmi.address",
-                        defaultMessage: "IPMI Address",
-                      })}
-                      tooltip={intl.formatMessage({
-                        id: "bareMetalNode.field.ipmi.address.tooltip",
-                        defaultMessage: "Example: 192.168.0.1",
-                      })}
-                      name="ipmiAddress"
-                      rules={[
-                        {
-                          required: true,
-                          validator(rule, value: string) {
-                            if (!value) {
-                              return Promise.reject(
-                                Error(
-                                  intl.formatMessage({
-                                    id: "bareMetalNode.field.management.ip.validator.required",
-                                    defaultMessage: "This filed is required.",
-                                  }),
-                                ),
-                              );
-                            }
-                            if (value && !isIP(value)) {
-                              return Promise.reject(
-                                Error(
-                                  intl.formatMessage({
-                                    id: "bareMetalNode.field.start.ip.validator.format",
-                                    defaultMessage: "Invalid IP address.",
-                                  }),
-                                ),
-                              );
-                            }
-                            return Promise.resolve();
-                          },
-                        },
-                      ]}
-                      preserve={false}
-                    >
-                      <Input className="width-320" />
-                    </Item>
-                  ) : null}
-                  {getFieldValue("type") === "range" ? (
-                    <Item
-                      label={intl.formatMessage({
-                        id: "ipmi.address.range",
-                        defaultMessage: "IPMI Range",
-                      })}
-                      required
-                    >
-                      <Item
-                        name="startIpmiAddress"
-                        style={startIpItemStyle}
-                        rules={[
-                          {
-                            validator(rule, values) {
-                              if (!values) {
-                                return Promise.reject(
-                                  Error(
-                                    intl.formatMessage({
-                                      id: "bareMetalNode.field.start.ip.validator.required",
-                                      defaultMessage: "Enter an IPMI end address.",
-                                    }),
-                                  ),
-                                );
-                              }
-                              if (values && !isIP(values)) {
-                                return Promise.reject(
-                                  Error(
-                                    intl.formatMessage({
-                                      id: "bareMetalNode.field.start.ip.validator.format",
-                                      defaultMessage: "Invalid IP address.",
-                                    }),
-                                  ),
-                                );
-                              }
-                              return Promise.resolve();
-                            },
-                          },
-                        ]}
-                        tooltip={intl.formatMessage({
-                          id: "bareMetalNode.field.ipmi.address.start.ip.tooltip",
-                          defaultMessage: "Example: 192.168.0.100",
-                        })}
-                        preserve={false}
-                      >
-                        <Input className="width-160" />
-                      </Item>
-                      <span style={ipRangeSeparatorStyle}>-</span>
-                      <Item
-                        name="endIpmiAddress"
-                        dependencies={["startIpmiAddress"]}
-                        style={endIpItemStyle}
-                        rules={[
-                          {
-                            whitespace: true,
-                            required: true,
-                            message: intl.formatMessage({
-                              id: "bareMetalNode.field.ipmi.end.address.validator.required",
-                              defaultMessage: "Enter an IPMI end address.",
-                            }),
-                          },
-                          {
-                            async validator(rule, values) {
-                              if (!values) {
-                                return;
-                              }
+            {addType === "ip" ? (
+              <InputField
+                form={form}
+                label={intl.formatMessage({
+                  id: "ipmi.address",
+                  defaultMessage: "IPMI Address",
+                })}
+                labelTooltip={intl.formatMessage({
+                  id: "bareMetalNode.field.ipmi.address.tooltip",
+                  defaultMessage: "Example: 192.168.0.1",
+                })}
+                name="ipmiAddress"
+                required
+                size="m"
+              />
+            ) : null}
 
-                              if (!isIP(values)) {
-                                throw Error(
-                                  intl.formatMessage({
-                                    id: "bareMetalNode.field.end.ipmi.address.validator.format",
-                                    defaultMessage: "Incorrect IPMI address format",
-                                  }),
-                                );
-                              }
+            {addType === "range" ? (
+              <FormItem className="flex flex-row gap-2">
+                <FormLabel
+                  required
+                  className="mt-[5px] flex"
+                  info={intl.formatMessage({
+                    id: "bareMetalNode.field.ipmi.address.start.ip.tooltip",
+                    defaultMessage: "Example: 192.168.0.100",
+                  })}
+                >
+                  {intl.formatMessage({
+                    id: "ipmi.address.range",
+                    defaultMessage: "IPMI Range",
+                  })}
+                </FormLabel>
+                <div className="flex flex-col">
+                  <div className="flex">
+                    <FormField
+                      control={form.control}
+                      name="startIpmiAddress"
+                      rules={{ deps: ["endIpmiAddress"] }}
+                      render={({ field }) => (
+                        <div style={startIpItemStyle}>
+                          <FormControl>
+                            <Input {...field} className="width-160" />
+                          </FormControl>
+                          <FormMessage />
+                        </div>
+                      )}
+                    />
+                    <span style={ipRangeSeparatorStyle}>-</span>
+                    <FormField
+                      control={form.control}
+                      name="endIpmiAddress"
+                      render={({ field }) => (
+                        <div style={endIpItemStyle}>
+                          <FormControl>
+                            <Input {...field} className="width-160" />
+                          </FormControl>
+                          <FormMessage />
+                        </div>
+                      )}
+                    />
+                  </div>
+                </div>
+              </FormItem>
+            ) : null}
 
-                              const startIpmiAddress = (
-                                getFieldValue("startIpmiAddress") ?? ""
-                              ).trim();
-
-                              if (!startIpmiAddress) {
-                                return;
-                              }
-
-                              const count =
-                                ipToInt(values) - ipToInt(startIpmiAddress);
-
-                              if (count < 0) {
-                                throw Error(
-                                  intl.formatMessage({
-                                    id: "bareMetalNode.field.end.ipmi.address.validator.range",
-                                    defaultMessage: "Invalid IP range",
-                                  }),
-                                );
-                              }
-
-                              if (count > 500) {
-                                throw Error(
-                                  intl.formatMessage({
-                                    id: "bareMetalNode.field.end.ipmi.address.validator.count",
-                                    defaultMessage: "The IP count must not exceed 500.",
-                                  }),
-                                );
-                              }
-                            },
-                          },
-                        ]}
-                        tooltip={intl.formatMessage({
-                          id: "bareMetalNode.field.ipmi.address.end.ip.tooltip",
-                          defaultMessage: "Example: 192.168.0.255",
-                        })}
-                        preserve={false}
-                      >
-                        <Input className="width-160" />
-                      </Item>
-                    </Item>
-                  ) : null}
-                </>
-              );
-            }}
-          </Item>
-
-          <Item
-            label={intl.formatMessage({ id: "port", defaultMessage: "Port" })}
-            name="ipmiPort"
-            validateFirst
-            required
-            rules={[
-              () => ({
-                async validator(rule, values = "") {
-                  const newValues = `${values}`.trim();
-
-                  if (!newValues) {
-                    throw Error(
-                      intl.formatMessage({
-                        id: "baremetalChassis.field.ipmiPort.validator.required",
-                        defaultMessage: "Enter an IPMI port.",
-                      }),
-                    );
-                  }
-
-                  if (!isUint(newValues)) {
-                    throw Error(
-                      intl.formatMessage({
-                        id: "baremetalChassis.field.ipmiPort.validator.format",
-                        defaultMessage: "Error IPMI port format",
-                      }),
-                    );
-                  }
-                },
-              }),
-            ]}
-          >
-            <InputNumber
-              showOperationBtn={false}
+            <InputNumberField
+              form={form}
+              label={intl.formatMessage({ id: "port", defaultMessage: "Port" })}
+              name="ipmiPort"
+              required
+              controls={false}
               max={9007199254740991}
               className="width-80"
             />
-          </Item>
 
-          <Item
-            label={intl.formatMessage({
-              id: "username",
-              defaultMessage: "Username",
-            })}
-            name="ipmiUsername"
-            validateFirst
-            rules={[isRequired()]}
-          >
-            <Input className="width-320" />
-          </Item>
+            <InputField
+              form={form}
+              label={intl.formatMessage({
+                id: "username",
+                defaultMessage: "Username",
+              })}
+              name="ipmiUsername"
+              required
+              size="m"
+            />
 
-          <Item
-            label={intl.formatMessage({
-              id: "password",
-              defaultMessage: "Password",
-            })}
-            name="ipmiPassword"
-            rules={[isRequired()]}
-          >
-            <Input.Password className="width-320" />
-          </Item>
+            <InputPasswordField
+              form={form}
+              label={intl.formatMessage({
+                id: "password",
+                defaultMessage: "Password",
+              })}
+              name="ipmiPassword"
+              required
+              size="m"
+            />
 
-          <Item
-            name="restartAfterAdding"
-            label={intl.formatMessage({
-              id: "restart.baremetalChassis",
-              defaultMessage: "Reboot Bare Metal Chassis",
-            })}
-            icon="info"
-            iconTooltip={
-              <ReactMarkdown>
-                {intl.formatMessage({
-                  id: "baremetalChassis.field.restart.baremetalChassis.tooltip",
-                  defaultMessage: `### Reboot Bare Metal Chassis
+            <FormField
+              control={form.control}
+              name="restartAfterAdding"
+              render={({ field }) => (
+                <FormItem className="flex flex-row gap-2">
+                  <FormLabel
+                    className="mt-[5px] flex"
+                    info={
+                      <ReactMarkdown>
+                        {intl.formatMessage({
+                          id: "baremetalChassis.field.restart.baremetalChassis.tooltip",
+                          defaultMessage: `### Reboot Bare Metal Chassis
 
 1. Selecting this checkbox to reboot the bare metal chassis and automatically collect hardware information.
 2. Unselected by default. You need to manually reboot the bare metal chassis to collect hardware information.`,
-                })}
-              </ReactMarkdown>
-            }
-            valuePropName="checked"
-            textFormItem
-          >
-            <FormCheckbox
-              label={intl.formatMessage({
-                id: "baremetalChassis.field.restart.baremetalChassis.checkbox.content",
-                defaultMessage: "Reboot bare metal chassis to obtain hardware information",
-              })}
+                        })}
+                      </ReactMarkdown>
+                    }
+                  >
+                    {intl.formatMessage({
+                      id: "restart.baremetalChassis",
+                      defaultMessage: "Reboot Bare Metal Chassis",
+                    })}
+                  </FormLabel>
+                  <div className="flex h-8 items-center">
+                    <FormControl>
+                      <FormCheckbox
+                        checked={field.value}
+                        onChange={field.onChange}
+                        label={intl.formatMessage({
+                          id: "baremetalChassis.field.restart.baremetalChassis.checkbox.content",
+                          defaultMessage: "Reboot bare metal chassis to obtain hardware information",
+                        })}
+                      />
+                    </FormControl>
+                  </div>
+                </FormItem>
+              )}
             />
-          </Item>
+          </FieldStack>
         </Card>
       </Form>
     </DialogForm>

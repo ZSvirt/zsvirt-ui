@@ -15,31 +15,6 @@ import {
 
 export default () => {
   return useActionConfig<IPciDevice>([
-    // 集群
-    {
-      key: "cluster.gpu.enable",
-      validators: [verifyEnabled],
-      ActionWrapper: StartModal,
-    },
-    {
-      key: "cluster.gpu.disable",
-      validators: [verifyDisabled],
-      ActionWrapper: StopModal,
-    },
-    {
-      key: "cluster.gpu.set.share.type",
-      ActionWrapper: SetShareTypeFromNoGroup,
-    },
-    {
-      key: "cluster.gpu.generate",
-      validators: [verifyGenerateSriov],
-      ActionWrapper: GenerateModal,
-    },
-    {
-      key: "cluster.gpu.ungenerate",
-      validators: [verifyUngenerateSriov],
-      ActionWrapper: UngenerateModal,
-    },
     // 物理机
     {
       key: "host.gpu.enable",

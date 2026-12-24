@@ -378,6 +378,27 @@ export class ZWatchAlarmQueryService {
     return this.countDataloader.load({ uuid, labels })
   }
 
+  async countLinkedBaremetalInstances(labels?: AlarmLabels[]) {
+    const label = labels?.find(item => item.key === 'BaremetalVMUuid')
+    const uuids = (label?.value ?? '')
+      .split('|')
+      .map(uuid => uuid.trim())
+      .filter(uuid => /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(uuid))
+    if (!uuids.length) {
+      return 0
+    }
+
+    const zql = ZQL.stringify({
+      action: ZQLAction.COUNT,
+      tableName: 'BaremetalInstance',
+      condition: {
+        uuid: { [ZOp.in]: uuids }
+      }
+    })
+    const { results } = await this.zqlService.call(zql)
+    return results?.[0]?.total ?? 0
+  }
+
   private _getFilteredAlarmResourceCount = async (
     requests: { uuid: string; labels: AlarmLabels[] }[]
   ): Promise<number[]> => {

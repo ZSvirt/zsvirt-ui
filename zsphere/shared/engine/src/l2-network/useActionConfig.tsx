@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'virtualization.create.l2.network' | 'attach.in.baremetal.cluster' | 'detach.in.baremetal.cluster' | 'virtualization.create.l3network' | 'virtualization.edit.nameandDescription' | 'virtualization.set.resource.attribute' | 'virtualization.set.shareType' | 'share.resource' | 'cancel.share' | 'virtualization.attach.cluster' | 'virtualization.detach.cluster' | 'virtualization.delete'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'virtualization.create.l2.network',
@@ -144,32 +143,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main.share/directory': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.l3network'],
-      },
       'main.share/header': {
         extraKeys: ['virtualization.create.l3network'],
-        activeKeys: [],
-      },
-      'main.share/row': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.l3network'],
-      },
-      'main.share/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/header': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/toolbar': {
-        extraKeys: [],
         activeKeys: [],
       },
       'sub.baremetal.cluster/row': {
@@ -208,23 +183,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['share.resource', 'cancel.share'],
         activeKeys: [],
       },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'virtualization.dir.network.resource/dir': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.l3network', 'virtualization.edit.nameandDescription', 'virtualization.set.resource.attribute', 'virtualization.set.shareType', 'virtualization.attach.cluster', 'virtualization.detach.cluster', 'virtualization.delete'],
-      },
       'virtualization.dir.network.resource/directory': {
-        extraKeys: [],
-        activeKeys: ['virtualization.create.l3network', 'virtualization.edit.nameandDescription', 'virtualization.set.resource.attribute', 'virtualization.set.shareType', 'virtualization.attach.cluster', 'virtualization.detach.cluster', 'virtualization.delete'],
-      },
-      'virtualization.dir/directory': {
         extraKeys: [],
         activeKeys: ['virtualization.create.l3network', 'virtualization.edit.nameandDescription', 'virtualization.set.resource.attribute', 'virtualization.set.shareType', 'virtualization.attach.cluster', 'virtualization.detach.cluster', 'virtualization.delete'],
       },
@@ -234,19 +193,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('l2-network', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

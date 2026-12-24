@@ -182,5 +182,25 @@
       "name": "BackupStorageConnected",
       "namespace": "ZStack/DisasterRecoveryStorage"
     }
+  },
+  "ZStack/KeyProvider": {
+    "KeyProviderDefaultServiceUnavailable": {
+      "labelNames": [],
+      "tags": ["noLabels"],
+      "name": "KeyProviderDefaultServiceUnavailable",
+      "namespace": "ZStack/KeyProvider"
+    },
+    "KeyProviderResourceServiceUnavailable": {
+      "labelNames": [],
+      "tags": ["noLabels"],
+      "name": "KeyProviderResourceServiceUnavailable",
+      "namespace": "ZStack/KeyProvider"
+    },
+    "KeyProviderCertificateExpiring": {
+      "labelNames": [],
+      "tags": ["noLabels"],
+      "name": "KeyProviderCertificateExpiring",
+      "namespace": "ZStack/KeyProvider"
+    }
   }
 }

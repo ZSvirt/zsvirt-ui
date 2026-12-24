@@ -29,7 +29,7 @@ export class ZsResumableUploadSession extends Model<ZsResumableUploadSession> {
   accountUuid: string
 
   @Column({
-    type: ENUM('image', 'storagePackage', 'migrationServicePackage'),
+    type: ENUM('image', 'storagePackage', 'migrationServicePackage', 'platformServicePackage'),
     field: 'upload_type'
   })
   uploadType: string
@@ -76,6 +76,9 @@ export class ZsResumableUploadSession extends Model<ZsResumableUploadSession> {
     field: 'status'
   })
   status: string
+
+  @Column({ type: STRING(32), field: 'pause_reason' })
+  pauseReason: string
 
   @Column({ type: TEXT, field: 'error_reason' })
   errorReason: string

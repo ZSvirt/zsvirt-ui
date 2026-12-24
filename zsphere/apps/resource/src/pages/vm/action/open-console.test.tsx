@@ -4,20 +4,23 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import useOpenConsoleAction from "./open-console";
 
-const { authMap, postMessage } = vi.hoisted(() => ({
+const { authMap, postMessage, session } = vi.hoisted(() => ({
   authMap: new Map([
     ["vm||action||virtualization.console.shortcut.command", "hidden"],
     ["vm||action||virtualization.console.shortcut.settings", "hidden"],
   ]),
   postMessage: vi.fn(),
+  session: { id: "active-session" },
 }));
 
 vi.mock("@zstack/zsphere-platform-store", () => ({
-  platformStore: {
-    getState: () => ({ currentUser: { sessionId: "active-session" }, authMap }),
-  },
+  getTabSessionId: () => session.id,
+  platformStore: { getState: () => ({ authMap }) },
 }));
-vi.mock("@zstack/zsphere-hooks", () => ({
+vi.mock("@zstack/zsphere-hooks", async () => ({
+  ...(await vi.importActual(
+    "../../../../../../shared/hooks/src/connect-novnc-session",
+  )),
   useAction:
     () =>
     ({ onProgress }: { onProgress: (result: unknown) => void }) =>
@@ -34,12 +37,13 @@ vi.mock("react-intl", () => ({
 }));
 
 afterEach(() => {
+  window.dispatchEvent(new Event("pagehide"));
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
-it("sends the active session's shortcut permissions when noVNC is ready", async () => {
+it("restores the launching session's shortcut permissions after noVNC refreshes", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const staleStorage = new Map([
@@ -62,20 +66,34 @@ it("sends the active session's shortcut permissions when noVNC is ready", async 
   await act(async () => {
     root.render(<ConsoleLauncher />);
   });
-  await act(async () => {
-    launchConsole({ uuid: "vm-uuid" });
+  const consoleReady = (source: Window | null) => {
     window.dispatchEvent(
       new MessageEvent("message", {
         origin: window.location.origin,
-        source: window,
+        source,
         data: { type: "novnc-action-loaded" },
       }),
     );
-  });
+  };
+  await act(async () => launchConsole({ uuid: "vm-uuid" }));
+  consoleReady(window);
 
-  await act(async () => root.unmount());
-
+  const initialPermissions = [...authMap];
   expect(postMessage).toHaveBeenCalledExactlyOnceWith(
+    {
+      type: "novnc-set-session-context",
+      sessionId: "active-session",
+      authList: initialPermissions,
+    },
+    window.location.origin,
+  );
+
+  authMap.delete("vm||action||virtualization.console.shortcut.command");
+  consoleReady(null);
+  expect(postMessage).toHaveBeenCalledTimes(1);
+  consoleReady(window);
+  expect(postMessage).toHaveBeenNthCalledWith(
+    2,
     {
       type: "novnc-set-session-context",
       sessionId: "active-session",
@@ -83,4 +101,9 @@ it("sends the active session's shortcut permissions when noVNC is ready", async 
     },
     window.location.origin,
   );
+
+  session.id = "subsequent-login";
+  consoleReady(window);
+  expect(postMessage).toHaveBeenCalledTimes(2);
+  await act(async () => root.unmount());
 });

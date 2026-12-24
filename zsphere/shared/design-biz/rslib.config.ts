@@ -30,6 +30,7 @@ export default defineConfig({
       "@zstack/utils",
       "@zstack/hooks",
       "@zstack/zsphere-platform-store",
+      "@zstack/zsphere-appearance",
       "@zstack/alova-instance",
       "uuid",
       "react-router",

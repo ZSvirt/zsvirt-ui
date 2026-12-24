@@ -1,5 +1,5 @@
 import { gql, useQuery } from "@apollo/client";
-import { Text } from "@zstack/design";
+import { InfoPopover, Text } from "@zstack/design";
 import { scsiLunListForZSVInstanceOverView as _scsiLunList } from "@zstack/virtualization-resource/src/gql/scsi-lun.gql";
 import { volumeList as _volumeList } from "@zstack/virtualization-resource/src/gql/volume.gql";
 import { ResourceName } from "@zstack/zsphere-components";
@@ -22,6 +22,7 @@ import { formatBytesToSize, formatStorage } from "@zstack/zsphere-utils";
 import _ from "lodash-es";
 import React, { useCallback, useMemo } from "react";
 import { useIntl } from "react-intl";
+import ReactMarkdown from "react-markdown";
 
 import { getDiskBusTypeDisplay } from "../../../utils.tsx";
 
@@ -180,10 +181,29 @@ export const useVolumeList: any = (vm: IVM) => {
               value: formatBytesToSize(disk.size),
             },
             {
-              label: intl.formatMessage({
-                id: "storage.occupation",
-                defaultMessage: "Storage Usage",
-              }),
+              label: (
+                <div className="flex items-center gap-1">
+                  <span>
+                    {intl.formatMessage({
+                      id: "storage.occupation",
+                      defaultMessage: "Storage Usage",
+                    })}
+                  </span>
+                  <InfoPopover
+                    content={
+                      <ReactMarkdown>
+                        {intl.formatMessage({
+                          id: "vm.detail.volume.storage.occupation.tooltip",
+                          defaultMessage: `### 存储占用量
+
+1. 虚拟机挂载有厚置备硬盘时，默认占用全部容量。
+2. 存储已用包含硬盘本身容量和快照容量，可能会大于存储总量`,
+                        })}
+                      </ReactMarkdown>
+                    }
+                  />
+                </div>
+              ),
               value: (
                 <div className={style.actualSizeValue}>
                   <span>{formatStorage(disk.actualSize, 2)}</span>
@@ -396,6 +416,24 @@ export const useVolumeList: any = (vm: IVM) => {
               value: disk.isShareable
                 ? intl.formatMessage({ id: "yes", defaultMessage: "Yes" })
                 : intl.formatMessage({ id: "no", defaultMessage: "No" }),
+            },
+            {
+              label: intl.formatMessage({
+                id: "volume.encryption.status",
+                defaultMessage: "加密状态",
+              }),
+              value:
+                typeof disk.encrypted === "boolean"
+                  ? disk.encrypted
+                    ? intl.formatMessage({
+                        id: "volume.encryption.status.encrypted",
+                        defaultMessage: "加密",
+                      })
+                    : intl.formatMessage({
+                        id: "volume.encryption.status.notEncrypted",
+                        defaultMessage: "不加密",
+                      })
+                  : "-",
             },
             {
               label: "UUID",

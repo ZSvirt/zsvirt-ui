@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'creat.baremetal.instance' | 'start' | 'stop' | 'rebort' | 'open.console' | 'edit' | 'virtualization.tag.and.attribute' | 'tag.management' | 'virtualization.set.resource.attribute' | 'delete' | 'recover' | 'expunge' | 'attach.alarm' | 'detach.alarm'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'creat.baremetal.instance',
@@ -158,10 +157,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main.destroyed/header': {
-        extraKeys: [],
-        activeKeys: ['recover', 'expunge'],
-      },
       'main.destroyed/row': {
         extraKeys: [],
         activeKeys: ['recover', 'expunge'],
@@ -198,41 +193,12 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['creat.baremetal.instance', 'start', 'stop'],
         activeKeys: ['rebort', 'virtualization.tag.and.attribute', 'tag.management', 'virtualization.set.resource.attribute', 'delete'],
       },
-      'sub.baremetalInstance.tag/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.baremetalInstance.tag/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.tag/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.tag/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
       'virtualization.dir/directory': {
         extraKeys: [],
         activeKeys: ['start', 'stop', 'rebort', 'open.console', 'edit', 'virtualization.tag.and.attribute', 'tag.management', 'virtualization.set.resource.attribute', 'delete'],
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('baremetal-instance', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

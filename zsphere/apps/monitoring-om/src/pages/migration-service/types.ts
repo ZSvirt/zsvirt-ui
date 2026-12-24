@@ -40,6 +40,7 @@ export interface MigrationServiceInfo {
   taskCount: number;
   startTime: string;
   vddkUploaded?: boolean;
+  vddkUploadStatus?: VddkUploadStatus;
   firstGatewayVm?: FirstGatewayVmInfo;
 }
 
@@ -65,3 +66,10 @@ export interface UpgradeTask {
 }
 
 export type ConfirmModalType = "ReuploadConfirmation" | null;
+
+export type VddkTerminalUploadStatus = "NOT_UPLOADED" | "UPLOADED";
+
+export type VddkUploadStatus =
+  | VddkTerminalUploadStatus
+  | "UPLOADING"
+  | "UNAVAILABLE";

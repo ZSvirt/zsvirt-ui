@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common'
 import { LongJobService } from '@/common/long-job/long-job.service'
 import { OperationLogActionModule } from '@/zsphere-administration/operation-log/action/_modules'
 
+import { ChangeVolumeEncryptionService } from './change-volume-encryption'
 import { ChangeVolumeStateService } from './change-volume-state'
 import { CreateDataVolumeService } from './create'
 import { CreateDataVolumeFromVolumeTempalteService } from './create-from-volume-template'
@@ -20,6 +21,7 @@ import { UpdateVolumeService } from './update-volume'
   imports: [OperationLogActionModule],
   providers: [
     LongJobService,
+    ChangeVolumeEncryptionService,
     ChangeVolumeStateService,
     SetVolumeQosService,
     DeleteVolumeQosService,
@@ -34,6 +36,7 @@ import { UpdateVolumeService } from './update-volume'
     CreateDataVolumeFromVolumeTempalteService,
   ],
   exports: [
+    ChangeVolumeEncryptionService,
     ChangeVolumeStateService,
     SetVolumeQosService,
     DeleteVolumeQosService,

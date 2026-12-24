@@ -8,5 +8,4 @@ export enum WidgetsType {
   alarmInfo = "alarm-info",
   billingStatistics = "billing-statistics",
   quotaUsage = "quota-usage",
-  inspection = "inspection",
 }

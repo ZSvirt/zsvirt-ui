@@ -11,6 +11,7 @@ jest.mock('./long-job-extend', () => ({
   default: class LongJobExtend {}
 }))
 
+import { UploadPackageTargetNotReadyError } from '@/common/upload-package/upload-package-target-not-ready.error'
 import { AddVddkPackageService } from './add-vddk-package'
 
 describe('AddVddkPackageService', () => {
@@ -23,13 +24,13 @@ describe('AddVddkPackageService', () => {
     const service = new AddVddkPackageService()
     const customCall = jest.fn().mockResolvedValue({ actionId: 'action-vddk-1' })
 
-    service.longJobExtend = { customCall } as any
+    service.longJobExtend = { customCall } as unknown as AddVddkPackageService['longJobExtend']
     service.getZMigrateGatewayVmInstancesAction = {
       call: jest.fn().mockResolvedValue({
         managementVmInstanceUuid,
         gatewayVmInstances
       })
-    } as any
+    } as unknown as AddVddkPackageService['getZMigrateGatewayVmInstancesAction']
 
     return { service, customCall }
   }
@@ -39,7 +40,7 @@ describe('AddVddkPackageService', () => {
 
     await service.addVddkPackage({
       payload: {
-        url: 'upload://VMware-vix-disklib.tar.gz'
+        url: 'upload://VMware-vix-disklib-vddk.zip'
       },
       action: {
         actionId: 'action-vddk-1',
@@ -50,34 +51,49 @@ describe('AddVddkPackageService', () => {
     expect(service.getZMigrateGatewayVmInstancesAction.call).toHaveBeenCalledWith({})
     expect(customCall).toHaveBeenCalledTimes(1)
 
-    const [actionName, jobName, jobData, actionId, url, resourceType, resolveTarget] =
+    const [actionName, jobName, jobData, actionId, url, resourceType, strategy] =
       customCall.mock.calls[0]
 
     expect(actionName).toBe('上传 VDDK')
     expect(jobName).toBe('APIUploadSoftwarePackageToVmMsg')
     expect(JSON.parse(jobData)).toEqual({
       type: 'ZMigrate',
-      url: 'upload://VMware-vix-disklib.tar.gz',
+      url: 'upload://VMware-vix-disklib-vddk.zip',
       vmInstanceUuid: 'management-vm-1'
     })
     expect(actionId).toBe('action-vddk-1')
-    expect(url).toBe('upload://VMware-vix-disklib.tar.gz')
+    expect(url).toBe('upload://VMware-vix-disklib-vddk.zip')
     expect(resourceType).toBe('MigrationService')
 
-    expect(
-      resolveTarget({
+    const targetNotReadyError = (() => {
+      try {
+        strategy.normalizeTarget({
+          realUuid: 'long-job-1',
+          uploadTaskUuid: 'upload-task-1',
+          success: true
+        })
+      } catch (error) {
+        return error
+      }
+    })()
+    expect(targetNotReadyError).toBeInstanceOf(UploadPackageTargetNotReadyError)
+    expect(targetNotReadyError).toMatchObject({ message: 'VDDK upload target is unavailable' })
+    expect(() =>
+      strategy.normalizeTarget({
         uploadTaskUuid: 'upload-task-1',
-        success: true
+        uploadUrl: 'http://example.com/vddk-upload'
       })
-    ).toBeUndefined()
+    ).toThrow('VDDK upload long job uuid is unavailable')
     expect(
-      resolveTarget({
+      strategy.normalizeTarget({
+        realUuid: 'long-job-1',
         uploadTaskUuid: 'upload-task-1',
         uploadUrl: 'http://example.com/vddk-upload',
         success: true
       })
     ).toEqual({
       artifactUuid: 'upload-task-1',
+      realUuid: 'long-job-1',
       uploadUrl: 'http://example.com/vddk-upload'
     })
   })

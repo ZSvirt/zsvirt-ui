@@ -1,6 +1,5 @@
 import { gql } from "@apollo/client";
-import { Button } from "@zstack/design";
-import { Tooltip } from "@zstack/design";
+import { Button, Tooltip } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { useActionConfig } from "@zstack/zsphere-engine/src/snapshot";
 import type { IOption } from "@zstack/zsphere-engine/src/snapshot/useActionConfig";
@@ -24,9 +23,11 @@ import DeleteAction from "../action/delete-modal";
 import RevertAction from "../action/revert";
 import EditAction from "../action/update-modal";
 import {
+  verifyCreateVmBySnapshot,
   verifyDelete,
   verifyIsShareable,
   verifyMemorySnapshot,
+  verifyRevertSnapshotSelection,
   verifyStart,
   verifyStop,
 } from "../action/validator";
@@ -59,6 +60,7 @@ const queryVolumeSnapshotGroup = gql`
       total
       list {
         uuid
+        incomplete
         name
         description
         snapshotCount
@@ -69,6 +71,9 @@ const queryVolumeSnapshotGroup = gql`
           name
           state
           type
+          encrypted
+          hasEncryptionResource
+          keyLastOpDate
           rootVolumeUuid
           attachedShareableVolumeUuidList
           haveScsiLun
@@ -82,6 +87,7 @@ const queryVolumeSnapshotGroup = gql`
             uuid
             lastAttachDate
             isShareable
+            encrypted
           }
           primaryStorage {
             type
@@ -347,7 +353,7 @@ export default () => {
               });
             }
           },
-          preValidators: [verifyIsShareable],
+          preValidators: [verifyIsShareable, verifyRevertSnapshotSelection],
         },
         {
           key: "edit.name.description",
@@ -371,15 +377,16 @@ export default () => {
         {
           key: "create.vm",
           icon: "plus",
-          validators: [verifyMemorySnapshot],
-          tooltip: (
-            <div>
-              {intl.formatMessage({
-                id: "snapShot.action.create.vm.tooltip",
-                defaultMessage: "The current snapshot contains a memory snapshot. You cannot create new virtual machines.",
-              })}
-            </div>
-          ),
+          validators: [verifyCreateVmBySnapshot],
+          tooltip: ({ selectedList }) =>
+            selectedList?.some((item) => !verifyMemorySnapshot(item)) ? (
+              <div>
+                {intl.formatMessage({
+                  id: "snapShot.action.create.vm.tooltip",
+                  defaultMessage: "The current snapshot contains a memory snapshot. You cannot create new virtual machines.",
+                })}
+              </div>
+            ) : undefined,
           ActionWrapper: CreateVmBySnapshot,
         },
       ];

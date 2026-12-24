@@ -28,6 +28,7 @@ interface ContentAnalysis {
 }
 
 export interface SmartTipProps {
+  testId?: string;
   /** 提示内容（字符串或 ReactNode） */
   content: React.ReactNode | string;
   /** 是否为 Markdown 格式（Markdown 内容强制使用 Popover） */
@@ -187,6 +188,7 @@ function analyzeContent(
  * ```
  */
 export const SmartTip: React.FC<SmartTipProps> = ({
+  testId,
   content,
   markdown,
   title,
@@ -239,6 +241,7 @@ export const SmartTip: React.FC<SmartTipProps> = ({
         <span className={cn("inline-flex items-center gap-1", className)}>
           {children}
           <InfoPopover
+            testId={testId}
             content={renderedContent}
             title={title}
             side={popoverSide}
@@ -255,6 +258,7 @@ export const SmartTip: React.FC<SmartTipProps> = ({
     // replace 模式：用 InfoPopover 包裹 children
     return (
       <InfoPopover
+        testId={testId}
         content={renderedContent}
         title={title}
         side={popoverSide}

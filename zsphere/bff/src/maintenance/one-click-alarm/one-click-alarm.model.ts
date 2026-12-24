@@ -68,13 +68,13 @@ export class OneClickAlarmTemplate {
   comparisonOperator: string
 
   @Field(() => [NotifyObject], { nullable: true })
-  actions: [NotifyObject]
+  actions: NotifyObject[]
 
   @Field(() => [String], { nullable: true })
-  actionsName: [string]
+  actionsName: string[]
 
   @Field(() => [TemplateEndPoint], { nullable: true })
-  endPoint?: [TemplateEndPoint]
+  endPoint?: TemplateEndPoint[]
 
   @Field(() => String, { nullable: true })
   metricName: string

@@ -1,6 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common'
 
-import { CreatePortMirrorSessionAction } from '@/api/zstack/CreatePortMirrorSessionAction'
 import { QueryPortMirrorSessionAction } from '@/api/zstack/QueryPortMirrorSessionAction'
 import { ActionService } from '@/base/action-service'
 import { QueryAction } from '@/common/model/action-query.model'
@@ -9,7 +8,6 @@ import { QueryVmNicService } from '@/zsphere-resource/vm-nic/query/query.service
 @Injectable()
 export class PortMirrorSessionService extends ActionService {
   @Inject() queryPortMirrorSessionAction: QueryPortMirrorSessionAction
-  @Inject() createPortMirrorSessionAction: CreatePortMirrorSessionAction
   @Inject() queryVmNicService: QueryVmNicService
 
   async getPortMirrorSessionList(params: QueryAction) {

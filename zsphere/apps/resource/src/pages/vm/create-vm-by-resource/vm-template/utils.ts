@@ -260,6 +260,7 @@ export const transformParams = (
     description,
     templatedVmInstanceUuid: vmTemplate?.[0]?.uuid,
     count,
+    vmEncryption: params.vmEncryption,
     platform: guest,
     guestOsType: os,
 
@@ -677,6 +678,16 @@ export const transformParams = (
       }
       dataDiskList[Number(key.split("-")[1])].diskSharable = diskShare;
     }
+    if (key.indexOf("diskEncryption-") !== -1) {
+      const diskEncryption = params[key];
+      const diskIndex = Number(key.split("-")[1]);
+      if (params[`diskCreateType-${diskIndex}`] !== "rdm") {
+        if (!dataDiskList[diskIndex]) {
+          dataDiskList[diskIndex] = {};
+        }
+        dataDiskList[diskIndex].encrypted = diskEncryption;
+      }
+    }
 
     if (key.indexOf("volumeStoragePool-") !== -1) {
       const volumeStoragePool = params[key];
@@ -966,7 +977,7 @@ export const transformParams = (
 
       dataDiskList.forEach((disk: any) => {
         if (includes(["new", "image"], disk.createType)) {
-          disk.name = `${name}-${nameIndex}`;
+          disk.name = `${vmName}-${nameIndex}`;
           nameIndex++;
         }
       });
@@ -1078,6 +1089,9 @@ export const transformParams = (
             if (item?.diskSize) {
               newResult.size = item.diskSize;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -1101,6 +1115,9 @@ export const transformParams = (
             if (item?.templateUuid) {
               newResult.templateUuid = item.templateUuid;
             }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
+            }
             if (diskTags) {
               newResult.systemTags = diskTags;
             }
@@ -1113,6 +1130,9 @@ export const transformParams = (
 
             if (item?.createDiskUuid) {
               newResult.sourceUuid = item?.createDiskUuid;
+            }
+            if (typeof item?.encrypted === "boolean") {
+              newResult.encrypted = item.encrypted;
             }
             return newResult;
           }

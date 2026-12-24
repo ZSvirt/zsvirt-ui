@@ -11,7 +11,13 @@ import { usePersistFn } from "ahooks";
 import React, { useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 
-import { inspectBaremetalChassis } from "../../../gql/baremetal-chassis.gql";
+const INSPECT_BAREMETAL_CHASSIS = gql`
+  mutation inspectBaremetalChassis($input: InspectBaremetalChassisInput!) {
+    inspectBaremetalChassis(input: $input) {
+      actionId
+    }
+  }
+`;
 
 const QUERY_BAREMETAL_PXE_SERVER_LIST = gql`
   query baremetalPxeServerList(
@@ -88,7 +94,7 @@ const Action: React.FC<IActionWrapperProps<BaremetalChassis>> = ({
 
   const onOk = () => {
     doAction({
-      mutation: inspectBaremetalChassis,
+      mutation: INSPECT_BAREMETAL_CHASSIS,
       payload: selectedList.map(({ uuid }) => ({
         uuid,
       })),

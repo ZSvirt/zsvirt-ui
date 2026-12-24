@@ -10,13 +10,16 @@ import {
   AttachUsbDeviceToVmAction,
   AttachUsbDeviceToVmResult
 } from '@/api/zstack/AttachUsbDeviceToVmAction'
+import { Op } from '@/api/zstack/base/query-base'
 import {
   CreateVmInstanceAction,
   CreateVmInstanceResult as ICreateVmInstanceResult
 } from '@/api/zstack/CreateVmInstanceAction'
+import { QueryImageAction } from '@/api/zstack/QueryImageAction'
 import { SetVmClockTrackAction } from '@/api/zstack/SetVmClockTrackAction'
 import { SetVmMonitorNumberAction } from '@/api/zstack/SetVmMonitorNumberAction'
 import { SetVmNumaAction } from '@/api/zstack/SetVmNumaAction'
+import { StartVmInstanceAction } from '@/api/zstack/StartVmInstanceAction'
 import { UpdateResourceConfigAction } from '@/api/zstack/UpdateResourceConfigAction'
 import { ActionService } from '@/base/action-service'
 import { ImagePlatform, VmCreationStrategy, VolumeProvisioningStrategy } from '@/common/enum'
@@ -134,6 +137,9 @@ export class DiskAO {
 
   @Field(() => [String], { nullable: true })
   systemTags?: string[]
+
+  @Field(() => Boolean, { nullable: true })
+  encrypted?: boolean
 }
 
 @InputType()
@@ -176,6 +182,12 @@ export class TpmDeviceConfig {
 export class VmDevicesConfig {
   @Field(() => TpmDeviceConfig, { nullable: true })
   tpm?: TpmDeviceConfig
+}
+
+@InputType()
+export class CreateInstanceDiskPayload {
+  @Field(() => Boolean, { nullable: true })
+  encrypted?: boolean
 }
 
 @InputType()
@@ -234,6 +246,9 @@ export class CreateInstancePayload {
   @Field(() => [String], { nullable: true })
   rootVolumeSystemTags?: string[]
 
+  @Field(() => Boolean, { nullable: true })
+  rootVolumeEncrypted?: boolean
+
   @Field(() => [Float], { nullable: true })
   dataDiskSizes?: number[]
 
@@ -277,6 +292,12 @@ export class CreateInstancePayload {
 
   @Field(() => VmDevicesConfig, { nullable: true })
   devices?: VmDevicesConfig
+
+  @Field(() => CreateInstanceDiskPayload, { nullable: true })
+  disk?: CreateInstanceDiskPayload
+
+  @Field(() => Boolean, { nullable: true })
+  vmEncryption?: boolean
 
   @Field(() => [ZSVUSBConfig], { nullable: true })
   vmUSBConfig?: ZSVUSBConfig[]
@@ -576,6 +597,8 @@ interface AttachTagToVmInstanceServiceParam {
 
 export class CreateInstanceService extends ActionService {
   @Inject() private createVmInstanceAction: CreateVmInstanceAction
+  @Inject() private startVmInstanceAction: StartVmInstanceAction
+  @Inject() private queryImageAction: QueryImageAction
   @Inject() private attachEipAction: AttachEipAction
   @Inject() private attachTagToResourcesAction: AttachTagToResourcesAction
   @Inject() setVmCleanTrafficService: SetVmCleanTrafficService
@@ -619,8 +642,13 @@ export class CreateInstanceService extends ActionService {
     vmPayload: CreateInstancePayload,
     info
   ) {
+    // 创建接口内部会直接启动；先完成关机态配置，确保首次启动使用用户设置。
+    let bootOrders = vmPayload.bootOrders?.filter(order => order !== 'Empty') ?? []
+    const startAfterCreate =
+      (vmPayload.strategy ?? VmCreationStrategy.InstantStart) === VmCreationStrategy.InstantStart &&
+      Boolean(vmPayload.vdiMonitorNumber || bootOrders.length)
     const vmResp: ICreateVmInstanceResult = await this.createVmInstanceAction.call(
-      vmParam,
+      startAfterCreate ? { ...vmParam, strategy: VmCreationStrategy.CreateStopped } : vmParam,
       _cloneDeep(info)
     )
     const vm = vmResp?.inventory
@@ -665,6 +693,27 @@ export class CreateInstanceService extends ActionService {
     //   })
     // )
 
+    // 没有显式引导顺序时，保留创建 ISO 虚拟机首次从光驱引导的默认行为。
+    let bootOrderOnce = false
+    if (startAfterCreate && bootOrders.length === 0) {
+      let bootFromIso = vmPayload.cdromList.slice(0, 3).some(cdrom => Boolean(cdrom.isoUuid))
+      if (vm.imageUuid) {
+        const result = await this.queryImageAction.call(
+          { conditions: [{ key: 'uuid', op: Op.eq, value: vm.imageUuid }], fields: ['mediaType'] },
+          _cloneDeep(info)
+        )
+        const image: { mediaType?: string } | undefined = result.inventories?.[0]
+        if (!image?.mediaType) {
+          throw new Error(`Cannot determine the initial boot device for VM ${vm.uuid}`)
+        }
+        bootFromIso = image.mediaType === 'ISO'
+      }
+      if (bootFromIso) {
+        bootOrders = ['CdRom']
+        bootOrderOnce = true
+      }
+    }
+
     const configTasks = []
     //走配置的task在这里做，要拿到vmuuid再改：
     if (vmPayload?.vdiMonitorNumber) {
@@ -680,13 +729,13 @@ export class CreateInstanceService extends ActionService {
     }
 
     //引导选项-bootOrders
-    if (vmPayload?.bootOrders && vmPayload?.bootOrders?.length !== 0) {
+    if (vmPayload.bootOrders?.length || bootOrders.length) {
       configTasks.push(
         this.setVmBootOrderService.actionFn(
           {
             uuid: vm?.uuid,
-            bootOrder: vmPayload?.bootOrders?.filter(it => it !== 'Empty'),
-            systemTags: []
+            bootOrder: bootOrders,
+            systemTags: bootOrderOnce ? ['bootOrderOnce::true'] : []
           },
           _cloneDeep(info).taskId,
           _cloneDeep(info).actionId
@@ -720,6 +769,13 @@ export class CreateInstanceService extends ActionService {
     }
 
     await Promise.all(configTasks)
+
+    if (startAfterCreate) {
+      await this.startVmInstanceAction.call(
+        { uuid: vm.uuid, hostUuid: vm.lastHostUuid },
+        _cloneDeep(info)
+      )
+    }
 
     const subActionResults: {
       attachUsbDeviceToVmAction: PromiseSettledResult<AttachUsbDeviceToVmResult>[]
@@ -842,12 +898,19 @@ export class CreateInstanceService extends ActionService {
         param.devices = actionParam.devices
       }
 
+      if (typeof actionParam.vmEncryption === 'boolean') {
+        param.vmEncryption = actionParam.vmEncryption
+      }
+
       const rootDiskAos = {
         boot: true,
         platform: actionParam.platform,
         guestOsType: actionParam.guestOsType,
         architecture: actionParam.architecture,
-        systemTags: actionParam.virtio ? [`driver::virtio`] : []
+        systemTags: actionParam.virtio ? [`driver::virtio`] : [],
+        ...(typeof actionParam.rootVolumeEncrypted === 'boolean'
+          ? { encrypted: actionParam.rootVolumeEncrypted }
+          : {})
       }
 
       param.diskAOs = (

@@ -1,5 +1,15 @@
 import { SCHEDULE_CRON_OPTIONS } from '@nestjs/schedule/dist/schedule.constants'
 
+jest.mock('./upload-session.service', () => ({
+  UploadSessionService: class UploadSessionService {
+    expireStaleSessions() {}
+    markStaleUploadingSessions() {}
+    reconcileTerminalLongJobSessions() {}
+    processRetryWaitingSessions() {}
+    cleanupTerminalSessions() {}
+  }
+}))
+
 import { UploadSessionCronService } from './upload-session-cron.service'
 import { UploadSessionService } from './upload-session.service'
 

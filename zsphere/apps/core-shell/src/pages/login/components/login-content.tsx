@@ -5,10 +5,11 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
   Input,
 } from "@zstack/design";
-import { Icon } from "@zstack/icon";
+import { Icon, IconEye, IconEyeOff, IconLockFill, IconPersonFill } from "@zstack/icon";
 import type { GetLoginCaptchaResp } from "@zstack/zsphere-types/graphql";
 import { Tabs } from "antd";
 import React, { useState } from "react";
@@ -94,11 +95,17 @@ const LoginContent: React.FC<LoginContentProps> = ({
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormControl>
-                    <div className={inputContainerClass}>
-                      <span className={iconContainerClass}>
-                        <Icon className={style.inputPrefixIcon} type="person-fill" />
-                      </span>
+                  <FormLabel className="sr-only">
+                    {intl.formatMessage({
+                      id: "username",
+                      defaultMessage: "Username",
+                    })}
+                  </FormLabel>
+                  <div className={inputContainerClass}>
+                    <span className={iconContainerClass}>
+                      <IconPersonFill className={style.inputPrefixIcon} />
+                    </span>
+                    <FormControl>
                       <input
                         {...field}
                         type="text"
@@ -107,8 +114,8 @@ const LoginContent: React.FC<LoginContentProps> = ({
                         autoComplete="username"
                         className={inputClass}
                       />
-                    </div>
-                  </FormControl>
+                    </FormControl>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -120,30 +127,36 @@ const LoginContent: React.FC<LoginContentProps> = ({
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormControl>
-                    <div className={inputContainerClass}>
-                      <span className={iconContainerClass}>
-                        <Icon className={style.inputPrefixIcon} type="lock-fill" />
-                      </span>
+                  <FormLabel className="sr-only">
+                    {intl.formatMessage({
+                      id: "password",
+                      defaultMessage: "Password",
+                    })}
+                  </FormLabel>
+                  <div className={inputContainerClass}>
+                    <span className={iconContainerClass}>
+                      <IconLockFill className={style.inputPrefixIcon} />
+                    </span>
+                    <FormControl>
                       <input
                         {...field}
                         type={showPassword ? "text" : "password"}
                         data-testid="password"
-                        autoComplete="password"
+                        autoComplete="current-password"
                         className={`${inputClass} ${style.password}`}
                       />
-                      <span
-                        onClick={() => setShowPassword(!showPassword)}
-                        className={`${iconContainerClass} cursor-pointer`}
-                      >
-                        {showPassword ? (
-                          <Icon className="hover:text-neutral-700" type="eye" />
-                        ) : (
-                          <Icon className="hover:text-neutral-700" type="eye-off" />
-                        )}
-                      </span>
-                    </div>
-                  </FormControl>
+                    </FormControl>
+                    <span
+                      onClick={() => setShowPassword(!showPassword)}
+                      className={`${iconContainerClass} cursor-pointer`}
+                    >
+                      {showPassword ? (
+                        <IconEye className="hover:text-neutral-700" />
+                      ) : (
+                        <IconEyeOff className="hover:text-neutral-700" />
+                      )}
+                    </span>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

@@ -1,35 +1,36 @@
 import { gql } from "@apollo/client";
-import { Form, useMetricNameConfig } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
+import { useMetricNameConfig } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type {
   ZWatchAlarmVO,
   SubscribeEventPayload as ISubscribeEventPayload,
-  BasicEndPoint as IBasicEndPoint,
 } from "@zstack/zsphere-types/graphql";
 import type { FC } from "react";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import EVENTS_JSON from "../constant/Events.json";
-import type { initialValuesByBasicConfig } from "./basic-config";
 import BasicConfig from "./basic-config";
+import {
+  createModifyEventAlarmSchema,
+  type ModifyEventAlarmFormValues,
+} from "./schema";
 
-export interface IFormData {
-  baseConfig?: typeof initialValuesByBasicConfig;
-}
 const EVENTS: any = EVENTS_JSON;
 
 const Action: FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
   visible,
   setVisible,
-  source,
   selectedList,
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
   const { translateEventName } = useMetricNameConfig();
 
   interface LabelItem {
@@ -50,6 +51,30 @@ const Action: FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
     }
   `;
 
+  const defaultValues = useMemo<ModifyEventAlarmFormValues>(
+    () => ({
+      namespace: selectedList?.[0]?.namespace ?? "",
+      eventName: selectedList?.[0]?.eventName ?? "",
+      actions: [],
+      labels: {},
+      emergencyLevel: selectedList?.[0]?.emergencyLevel ?? "Important",
+    }),
+    [selectedList],
+  );
+  const schema = useMemo(() => createModifyEventAlarmSchema(intl), [intl]);
+  const form = useForm<ModifyEventAlarmFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
+
   const updateSubscribeEvent = gql`
     mutation updateSubscribeEvent($input: UpdateSubscribeEventInput!) {
       updateSubscribeEvent(input: $input) {
@@ -59,9 +84,10 @@ const Action: FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
   `;
 
   const onOk = useCallback(
-    async (formData: any) => {
+    async (formData: ModifyEventAlarmFormValues) => {
       try {
-        const { labels, actions, namespace, eventName, ...params } = formData;
+        const { labels, actions, namespace, eventName, ...rest } = formData;
+        const params: Record<string, unknown> = { ...rest };
         const _labels: Array<LabelItem> = labels
           ? Object.keys(labels)?.map((label) => {
               return {
@@ -71,21 +97,28 @@ const Action: FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
               };
             })
           : [];
-        const _actions: Array<any> = actions
-          ?.map((action: IBasicEndPoint) => action?.topic?.uuid)
-          ?.map((uuid: string) => {
+        const _actions = actions
+          ?.map((action) => {
+            const endpoint = action as { topic?: { uuid?: string } };
+            return endpoint?.topic?.uuid;
+          })
+          ?.filter((uuid): uuid is string => Boolean(uuid))
+          ?.map((uuid) => {
             return {
               actionType: "sns",
               actionUuid: uuid,
             };
           });
+        const namespaceKey = namespace ?? "";
+        const eventNameKey = eventName ?? "";
         params.actions = _actions;
         params.labels = _labels;
-        params.eventName = eventName;
-        params.namespace = EVENTS[namespace]?.[eventName]?.namespace; // 针对 FaultMountPointOnHost 这种特殊条目特殊处理
+        params.eventName = eventNameKey;
+        params.namespace =
+          EVENTS[namespaceKey]?.[eventNameKey]?.namespace ?? namespaceKey; // 针对 FaultMountPointOnHost 这种特殊条目特殊处理
 
         delete params.targetHost;
-        const payload: ISubscribeEventPayload = params;
+        const payload = params as ISubscribeEventPayload;
         if (selectedList?.[0]?.uuid) {
           doAction({
             mutation: updateSubscribeEvent,
@@ -116,12 +149,12 @@ const Action: FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
         // ignore
       }
     },
-    [doAction, intl, subscribeEvent],
+    [doAction, intl, selectedList, subscribeEvent, updateSubscribeEvent],
   );
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       title={title}
       visible={visible}
       setVisible={setVisible}
@@ -133,7 +166,7 @@ const Action: FC<IActionWrapperProps<ZWatchAlarmVO>> = ({
         selectedList?.[0]?.eventName ?? "",
       )}
     >
-      <Form form={form}>
+      <Form {...form}>
         <BasicConfig init={selectedList?.[0] as any} form={form} />
       </Form>
     </DialogForm>

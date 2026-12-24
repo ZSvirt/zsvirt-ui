@@ -139,6 +139,7 @@ import { ChangeVmNicStateAction } from "./ChangeVmNicStateAction";
 import { ChangeVmNicTypeAction } from "./ChangeVmNicTypeAction";
 import { ChangeVmPasswordAction } from "./ChangeVmPasswordAction";
 import { ChangeVmSchedulingRuleStateAction } from "./ChangeVmSchedulingRuleStateAction";
+import { ChangeVolumeEncryptionAction } from "./ChangeVolumeEncryptionAction";
 import { ChangeVolumeStateAction } from "./ChangeVolumeStateAction";
 import { ChangeZoneStateAction } from "./ChangeZoneStateAction";
 import { CheckBaremetalChassisConfigFileAction } from "./CheckBaremetalChassisConfigFileAction";
@@ -455,6 +456,7 @@ import { GetLicenseAddOnsAction } from "./GetLicenseAddOnsAction";
 import { GetLicenseInfoAction } from "./GetLicenseInfoAction";
 import { GetLicenseRecordsAction } from "./GetLicenseRecordsAction";
 import { GetLicenseUKeyStatusAction } from "./GetLicenseUKeyStatusAction";
+import { GetLicenseUsagesAction } from './GetLicenseUsagesAction';
 import { GetLocalStorageHostDiskCapacityAction } from "./GetLocalStorageHostDiskCapacityAction";
 import { GetLogConfigurationAction } from "./GetLogConfigurationAction";
 import { GetLoginCaptchaAction } from "./GetLoginCaptchaAction";
@@ -492,10 +494,13 @@ import { GetSharedBlockCandidateAction } from "./GetSharedBlockCandidateAction";
 import { GetSignatureServerEncryptPublicKeyAction } from "./GetSignatureServerEncryptPublicKeyAction";
 import { GetTaskProgressAction } from "./GetTaskProgressAction";
 import { GetTaskProgressActionBase } from "./GetTaskProgressActionBase";
+import { GetTelemetryConsentAction } from "./GetTelemetryConsentAction";
+import { GetTelemetrySettingAction } from "./GetTelemetrySettingAction";
 import { GetTrashOnBackupStorageAction } from "./GetTrashOnBackupStorageAction";
 import { GetTrashOnPrimaryStorageAction } from "./GetTrashOnPrimaryStorageAction";
 import { GetTwoFactorAuthenticationSecretAction } from "./GetTwoFactorAuthenticationSecretAction";
 import { GetTwoFactorAuthenticationStateAction } from "./GetTwoFactorAuthenticationStateAction";
+import { QueryTwoFactorAuthenticationAction } from "./QueryTwoFactorAuthenticationAction";
 import { GetUploadSoftwarePackageJobDetailsAction } from "./GetUploadSoftwarePackageJobDetailsAction";
 import { GetUsbDeviceCandidatesForAttachingVmAction } from "./GetUsbDeviceCandidatesForAttachingVmAction";
 import { GetVersionAction } from "./GetVersionAction";
@@ -517,8 +522,8 @@ import { GetVmvNUMATopologyAction } from "./GetVmvNUMATopologyAction";
 import { GetVolumeCapabilitiesAction } from "./GetVolumeCapabilitiesAction";
 import { GetVolumeIoThreadPinAction } from "./GetVolumeIoThreadPinAction";
 import { GetVolumeQosAction } from "./GetVolumeQosAction";
+import { GetVolumeSnapshotGroupTreeAction } from './GetVolumeSnapshotGroupTreeAction';
 import { GetVolumeSnapshotSizeAction } from "./GetVolumeSnapshotSizeAction";
-import { GetVpcVRouterNetworkServiceStateAction } from "./GetVpcVRouterNetworkServiceStateAction";
 import { GetZMigrateGatewayVmInstancesAction } from './GetZMigrateGatewayVmInstancesAction';
 import { GetZMigrateInfosAction } from './GetZMigrateInfosAction';
 import { GetZStoneCapabilityAction } from "./GetZStoneCapabilityAction";
@@ -588,6 +593,7 @@ import { QueryL2NetworkAction } from "./QueryL2NetworkAction";
 import { QueryL2VxlanNetworkPoolAction } from "./QueryL2VxlanNetworkPoolAction";
 import { QueryL3NetworkAction } from "./QueryL3NetworkAction";
 import { QueryLdapServerAction } from "./QueryLdapServerAction";
+import { QueryLicenseAuthorizedNodeAction } from "./QueryLicenseAuthorizedNodeAction";
 import { QueryLogServerAction } from './QueryLogServerAction';
 import { QueryLongJobAction } from "./QueryLongJobAction";
 import { QueryLongJobActionBase } from "./QueryLongJobActionBase";
@@ -897,6 +903,7 @@ import { UpdateStackTemplateAction } from "./UpdateStackTemplateAction";
 import { UpdateSubscribeEventAction } from "./UpdateSubscribeEventAction";
 import { UpdateSystemTagAction } from "./UpdateSystemTagAction";
 import { UpdateTagAction } from "./UpdateTagAction";
+import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
 import { UpdateTemplateConfigAction } from "./UpdateTemplateConfigAction";
 import { UpdateTemplatedVmInstanceAction } from "./UpdateTemplatedVmInstanceAction";
 import { UpdateThirdpartyAlertsAction } from "./UpdateThirdpartyAlertsAction";
@@ -949,10 +956,17 @@ import { GetTelemetryConsentAction } from "./GetTelemetryConsentAction";
 import { GetTelemetrySettingsAction } from "./GetTelemetrySettingsAction";
 import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
 
+import { QueryL2VirtualSwitchNetworkAction } from "./QueryL2VirtualSwitchNetworkAction";
+import { QueryZnsTenantRouterAction } from "./QueryZnsTenantRouterAction";
+import { UpdatePortGroupAction } from "./UpdatePortGroupAction";
+
 @Global()
 @Module({
   imports: [TransModule],
   providers: [
+    QueryL2VirtualSwitchNetworkAction,
+    QueryZnsTenantRouterAction,
+    UpdatePortGroupAction,
     WebhookCallbackService,
     CheckTelemetryUpdateAction,
     GetTelemetryConsentAction,
@@ -1096,6 +1110,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     ChangeVmNicTypeAction,
     ChangeVmPasswordAction,
     ChangeVmSchedulingRuleStateAction,
+    ChangeVolumeEncryptionAction,
     ChangeVolumeStateAction,
     ChangeZoneStateAction,
     CheckBaremetalChassisConfigFileAction,
@@ -1412,6 +1427,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     GetLicenseInfoAction,
     GetLicenseRecordsAction,
     GetLicenseUKeyStatusAction,
+    GetLicenseUsagesAction,
     GetLocalStorageHostDiskCapacityAction,
     GetLogConfigurationAction,
     GetLoginCaptchaAction,
@@ -1449,10 +1465,13 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     GetSignatureServerEncryptPublicKeyAction,
     GetTaskProgressAction,
     GetTaskProgressActionBase,
+    GetTelemetryConsentAction,
+    GetTelemetrySettingAction,
     GetTrashOnBackupStorageAction,
     GetTrashOnPrimaryStorageAction,
     GetTwoFactorAuthenticationSecretAction,
     GetTwoFactorAuthenticationStateAction,
+    QueryTwoFactorAuthenticationAction,
     GetUploadSoftwarePackageJobDetailsAction,
     GetUsbDeviceCandidatesForAttachingVmAction,
     GetVersionAction,
@@ -1474,8 +1493,8 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     GetVolumeCapabilitiesAction,
     GetVolumeIoThreadPinAction,
     GetVolumeQosAction,
+    GetVolumeSnapshotGroupTreeAction,
     GetVolumeSnapshotSizeAction,
-    GetVpcVRouterNetworkServiceStateAction,
     GetZMigrateGatewayVmInstancesAction,
     GetZMigrateInfosAction,
     GetZStoneCapabilityAction,
@@ -1545,6 +1564,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     QueryL2VxlanNetworkPoolAction,
     QueryL3NetworkAction,
     QueryLdapServerAction,
+    QueryLicenseAuthorizedNodeAction,
     QueryLogServerAction,
     QueryLongJobAction,
     QueryLongJobActionBase,
@@ -1854,6 +1874,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     UpdateSubscribeEventAction,
     UpdateSystemTagAction,
     UpdateTagAction,
+    UpdateTelemetryConsentAction,
     UpdateTemplateConfigAction,
     UpdateTemplatedVmInstanceAction,
     UpdateThirdpartyAlertsAction,
@@ -1901,6 +1922,9 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     ZceXTestConnectionAction
   ],
   exports: [
+    QueryL2VirtualSwitchNetworkAction,
+    QueryZnsTenantRouterAction,
+    UpdatePortGroupAction,
     WebhookCallbackService,
     CheckTelemetryUpdateAction,
     GetTelemetryConsentAction,
@@ -2044,6 +2068,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     ChangeVmNicTypeAction,
     ChangeVmPasswordAction,
     ChangeVmSchedulingRuleStateAction,
+    ChangeVolumeEncryptionAction,
     ChangeVolumeStateAction,
     ChangeZoneStateAction,
     CheckBaremetalChassisConfigFileAction,
@@ -2360,6 +2385,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     GetLicenseInfoAction,
     GetLicenseRecordsAction,
     GetLicenseUKeyStatusAction,
+    GetLicenseUsagesAction,
     GetLocalStorageHostDiskCapacityAction,
     GetLogConfigurationAction,
     GetLoginCaptchaAction,
@@ -2397,10 +2423,13 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     GetSignatureServerEncryptPublicKeyAction,
     GetTaskProgressAction,
     GetTaskProgressActionBase,
+    GetTelemetryConsentAction,
+    GetTelemetrySettingAction,
     GetTrashOnBackupStorageAction,
     GetTrashOnPrimaryStorageAction,
     GetTwoFactorAuthenticationSecretAction,
     GetTwoFactorAuthenticationStateAction,
+    QueryTwoFactorAuthenticationAction,
     GetUploadSoftwarePackageJobDetailsAction,
     GetUsbDeviceCandidatesForAttachingVmAction,
     GetVersionAction,
@@ -2422,8 +2451,8 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     GetVolumeCapabilitiesAction,
     GetVolumeIoThreadPinAction,
     GetVolumeQosAction,
+    GetVolumeSnapshotGroupTreeAction,
     GetVolumeSnapshotSizeAction,
-    GetVpcVRouterNetworkServiceStateAction,
     GetZMigrateGatewayVmInstancesAction,
     GetZMigrateInfosAction,
     GetZStoneCapabilityAction,
@@ -2493,6 +2522,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     QueryL2VxlanNetworkPoolAction,
     QueryL3NetworkAction,
     QueryLdapServerAction,
+    QueryLicenseAuthorizedNodeAction,
     QueryLogServerAction,
     QueryLongJobAction,
     QueryLongJobActionBase,
@@ -2802,6 +2832,7 @@ import { UpdateTelemetryConsentAction } from "./UpdateTelemetryConsentAction";
     UpdateSubscribeEventAction,
     UpdateSystemTagAction,
     UpdateTagAction,
+    UpdateTelemetryConsentAction,
     UpdateTemplateConfigAction,
     UpdateTemplatedVmInstanceAction,
     UpdateThirdpartyAlertsAction,

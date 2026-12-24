@@ -1,4 +1,4 @@
-import { Checkbox } from "@zstack/design";
+import { Checkbox, Tooltip } from "@zstack/design";
 import { getZoneUuidBySource } from "@zstack/virtualization-resource/src/pages/vm/create/hooks/get-zoneuuid";
 import {
   InputNumber,
@@ -18,6 +18,15 @@ import {
   HaAlertItem,
   RunInPosition,
 } from "zsv_resource_shared/vm/mf-index";
+
+import {
+  enableDiskEncryptionForCurrentDisks,
+  isVmEncryptionEnabled,
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_INHERITED_FIELD,
+  VM_ENCRYPTION_FIELD,
+} from "../../../create/encryption-ui";
 
 import styles from "./style.module.less";
 
@@ -68,6 +77,15 @@ export const fieldsNeedsValidateInBasic = ["name", "count"];
 const BasicPart: React.FC<IProps> = ({ form, source }) => {
   const intl = useIntl();
   const { currentUser } = usePlatformStore();
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
+  const isForcedEncryption = isVmEncryptionEnabled(source);
+  const vmEncryptionDisabled = isForcedEncryption || !hasDefaultKeyProvider;
+  const vmEncryptionDisabledReason = isForcedEncryption
+    ? encryptionText.backupVmInherited
+    : !hasDefaultKeyProvider
+      ? encryptionText.defaultKeyProviderUnavailable
+      : undefined;
 
   const { isRequired, numberRange, commonNameRules, validatorUniqName } =
     useValidator(intl);
@@ -83,6 +101,17 @@ const BasicPart: React.FC<IProps> = ({ form, source }) => {
       });
     }
   }, [source, form]);
+
+  useEffect(() => {
+    if (isForcedEncryption) {
+      form.setFieldsValue({
+        [VM_ENCRYPTION_FIELD]: true,
+        [VM_ENCRYPTION_INHERITED_FIELD]: true,
+      });
+    } else {
+      form.setFieldsValue({ [VM_ENCRYPTION_INHERITED_FIELD]: false });
+    }
+  }, [form, isForcedEncryption]);
 
   return (
     <div className={styles.card}>
@@ -189,6 +218,34 @@ Specifies whether to automatically power on the virtual machine upon shutdown.
             </Item>
           );
         }}
+      </Item>
+
+      <Item
+        label={intl.formatMessage({
+          id: "vm.encryption",
+          defaultMessage: "虚拟机加密",
+        })}
+        icon="info"
+        iconTooltip={encryptionText.vmTooltip}
+        tooltip={vmEncryptionDisabledReason}
+      >
+        <Tooltip title={vmEncryptionDisabledReason}>
+          <span style={{ display: "inline-block" }}>
+            <Item name={VM_ENCRYPTION_FIELD} valuePropName="checked" noStyle>
+              <Switch
+                disabled={vmEncryptionDisabled}
+                onChange={(checked: boolean) => {
+                  if (checked) {
+                    form.setFieldsValue({
+                      [VM_ENCRYPTION_INHERITED_FIELD]: false,
+                    });
+                    enableDiskEncryptionForCurrentDisks(form);
+                  }
+                }}
+              />
+            </Item>
+          </span>
+        </Tooltip>
       </Item>
 
       <Item

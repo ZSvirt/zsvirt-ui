@@ -125,6 +125,9 @@ const Action: React.FC<IActionWrapperProps<ICephMon>> = ({
           <InputNumberField
             form={form}
             name="sshPort"
+            min={1}
+            max={65535}
+            precision={0}
             label={intl.formatMessage({
               id: "sshPort",
               defaultMessage: "SSH Port",

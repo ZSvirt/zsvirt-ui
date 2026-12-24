@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'addRule' | 'enable' | 'disable' | 'adjust.priority' | 'modify.rule' | 'deleteRule'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'addRule',
@@ -91,10 +90,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['addRule', 'enable', 'disable'],
         activeKeys: ['adjust.priority', 'deleteRule'],
       },
-      'main/header': {
-        extraKeys: [],
-        activeKeys: [],
-      },
       'main/row': {
         extraKeys: [],
         activeKeys: ['enable', 'disable', 'modify.rule', 'deleteRule'],
@@ -103,29 +98,8 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['addRule', 'enable', 'disable'],
         activeKeys: ['adjust.priority', 'deleteRule'],
       },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: ['deleteRule'],
-      },
-      'sub/toolbar': {
-        extraKeys: ['addRule', 'deleteRule'],
-        activeKeys: [],
-      },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('security-group-rule', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

@@ -2,6 +2,10 @@ import { gql, useQuery } from "@apollo/client";
 import { Tooltip } from "@zstack/design";
 import { Icon } from "@zstack/icon";
 import { getNicTypeByOs } from "@zstack/virtualization-resource/src/pages/vm/create/basic-config/os";
+import {
+  getDiskEncryptionField,
+  isDiskEncryptedResource,
+} from "@zstack/virtualization-resource/src/pages/vm/create/encryption-ui";
 import CdRomCard from "@zstack/virtualization-resource/src/pages/vm/create/hardware-and-config/hardware/cdrom";
 import CPUCard from "@zstack/virtualization-resource/src/pages/vm/create/hardware-and-config/hardware/cpu";
 import DiskCard from "@zstack/virtualization-resource/src/pages/vm/create/hardware-and-config/hardware/disk";
@@ -220,17 +224,22 @@ const HardwareInfo: React.FC<IProps> = ({ setOriginConfig, form, source }) => {
     policy: "Detach" | "Delete" = "Detach",
   ) => {
     const [itemList, setItemList] = getListByType(type);
-    itemList.find((it: HardwareItem) => it.key === key)!.remove = policy;
-    setOriginConfig((origin: any) => {
-      origin[`remove${key}`] = policy;
-      return origin;
-    });
-
-    setItemList(itemList);
+    if (type !== IHardwareType.Netcard) {
+      setOriginConfig((origin: Record<string, unknown>) => ({
+        ...origin,
+        [`remove${key}`]: policy,
+      }));
+    }
+    setItemList(
+      itemList.map((item: HardwareItem) =>
+        item.key === key ? { ...item, remove: policy } : item,
+      ),
+    );
     switch (type) {
-      case "netcard": // 做删除撤销时，这里需要重新设计实现
+      case IHardwareType.Netcard:
         form.setFields([
           { name: `l3NetworkUuids-${key.split("-")[1]}`, value: [] },
+          { name: `removenetcard-${key.split("-")[1]}`, value: true },
         ]);
         break;
       case IHardwareType.Disk:
@@ -655,7 +664,7 @@ const HardwareInfo: React.FC<IProps> = ({ setOriginConfig, form, source }) => {
           ...config,
           [`nicUuid-${index}`]: nic.uuid,
           [`netCardState-${index}`]: nic.state === "enable",
-          [`l3NetworkUuids-${index}`]: [nic.l3Network],
+          [`l3NetworkUuids-${index}`]: [nic.l3Network ?? { uuid: nic.l3NetworkUuid }],
           [`nicType-${index}`]: nic.driverType,
           [`nicDevice-${index}`]: nic.physicalNic?.uuid
             ? [nic.physicalNic]
@@ -791,6 +800,7 @@ const HardwareInfo: React.FC<IProps> = ({ setOriginConfig, form, source }) => {
               volume?.resourceConfig?.vmcacheMode ?? "none",
             [`aio-${index}`]: volume?.resourceConfig?.aionative === "true",
             [`diskSharable-${index}`]: volume?.isShareable,
+            [getDiskEncryptionField(index)]: isDiskEncryptedResource(volume),
             [`diskImage-${index}`]: diskImageValue,
           };
         } else {
@@ -1238,7 +1248,10 @@ const HardwareInfo: React.FC<IProps> = ({ setOriginConfig, form, source }) => {
               setRemoveItemKey(`${hardwareType}-${addedNum}`)
             }
             showErrorBackground
-            disableRemove={source.state !== VmInstanceState.Stopped}
+            disableRemove={
+              hardwareType !== IHardwareType.Netcard &&
+              source.state !== VmInstanceState.Stopped
+            }
             disableRemoveTooltip={intl.formatMessage({
               id: "disable.vm.edit.action.with.running",
               defaultMessage:

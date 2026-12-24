@@ -12,6 +12,15 @@ import { useRoleFilterConfig } from "../hooks/use-ui-privilege/use-role-filter-c
 import { useSubAction } from "../hooks/use-ui-privilege/use-sub-action";
 import { buildPrivilegeTree } from "../utils";
 import Empty from "./empty";
+import {
+  commitResourceActionSelection,
+  getPrivilegeTreeCheckState,
+  getResourceKeysInSubtree,
+  setResourcesSelected,
+  type PrivilegeAction as Action,
+  type PrivilegeTreeNode,
+  type UIPrivilegeMap as UIPrivilege,
+} from "./privilege-selection";
 
 import styles from "./style.module.less";
 
@@ -30,19 +39,6 @@ interface TreeNode {
   name: string;
   children?: TreeNode[];
   tabs?: TreeNode[];
-}
-
-interface Action {
-  key: string;
-  name: string;
-  selected: boolean;
-}
-
-interface UIPrivilege {
-  [key: string]: {
-    actions: Action[];
-    views: any[];
-  };
 }
 
 const NodeEditIcon: React.FC<{
@@ -168,38 +164,47 @@ const PrivilegeTree: React.FC<PrivilegeTreeProps> = ({
       }),
     [treeStruct, filteredMenuKeys, getNodeTitle],
   );
+  const treeCheckState = useMemo(
+    () =>
+      getPrivilegeTreeCheckState(
+        treeData as PrivilegeTreeNode[],
+        state.uiPrivilege,
+        checkedKeys,
+      ),
+    [checkedKeys, state.uiPrivilege, treeData],
+  );
 
   const onCheckAllAction = useCallback(() => {
-    const newState = _.cloneDeep(state.uiPrivilege);
-    const actions = newState[currentKey].actions;
-    const newCheckedAll = !actionCheckedAll;
-    actions.forEach((item: Action) => {
-      item.selected = newCheckedAll;
-    });
+    const resource = state.uiPrivilege[currentKey];
+
+    if (!resource) {
+      return;
+    }
+
+    const actions = resource.actions;
+    const newCheckedAll = checkActionList.length !== actions.length;
     const newCheckActionList = newCheckedAll
       ? actions.map((item: Action) => `${currentKey}|${item.key}`)
       : [];
 
-    setState({ ...state, uiPrivilege: newState });
     setCheckActionList(newCheckActionList);
     setActionCheckedAll(newCheckedAll);
-  }, [actionCheckedAll, currentKey, state]);
+  }, [checkActionList.length, currentKey, state.uiPrivilege]);
 
   const onChangeActions = useCallback(
     (checkedValue: string[]) => {
-      const newState = _.cloneDeep(state.uiPrivilege);
-      const actions = newState[currentKey].actions;
-      const _checkedKeys = checkedValue.map((item) => item.split("|")[1]);
+      const resource = state.uiPrivilege[currentKey];
 
-      actions.forEach((item: Action) => {
-        item.selected = _checkedKeys.includes(item.key);
-      });
+      if (!resource) {
+        return;
+      }
 
-      setState({ ...state, uiPrivilege: newState });
+      const actions = resource.actions;
+
       setCheckActionList(checkedValue);
       setActionCheckedAll(checkedValue.length === actions.length);
     },
-    [currentKey, state],
+    [currentKey, state.uiPrivilege],
   );
 
   const { run: searchRun } = useDebounceFn(
@@ -233,8 +238,8 @@ const PrivilegeTree: React.FC<PrivilegeTreeProps> = ({
     if (subConfig) {
       subConfig = _.keys(subConfig)
         .map((key: string) => {
-          const filteredActions = actions.filter(
-            (action: any) => subConfig[key].keys.indexOf(action.key) > -1,
+          const filteredActions = actions.filter((action: any) =>
+            subConfig[key].keys.includes(action.key),
           );
           subActionKeys = subActionKeys.concat(subConfig[key].keys);
           return {
@@ -327,16 +332,53 @@ const PrivilegeTree: React.FC<PrivilegeTreeProps> = ({
           : null}
       </Empty>
     );
-  }, [currentKey, state.uiPrivilege, searchText]);
+  }, [
+    checkActionList,
+    currentKey,
+    getSubAction,
+    onChangeActions,
+    searchText,
+    state.uiPrivilege,
+  ]);
 
   const handleCloseModal = useCallback(() => {
     setCurrentKey("");
     setSearchText("");
+    setCheckActionList([]);
+    setActionCheckedAll(false);
   }, []);
 
-  const handleModalVisibleChange = useCallback(() => {
-    setCurrentKey("");
-  }, []);
+  const handleConfirmModal = useCallback(() => {
+    const actionKeyPrefix = `${currentKey}|`;
+    const selectedActionKeys = checkActionList
+      .filter((item) => item.startsWith(actionKeyPrefix))
+      .map((item) => item.slice(actionKeyPrefix.length));
+    const nextState = commitResourceActionSelection(
+      { checkedKeys, uiPrivilege: state.uiPrivilege },
+      currentKey,
+      selectedActionKeys,
+    );
+
+    setCheckedKeys(nextState.checkedKeys);
+    setState({ ...state, ...nextState });
+    handleCloseModal();
+  }, [
+    checkActionList,
+    checkedKeys,
+    currentKey,
+    handleCloseModal,
+    setState,
+    state,
+  ]);
+
+  const handleModalVisibleChange = useCallback(
+    (visible: boolean) => {
+      if (!visible) {
+        handleCloseModal();
+      }
+    },
+    [handleCloseModal],
+  );
 
   const privilegeSetModal = useMemo(() => {
     if (!currentKey) {
@@ -360,8 +402,8 @@ const PrivilegeTree: React.FC<PrivilegeTreeProps> = ({
             <Button variant="link" onClick={handleCloseModal}>
               {intl.formatMessage({ id: "cancel", defaultMessage: "Cancel" })}
             </Button>
-            <Button variant="primary" onClick={handleCloseModal}>
-              {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
+            <Button variant="primary" onClick={handleConfirmModal}>
+              {intl.formatMessage({ id: "ok", defaultMessage: "确定" })}
             </Button>
           </>
         }
@@ -422,48 +464,35 @@ const PrivilegeTree: React.FC<PrivilegeTreeProps> = ({
     getActionItem,
     intl,
     onCheckAllAction,
-    onChangeActions,
-    searchRun,
     state.uiPrivilege,
     handleCloseModal,
+    handleConfirmModal,
     handleModalVisibleChange,
     handleSearchChange,
   ]);
 
   const onCheck = useCallback(
-    (_keys: any, e: { checkedNodes: Array<{ key: string }> }) => {
-      const newState = _.cloneDeep(state);
-      const menuKeys = e.checkedNodes.map((item) => item.key);
+    (_keys: any, e: { checked: boolean; node: { key: string | number } }) => {
+      const resourceKeys = getResourceKeysInSubtree(
+        treeData as PrivilegeTreeNode[],
+        String(e.node.key),
+        state.uiPrivilege,
+      );
 
-      const removeKeys = _.difference(checkedKeys, menuKeys);
-      const addKeys = _.difference(menuKeys, checkedKeys);
+      if (resourceKeys.length === 0) {
+        return;
+      }
 
-      removeKeys.forEach((key: string) => {
-        if (newState?.uiPrivilege[key]) {
-          newState.uiPrivilege[key].actions.forEach((action: Action) => {
-            action.selected = false;
-          });
-          newState.uiPrivilege[key].views.forEach((view: any) => {
-            view.selected = false;
-          });
-        }
-      });
+      const nextState = setResourcesSelected(
+        { checkedKeys, uiPrivilege: state.uiPrivilege },
+        resourceKeys,
+        e.checked,
+      );
 
-      addKeys.forEach((key: string) => {
-        if (newState?.uiPrivilege[key]) {
-          newState.uiPrivilege[key].actions.forEach((action: Action) => {
-            action.selected = true;
-          });
-          newState.uiPrivilege[key].views.forEach((view: any) => {
-            view.selected = true;
-          });
-        }
-      });
-
-      setCheckedKeys(menuKeys);
-      setState({ ...newState, checkedKeys: menuKeys });
+      setCheckedKeys(nextState.checkedKeys);
+      setState({ ...state, ...nextState });
     },
-    [checkedKeys, state],
+    [checkedKeys, setState, state, treeData],
   );
 
   return (
@@ -471,12 +500,15 @@ const PrivilegeTree: React.FC<PrivilegeTreeProps> = ({
       <div className={styles["card-content"]}>
         <Tree
           checkable
+          checkStrictly
           showLine
           onCheck={onCheck}
-          checkedKeys={checkedKeys}
+          checkedKeys={treeCheckState}
           blockNode={true}
           switcherIcon={
-            <Icon type="arrow-ios-down" style={STYLE_TREE_SWITCHER_ICON} />
+            <span>
+              <Icon type="arrow-ios-down" style={STYLE_TREE_SWITCHER_ICON} />
+            </span>
           }
           treeData={treeData}
         />

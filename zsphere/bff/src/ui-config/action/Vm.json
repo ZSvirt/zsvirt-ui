@@ -85,6 +85,7 @@
           "name",
           "state",
           "defaultIpv4",
+          "encryption.type",
           "tag",
           "group",
           "createDate"
@@ -1165,6 +1166,22 @@
           "i18n": {
             "id": "primaryStorage",
             "defaultMessage": "Data Storage"
+          },
+          "queryType": "",
+          "resource": "vm"
+        }
+      },
+      {
+        "accessorKey": "encryption.type",
+        "size": 140,
+        "minSize": 80,
+        "enableSorting": false,
+        "enableColumnFilter": false,
+        "meta": {
+          "showType": "text",
+          "i18n": {
+            "id": "encryption.type",
+            "defaultMessage": "加密类型"
           },
           "queryType": "",
           "resource": "vm"

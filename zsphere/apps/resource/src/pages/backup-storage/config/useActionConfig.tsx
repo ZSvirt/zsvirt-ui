@@ -10,6 +10,7 @@ import {
   TrashQueryType as ITrashQueryType,
   BackupStorageType,
 } from "@zstack/zsphere-types";
+import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type {
   BackupStorage as IBackupStorage,
   ChangeBackupStorageStatePayload as IChangeBackupStorageStatePayload,
@@ -49,6 +50,21 @@ const changeBackupStorageState = gql`
     }
   }
 `;
+
+const AddImageAction = ({
+  selectedList,
+  setVisible,
+  visible,
+}: IActionWrapperProps<IBackupStorage>) => (
+  <AddImageModal
+    // Preserve drafts on refresh, but reset the form and file refs for another storage.
+    key={selectedList?.[0]?.uuid}
+    selectedList={selectedList}
+    setVisible={setVisible}
+    visible={visible}
+    from="backupStorage"
+  />
+);
 
 function useActionConfig() {
   const intl = useIntl();
@@ -141,17 +157,7 @@ function useActionConfig() {
     {
       key: "add.image",
       validators: [verifyAddImage],
-      ActionWrapper: (props) => {
-        const { selectedList, setVisible, visible } = props;
-        return (
-          <AddImageModal
-            selectedList={selectedList}
-            setVisible={setVisible}
-            visible={visible}
-            from="backupStorage"
-          />
-        );
-      },
+      ActionWrapper: AddImageAction,
     },
     {
       key: "update.password",

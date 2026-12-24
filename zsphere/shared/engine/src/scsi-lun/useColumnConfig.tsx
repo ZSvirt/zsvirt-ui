@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'uuid' | 'healthState' | 'vendor' | 'model' | 'size' | 'wwn' | 'wwid' | 'hctl' | 'vm-instance.count' | 'type' | 'source' | 'path' | 'disk' | 'state' | 'status' | 'target' | '__action__'
+type IKey = 'name' | 'uuid' | 'healthState' | 'vendor' | 'model' | 'size' | 'wwn' | 'wwid' | 'vm-instance.count' | 'type' | 'source' | 'disk' | 'state' | 'status' | 'target' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -239,33 +238,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'hctl', defaultMessage: 'HCTL' }),
-        i18nKey: 'hctl',
-        key: 'hctl',
-        width: 140,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('hctl', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('hctl', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'mounted.vm.count', defaultMessage: 'Attached VMs' }),
         i18nKey: 'mounted.vm.count',
         key: 'vm-instance.count',
@@ -347,34 +319,7 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'path', defaultMessage: 'Path' }),
-        i18nKey: 'path',
-        key: 'path',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('path', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('path', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'name', defaultMessage: 'Name' }),
+        title: intl.formatMessage({ id: 'name', defaultMessage: '运行时名称（路径）' }),
         i18nKey: 'name',
         key: 'disk',
         width: 100,
@@ -483,14 +428,10 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'vendor', 'model', 'size', 'wwn', 'wwid', 'hctl', 'vm-instance.count', 'type', 'source'],
       'select': ['name', 'size', 'wwn', 'wwid', 'vm-instance.count', 'type', 'source'],
-      'select.primary.storage.create': ['vendor', 'model', 'size', 'wwn', 'wwid', 'hctl', 'type', 'path'],
-      'sub': ['name', 'vendor', 'model', 'size', 'wwn', 'wwid', 'vm-instance.count', 'type', 'source'],
       'sub.host': ['name', 'healthState', 'vendor', 'model', 'size', 'wwn', 'wwid', 'vm-instance.count', 'type', 'source'],
       'sub.multipath': ['disk', 'state', 'status', 'target'],
       'sub.storage.adapter': ['name', 'vendor', 'model', 'size', 'wwn', 'wwid', 'vm-instance.count', 'type', 'source'],
-      'sub.vm-instance': ['name', 'vendor', 'model', 'size', 'wwn', 'wwid', 'vm-instance.count', 'type', 'source'],
     }
   }), [intl, getServerTime])
 

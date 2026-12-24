@@ -98,7 +98,9 @@ export default class LongJobExtend extends LongJobService {
             result = JSON.parse(result)
             result.realUuid = jobData.uuid
 
+            clearInterval(pollInterval)
             resolve(JSON.stringify(result))
+            return
           }
 
           // 如果任务完成但状态不是 Running（包括 Succeeded, Failed, Canceled 等）
@@ -224,8 +226,9 @@ export default class LongJobExtend extends LongJobService {
         transit?: string
       } = {}
       if (!isUpload) {
+        // The cron worker tracks download progress and completion after registration.
+        await this.record(jobName, jobData, jobId, resp.inventory.uuid, resourceType)
         result.actionId = jobId
-        await this.pollLongJobStatus(resp.inventory.apiId, jobId)
       } else {
         // 对于上传任务，使用轮询机制主动检查 long job 状态
         const jobResult = await this.pollLongJobStatus(resp.inventory.apiId, jobId)
@@ -233,8 +236,8 @@ export default class LongJobExtend extends LongJobService {
         result.actionId = jobId
         result.transit = `${process.env.HOST}:${process.env.BASE_PORT}`
         // 轮询方法内部已经通过 recordActionService 记录了状态，这里不需要重复处理
+        this.record(jobName, jobData, jobId, resp.inventory.uuid, resourceType)
       }
-      this.record(jobName, jobData, jobId, resp.inventory.uuid, resourceType)
       return result
     } catch (e) {
       await this.recordActionService.recordActionFailed(jobId)

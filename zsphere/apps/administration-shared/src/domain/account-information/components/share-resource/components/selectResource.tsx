@@ -48,9 +48,15 @@ const ModalTreeSelector: React.FC<IProps> = ({
   const [searchText, setSearchText] = useState<string>("");
   const [checkedKeys, setCheckedKeys] =
     useState<React.Key[]>(initialSelectedKeys);
-  const [resourceList, setResourceList] = useState<
-    { uuid: string; name: string }[]
-  >([]);
+  const resourceList = useMemo(() => {
+    const selectedKeys = new Set(checkedKeys);
+    return flattenTree(treeData)
+      .filter(
+        (node) =>
+          node.resourceType === resourceType && selectedKeys.has(node.key),
+      )
+      .map((node) => ({ uuid: node.key, name: node.title }));
+  }, [checkedKeys, resourceType, treeData]);
   const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
   const [autoExpandParent, setAutoExpandParent] = useState<boolean>(true);
   const [filteredTreeData, setFilteredTreeData] = useState<
@@ -71,6 +77,7 @@ const ModalTreeSelector: React.FC<IProps> = ({
   //初始化处理
   useEffect(() => {
     if (visible) {
+      setLoading(true);
       getResourceTree(realResourceType);
       setCheckedKeys(initialSelectedKeys);
     }
@@ -149,21 +156,22 @@ const ModalTreeSelector: React.FC<IProps> = ({
     getResourceTree(realResourceType);
   };
 
-  const onCheck = (keys: any, info: any) => {
-    /**
-     * resourceType 为：vm, vm-template, image, l2-network, l3-network
-     */
-    const checkedNodes = info.checkedNodes
-      .filter((it: any) => it.resourceType === resourceType)
-      .map((it: any) => {
-        return {
-          uuid: it.key,
-          name: it.title,
-        };
-      });
-
-    setResourceList(checkedNodes);
-    setCheckedKeys(keys);
+  const onCheck: NonNullable<React.ComponentProps<typeof Tree>["onCheck"]> = (
+    keys,
+  ) => {
+    const nextKeys = Array.isArray(keys) ? keys : keys.checked;
+    const visibleKeys = new Set(
+      flattenTree(filteredTreeData).map((node) => node.key),
+    );
+    const allKeys = isSearching
+      ? [
+          ...new Set([
+            ...checkedKeys.filter((key) => !visibleKeys.has(key)),
+            ...nextKeys,
+          ]),
+        ]
+      : nextKeys;
+    setCheckedKeys(allKeys);
   };
 
   const renderTitle = useMemo(
@@ -191,9 +199,9 @@ const ModalTreeSelector: React.FC<IProps> = ({
   };
 
   const handleOk = () => {
+    if (loading) return;
     onOk(resourceList);
     setCheckedKeys([]);
-    setResourceList([]);
     setVisible(false);
   };
 
@@ -290,13 +298,14 @@ const ModalTreeSelector: React.FC<IProps> = ({
       onCancel={() => {
         setSearchText("");
         setCheckedKeys([]);
-        setResourceList([]);
         setExpandedKeys([]);
         setTreeData([]);
         setVisible(false);
       }}
       onOk={handleOk}
+      footer={loading ? null : undefined}
       widthClassName="w-150"
+      bodyClassName="p-0"
     >
       <div className={styles.modalContainer}>
         {resourceType === "vm" && (

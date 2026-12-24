@@ -23,6 +23,7 @@ interface IProps {
 const { Item } = Form;
 
 const INPUT_WIDTH_160_STYLE = { width: 160 } as const;
+const CSM_REQUIRED_OPERATING_SYSTEMS = ["Windows 7", "WindowsServer 2008"];
 
 const BootOptions: React.FC<IProps> = ({ form, source }) => {
   const intl = useIntl();
@@ -32,6 +33,9 @@ const BootOptions: React.FC<IProps> = ({ form, source }) => {
   const tpmEnabled = Form.useWatch("tpmEnabled", form);
   const guest = Form.useWatch("guest", form);
   const os = Form.useWatch("os", form);
+  const runPath = Form.useWatch("runPath", form);
+  const isArm =
+    (runPath?.[0]?.architecture ?? source?.architecture) === "aarch64";
 
   // 记录切换到 Win11 之前的 bootMode 默认值，用于恢复
   const prevBootModeRef = React.useRef<string>(ImageBootMode.Legacy);
@@ -127,17 +131,14 @@ const BootOptions: React.FC<IProps> = ({ form, source }) => {
     }
   }, [bootMode, form]);
 
-  // 处理根据操作系统设置compatibility
   useEffect(() => {
-    const guest = form.getFieldValue("guest");
-    const os = form.getFieldValue("os");
-
-    if (guest && os) {
-      form.setFieldsValue({
-        compatibility: ["Windows 7", "WindowsServer 2008"].includes(os),
-      });
-    }
-  }, [form]);
+    form.setFieldsValue({
+      compatibility:
+        !isArm &&
+        guest === ImagePlatform.Windows &&
+        CSM_REQUIRED_OPERATING_SYSTEMS.includes(os),
+    });
+  }, [form, guest, os, isArm]);
 
   return (
     <div className={styles.content}>
@@ -266,7 +267,8 @@ When enabled, the system validates the digital signature of all boot components 
         shouldUpdate={(pre, cur) =>
           pre.os !== cur.os ||
           pre.bootMode !== cur.bootMode ||
-          pre.guest !== cur.guest
+          pre.guest !== cur.guest ||
+          pre.runPath !== cur.runPath
         }
       >
         {() => {
@@ -275,9 +277,11 @@ When enabled, the system validates the digital signature of all boot components 
 
           return (
             <>
-              {ImagePlatform.Windows === guest &&
+              {!isArm &&
+                ImagePlatform.Windows === guest &&
                 form.getFieldValue("bootMode") === ImageBootMode.UEFI &&
-                ["Windows", "Windows 7", "WindowsServer 2008"].includes(os) && (
+                (os === "Windows" ||
+                  CSM_REQUIRED_OPERATING_SYSTEMS.includes(os)) && (
                   <Item
                     name="compatibility"
                     label={intl.formatMessage({
@@ -310,10 +314,7 @@ When enabled, the system validates the digital signature of all boot components 
                     valuePropName="checked"
                   >
                     <Switch
-                      checked={true}
-                      disabled={["Windows 7", "WindowsServer 2008"].includes(
-                        os,
-                      )}
+                      disabled={CSM_REQUIRED_OPERATING_SYSTEMS.includes(os)}
                     />
                   </Item>
                 )}

@@ -1,20 +1,26 @@
-import { createMockIntl } from "@zstack/form/testing";
+// @vitest-environment jsdom
+
 import { describe, expect, it } from "vitest";
 
-import { createUpdateVmSchedulingRuleSchema } from "../schema";
+import {
+  createModifyVmSchedulingRuleConfigSchema,
+  createUpdateVmSchedulingRuleSchema,
+} from "../schema";
 
-const intl = createMockIntl();
+const intl = {
+  formatMessage: ({ id }: { id: string }) => id,
+};
 
 describe("update VM scheduling rule schema", () => {
   it("validates name and description", () => {
     const schema = createUpdateVmSchedulingRuleSchema(intl);
 
     expect(() => schema.parse({ name: "", description: "" })).toThrow(
-      "输入内容不能为空",
+      "global.field.validator.input.required",
     );
     expect(() =>
       schema.parse({ name: "rule", description: "a".repeat(257) }),
-    ).toThrow("输入内容需在1~256字符范围内");
+    ).toThrow("global.field.validator.lengthRange");
     expect(schema.parse({ name: "rule", description: "desc" })).toEqual({
       name: "rule",
       description: "desc",
@@ -23,5 +29,35 @@ describe("update VM scheduling rule schema", () => {
       name: "rule/zone",
       description: "",
     });
+  });
+
+  it("keeps modify config mode in values", () => {
+    const schema = createModifyVmSchedulingRuleConfigSchema(intl);
+
+    expect(
+      schema.parse({
+        name: "rule",
+        description: "",
+        mode: "HARD",
+      }),
+    ).toEqual({
+      name: "rule",
+      description: "",
+      mode: "HARD",
+    });
+  });
+
+  it("keeps the original common-name character contract in modify config", () => {
+    const schema = createModifyVmSchedulingRuleConfigSchema(intl);
+    for (const name of ["rule/zone", "rule@zone", " rule", "rule "]) {
+      expect(
+        schema.safeParse({ name, description: "", mode: "HARD" }).success,
+      ).toBe(false);
+    }
+    for (const name of ["rule-zone_1.test:(x)+2", "rule zone"]) {
+      expect(schema.parse({ name, description: "", mode: "SOFT" }).name).toBe(
+        name,
+      );
+    }
   });
 });

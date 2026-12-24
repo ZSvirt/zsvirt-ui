@@ -56,6 +56,7 @@ const BasicConfig: React.FC<IBasicConfigProps> = ({ form }) => {
       {/* 选择用户 */}
       <UserSelect
         form={form}
+        disableTypeFilter
         defaultQuery={{
           conditions: [
             {

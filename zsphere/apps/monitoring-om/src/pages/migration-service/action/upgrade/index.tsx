@@ -1,18 +1,26 @@
 import { gql } from "@apollo/client";
-import { Input } from "@zstack/design";
-import { Form, Radio, Upload } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import {
+  FieldStack,
+  InputField,
+  RadioGroupField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
-import { useAction } from "@zstack/zsphere-hooks";
-import { useUploadPackage } from "@zstack/zsphere-hooks";
-import { isSystemPath } from "@zstack/zsphere-utils";
-import React, { useCallback, useMemo, useRef } from "react";
+import {
+  saveUploadFileHandle,
+  useAction,
+  useUploadPackage,
+  type UploadFileHandle,
+} from "@zstack/zsphere-hooks";
+import { simpleHash } from "@zstack/zsphere-utils";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
-import {
-  extractVersionFromName,
-  compareVersion,
-  isTarGzFile,
-} from "../../utils";
+import { extractVersionFromName, compareVersion } from "../../utils";
+import { FileUploadField } from "../components/file-upload-field";
 import {
   buildCleanupUpgradePackageAction,
   buildUpgradeMigrationServiceAction,
@@ -22,6 +30,12 @@ import {
   runUpgradeAfterSuccessfulCleanup,
 } from "./orchestration";
 import { buildUpgradeMigrationServicePayload } from "./payload";
+import {
+  upgradeMigrationPackageSchema,
+  type UpgradeMethod,
+  type UploadMethod,
+  type UpgradeMigrationPackageFormValues,
+} from "./schema";
 
 const UPGRADE_MIGRATION_SERVICE = gql`
   mutation upgradeMigrationService($input: UpgradeMigrationServiceInput!) {
@@ -43,8 +57,7 @@ const CLEAN_UPGRADE_SOFTWARE_PACKAGE = gql`
   }
 `;
 
-type UpgradeMethod = "useExisting" | "reupload";
-type UploadMethod = "url" | "local";
+const MIGRATION_PACKAGE_ACCEPT_EXTENSIONS = [".tar.gz"];
 
 interface UpgradeModalProps {
   visible: boolean;
@@ -68,9 +81,7 @@ const UpgradeModal: React.FC<UpgradeModalProps> = ({
   softwarePackageUuid,
   softwarePackageStatus,
 }) => {
-  const [form] = Form.useForm();
   const intl = useIntl();
-  const fileRef = useRef<File | null>(null);
   const doAction = useAction();
 
   /**
@@ -83,15 +94,20 @@ const UpgradeModal: React.FC<UpgradeModalProps> = ({
   /** 校验包名中的版本号是否高于当前已安装版本，不允许降级或同版本升级 */
   const validatePackageVersion = useMemo(() => {
     return (packageName: string): string | null => {
-      if (!serviceVersion || !packageName) return null;
+      if (!serviceVersion || !packageName) {
+        return null;
+      }
+
       const pkgVersion = extractVersionFromName(packageName);
-      if (!pkgVersion) return null; // 无法提取版本号时不阻止，由后端兜底
+      if (!pkgVersion) {
+        return null;
+      }
+
       if (compareVersion(pkgVersion, serviceVersion) <= 0) {
         return intl.formatMessage(
           {
             id: "migration.upgrade.version.too.low",
-            defaultMessage:
-              "The installation package version ({pkgVersion}) cannot be lower than or equal to the current version ({currentVersion}). Downgrades are not supported.",
+            defaultMessage: "The installation package version ({pkgVersion}) cannot be lower than or equal to the current version ({currentVersion}). Downgrades are not supported.",
           },
           { pkgVersion, currentVersion: serviceVersion },
         );
@@ -99,6 +115,39 @@ const UpgradeModal: React.FC<UpgradeModalProps> = ({
       return null;
     };
   }, [serviceVersion, intl]);
+
+  const defaultValues = useMemo<UpgradeMigrationPackageFormValues>(
+    () => ({
+      upgradeMethod: canReexecute ? "useExisting" : undefined,
+      uploadMethod: "url",
+      url: "",
+      dragger: undefined,
+      installPath: "/zmigrate/package",
+    }),
+    [canReexecute],
+  );
+  const formSchema = useMemo(
+    () =>
+      upgradeMigrationPackageSchema(intl, {
+        canReexecute,
+        validatePackageVersion,
+      }),
+    [canReexecute, intl, validatePackageVersion],
+  );
+  const form = useForm<UpgradeMigrationPackageFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
+  const upgradeMethod = form.watch("upgradeMethod");
+  const uploadMethod = form.watch("uploadMethod");
+
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
 
   const uploadPackage = useUploadPackage({
     uploadType: "migrationServicePackage",
@@ -125,6 +174,23 @@ const UpgradeModal: React.FC<UpgradeModalProps> = ({
       }),
   });
 
+  const handleRecoverableFileSelected = useCallback(
+    async (file: File, handle: UploadFileHandle) => {
+      try {
+        const hash = await simpleHash(file);
+        await saveUploadFileHandle(hash, handle, file);
+      } catch (error) {
+        console.warn(
+          "[MigrationService] failed to persist upload file handle",
+          {
+            errorName: error instanceof Error ? error.name : typeof error,
+          },
+        );
+      }
+    },
+    [],
+  );
+
   const title = isRetry
     ? intl.formatMessage({
         id: "migration.retry.upgrade.service",
@@ -136,41 +202,38 @@ const UpgradeModal: React.FC<UpgradeModalProps> = ({
       });
 
   const submitHandle = useCallback(
-    async (_data: Record<string, unknown>) => {
+    async (values: UpgradeMigrationPackageFormValues) => {
       onActionStartPolling?.();
-      const { upgradeMethod, uploadMethod, url, dragger, installPath } = _data;
 
-      // canReexecute 模式下有 upgradeMethod 字段，其他情况行为等同于 reupload
       const effectiveUpgradeMethod: UpgradeMethod = canReexecute
-        ? (upgradeMethod as UpgradeMethod)
+        ? (values.upgradeMethod ?? "useExisting")
         : "reupload";
-
-      // upgradeType 对应 API 的升级类型：Normal（首次/重新上传）或 Reexecute（使用现有包）
+      const effectiveUploadMethod: UploadMethod = values.uploadMethod;
       const upgradeType =
         effectiveUpgradeMethod === "useExisting" ? "Reexecute" : "Normal";
 
       const fileName =
         effectiveUpgradeMethod === "reupload"
-          ? uploadMethod === "url"
-            ? (url as string).split("/").pop()
-            : fileRef.current?.name || (dragger as File)?.name
+          ? effectiveUploadMethod === "url"
+            ? (values.url ?? "").split("/").pop()
+            : values.dragger?.name
           : undefined;
 
       const payload = buildUpgradeMigrationServicePayload({
         softwarePackageUuid: softwarePackageUuid || "",
         upgradeType,
-        uploadMethod: uploadMethod as UploadMethod,
-        url: url as string | undefined,
-        installPath: installPath as string | undefined,
+        uploadMethod: effectiveUploadMethod,
+        url: values.url,
+        installPath: values.installPath,
         fileName,
       });
 
       const executeUpgrade = () =>
         executeUpgradeRequest({
           isLocalUpload:
-            effectiveUpgradeMethod === "reupload" && uploadMethod === "local",
+            effectiveUpgradeMethod === "reupload" && effectiveUploadMethod === "local",
           submitLocalUpload: () =>
-            uploadPackage.submitHandle(_data, fileRef.current),
+            uploadPackage.submitHandle(values, values.dragger),
           submitUrlUpgrade: () =>
             doAction(
               buildUpgradeMigrationServiceAction({
@@ -223,225 +286,106 @@ const UpgradeModal: React.FC<UpgradeModalProps> = ({
     ],
   );
 
-  const onCancel = () => {
-    fileRef.current = null;
-  };
+  const alertMessage = isRetry
+    ? intl.formatMessage({
+        id: "migration.retry.upgrade.alert",
+        defaultMessage: "If you need to reupload the migration service upgrade package, ensure the image storage has sufficient capacity.",
+      })
+    : intl.formatMessage({
+        id: "migration.upgrade.alert",
+        defaultMessage: "Before uploading the migration service upgrade package, ensure the image storage has sufficient free space and no active migration tasks are running. We recommend manually verifying the task status before proceeding.",
+      });
 
-  const initialValues = canReexecute
-    ? {
-        upgradeMethod: "useExisting" as UpgradeMethod,
-        uploadMethod: "url" as UploadMethod,
-        installPath: "/zmigrate/package",
-      }
-    : {
-        uploadMethod: "url" as UploadMethod,
-        installPath: "/zmigrate/package",
-      };
-
-  /** 上传方式 + URL/本地上传 字段组 */
   const renderUploadFields = () => (
     <>
-      <Form.Item
+      <RadioGroupField
+        form={form}
         name="uploadMethod"
         label={intl.formatMessage({
           id: "upload.method",
           defaultMessage: "Upload By",
         })}
-      >
-        <Radio.Group
-          options={[
-            {
-              value: "url",
-              label: intl.formatMessage({
-                id: "url",
-                defaultMessage: "URL",
-              }),
-            },
-            {
-              value: "local",
-              label: intl.formatMessage({
-                id: "local.file.upload",
-                defaultMessage: "Local File",
-              }),
-            },
-          ]}
+        options={[
+          {
+            value: "url",
+            label: intl.formatMessage({
+              id: "url",
+              defaultMessage: "URL",
+            }),
+          },
+          {
+            value: "local",
+            label: intl.formatMessage({
+              id: "local.file.upload",
+              defaultMessage: "Local File",
+            }),
+          },
+        ]}
+      />
+
+      {uploadMethod === "url" ? (
+        <InputField form={form} name="url" label="URL" required size="m" />
+      ) : (
+        <FileUploadField
+          form={form}
+          name="dragger"
+          label={intl.formatMessage({
+            id: "installation.package",
+            defaultMessage: "Installation Package",
+          })}
+          required
+          acceptExtensions={MIGRATION_PACKAGE_ACCEPT_EXTENSIONS}
+          onFileSelected={handleRecoverableFileSelected}
         />
-      </Form.Item>
+      )}
 
-      <Form.Item
-        shouldUpdate={(prev, curr) => prev.uploadMethod !== curr.uploadMethod}
-        noStyle
-      >
-        {({ getFieldValue: getField }) =>
-          getField("uploadMethod") === "url" ? (
-            <Form.Item
-              key="url-field"
-              name="url"
-              label="URL"
-              validateTrigger={["onBlur", "onChange"]}
-              rules={[
-                {
-                  validator(_rule, value: string) {
-                    if (!value) {
-                      return Promise.reject(
-                        intl.formatMessage({
-                          id: "global.field.validator.input.required",
-                          defaultMessage: "This field is required.",
-                        }),
-                      );
-                    }
-                    const fileName = value.split("/").pop() || "";
-                    if (!isTarGzFile(fileName)) {
-                      return Promise.reject(
-                        intl.formatMessage({
-                          id: "migration.upload.package.suffix.invalid",
-                          defaultMessage:
-                            "The installation package file must end with .tar.gz",
-                        }),
-                      );
-                    }
-                    const versionError = validatePackageVersion(fileName);
-                    if (versionError) {
-                      return Promise.reject(versionError);
-                    }
-                    return Promise.resolve();
-                  },
-                },
-              ]}
-              required
-            >
-              <Input className="width-320" />
-            </Form.Item>
-          ) : (
-            <Form.Item
-              key="dragger-field"
-              name="dragger"
-              label={intl.formatMessage({
-                id: "installation.package",
-                defaultMessage: "Installation Package",
-              })}
-              rules={[
-                {
-                  required: true,
-                  message: intl.formatMessage({
-                    id: "upload.file.cannot.be.empty",
-                    defaultMessage: "Upload a file.",
-                  }),
-                },
-                {
-                  validator(_rule, value: File) {
-                    if (!value?.name) return Promise.resolve();
-                    if (!isTarGzFile(value.name)) {
-                      return Promise.reject(
-                        intl.formatMessage({
-                          id: "migration.upload.package.suffix.invalid",
-                          defaultMessage:
-                            "The installation package file must end with .tar.gz",
-                        }),
-                      );
-                    }
-                    const versionError = validatePackageVersion(value.name);
-                    if (versionError) {
-                      return Promise.reject(versionError);
-                    }
-                    return Promise.resolve();
-                  },
-                },
-              ]}
-              required
-            >
-              <Upload.Select
-                className="width-320"
-                onChange={(file: File | null) => {
-                  fileRef.current = file;
-                }}
-              />
-            </Form.Item>
-          )
-        }
-      </Form.Item>
-
-      <Form.Item
+      <InputField
+        form={form}
         name="installPath"
         label={intl.formatMessage({
           id: "storage.path",
           defaultMessage: "Storage Path",
         })}
-        rules={[
-          {
-            required: true,
-            message: intl.formatMessage({
-              id: "global.field.validator.input.required",
-              defaultMessage: "This field is required.",
-            }),
-          },
-          {
-            validator(_, value) {
-              if (value && isSystemPath(value)) {
-                return Promise.reject(
-                  Error(
-                    intl.formatMessage({
-                      id: "migration.installPath.validator.systemPath",
-                      defaultMessage:
-                        "System directories are not allowed. Please enter a different path.",
-                    }),
-                  ),
-                );
-              }
-              return Promise.resolve();
-            },
-          },
-        ]}
         required
-      >
-        <Input className="width-320" />
-      </Form.Item>
+        size="m"
+      />
     </>
   );
-
-  const alertMessage = isRetry
-    ? intl.formatMessage({
-        id: "migration.retry.upgrade.alert",
-        defaultMessage:
-          "If you need to reupload the migration service upgrade package, ensure the image storage has sufficient capacity.",
-      })
-    : intl.formatMessage({
-        id: "migration.upgrade.alert",
-        defaultMessage:
-          "Before uploading the migration service upgrade package, ensure the image storage has sufficient free space and no active migration tasks are running. We recommend manually verifying the task status before proceeding.",
-      });
 
   return (
     <DialogForm
       title={title}
       visible={visible}
       setVisible={setVisible}
-      onCancel={onCancel}
-      form={form}
+      onCancel={() => form.reset(defaultValues)}
+      form={dialogForm}
       onOk={submitHandle}
       alertType="info"
       alertMessage={alertMessage}
     >
-      <Form form={form} initialValues={initialValues}>
-        <Form.Item
-          label={intl.formatMessage({
-            id: "migration.service.version",
-            defaultMessage: "Migration Service Version",
-          })}
-        >
-          {serviceVersion || "-"}
-        </Form.Item>
-
-        {canReexecute ? (
-          <>
-            <Form.Item
-              name="upgradeMethod"
-              label={intl.formatMessage({
-                id: "migration.upgrade.method",
-                defaultMessage: "Upgrade Method",
+      <Form {...form}>
+        <FieldStack>
+          <div className="flex min-h-8 flex-row items-center gap-2">
+            <div className="box-border flex h-min w-40 min-w-40 items-center gap-1 text-sm text-neutral-600">
+              {intl.formatMessage({
+                id: "migration.service.version",
+                defaultMessage: "Migration Service Version",
               })}
-            >
-              <Radio.Group
+            </div>
+            <div className="text-sm text-neutral-800">
+              {serviceVersion || "-"}
+            </div>
+          </div>
+
+          {canReexecute ? (
+            <>
+              <RadioGroupField
+                form={form}
+                name="upgradeMethod"
+                label={intl.formatMessage({
+                  id: "migration.upgrade.method",
+                  defaultMessage: "Upgrade Method",
+                })}
                 options={[
                   {
                     value: "useExisting",
@@ -459,24 +403,12 @@ const UpgradeModal: React.FC<UpgradeModalProps> = ({
                   },
                 ]}
               />
-            </Form.Item>
-
-            <Form.Item
-              shouldUpdate={(prev, curr) =>
-                prev.upgradeMethod !== curr.upgradeMethod
-              }
-              noStyle
-            >
-              {({ getFieldValue }) =>
-                getFieldValue("upgradeMethod") === "reupload"
-                  ? renderUploadFields()
-                  : null
-              }
-            </Form.Item>
-          </>
-        ) : (
-          renderUploadFields()
-        )}
+              {upgradeMethod === "reupload" ? renderUploadFields() : null}
+            </>
+          ) : (
+            renderUploadFields()
+          )}
+        </FieldStack>
       </Form>
     </DialogForm>
   );

@@ -50,7 +50,7 @@ export const expandIcon = ({ expanded, onExpand, record }: any) =>
 export function cidrToSubnet(cidr: string): string {
   const [, subnetBits] = cidr.split("/");
   const subnetBitsNum = parseInt(subnetBits, 10);
-  const subnetMask = ~((1 << (32 - subnetBitsNum)) - 1);
+  const subnetMask = ~(2 ** (32 - subnetBitsNum) - 1);
   return [
     (subnetMask >>> 24) & 255,
     (subnetMask >>> 16) & 255,

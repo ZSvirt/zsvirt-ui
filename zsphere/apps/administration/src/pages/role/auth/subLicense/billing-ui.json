@@ -1,6 +1,4 @@
 {
-  "account.information||action||bind.to.price.table": "hidden",
-  "account.information||action||modify.price.table": "hidden",
   "account.information||block||price.table": "hidden",
   "billings.price.cpu||action||delete": "hidden",
   "billings.price.dataVo||action||delete": "hidden",

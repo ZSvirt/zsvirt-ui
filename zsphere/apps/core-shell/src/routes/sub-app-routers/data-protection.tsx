@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Route } from "react-router";
 
-import AppLayoutWrapper from "../components/app-layout-wrapper.tsx";
+import DataProtectionWrapper from "../components/data-protection-wrapper.tsx";
 import { SuspenseWrapper } from "../components/suspense-wrapper.tsx";
 
 const DataProtectionIndex = React.lazy(
@@ -53,9 +53,6 @@ const DisasterRecoveryStorageDetail = React.lazy(
   () =>
     import("zsv_data_protection/src/pages/backup-management/disaster-recovery-storage/detail/index"),
 );
-const DisasterRecoveryService = React.lazy(
-  () => import("zsv_data_protection/src/pages/disaster-recovery-service/index"),
-);
 const SchedulerJobHistoryList = React.lazy(
   () => import("zsv_data_protection/src/pages/scheduler-job-history/list"),
 );
@@ -72,7 +69,10 @@ const withSuspense = (Component: LazyComponent) => (
 );
 
 export const dataProtectionRoutes = (
-  <Route path="virtualization-data-protection" element={<AppLayoutWrapper />}>
+  <Route
+    path="virtualization-data-protection"
+    element={<DataProtectionWrapper />}
+  >
     <Route index element={withSuspense(DataProtectionIndex)} />
 
     <Route path="snapshot">
@@ -112,11 +112,6 @@ export const dataProtectionRoutes = (
         />
       </Route>
     </Route>
-
-    <Route
-      path="disaster-recovery-service"
-      element={withSuspense(DisasterRecoveryService)}
-    />
 
     <Route
       path="scheduler-job-history"

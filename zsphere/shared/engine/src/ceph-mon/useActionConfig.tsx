@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'primary.storage.add.ceph.mon' | 'primary.storage.modify.ssh.username' | 'primary.storage.modify.ssh.password' | 'primary.storage.modify.ssh.port' | 'primary.storage.modify.mon.port' | 'primary.storage.delete.ceph.mon' | 'backup.storage.add.ceph.mon' | 'backup.storage.modify.ssh.username' | 'backup.storage.modify.ssh.password' | 'backup.storage.modify.ssh.port' | 'backup.storage.modify.mon.port' | 'backup.storage.delete.ceph.mon' | 'modify.config'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'primary.storage.add.ceph.mon',
@@ -142,26 +141,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
     ],
 
     viewMap: {
-      'main/header': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'main/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.backup.storage/row': {
-        extraKeys: [],
-        activeKeys: ['backup.storage.modify.ssh.username', 'backup.storage.modify.ssh.password', 'backup.storage.modify.ssh.port', 'backup.storage.modify.mon.port', 'backup.storage.delete.ceph.mon'],
-      },
-      'sub.backup.storage/toolbar': {
-        extraKeys: ['backup.storage.add.ceph.mon', 'backup.storage.delete.ceph.mon'],
-        activeKeys: [],
-      },
       'sub.primary.storage/row': {
         extraKeys: [],
         activeKeys: ['primary.storage.modify.ssh.username', 'primary.storage.modify.ssh.password', 'primary.storage.modify.ssh.port', 'primary.storage.modify.mon.port', 'primary.storage.delete.ceph.mon'],
@@ -180,19 +159,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('ceph-mon', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

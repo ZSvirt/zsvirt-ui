@@ -57,14 +57,26 @@ ${gzipConfig}
     add_header Pragma "no-cache" always;
 }
 
-# 静态资源: zmigrate-app 子应用的 JS/CSS
-# Module Federation remote 入口: /zmigrate-app/mf-manifest.json
+# 兼容旧版 ZMigrate UI 的单体 remote。当前拆分版安装包会保留该路由，
+# 直到旧版 UI 和调用方完成下线后再单独移除。
 location ^~ /zmigrate-app/ {
 ${gzipConfig}
     proxy_pass http://proxy_zmigrate_server/zmigrate-app/;
     proxy_hide_header Cache-Control;
     proxy_hide_header Expires;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
+}
+
+# 静态资源: zmigrate-resource 子应用的 JS/CSS
+# Module Federation remote 入口: /zmigrate-resource/mf-manifest.json
+location ^~ /zmigrate-resource/ {
+    proxy_pass http://proxy_zmigrate_server/zmigrate-resource/;
+}
+
+# 静态资源: zmigrate-task 子应用的 JS/CSS
+# Module Federation remote 入口: /zmigrate-task/mf-manifest.json
+location ^~ /zmigrate-task/ {
+    proxy_pass http://proxy_zmigrate_server/zmigrate-task/;
 }
 
 # API 代理: zmigrate 嵌入 zsv 时的 GraphQL 和 REST 请求

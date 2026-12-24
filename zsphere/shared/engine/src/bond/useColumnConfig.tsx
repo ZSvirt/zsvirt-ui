@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'uuid' | 'host' | 'name' | 'bondCompose' | 'type' | 'state' | 'speed' | 'vswitch' | 'ipv4' | 'createDate' | 'xmitHashPolicy' | '__action__'
+type IKey = 'uuid' | 'name' | 'type' | 'state' | 'speed' | 'vswitch' | 'ipv4' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -50,33 +48,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'virtualization.host', defaultMessage: 'Host' }),
-        i18nKey: 'virtualization.host',
-        key: 'host',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('host', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('host', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'name', defaultMessage: 'Name' }),
         i18nKey: 'name',
         key: 'name',
@@ -87,33 +58,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('name', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'bond.compose', defaultMessage: 'Bond Components' }),
-        i18nKey: 'bond.compose',
-        key: 'bondCompose',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('bondCompose', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('bondCompose', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -297,41 +241,9 @@ function useColumnConfig<T extends Item>(
           }
         },
       },
-      {
-        title: intl.formatMessage({ id: 'hash.policy', defaultMessage: 'Hash strategy' }),
-        i18nKey: 'hash.policy',
-        key: 'xmitHashPolicy',
-        width: 140,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('xmitHashPolicy', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('xmitHashPolicy', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
     ],
     viewMap: {
-      'sub': ['name', 'type', 'state', 'speed', 'ipv4', 'createDate'],
-      'sub.bond.in.vswitch': ['host', 'bondCompose', 'speed'],
-      'sub.bond.not.in.vswitch': ['host', 'name', 'bondCompose', 'type', 'xmitHashPolicy'],
       'sub.host.virtualization': ['name', 'type', 'state', 'speed', 'vswitch', 'ipv4', 'createDate'],
-      'sub.physicalNetwork': ['name'],
-      'sub.virtualization.host': ['name', 'type', 'state', 'speed', 'ipv4', 'createDate'],
     }
   }), [intl, getServerTime])
 

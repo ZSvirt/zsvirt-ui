@@ -10,11 +10,6 @@ declare module "zsv_resource/l2-network/create" {
   export default CreateL2Network;
 }
 
-declare module "zsv_resource/l2-network/action/detach-cluster-in-sub" {
-  const DetachClusterInSub: React.ComponentType<any>;
-  export default DetachClusterInSub;
-}
-
 declare module "zsv_resource/l3-network/list" {
   const L3NetworkList: React.ComponentType<any>;
   export default L3NetworkList;

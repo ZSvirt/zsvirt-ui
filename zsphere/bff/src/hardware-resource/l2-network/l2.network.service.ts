@@ -9,7 +9,6 @@ import {
   QueryParam
 } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
-import { GetCandidateNetworkInterfacesAction } from '@/api/zstack/GetCandidateNetworkInterfacesAction'
 import { GetClusterHostNetworkFactsAction } from '@/api/zstack/GetClusterHostNetworkFactsAction'
 import { QueryClusterAction } from '@/api/zstack/QueryClusterAction'
 import { QueryL2VxlanNetworkPoolAction } from '@/api/zstack/QueryL2VxlanNetworkPoolAction'
@@ -24,9 +23,15 @@ import {
   QueryL2NetworkArgs
 } from '@/hardware-resource/l2-network/l2.network.model'
 import { UplinkGroupType } from '@/hardware-resource/uplink-group/uplink-group.model'
+import { publicL2NetworkCondition, publicL3NetworkUuidCondition } from '@/network-resource/zns-network-projection/network-visibility'
 import { SharedResourceQueryService } from '@/zsphere-administration/owner/shared-resource-query'
 import { ZsvSharedResourceQueryService } from '@/zsphere-administration/owner/zsv-shared-resource-query'
 import { extractResourceAttributeCondition } from '@/zsphere-monitoring-om/resource-attribute/util'
+
+export interface L2NetworkQueryResult {
+  list: Array<Record<string, unknown> & { uuid: string }>
+  total: number
+}
 
 @Injectable()
 export class L2NetworkService extends ActionService {
@@ -38,9 +43,6 @@ export class L2NetworkService extends ActionService {
   @Inject() sharedResourceQueryService: SharedResourceQueryService
   @Inject() zsvSharedResourceQueryService: ZsvSharedResourceQueryService
   @Inject() getClusterHostNetworkFactsAction: GetClusterHostNetworkFactsAction
-  @Inject()
-  getCandidateNetworkInterfacesAction: GetCandidateNetworkInterfacesAction
-
   private zoneDataLoader
   private clusterDataLoader
   private l3networkNumDataLoader
@@ -60,24 +62,6 @@ export class L2NetworkService extends ActionService {
     this.systemTagDataLoader = new DataLoader(this._getSystemTag)
     this.isDefaultLoader = new DataLoader((uuids: string[]) => this._getIsDefault(uuids))
     this.isUplinkBondingExistLoader = new DataLoader(this._isUplinkBondingExist)
-  }
-
-  async queryPhysicalInterfaceListByClusterList(clusterUuids: string[]) {
-    const hostZql = {
-      tableName: 'host',
-      fields: ['uuid'],
-      condition: {
-        clusterUuid: {
-          [ZOp.in]: clusterUuids
-        }
-      }
-    }
-    const hostResp = await this.zqlService.call(ZQL.stringify(hostZql))
-    const hostUuids = hostResp?.results?.[0]?.inventories?.map(it => it.uuid)
-    const slaveNameResp = await this.getCandidateNetworkInterfacesAction.call({
-      hostUuids
-    })
-    return slaveNameResp?.slaveNames
   }
 
   async queryPhysicalInterfaceList(clusterUuid: string, networkAccelerationMode: string) {
@@ -128,10 +112,9 @@ export class L2NetworkService extends ActionService {
     })
     return list
   }
-  async query(params: QueryL2NetworkArgs) {
+  async query(params: QueryL2NetworkArgs): Promise<L2NetworkQueryResult> {
     const { type } = params
-
-    const conditions = []
+    const conditions = [publicL2NetworkCondition]
 
     let zqlObj: ZqlObject = {
       tableName: 'l2Network'
@@ -139,8 +122,6 @@ export class L2NetworkService extends ActionService {
 
     switch (type) {
       case L2NetworkQueryType.ClusterAttachableL2network:
-        zqlObj = await this.getClusterAttachableL2NetworkByAction(params)
-        break
       case L2NetworkQueryType.BaremetalClusterAttachableL2network:
         zqlObj = await this.getClusterAttachableL2NetworkByAction(params)
         break
@@ -230,12 +211,8 @@ export class L2NetworkService extends ActionService {
       conditions.push(resourceAttributeZqlCondition)
     }
 
-    if (conditions.length > 0) {
-      zqlObj.condition = zqlObj.condition
-        ? {
-            [ZOp.and]: [zqlObj.condition, ...conditions]
-          }
-        : conditions
+    zqlObj.condition = {
+      [ZOp.and]: _.isEmpty(zqlObj.condition) ? conditions : [zqlObj.condition, ...conditions]
     }
 
     zqlObj = QueryConditionTranslator.mergeQueryAction(params, zqlObj)
@@ -246,10 +223,7 @@ export class L2NetworkService extends ActionService {
       results: [{ inventories: list = [], total = 0 } = {}]
     } = await this.zqlService.call(zql)
 
-    return {
-      list,
-      total
-    }
+    return { list, total }
   }
 
   // 过滤网络加速模式
@@ -596,20 +570,22 @@ export class L2NetworkService extends ActionService {
       {
         tableName: 'l3network',
         action: ZQLAction.COUNT,
-        conditions: {
+        condition: {
           l2NetworkUuid: {
             [ZOp.in]: uuids
-          }
+          },
+          uuid: publicL3NetworkUuidCondition
         },
         groupBy: 'l2NetworkUuid'
       },
       {
         tableName: 'PortGroup',
         action: ZQLAction.COUNT,
-        conditions: {
+        condition: {
           vSwitchUuid: {
             [ZOp.in]: uuids
-          }
+          },
+          uuid: publicL3NetworkUuidCondition
         },
         groupBy: 'vSwitchUuid'
       }
@@ -674,6 +650,21 @@ export class L2NetworkService extends ActionService {
     ]
 
     let subQuery: any = [
+      // Exclude VMware switches without requiring every candidate (including ZNS)
+      // to have a cluster association.
+      {
+        uuid: {
+          [ZOp.notIn]: {
+            [ZOp.query]: {
+              tableName: 'L2Network',
+              fields: ['uuid'],
+              condition: {
+                'cluster.hypervisorType': 'ESX'
+              }
+            }
+          }
+        }
+      },
       {
         uuid: {
           [ZOp.notIn]: {

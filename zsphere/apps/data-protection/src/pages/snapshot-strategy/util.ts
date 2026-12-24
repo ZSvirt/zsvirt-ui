@@ -192,7 +192,7 @@ function getNextExecutionTimeByWeek(
 ) {
   // 超过执行时间则计入下一日
   const isAfterExecutionTime = beginTime.isAfter(executeTime);
-  const beginWeekday = (beginTime.day() + 1) % 7;
+  const beginWeekday = beginTime.day();
   const normalizedWeekdays = periodByWeek
     .map((d) => d % 7)
     .sort((a, b) => a - b);
@@ -207,7 +207,7 @@ function getNextExecutionTimeByWeek(
     .add(diff, "days")
     .hour(executeTime.hour())
     .minute(executeTime.minute())
-    .second(0);
+    .startOf("minute");
 }
 
 function getNextExecutionTimeByMonth(
@@ -216,35 +216,31 @@ function getNextExecutionTimeByMonth(
   periodByMonth: number[],
   monthList: number[],
 ) {
-  // 超过执行时间则计入下一日
-  const isAfterExecutionTime = beginTime.isAfter(executeTime);
   const daysOfMonth = [...periodByMonth].sort((a, b) => a - b);
-  const beginDay = beginTime.date();
-  const nextDay = daysOfMonth.find(
-    (d) => d >= beginDay + Number(isAfterExecutionTime),
+  // 闰年各月的最大天数可排除永远不存在的日期，保证后续搜索能结束。
+  const canExecute = monthList.some(
+    (month) =>
+      daysOfMonth[0] <= beginTime.year(2000).month(month).daysInMonth(),
   );
-  // 超过当前月份最后一天则计入下一月
-  const isAfterLastDay = !nextDay;
-  const beginMonth = beginTime.get("month");
-  const nextMonth = monthList.find(
-    (m) => m >= beginMonth + Number(isAfterLastDay),
-  );
-  const monthDiff =
-    nextMonth !== undefined
-      ? nextMonth - beginMonth
-      : monthList[0] - beginMonth + 12;
-  const result = dayjs(beginTime)
-    .add(monthDiff, "months")
-    .hour(executeTime.hour())
-    .minute(executeTime.minute())
-    .second(0);
-  // monthDiff 为零表示下次执行仍在当前月, 此时执行的工作日一定存在; 否则在下个月第一个工作日执行
-  if (monthDiff === 0) {
-    result.date(nextDay!);
-  } else {
-    result.date(daysOfMonth[0]);
+  if (!canExecute) return null;
+
+  for (
+    let month = beginTime.startOf("month");
+    ;
+    month = month.add(1, "month")
+  ) {
+    if (!monthList.includes(month.month())) continue;
+    const lastDay = month.daysInMonth();
+    for (const day of daysOfMonth) {
+      if (day > lastDay) break;
+      const candidate = month
+        .date(day)
+        .hour(executeTime.hour())
+        .minute(executeTime.minute())
+        .startOf("minute");
+      if (!candidate.isBefore(beginTime)) return candidate;
+    }
   }
-  return result;
 }
 
 /**
@@ -264,9 +260,17 @@ export function getNextExecutionTime({
   executeTime = normalized.executeTime;
   // currentTime 当前时间的秒数不需要置零
   const beginTime = startTime.isAfter(currentTime) ? startTime : currentTime;
+  const candidateExecuteTime = beginTime
+    .hour(executeTime.hour())
+    .minute(executeTime.minute())
+    .startOf("minute");
   let result: Dayjs | null = null;
   if (periodByWeek?.length) {
-    result = getNextExecutionTimeByWeek(beginTime, executeTime, periodByWeek);
+    result = getNextExecutionTimeByWeek(
+      beginTime,
+      candidateExecuteTime,
+      periodByWeek,
+    );
   } else if (monthInterval && periodByMonth?.length) {
     const monthList = expandMonthListByInterval(
       startTime,
@@ -277,7 +281,7 @@ export function getNextExecutionTime({
     );
     result = getNextExecutionTimeByMonth(
       beginTime,
-      executeTime,
+      candidateExecuteTime,
       periodByMonth,
       monthList,
     );

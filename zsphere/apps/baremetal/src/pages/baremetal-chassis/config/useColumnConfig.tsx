@@ -11,6 +11,8 @@ import { pick } from "lodash-es";
 import React, { useMemo } from "react";
 import { useIntl } from "react-intl";
 
+import { getCpuModel } from "./cpu-model";
+
 import style from "./style.module.less";
 
 export function useFormatHardwareInfos(baremetalChassis?: IBaremetalChassis) {
@@ -60,7 +62,7 @@ export function useFormatHardwareInfos(baremetalChassis?: IBaremetalChassis) {
         const bc = innerBaremetalChassis
           ? format(innerBaremetalChassis)
           : formatData;
-        return bc?.basic?.cpu_model.replace(/\s+/g, " ") || noGet;
+        return getCpuModel(bc) || noGet;
       },
 
       getCpuCore(innerBaremetalChassis?: IBaremetalChassis) {
@@ -68,16 +70,6 @@ export function useFormatHardwareInfos(baremetalChassis?: IBaremetalChassis) {
           ? format(innerBaremetalChassis)
           : formatData;
         return bc?.basic?.cpu_core || noGet;
-      },
-
-      getDiskSize(innerBaremetalChassis?: IBaremetalChassis) {
-        const bc = innerBaremetalChassis
-          ? format(innerBaremetalChassis)
-          : formatData;
-        return (
-          bc?.disk?.map(({ name, size }) => `${name}:${size}`)?.join(",") ||
-          noGet
-        );
       },
     }),
     [formatData, intl, noGet],
@@ -101,10 +93,6 @@ export function useFormatHardwareInfos(baremetalChassis?: IBaremetalChassis) {
 
       get cpuCore() {
         return memoFn.getCpuModel();
-      },
-
-      get diskSize() {
-        return memoFn.getDiskSize();
       },
     }),
     [formatData, memoFn],
@@ -150,7 +138,12 @@ export type FormatHardwareInfos = {
     size: string;
     [prop: string]: any;
   }>;
-  basic: any;
+  basic: {
+    cpu_core?: number | string;
+    cpu_model?: string | null;
+    memory?: string;
+    [prop: string]: unknown;
+  };
   nic: Array<{
     devname: string;
     mac: string;
@@ -204,8 +197,6 @@ export default () => {
     getCpuNum: getC,
     getMemorySizeSize: getM,
     getFormatData,
-    getCpuModel,
-    getDiskSize,
   } = useFormatHardwareInfos();
 
   const intl = useIntl();
@@ -252,20 +243,12 @@ export default () => {
         ),
       },
       {
-        key: "cpuType",
-        formatter: (curr) => getCpuModel(curr),
-      },
-      {
         key: "cpuNum",
         formatter: (curr) => getC(curr),
       },
       {
         key: "memorySize",
         formatter: (curr) => getM(curr),
-      },
-      {
-        key: "disk",
-        formatter: (curr) => getDiskSize(curr),
       },
       {
         key: "macList",
@@ -298,7 +281,7 @@ export default () => {
         },
       },
     ],
-    [getCpuModel, getC, getM, getDiskSize, getFormatData, intl],
+    [getC, getM, getFormatData, intl],
   );
   return useColumnConfig<IBaremetalChassis>(config);
 };

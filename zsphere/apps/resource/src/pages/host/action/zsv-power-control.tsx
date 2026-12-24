@@ -180,7 +180,7 @@ const ZSVBaseAction: React.FC<
               "Detected that this host is a management node. Powering it off may cause malfunction of the platform management node service and UI service and thus cause platform malfunction. If you do need to power off the management node, before you perform the operation, make sure the platform stability and security is not affected. ",
           }),
           alertMessage: (
-            <ReactMarkdown>
+            <ReactMarkdown className="[&_ol]:list-decimal [&_ol]:pl-5">
               {intl.formatMessage({
                 id: "host.update.power.status.power.off.confirm.alert",
                 defaultMessage: `1. Powering off a host may cause virtual machines and other resources running on the host powered off. To ensure your business stability and security, we recommend that you make the host enter the maintenance mode before you perform the operation.
@@ -224,7 +224,7 @@ const ZSVBaseAction: React.FC<
               "Detected that this host is a management node. Restarting it may cause malfunction of the platform management node service and UI service. If you do need to restart the management node, before you perform the operation, make sure the platform stability and security is not affected.",
           }),
           alertMessage: (
-            <ReactMarkdown>
+            <ReactMarkdown className="[&_ol]:list-decimal [&_ol]:pl-5">
               {intl.formatMessage({
                 id: "host.update.power.status.power.reboot.confirm.alert",
                 defaultMessage: `1. Rebooting a host may affect normal running of virtual machines and other resources on the host. To ensure your business stability and security, we recommend that you make the host enter the maintenance mode before you perform the operation.

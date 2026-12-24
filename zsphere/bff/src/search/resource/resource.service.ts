@@ -7,6 +7,19 @@ import { ZQLService } from '@/api/zstack/base/zql-query'
 import { GetZMigrateGatewayVmInstancesAction } from '@/api/zstack/GetZMigrateGatewayVmInstancesAction'
 import ZQL, { ZOp, ZQLAction } from '@/common/zql/index'
 import { ZsSession } from '@/model/zs-session.model'
+import {
+  publicL2NetworkCondition,
+  publicL3NetworkUuidCondition
+} from '@/network-resource/zns-network-projection/network-visibility'
+
+const EXCLUDED_GLOBAL_SEARCH_VM_TYPES = ['TemplateVM', 'MevocoVm']
+const L2_SEARCH_TYPES: Record<string, true> = {
+  L2NetworkVO: true,
+  L2VlanNetworkVO: true,
+  L2PortGroupNetworkVO: true,
+  L2VirtualSwitchNetworkVO: true
+}
+const L3_SEARCH_TYPES: Record<string, true> = { L3NetworkVO: true, PortGroupVO: true }
 
 @Injectable()
 export class SearchResourceService {
@@ -73,7 +86,8 @@ export class SearchResourceService {
         condition: {
           'vmNics.ip': {
             [ZOp.like]: keyword
-          }
+          },
+          type: { [ZOp.notIn]: EXCLUDED_GLOBAL_SEARCH_VM_TYPES }
         },
         limit: LIMIT
       }
@@ -113,6 +127,38 @@ export class SearchResourceService {
     ]
 
     const zqlObjects = []
+    const l2SearchUuids = new Set<string>()
+    const l3SearchUuids = new Set<string>()
+    for (const item of list) {
+      if (L2_SEARCH_TYPES[item.resourceType] === true) {
+        l2SearchUuids.add(item.uuid)
+      } else if (L3_SEARCH_TYPES[item.resourceType] === true) {
+        l3SearchUuids.add(item.uuid)
+      }
+    }
+    if (l2SearchUuids.size) {
+      zqlObjects.push({
+        tableName: 'L2Network',
+        fields: ['uuid'],
+        condition: {
+          [ZOp.and]: [{ uuid: { [ZOp.in]: [...l2SearchUuids] } }, publicL2NetworkCondition]
+        },
+        namedAs: 'visibleL2Networks'
+      })
+    }
+    if (l3SearchUuids.size) {
+      zqlObjects.push({
+        tableName: 'L3Network',
+        fields: ['uuid'],
+        condition: {
+          [ZOp.and]: [
+            { uuid: { [ZOp.in]: [...l3SearchUuids] } },
+            { uuid: publicL3NetworkUuidCondition }
+          ]
+        },
+        namedAs: 'visibleL3Networks'
+      })
+    }
 
     // zone的查询
     zqlObjects.push({
@@ -145,6 +191,9 @@ export class SearchResourceService {
       zqlObjects.push({
         tableName: 'vmInstance',
         fields: ['uuid', 'hypervisorType'],
+        condition: {
+          type: { [ZOp.notIn]: EXCLUDED_GLOBAL_SEARCH_VM_TYPES }
+        },
         limit: LIMIT,
         namedAs: 'vmInstanceList'
       })
@@ -323,9 +372,15 @@ export class SearchResourceService {
       })
     })
 
-    // 过滤 vcenter
+    const visibleL2 = new Set(zqlResourceResp.visibleL2Networks?.map(item => item.uuid))
+    const visibleL3 = new Set(zqlResourceResp.visibleL3Networks?.map(item => item.uuid))
+
     list.forEach(item => {
-      if (hideList.includes(item.resourceType)) {
+      if (
+        hideList.includes(item.resourceType) ||
+        (L2_SEARCH_TYPES[item.resourceType] === true && !visibleL2.has(item.uuid)) ||
+        (L3_SEARCH_TYPES[item.resourceType] === true && !visibleL3.has(item.uuid))
+      ) {
         total -= 1
       } else if (item.resourceType === 'ClusterVO') {
         // 区分普通集群和裸金属集群
@@ -343,12 +398,10 @@ export class SearchResourceService {
           resList.push(item)
         }
       } else if (item.resourceType === 'VmInstanceVO') {
-        if (
-          _find(zqlResourceResp?.vmInstanceList, {
-            uuid: item.uuid,
-            hypervisorType: 'ESX'
-          })
-        ) {
+        const vmInstance = _find(zqlResourceResp?.vmInstanceList, { uuid: item.uuid })
+        if (!vmInstance) {
+          total -= 1
+        } else if (vmInstance.hypervisorType === 'ESX') {
           resList.push({
             ...item,
             resourceType: 'VCenterVmInstanceVO'

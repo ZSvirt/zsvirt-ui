@@ -1,5 +1,5 @@
 import { Checkbox, Text, Tooltip } from "@zstack/design";
-import { queryL3NetworkList } from "@zstack/virtualization-resource/src/gql/l3-network.gql";
+import { queryL3NetworkListForCreateInstance } from "@zstack/virtualization-resource/src/gql/port-group.gql";
 import L3NetworkList from "@zstack/virtualization-resource/src/pages/l3-network/list";
 import PhysicalNicList from "@zstack/virtualization-resource/src/pages/physical-nic/list";
 import { VmNicDefaultNetflowStrategy } from "@zstack/virtualization-resource/src/pages/security-group/components/VmNicNetflowStrategy";
@@ -7,6 +7,7 @@ import SecurityGroupList from "@zstack/virtualization-resource/src/pages/securit
 import { ConfigContext } from "@zstack/virtualization-resource/src/pages/vm/action/edit-config/config-context";
 import IpField from "@zstack/virtualization-resource/src/pages/vm/create/hardware-and-config/hardware/netcard/components/ip-field";
 import { PortGroupModalSelect } from "@zstack/virtualization-resource/src/pages/vm/create/hardware-and-config/hardware/netcard/components/port-group";
+import { getNicModelChangeFields } from "@zstack/virtualization-resource/src/pages/vm/create/hardware-and-config/hardware/netcard/utils";
 import { ModalSelect, ZSVForm, Switch } from "@zstack/zsphere-components";
 import {
   Form,
@@ -260,6 +261,15 @@ const NetCard: React.FC<IProps> = ({
                 defaultMessage: "NIC Model",
               })}
               name={`nicType-${index}`}
+              rules={[
+                {
+                  required: true,
+                  message: intl.formatMessage({
+                    id: "instance.field.nicType.validator.required",
+                    defaultMessage: "Select a NIC model",
+                  }),
+                },
+              ]}
               tooltip={disabledConfig.tooltip}
               icon="info"
               iconTooltip={
@@ -291,6 +301,11 @@ Specifies the NIC model for the VM, with Linux defaulting to virtio and Windows 
                 }
                 className={styles["width-200"]}
                 width={120}
+                onChange={(value: string) => {
+                  form.setFields(
+                    getNicModelChangeFields(index, value),
+                  );
+                }}
               >
                 {[
                   ...netCardType,
@@ -350,15 +365,6 @@ Specifies the NIC model for the VM, with Linux defaulting to virtio and Windows 
 
           const isL3Touched = form.isFieldTouched(`l3NetworkUuids-${index}`);
           const l3 = form.getFieldValue(`l3NetworkUuids-${index}`) ?? [];
-
-          const values = form.getFieldsValue(true);
-
-          const _l3NetworkUuids = keys(values)
-            .filter(
-              (key) =>
-                key.indexOf("l3NetworkUuids-") > -1 && values?.[key]?.length,
-            )
-            .map((key) => values?.[key]?.[0]?.uuid);
 
           let defaultQuery = {};
 
@@ -431,45 +437,7 @@ Specifies the NIC model for the VM, with Linux defaulting to virtio and Windows 
             };
           }
 
-          const noPortGroupPermission =
-            !!origin && !!origin.l3NetworkUuid && !origin.l3Network?.uuid;
-
-          return noPortGroupPermission ? (
-            <Item
-              label={intl.formatMessage({
-                id: "virtualization.create.instance.hardware.network.card.port.group",
-                defaultMessage: "Port Group",
-              })}
-            >
-              <>
-                <Tooltip
-                  title={
-                    intl.formatMessage(
-                      {
-                        id: "hardware.item.nic.name.show",
-                        defaultMessage: `{l3Uuid}`,
-                      },
-                      {
-                        l3Uuid: origin?.l3NetworkUuid,
-                      },
-                    ) ?? "No Auth"
-                  }
-                >
-                  <div className={styles["l3-name"]}>
-                    {intl.formatMessage(
-                      {
-                        id: "hardware.item.nic.name.show",
-                        defaultMessage: `{l3Uuid}`,
-                      },
-                      {
-                        l3Uuid: origin?.l3NetworkUuid,
-                      },
-                    ) ?? "No Auth"}
-                  </div>
-                </Tooltip>
-              </>
-            </Item>
-          ) : (
+          return (
             <Item
               label={intl.formatMessage({
                 id: "virtualization.create.instance.hardware.network.card.port.group",
@@ -496,14 +464,15 @@ Specifies the NIC model for the VM, with Linux defaulting to virtio and Windows 
                 className={styles["width-200"]}
                 autoSelect={
                   source?.__typename !== "VmInstance" &&
+                  (!origin?.l3NetworkUuid || !!origin.l3Network) &&
                   index === 0 &&
                   l3?.length === 0 &&
                   !isL3Touched
                 }
-                autoSelectGql={queryL3NetworkList}
+                autoSelectGql={queryL3NetworkListForCreateInstance}
                 modalWidth={800}
                 onChange={() => {
-                  form.setFields([
+                  const fields: Array<{ name: string; value: unknown }> = [
                     {
                       name: `appointIpv4-${index}`,
                       value: false,
@@ -536,7 +505,8 @@ Specifies the NIC model for the VM, with Linux defaulting to virtio and Windows 
                       name: `gateway6-${index}`,
                       value: undefined,
                     },
-                  ]);
+                  ];
+                  form.setFields(fields);
                 }}
                 disabledItem={disableItems.includes("l3NetworkUuids")}
               >
@@ -544,6 +514,7 @@ Specifies the NIC model for the VM, with Linux defaulting to virtio and Windows 
                   view="select.virtualization"
                   defaultQuery={defaultQuery}
                   className={styles.l3network}
+                  gql={queryL3NetworkListForCreateInstance}
                 />
               </PortGroupModalSelect>
             </Item>
@@ -791,7 +762,8 @@ Specifies the NIC model for the VM, with Linux defaulting to virtio and Windows 
         }}
         shouldUpdate={(pre, cur) =>
           pre[`securityGroup-${index}`] !== cur[`securityGroup-${index}`] ||
-          pre[`nicType-${index}`] !== cur[`nicType-${index}`]
+          pre[`nicType-${index}`] !== cur[`nicType-${index}`] ||
+          pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
         }
       >
         {({ getFieldValue, setFields }) => {
@@ -905,7 +877,8 @@ The security group rules are ordered by priority. A smaller number indicates a h
       <Item
         noStyle
         shouldUpdate={(pre, cur) =>
-          pre[`nicType-${index}`] !== cur[`nicType-${index}`]
+          pre[`nicType-${index}`] !== cur[`nicType-${index}`] ||
+          pre[`l3NetworkUuids-${index}`] !== cur[`l3NetworkUuids-${index}`]
         }
       >
         {({ getFieldValue }) => {
@@ -931,12 +904,14 @@ The security group rules are ordered by priority. A smaller number indicates a h
         noStyle
         shouldUpdate={(curr, prev) =>
           curr[`netCardQosEnabled-${index}`] !==
-          prev[`netCardQosEnabled-${index}`]
+            prev[`netCardQosEnabled-${index}`] ||
+          curr[`nicType-${index}`] !== prev[`nicType-${index}`] ||
+          curr[`l3NetworkUuids-${index}`] !== prev[`l3NetworkUuids-${index}`]
         }
       >
         {({ getFieldValue }) => {
           const enableFlag = getFieldValue(`netCardQosEnabled-${index}`);
-          return enableFlag ? (
+          return enableFlag && nicType !== "SR-IOV" ? (
             <>
               <ZSVForm.Card showLine className={styles.card}>
                 <Item

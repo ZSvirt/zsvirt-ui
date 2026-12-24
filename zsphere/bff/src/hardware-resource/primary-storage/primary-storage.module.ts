@@ -5,6 +5,7 @@ import { CapacityCalculationQueryService } from '@/maintenance/capacity-calculat
 import { ResourceConfigModule } from '@/settings/resource-config/resource-config.module'
 import { ResourceConfigService } from '@/settings/resource-config/resource-config.service'
 import { ResourceAttributeModule } from '@/zsphere-monitoring-om/resource-attribute/resource-attribute.module'
+import { PlatformServiceQueryModule } from '@/zsphere-platform-service/query/_module'
 
 import { ZsEvent } from '../../model/zs-event.model'
 import { ZsSession } from '../../model/zs-session.model'
@@ -25,7 +26,8 @@ import { PrimaryStorageService } from './primary-storage.service'
     PrimaryStorageActionModule,
     ZoneModule,
     ResourceAttributeModule,
-    ResourceConfigModule
+    ResourceConfigModule,
+    PlatformServiceQueryModule
   ],
   providers: [
     CapacityCalculationQueryService,

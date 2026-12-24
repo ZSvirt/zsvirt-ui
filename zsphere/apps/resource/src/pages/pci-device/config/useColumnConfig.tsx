@@ -2,11 +2,7 @@ import { Text } from "@zstack/design";
 import { ResourceName, Constant } from "@zstack/zsphere-components";
 import { ConstantType } from "@zstack/zsphere-constant";
 import { useColumnConfig } from "@zstack/zsphere-engine/src/pci-device";
-import {
-  PciDeviceState,
-  PciDeviceStatus,
-  PciDevicePassThroughState,
-} from "@zstack/zsphere-types";
+import { PciDevicePassThroughState } from "@zstack/zsphere-types";
 import { LeftNavType, NavView } from "@zstack/zsphere-types";
 import type { PciDevice as IPciDevice } from "@zstack/zsphere-types/graphql";
 import React from "react";
@@ -75,14 +71,6 @@ export default (param: any) => {
     {
       key: "host",
       linkResource: "host",
-    },
-    {
-      key: "state",
-      filterOptions: PciDeviceState,
-    },
-    {
-      key: "status",
-      filterOptions: PciDeviceStatus,
     },
     {
       key: "host",

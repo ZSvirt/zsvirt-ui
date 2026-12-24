@@ -4,6 +4,8 @@ import { SnapshotFormat, SnapshotGroupType } from "@zstack/zsphere-types";
 import type { VolumeSnapshot as IVolumeSnapshot } from "@zstack/zsphere-types/graphql";
 import { formatStorage } from "@zstack/zsphere-utils";
 
+import { getSnapshotVolumeName } from "./getSnapshotVolumeName";
+
 export default () =>
   useColumnConfig<IVolumeSnapshot>([
     {
@@ -14,8 +16,8 @@ export default () =>
     },
     {
       key: "volumeName",
-      render: ({ volume }) => {
-        return <Text>{volume.name}</Text>;
+      render: (snapshot) => {
+        return <Text>{getSnapshotVolumeName(snapshot)}</Text>;
       },
     },
     {

@@ -46,6 +46,15 @@ const FormCheckbox = React.forwardRef<
 });
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
 
+import {
+  enableDiskEncryptionForCurrentDisks,
+  isVmEncryptionEnabled,
+  isVmStopped,
+  useDefaultKeyProviderAvailable,
+  useVmEncryptionUiText,
+  VM_ENCRYPTION_INHERITED_FIELD,
+  VM_ENCRYPTION_FIELD,
+} from "../encryption-ui";
 import { getZoneUuidBySource } from "../hooks/get-zoneuuid";
 import Group from "./group";
 import HaAlertItem from "./ha-alert";
@@ -83,6 +92,21 @@ const BasicPart: React.FC<IProps> = ({ form, source, isEdit = false }) => {
     useValidator(intl);
 
   const { currentUser } = usePlatformStore();
+  const { available: hasDefaultKeyProvider } = useDefaultKeyProviderAvailable();
+  const encryptionText = useVmEncryptionUiText();
+  const isForcedEncryption = !isEdit && isVmEncryptionEnabled(source);
+  const vmEncryptionDisabled =
+    isForcedEncryption ||
+    (isEdit && !isVmStopped(source)) ||
+    !hasDefaultKeyProvider;
+
+  const vmEncryptionDisabledReason = isForcedEncryption
+    ? encryptionText.forcedInherited
+    : isEdit && !isVmStopped(source)
+      ? encryptionText.vmMustBeStopped
+      : !hasDefaultKeyProvider
+        ? encryptionText.defaultKeyProviderUnavailable
+        : undefined;
 
   const { data: vmData } = useQuery(queryResourceList, {
     variables: {
@@ -125,6 +149,25 @@ const BasicPart: React.FC<IProps> = ({ form, source, isEdit = false }) => {
       form.setFieldsValue({ ha });
     }
   }, [runPath, form, isEdit, source]);
+
+  useEffect(() => {
+    if (isForcedEncryption) {
+      form.setFieldsValue({
+        [VM_ENCRYPTION_FIELD]: true,
+        [VM_ENCRYPTION_INHERITED_FIELD]: true,
+      });
+      return;
+    }
+
+    if (isEdit) {
+      form.setFieldsValue({
+        [VM_ENCRYPTION_FIELD]: isVmEncryptionEnabled(source),
+        [VM_ENCRYPTION_INHERITED_FIELD]: false,
+      });
+    } else {
+      form.setFieldsValue({ [VM_ENCRYPTION_INHERITED_FIELD]: false });
+    }
+  }, [form, isEdit, isForcedEncryption, source]);
 
   const validateNameUniqueness = async (_rule: any, value: string) => {
     if (vmData && form.getFieldValue("count") > 1) {
@@ -232,6 +275,28 @@ Specifies whether to automatically power on the virtual machine upon shutdown.
         description={<HaAlertItem isEdit={isEdit} />}
       >
         <Switch />
+      </Item>
+
+      <Item
+        label={intl.formatMessage({
+          id: "vm.encryption",
+          defaultMessage: "虚拟机加密",
+        })}
+        name={VM_ENCRYPTION_FIELD}
+        valuePropName="checked"
+        icon="info"
+        iconTooltip={encryptionText.vmTooltip}
+        tooltip={vmEncryptionDisabledReason}
+      >
+        <Switch
+          disabled={vmEncryptionDisabled}
+          onChange={(checked: boolean) => {
+            if (checked) {
+              form.setFieldsValue({ [VM_ENCRYPTION_INHERITED_FIELD]: false });
+              enableDiskEncryptionForCurrentDisks(form);
+            }
+          }}
+        />
       </Item>
 
       {!isEdit && (

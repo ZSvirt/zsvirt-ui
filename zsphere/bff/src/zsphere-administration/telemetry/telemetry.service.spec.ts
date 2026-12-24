@@ -172,6 +172,18 @@ describe("TelemetryService", () => {
     expect(checkTelemetryUpdateAction.call).toHaveBeenCalledWith({});
   });
 
+  it.each([{}, { inventory: null }, { inventory: {} }, { inventory: { version: " " } }])(
+    "rejects an incomplete update response instead of inventing a successful result: %o",
+    async (response) => {
+      const { service, checkTelemetryUpdateAction } = createService();
+      checkTelemetryUpdateAction.call.mockResolvedValue(response);
+
+      await expect(service.checkTelemetryUpdate()).rejects.toMatchObject({
+        extensions: { code: "TELEMETRY_UPDATE_RESPONSE_INVALID" },
+      });
+    },
+  );
+
   it.each([
     {
       accountId: "platform-admin-account",

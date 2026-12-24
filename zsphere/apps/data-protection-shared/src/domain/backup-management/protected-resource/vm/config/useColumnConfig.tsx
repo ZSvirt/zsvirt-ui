@@ -1,5 +1,9 @@
 import { Text } from "@zstack/design";
 import { Tag, Link, ResourceName } from "@zstack/zsphere-components";
+import {
+  ResourceEncryptionStatusIcon,
+  isEncryptionProtected,
+} from "@zstack/zsphere-design-biz";
 import { useColumnConfig } from "@zstack/zsphere-engine/src/zsv-backup-data";
 import { BackupResourceFullBackupType } from "@zstack/zsphere-types";
 import type {
@@ -46,16 +50,28 @@ export default (_source?: IVM, onClickName?: (value: IBackupData) => void) => {
         );
         const backupStorageType =
           (_source as any)?.backupStorageType || store?.backupStorageType;
-        if (
+        const isLatest =
           (backupStorageType === "remote" && value.isRemoteLatest) ||
-          (backupStorageType !== "remote" && value.isLocalLatest)
-        ) {
+          (backupStorageType !== "remote" && value.isLocalLatest);
+        const encrypted = isEncryptionProtected(value.vmInstance);
+
+        if (isLatest || encrypted) {
           return (
             <div className={style.nameWrapper}>
               {node}
-              <Tag round level="weak" className={style.tag}>
-                {intl.formatMessage({ id: "latest", defaultMessage: "Latest" })}
-              </Tag>
+              {isLatest && (
+                <Tag round level="weak" className={style.tag}>
+                  {intl.formatMessage({
+                    id: "latest",
+                    defaultMessage: "Latest",
+                  })}
+                </Tag>
+              )}
+              <ResourceEncryptionStatusIcon
+                className={style.encryptionIcon}
+                resource={value.vmInstance}
+                size={16}
+              />
             </div>
           );
         }

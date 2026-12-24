@@ -22,6 +22,8 @@ import React, { useMemo, useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
+import { isVmEncryptionEnabled } from "../../../create/encryption-ui";
+import MigrationEncryptionField from "../components/MigrationEncryptionField";
 import TableInForm from "../components/table-in-form";
 import { getMigrateAlertMessage } from "../utils";
 
@@ -104,11 +106,22 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
     (volume) => volume?.primaryStorage?.type === "LocalStorage",
   );
 
+  const hasEncryptedVm = useMemo(
+    () => selectedList.some((vm) => isVmEncryptionEnabled(vm)),
+    [selectedList],
+  );
+
   useEffect(() => {
     setDataInBatchTable(selectedList);
   }, [selectedList]);
 
-  //关于批量过滤机制：
+  useEffect(() => {
+    if (visible) {
+      form.setFieldsValue({
+        migrationEncrypt: hasEncryptedVm,
+      });
+    }
+  }, [visible, form, hasEncryptedVm]);
 
   // 批量Host的过滤机制
   const batchConfigHostQuery = useMemo(() => {
@@ -142,6 +155,7 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
       volumeUuid,
       vmState,
       primaryStorage,
+      enableMigrationTls,
     } = vmHost;
 
     let actionPayload;
@@ -159,6 +173,7 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
         strategy,
         withDataVolumes: true,
         withSnapshots: vmState === VmInstanceState.Stopped,
+        enableMigrationTls,
       };
 
       actionName = intl.formatMessage({
@@ -173,6 +188,7 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
         vmInstanceUuid: vmInstanceUuid || "",
         strategy,
         hostUuid,
+        enableMigrationTls,
       };
       actionName = intl.formatMessage({
         id: "vm.migrate.action.title.change.host",
@@ -221,7 +237,11 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
       return;
     }
     const policy = value.autoconvergencePolicy;
+    const enableMigrationTls = Boolean(
+      hasEncryptedVm || value.migrationEncrypt,
+    );
     delete value.autoconvergencePolicy;
+    delete value.migrationEncrypt;
 
     const vmHostList = Object.keys(value).map((key) => {
       return {
@@ -235,6 +255,7 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
           selectedList.find((t) => t.uuid === key.split("-")?.[1])?.state ?? "",
         primaryStorage: selectedList.find((t) => t.uuid === key.split("-")?.[1])
           ?.primaryStorage,
+        enableMigrationTls,
       };
     });
 
@@ -414,6 +435,10 @@ const BatchChangeHost: React.FC<IBatchActionWrapperProps<IVM>> = ({
               inputSearch={searchVM}
               selectedRowKeys={selectedRowKeys}
               rowSelection={rowSelection}
+            />
+            <MigrationEncryptionField
+              disabled={hasEncryptedVm}
+              alignWithCardTitle
             />
           </ZSVForm.Card>
           {selectedList.some((t: any) =>

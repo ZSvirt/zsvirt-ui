@@ -1,9 +1,9 @@
-import { createMockIntl } from "@zstack/form/testing";
 import { describe, expect, it } from "vitest";
 
 import {
   createAuditRetentionDurationSchema,
   createConditionalDynamicGlobalConfigSchema,
+  createDynamicDefaultValues,
   createCpuModeSelectSchema,
   createDynamicGlobalConfigSchema,
   createInputWithPasswordSchema,
@@ -19,7 +19,9 @@ import {
   getCrashStrategyPayloadValue,
 } from "../schema";
 
-const intl = createMockIntl();
+const intl = {
+  formatMessage: ({ id }: { id: string }) => id,
+};
 
 const getFieldErrors = (error: unknown) => {
   if (error && typeof error === "object" && "flatten" in error) {
@@ -36,10 +38,10 @@ describe("system parameter edit schemas", () => {
     const schema = createSetCrashRebootSchema(intl);
 
     expect(() => schema.parse({ duration: "", times: "3" })).toThrow(
-      "输入内容不能为空",
+      "global.field.validator.input.required",
     );
     expect(() => schema.parse({ duration: "5", times: "" })).toThrow(
-      "输入内容不能为空",
+      "global.field.validator.input.required",
     );
   });
 
@@ -47,13 +49,13 @@ describe("system parameter edit schemas", () => {
     const schema = createSetCrashRebootSchema(intl);
 
     expect(() => schema.parse({ duration: "abc", times: "3" })).toThrow(
-      "请输入数字",
+      "autoScalingGroup.form.validator.please.input.number",
     );
     expect(() => schema.parse({ duration: "0", times: "3" })).toThrow(
-      "输入内容需大于0",
+      "global.field.validator.greatThan",
     );
     expect(() => schema.parse({ duration: "1.5", times: "3" })).toThrow(
-      "请输入整数",
+      "autoScalingGroup.form.validator.please.input.int.number",
     );
     expect(schema.parse({ duration: "5", times: "3" })).toEqual({
       duration: "5",
@@ -116,25 +118,25 @@ describe("system parameter edit schemas", () => {
       retentionTime: 1,
     });
     expect(() => schema.parse({ setting: true, retentionTime: "" })).toThrow(
-      "不能为空",
+      "globalConfig.edit.validator.cannot.be.empty",
     );
     try {
       schema.parse({ setting: true, retentionTime: "" });
     } catch (error) {
-      expect(getFieldErrors(error).retentionTime).toContain("不能为空");
+      expect(getFieldErrors(error).retentionTime).toContain("globalConfig.edit.validator.cannot.be.empty");
     }
     expect(() => schema.parse({ setting: true, retentionTime: 0 })).toThrow(
-      "输入内容应该为整数数字，设置数值不得小于1",
+      "globalConfig.validate.less.than.or.equal.to.one",
     );
     try {
       schema.parse({ setting: true, retentionTime: 0 });
     } catch (error) {
       expect(getFieldErrors(error).retentionTime).toContain(
-        "输入内容应该为整数数字，设置数值不得小于1",
+        "globalConfig.validate.less.than.or.equal.to.one",
       );
     }
     expect(() => schema.parse({ setting: true, retentionTime: 1.5 })).toThrow(
-      "输入内容应该为整数数字，设置数值不得小于1",
+      "globalConfig.validate.less.than.or.equal.to.one",
     );
   });
 
@@ -150,31 +152,31 @@ describe("system parameter edit schemas", () => {
       retentionTime: 365,
     });
     expect(() => schema.parse({ setting: true, retentionTime: "" })).toThrow(
-      "不能为空",
+      "globalConfig.edit.validator.cannot.be.empty",
     );
     try {
       schema.parse({ setting: true, retentionTime: "" });
     } catch (error) {
-      expect(getFieldErrors(error).retentionTime).toContain("不能为空");
+      expect(getFieldErrors(error).retentionTime).toContain("globalConfig.edit.validator.cannot.be.empty");
     }
     expect(() => schema.parse({ setting: true, retentionTime: 0 })).toThrow(
-      "输入内容应该为整数数字，设置数值在[1,365]之间",
+      "globalConfig.validate.audit.retention.duration.range",
     );
     try {
       schema.parse({ setting: true, retentionTime: 0 });
     } catch (error) {
       expect(getFieldErrors(error).retentionTime).toContain(
-        "输入内容应该为整数数字，设置数值在[1,365]之间",
+        "globalConfig.validate.audit.retention.duration.range",
       );
     }
     expect(() => schema.parse({ setting: true, retentionTime: 366 })).toThrow(
-      "输入内容应该为整数数字，设置数值在[1,365]之间",
+      "globalConfig.validate.audit.retention.duration.range",
     );
     try {
       schema.parse({ setting: true, retentionTime: 366 });
     } catch (error) {
       expect(getFieldErrors(error).retentionTime).toContain(
-        "输入内容应该为整数数字，设置数值在[1,365]之间",
+        "globalConfig.validate.audit.retention.duration.range",
       );
     }
   });
@@ -190,9 +192,9 @@ describe("system parameter edit schemas", () => {
       setting: true,
       size: 1,
     });
-    expect(() => schema.parse({ setting: true, size: "" })).toThrow("不能为空");
+    expect(() => schema.parse({ setting: true, size: "" })).toThrow("globalConfig.edit.validator.cannot.be.empty");
     expect(() => schema.parse({ setting: true, size: 0 })).toThrow(
-      "输入内容应该为整数数字，设置数值不得小于1",
+      "globalConfig.validate.less.than.or.equal.to.one",
     );
   });
 
@@ -272,6 +274,30 @@ describe("system parameter edit schemas", () => {
     expect(getDynamicValue({ a: { b: "nested" } }, "a.b")).toBe("nested");
   });
 
+  it("creates RHF-compatible default values for dotted global config names", () => {
+    const defaultValues = createDynamicDefaultValues(
+      "enable.multipath",
+      "enable",
+    );
+
+    expect(defaultValues).toEqual({
+      enable: {
+        multipath: "enable",
+      },
+    });
+
+    expect(
+      getDynamicValue(
+        {
+          enable: {
+            multipath: "disable",
+          },
+        },
+        "enable.multipath",
+      ),
+    ).toBe("disable");
+  });
+
   it("only runs legacy global config rules when conditional field is visible", async () => {
     const schema = createConditionalDynamicGlobalConfigSchema(
       (values) => Boolean(values.enabled),
@@ -310,7 +336,7 @@ describe("system parameter edit schemas", () => {
         "ui.login.portal": "all",
         acceptRisk: false,
       }),
-    ).rejects.toThrow("请先勾选风险提示");
+    ).rejects.toThrow("please.check.risk.prompt.first");
     await expect(
       schema.parseAsync({
         "ui.login.portal": "all",
@@ -327,10 +353,10 @@ describe("system parameter edit schemas", () => {
 
     await expect(
       schema.parseAsync({ password: "abc", confirm: "" }),
-    ).rejects.toThrow("确认密码必填");
+    ).rejects.toThrow("confirm.password.required");
     await expect(
       schema.parseAsync({ password: "abc", confirm: "def" }),
-    ).rejects.toThrow("两次输入密码不一致，请重新输入一致的密码。");
+    ).rejects.toThrow("globalConfig.form.confirm.password.validator.format");
     await expect(
       schema.parseAsync({ password: "abc", confirm: "abc" }),
     ).resolves.toEqual({ password: "abc", confirm: "abc" });
@@ -384,7 +410,7 @@ describe("system parameter edit schemas", () => {
         maximum: 32,
         checkOther: false,
       }),
-    ).toThrow("不能小于8");
+    ).toThrow("cannot.be.less.than.eight");
     expect(() =>
       schema.parse({
         enabled: true,
@@ -392,7 +418,7 @@ describe("system parameter edit schemas", () => {
         maximum: 33,
         checkOther: false,
       }),
-    ).toThrow("不能大于32");
+    ).toThrow("cannot.be.greater.than.thirty-two");
     expect(() =>
       schema.parse({
         enabled: true,
@@ -400,7 +426,7 @@ describe("system parameter edit schemas", () => {
         maximum: 10,
         checkOther: false,
       }),
-    ).toThrow("不能小于最小值");
+    ).toThrow("cannot.be.less.than.the.minimum.value");
     expect(() =>
       schema.parse({
         enabled: true,
@@ -408,7 +434,7 @@ describe("system parameter edit schemas", () => {
         maximum: 32,
         checkOther: false,
       }),
-    ).toThrow("请输入整数");
+    ).toThrow("validator.please.enter.an.integer");
   });
 
   it("keeps linkage cpu mode value shape", () => {

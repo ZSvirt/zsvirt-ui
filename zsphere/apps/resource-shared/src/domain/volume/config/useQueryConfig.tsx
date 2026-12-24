@@ -11,19 +11,10 @@ export default ({
 }) => {
   const { currentUser } = usePlatformStore();
 
-  let filteredKeys: string[] | undefined;
-
-  if (view) {
-    if (view === "recycle") {
-      filteredKeys = ["name", "uuid", "owner"];
-    }
-  }
-
   const queryProps: IQueryProps = {
     defaultQuery,
     resourceType: "Volume",
     needFuzzyQuery: true,
-    filteredKeys,
     currentUser,
   };
 

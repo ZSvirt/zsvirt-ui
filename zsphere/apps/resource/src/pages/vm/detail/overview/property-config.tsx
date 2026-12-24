@@ -89,7 +89,7 @@ const PropertyConfig: React.FC<IProps> = ({
           defaultMessage: "Console Mode",
         }),
         value: vmConsoleModeMap(
-          detail.systemTag?.vmConsoleMode as string,
+          detail.systemTag?.vmConsoleMode,
           detail.consoleAddress,
         ),
       },

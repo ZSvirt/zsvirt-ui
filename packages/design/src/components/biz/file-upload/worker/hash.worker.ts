@@ -2,7 +2,7 @@ self.importScripts("./spark-md5.js");
 
 self.onmessage = (event) => {
   const fileChunkList = event.data.chunks;
-  const spark = new (self as any).SparkMD5();
+  const spark = new SparkMD5.ArrayBuffer();
   let percentage = 0;
   let count = 0;
   const loadNext = (index: number) => {

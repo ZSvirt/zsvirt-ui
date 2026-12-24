@@ -1,3 +1,4 @@
+import { receiveAppearanceFromOpener } from "@zstack/zsphere-appearance";
 import { useAuthMap } from "@zstack/zsphere-components";
 import { platformStore } from "@zstack/zsphere-platform-store";
 import React, { useContext, useEffect, useMemo, useState } from "react";
@@ -21,10 +22,15 @@ const App = () => {
   const context = useContext(NoVncContext);
 
   const language = context?.store?.options?.language;
+  const parentOrigin = context?.store?.options?.referer;
+  useEffect(() => {
+    if (typeof parentOrigin === "string" && parentOrigin) {
+      return receiveAppearanceFromOpener(parentOrigin);
+    }
+  }, [parentOrigin]);
 
   useEffect(() => {
     if (language) {
-      window.localStorage.setItem("umi_locale", language);
       platformStore.setState({ locale: language });
     }
   }, [language]);
@@ -58,12 +64,17 @@ const AppWrap: React.FC = () => {
 
   useEffect(() => {
     const referer = store.options?.referer;
+    const opener = window.opener as Window | null;
 
-    if (!window.opener || !referer) {
+    if (!opener || !referer) {
       return;
     }
 
     const handleMessage = (event: MessageEvent) => {
+      if (event.source !== opener) {
+        return;
+      }
+
       const sessionContext = getSessionContext(event, referer);
 
       if (!sessionContext) {
@@ -77,7 +88,7 @@ const AppWrap: React.FC = () => {
     };
 
     window.addEventListener("message", handleMessage);
-    window.opener.postMessage({ type: "novnc-action-loaded" }, referer);
+    opener.postMessage({ type: "novnc-action-loaded" }, referer);
 
     return () => window.removeEventListener("message", handleMessage);
   }, [setAuthList, store.options?.referer]);

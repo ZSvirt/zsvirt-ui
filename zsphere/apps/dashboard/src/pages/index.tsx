@@ -1,6 +1,7 @@
 import { Button } from "@zstack/design";
 import { customRenderEmpty } from "@zstack/zsphere-components";
 import { DialogBase } from "@zstack/zsphere-design-biz";
+import { useInitializationBlocker } from "@zstack/zsphere-platform-store";
 import classnames from "classnames";
 import React, { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
@@ -27,8 +28,11 @@ const Dashboard: React.FC<IProps> = () => {
   const [selectedZoneUuid] = useDashboardStore(
     useShallow((state) => [state.zoneUuid]),
   );
-  const [showWizardSuccessModal, setShowWizardSuccessModal] = useState(false);
+  const [showWizardSuccessModal, setShowWizardSuccessModal] = useState(() =>
+    Boolean(sessionStorage.getItem("showWizardSuccessModal")),
+  );
   const [showCreateVmModal, setShowCreateVmModal] = useState(false);
+  useInitializationBlocker(showWizardSuccessModal || showCreateVmModal);
   useEffect(() => {
     const showWizardSuccessModal = sessionStorage.getItem(
       "showWizardSuccessModal",
@@ -81,6 +85,7 @@ const Dashboard: React.FC<IProps> = () => {
             </Button>
             <Button
               variant="primary"
+              disabled={!selectedZoneUuid}
               onClick={() => {
                 setShowWizardSuccessModal(false);
                 setShowCreateVmModal(true);

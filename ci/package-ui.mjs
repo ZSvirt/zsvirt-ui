@@ -54,7 +54,11 @@ function stageWeb(web) {
   cpSync(shell, web, { recursive: true });
 
   for (const app of readdirSync(apps, { withFileTypes: true })) {
-    if (!app.isDirectory() || app.name === "core-shell") continue;
+    if (
+      !app.isDirectory() ||
+      app.name === "core-shell" ||
+      app.name === "platform-service"
+    ) continue;
     const project = join(apps, app.name);
     const manifest = join(project, "package.json");
     if (!existsSync(manifest)) continue;

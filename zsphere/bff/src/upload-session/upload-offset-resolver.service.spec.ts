@@ -1,3 +1,26 @@
+jest.mock('@/api/zstack/GetUploadSoftwarePackageJobDetailsAction', () => ({
+  GetUploadSoftwarePackageJobDetailsAction: class GetUploadSoftwarePackageJobDetailsAction {}
+}))
+
+jest.mock('@/common/trans/zs-http-service/zs-http-service.service', () => ({
+  ZsHttpService: class ZsHttpService {}
+}))
+
+jest.mock('@/common/upload-package/upload-package-target', () => ({
+  resolveUploadPackageArtifactUuid: (details: Record<string, unknown>) =>
+    typeof details.softwarePackageUuid === 'string'
+      ? details.softwarePackageUuid
+      : typeof details.artifactUuid === 'string'
+        ? details.artifactUuid
+        : undefined,
+  resolveUploadPackageUploadUrl: (details: Record<string, unknown>) =>
+    typeof details.softwarePackageUploadUrl === 'string'
+      ? details.softwarePackageUploadUrl
+      : typeof details.uploadFileUrl === 'string'
+        ? details.uploadFileUrl
+        : undefined
+}))
+
 import { UploadOffsetResolverService } from './upload-offset-resolver.service'
 
 describe('UploadOffsetResolverService', () => {
@@ -50,7 +73,6 @@ describe('UploadOffsetResolverService', () => {
       {} as any,
       getUploadSoftwarePackageJobDetailsAction as any
     )
-
     const result = await resolver.resolve({
       uploadType: 'storagePackage',
       hash: 'hash-2',
@@ -100,6 +122,65 @@ describe('UploadOffsetResolverService', () => {
       offset: 6144,
       uploadUrl: 'http://example.com/migration-package-upload',
       artifactUuid: 'migration-package-1'
+    })
+  })
+
+  it('normalizes software package upload target aliases', async () => {
+    const getUploadSoftwarePackageJobDetailsAction = {
+      call: jest.fn().mockResolvedValue({
+        existingJobDetails: [
+          {
+            longJobUuid: 'job-4',
+            offset: '8192',
+            uploadFileUrl: 'http://example.com/alias-package-upload',
+            artifactUuid: 'package-alias-1'
+          }
+        ]
+      })
+    }
+    const resolver = new UploadOffsetResolverService(
+      {} as any,
+      getUploadSoftwarePackageJobDetailsAction as any
+    )
+
+    const result = await resolver.resolve({
+      uploadType: 'storagePackage',
+      hash: 'hash-4',
+      longJobUuid: 'job-4'
+    })
+
+    expect(result).toEqual({
+      longJobUuid: 'job-4',
+      offset: 8192,
+      uploadUrl: 'http://example.com/alias-package-upload',
+      artifactUuid: 'package-alias-1'
+    })
+  })
+
+  it('falls back to the local session target when software package details are incomplete', async () => {
+    const getUploadSoftwarePackageJobDetailsAction = {
+      call: jest.fn().mockResolvedValue({
+        success: true
+      })
+    }
+    const resolver = new UploadOffsetResolverService(
+      {} as any,
+      getUploadSoftwarePackageJobDetailsAction as any
+    )
+
+    const result = await resolver.resolve({
+      uploadType: 'migrationServicePackage',
+      hash: 'hash-5',
+      longJobUuid: 'job-5',
+      uploadUrl: 'http://example.com/session-package-upload',
+      artifactUuid: 'session-package-1'
+    })
+
+    expect(result).toEqual({
+      longJobUuid: 'job-5',
+      offset: 0,
+      uploadUrl: 'http://example.com/session-package-upload',
+      artifactUuid: 'session-package-1'
     })
   })
 })

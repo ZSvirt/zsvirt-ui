@@ -1,0 +1,39 @@
+{
+  "name": "@zstack/zsphere-appearance",
+  "version": "1.0.0",
+  "description": "ZSphere appearance preferences and Dark Reader runtime",
+  "license": "GPL-3.0-only",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rslib build",
+    "test": "vitest run",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "darkreader": "4.9.131",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@rslib/core": "catalog:",
+    "jsdom": "^26.1.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "scope:zsv",
+      "product:zsv"
+    ]
+  }
+}

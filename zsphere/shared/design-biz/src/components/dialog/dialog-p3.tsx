@@ -18,15 +18,18 @@ import { useIntl } from "react-intl";
 import { DialogSelectedResource } from "./dialog-selected-resource";
 
 export interface DialogP3Props {
+  testId?: string;
   onConfirm: (arg0: any) => void;
   visible: boolean;
   setVisible: (visible: boolean) => void;
   title: string;
   resourceDescription?: React.ReactNode;
   resourceNames: string[];
+  resourceKeys?: string[];
   bannerMessage?: React.ReactNode;
   cancelText?: string;
   confirmText?: string;
+  confirmDisabled?: boolean;
   zIndex?: number;
   dialogPortalProps?: React.ComponentPropsWithoutRef<typeof DialogPortal>;
 }
@@ -34,13 +37,16 @@ export interface DialogP3Props {
 export const DialogP3 = (props: DialogP3Props) => {
   const intl = useIntl();
   const {
+    testId,
     onConfirm,
     title,
     resourceNames,
+    resourceKeys,
     visible,
     setVisible,
     bannerMessage,
     confirmText,
+    confirmDisabled = false,
     cancelText,
     zIndex,
     dialogPortalProps,
@@ -53,7 +59,11 @@ export const DialogP3 = (props: DialogP3Props) => {
         zIndex={zIndex}
         dialogPortalProps={dialogPortalProps}
       >
-        <DialogHeaderLarge title={title} setVisible={setVisible} />
+        <DialogHeaderLarge
+          testId={testId}
+          title={title}
+          setVisible={setVisible}
+        />
         <DialogDivider />
         <DialogScrollArea>
           {bannerMessage && (
@@ -65,6 +75,8 @@ export const DialogP3 = (props: DialogP3Props) => {
           )}
           <DialogBody>
             <DialogSelectedResource
+              testId={testId}
+              resourceKeys={resourceKeys}
               names={resourceNames}
               description={resourceDescription}
             />
@@ -73,6 +85,7 @@ export const DialogP3 = (props: DialogP3Props) => {
         <DialogDivider />
         <DialogFooter className="gap-2">
           <Button
+            data-testid={testId ? `${testId}.cancel` : undefined}
             variant="subtle"
             onClick={() => setVisible(false)}
             type="button"
@@ -84,7 +97,10 @@ export const DialogP3 = (props: DialogP3Props) => {
               })}
           </Button>
           <Button
+            data-testid={testId ? `${testId}.confirm` : undefined}
+            disabled={confirmDisabled}
             onClick={() => {
+              if (confirmDisabled) return;
               setVisible(false);
               onConfirm?.({});
             }}

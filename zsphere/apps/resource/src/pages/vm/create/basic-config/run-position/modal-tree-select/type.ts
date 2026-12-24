@@ -7,8 +7,9 @@ export interface Item {
 }
 
 interface TreeItem {
+  uuid: string;
   title: string;
-  value: React.ReactNode | string;
+  value?: React.ReactNode | string;
   disabled?: boolean;
   children?: TreeItem[];
 }

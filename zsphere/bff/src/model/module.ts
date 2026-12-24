@@ -2,10 +2,10 @@ import { Global, Module } from '@nestjs/common'
 import { SequelizeModule } from '@nestjs/sequelize'
 
 import { ZsResumableUploadSession } from './resumable-upload-session.model'
-import { ZopsLongJob } from './zops-long-job.model'
 import { ZsActionApi } from './zs-action-api.model'
 import { ZsActionTask } from './zs-action-task.model'
 import { ZsAction } from './zs-action.model'
+import { ZsCustomerLocalePack } from './zs-customer-locale-pack.model'
 import { ZsEvent } from './zs-event.model'
 import { ZsFlow } from './zs-flow.model'
 import { ZsKv } from './zs-kv.model'
@@ -24,6 +24,7 @@ import { ZsUIConfig } from './zs-ui-config.model'
       ZsEvent,
       ZsFlow,
       ZsKv,
+      ZsCustomerLocalePack,
       ZsLongJob,
       ZsSession,
       ZsAction,
@@ -32,8 +33,6 @@ import { ZsUIConfig } from './zs-ui-config.model'
       ZsRolePrivilege,
       ZsProfile,
       ZsResumableUploadSession,
-
-      ZopsLongJob,
       ZsLogCollect
     ])
   ],
@@ -46,6 +45,7 @@ export const models = [
   ZsEvent,
   ZsFlow,
   ZsKv,
+  ZsCustomerLocalePack,
   ZsLongJob,
   ZsSession,
   ZsAction,
@@ -54,6 +54,5 @@ export const models = [
   ZsRolePrivilege,
   ZsProfile,
   ZsResumableUploadSession,
-  ZopsLongJob,
   ZsLogCollect
 ]

@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'uuid' | 'managementNode.ip' | 'version' | 'size' | 'backstorage' | 'backupStorageName' | 'backup.url' | 'isRemoteSynced' | 'isLocalSynced' | 'createDate' | '__action__'
+type IKey = 'name' | 'uuid' | 'version' | 'size' | 'backstorage' | 'backupStorageName' | 'isRemoteSynced' | 'isLocalSynced' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -60,33 +59,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('uuid', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'managementNode.ip', defaultMessage: 'MN IP' }),
-        i18nKey: 'managementNode.ip',
-        key: 'managementNode.ip',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('managementNode.ip', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('managementNode.ip', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -217,33 +189,6 @@ function useColumnConfig<T extends Item>(
         },
       },
       {
-        title: intl.formatMessage({ id: 'backup.url', defaultMessage: 'Backup Storage Path' }),
-        i18nKey: 'backup.url',
-        key: 'backup.url',
-        width: 280,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('backup.url', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('backup.url', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
         title: intl.formatMessage({ id: 'sync.to.remote', defaultMessage: 'Sync to Remote' }),
         i18nKey: 'sync.to.remote',
         key: 'isRemoteSynced',
@@ -328,10 +273,7 @@ function useColumnConfig<T extends Item>(
     viewMap: {
       'main': ['name', 'version', 'size', 'backupStorageName', 'isRemoteSynced', 'createDate'],
       'main.local': ['name', 'version', 'size', 'backstorage', 'isRemoteSynced', 'createDate'],
-      'main.managementNode': ['name', 'managementNode.ip', 'version', 'size', 'backup.url', 'createDate'],
       'main.remote': ['name', 'version', 'size', 'backstorage', 'isLocalSynced', 'createDate'],
-      'sub.local': ['name', 'version', 'size', 'isRemoteSynced', 'createDate'],
-      'sub.remote': ['name', 'version', 'size', 'isLocalSynced', 'createDate'],
     }
   }), [intl, getServerTime])
 

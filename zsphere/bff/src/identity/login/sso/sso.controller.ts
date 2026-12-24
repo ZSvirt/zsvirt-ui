@@ -10,6 +10,8 @@ export class SSOController {
 
   @Get('client')
   async getClient(): Promise<any> {
+    if (process.env.ZSV_MOCK === '1') return []
+
     const result = await this.zsHttpService.get('/get/sso/client')
     return result.data.inventories
   }

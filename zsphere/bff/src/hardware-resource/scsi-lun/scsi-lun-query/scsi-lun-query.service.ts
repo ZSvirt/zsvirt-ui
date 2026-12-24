@@ -61,6 +61,37 @@ export class ScsiLunQueryService {
         break
     }
 
+    if (
+      type === ScsiLunQueryType.GetScsiLunCandidatesForAttachingVm ||
+      type === ScsiLunQueryType.GetScsiLunCandidatesForAttachingZSVInstanceByHost ||
+      type === ScsiLunQueryType.GetScsiLunCandidatesForAttachingZSVInstanceByCluster
+    ) {
+      // RDM only accepts inventory belonging to a managed target. Filter before list/count pagination.
+      _extrazqlConditions = [
+        _extrazqlConditions,
+        {
+          [ZOp.or]: [
+            ['IscsiLun', 'iscsiTargetUuid', 'IscsiTarget'],
+            ['FiberChannelLun', 'fiberChannelStorageUuid', 'FiberChannelStorage']
+          ].map(([tableName, targetField, targetTable]) => ({
+            uuid: {
+              [ZOp.in]: {
+                [ZOp.query]: {
+                  tableName,
+                  fields: ['uuid'],
+                  condition: {
+                    [targetField]: {
+                      [ZOp.in]: { [ZOp.query]: { tableName: targetTable, fields: ['uuid'] } }
+                    }
+                  }
+                }
+              }
+            }
+          }))
+        }
+      ]
+    }
+
     const zqlCondition = await this.buildZqlCondition(params.conditions, _extrazqlConditions)
 
     _resultResp = await this.getScsiLunList(params, zqlCondition)

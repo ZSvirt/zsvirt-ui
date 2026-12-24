@@ -213,6 +213,8 @@ const DirectoryTree: React.FC<IDirectoryTreeProps> = ({
       state,
       status,
       iconType,
+      hasEncryptionResource,
+      keyLastOpDate,
     } = nodeData;
 
     const nodeProps = {
@@ -222,6 +224,10 @@ const DirectoryTree: React.FC<IDirectoryTreeProps> = ({
       level,
       title,
       titleNode,
+      encryptionResource: {
+        hasEncryptionResource,
+        keyLastOpDate,
+      },
     };
 
     let iconStatus = [HostState.Maintenance, HostState.PreMaintenance].includes(
@@ -287,8 +293,44 @@ const DirectoryTree: React.FC<IDirectoryTreeProps> = ({
     return <TreeNodeTitle state={iconStatus} {...nodeProps} />;
   }, []);
 
+  const onScrollbarMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (
+      event.button !== 0 ||
+      !(target instanceof HTMLElement) ||
+      !target.classList.contains("ant-tree-list-scrollbar") ||
+      target.classList.contains("ant-tree-list-scrollbar-horizontal")
+    ) {
+      return;
+    }
+
+    const thumb = target.querySelector<HTMLElement>(
+      ".ant-tree-list-scrollbar-thumb",
+    );
+    const holder = event.currentTarget.querySelector<HTMLElement>(
+      ".ant-tree-list-holder",
+    );
+    if (!thumb || !holder) {
+      return;
+    }
+
+    const { top, bottom } = thumb.getBoundingClientRect();
+    const direction = event.clientY < top ? -1 : event.clientY > bottom ? 1 : 0;
+    if (direction) {
+      event.preventDefault();
+      innerRef.current?.scrollTo(
+        holder.scrollTop + direction * holder.clientHeight,
+      );
+    }
+  };
+
   return (
-    <div className={style.tree} ref={treeRef}>
+    <div
+      className={style.tree}
+      ref={treeRef}
+      // The virtual scrollbar stops bubbling; capture only bare-track presses.
+      onMouseDownCapture={onScrollbarMouseDown}
+    >
       {/*Baremetal action config bridge — loads configs from zsv_baremetal*/}
       <Suspense fallback={null}>
         <BaremetalActionConfigBridge onConfigReady={setBaremetalConfigs} />

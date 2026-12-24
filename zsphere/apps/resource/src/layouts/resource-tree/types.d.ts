@@ -1,20 +1,5 @@
 import React from "react";
-export declare enum LeftNavType {
-  ClusterHost = "virtualization.cluster.host",
-  Network = "virtualization.network",
-  TemplateVm = "virtualization.template.vm",
-  DataStorage = "virtualization.data.storage",
-  BareMetal = "virtualization.bare.metal",
-}
-export declare enum VirRscTreeType {
-  ClusterHost = "virtualization.cluster.host",
-  Network = "virtualization.network",
-  TemplateVm = "virtualization.template.vm", //模板镜像
-  DataStorage = "virtualization.data.storage",
-  Directory = "virtualization.directory",
-  VmTemplate = "virtualization.vm.template", //虚拟机模板，这个名字起的会与上面的“TemplateVm”有些相像，修改bug时不要改错了
-  BareMetal = "virtualization.bare.metal",
-}
+export { LeftNavType, NavView, VirRscTreeType } from "@zstack/zsphere-types";
 export declare const TREE_STRUCTURE: {
   "virtualization.cluster.host": string[];
   "virtualization.data.storage": string[];
@@ -24,11 +9,6 @@ export declare const TREE_STRUCTURE: {
   "virtualization.vm.template": string[];
   "virtualization.bare.metal": string[];
 };
-export declare enum NavView {
-  Group = "group",
-  Resource = "resource",
-  Template = "template",
-}
 export type TreeResourceType =
   | "root-node"
   | "zone"

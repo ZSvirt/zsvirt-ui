@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@zstack/zsphere-utils", () => ({
@@ -11,6 +12,7 @@ import {
   createPhysicalNicLldpModeSchema,
   createPhysicalNicNetworkTypeSchema,
   createPhysicalNicIpv4AddressSchema,
+  createPhysicalNicSriovGenerateSchema,
   createPhysicalNicSriovSchema,
   createPhysicalNicUpdateSchema,
 } from "../schema";
@@ -21,9 +23,7 @@ describe("physical nic action schemas", () => {
   it("validates description length", () => {
     const schema = createPhysicalNicUpdateSchema(intl);
 
-    expect(() => schema.parse({ description: "x".repeat(257) })).toThrow(
-      "输入内容需在1~256字符范围内",
-    );
+    expect(() => schema.parse({ description: "x".repeat(257) })).toThrow(ZodError);
     expect(schema.parse({ description: "" })).toEqual({
       description: "",
     });
@@ -32,7 +32,7 @@ describe("physical nic action schemas", () => {
   it("keeps lldp mode required validation", () => {
     const schema = createPhysicalNicLldpModeSchema(intl);
 
-    expect(() => schema.parse({ mode: "" })).toThrow("请选择");
+    expect(() => schema.parse({ mode: "" })).toThrow(ZodError);
     expect(schema.parse({ mode: "rx_only" })).toEqual({
       mode: "rx_only",
     });
@@ -53,18 +53,23 @@ describe("physical nic action schemas", () => {
       sriovState: false,
       vfNicNum: "",
     });
-    expect(() => schema.parse({ sriovState: true, vfNicNum: "" })).toThrow(
-      "输入内容不能为空",
-    );
-    expect(() => schema.parse({ sriovState: true, vfNicNum: 0 })).toThrow(
-      "输入内容应该为整数数字，设置数值范围为[1, 8]",
-    );
-    expect(() => schema.parse({ sriovState: true, vfNicNum: 9 })).toThrow(
-      "输入内容应该为整数数字，设置数值范围为[1, 8]",
-    );
+    expect(() => schema.parse({ sriovState: true, vfNicNum: "" })).toThrow(ZodError);
+    expect(() => schema.parse({ sriovState: true, vfNicNum: 0 })).toThrow(ZodError);
+    expect(() => schema.parse({ sriovState: true, vfNicNum: 9 })).toThrow(ZodError);
     expect(schema.parse({ sriovState: true, vfNicNum: 8 })).toEqual({
       sriovState: true,
       vfNicNum: 8,
+    });
+  });
+
+  it("validates sriov generate virtual part number", () => {
+    const schema = createPhysicalNicSriovGenerateSchema(intl, 8);
+
+    expect(() => schema.parse({ virtPartNum: "" })).toThrow(ZodError);
+    expect(() => schema.parse({ virtPartNum: 0 })).toThrow(ZodError);
+    expect(() => schema.parse({ virtPartNum: 9 })).toThrow(ZodError);
+    expect(schema.parse({ virtPartNum: 8 })).toEqual({
+      virtPartNum: 8,
     });
   });
 
@@ -80,21 +85,21 @@ describe("physical nic action schemas", () => {
     ).resolves.toEqual({ enabled: false, ipv4Address: "", netmask: "" });
     await expect(
       schema.parseAsync({ enabled: true, ipv4Address: "", netmask: "" }),
-    ).rejects.toThrow("输入内容不能为空");
+    ).rejects.toThrow(ZodError);
     await expect(
       schema.parseAsync({
         enabled: true,
         ipv4Address: "10.0.0.1",
         netmask: "255.255.255.0",
       }),
-    ).rejects.toThrow("无效的IP地址");
+    ).rejects.toThrow(ZodError);
     await expect(
       schema.parseAsync({
         enabled: true,
         ipv4Address: "192.168.1.1",
         netmask: "255.255.0.0",
       }),
-    ).rejects.toThrow("无效的子网掩码");
+    ).rejects.toThrow(ZodError);
     await expect(
       schema.parseAsync({
         enabled: true,

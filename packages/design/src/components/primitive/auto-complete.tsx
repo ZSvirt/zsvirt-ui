@@ -2,12 +2,21 @@
 import { Icon } from "@zstack/icon";
 import { cn } from "@zstack/utils";
 import * as React from "react";
-import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useLayoutEffect,
+} from "react";
+import { createPortal } from "react-dom";
 
 import { useOverlay } from "../../utils/use-overlay";
 import { Input } from "./input";
 
 export interface AutoCompleteOption {
+  testId?: string;
   value: string;
   label: string;
   i18nKey?: string;
@@ -19,6 +28,7 @@ export interface AutoCompleteProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   "onChange" | "onSelect"
 > {
+  testId?: string;
   options: AutoCompleteOption[];
   onChange?: (value: string) => void;
   onSelect?: (option: AutoCompleteOption) => void;
@@ -28,6 +38,11 @@ export interface AutoCompleteProps extends Omit<
    * "focus" - 在输入框获得焦点时就显示下拉框
    */
   triggerMode?: TriggerMode;
+  /**
+   * Render dropdown into document.body to avoid being clipped by scrollable
+   * containers such as dialogs or drawers.
+   */
+  dropdownPortal?: boolean;
 }
 
 const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
@@ -38,6 +53,9 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
       onChange,
       onSelect,
       triggerMode = "search",
+      dropdownPortal = false,
+      onFocus,
+      testId,
       ...props
     },
     ref,
@@ -52,6 +70,8 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
     const inputRef = useRef<HTMLInputElement | null>(null);
     const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
     const [position, setPosition] = useState<{
+      left?: number;
+      top?: number;
       width?: number;
     }>({});
     const [lastSelectedValue, setLastSelectedValue] = useState<string | null>(
@@ -94,9 +114,11 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
     // 点击外部关闭下拉框
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
+        const target = event.target as Node;
         if (
           containerRef.current &&
-          !containerRef.current.contains(event.target as Node)
+          !containerRef.current.contains(target) &&
+          !dropdownRef.current?.contains(target)
         ) {
           setOpen(false);
         }
@@ -107,15 +129,37 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
         document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // 计算下拉框位置
-    useEffect(() => {
-      if (open && containerRef.current) {
+    const updateDropdownPosition = useCallback(() => {
+      if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
         setPosition({
+          left: dropdownPortal ? rect.left : undefined,
+          top: dropdownPortal ? rect.bottom + 4 : undefined,
           width: rect.width,
         });
       }
-    }, [open]);
+    }, [dropdownPortal]);
+
+    // 计算下拉框位置
+    useLayoutEffect(() => {
+      if (open) {
+        updateDropdownPosition();
+      }
+    }, [open, filteredOptionsCount, updateDropdownPosition]);
+
+    useEffect(() => {
+      if (!open || !dropdownPortal) {
+        return;
+      }
+
+      window.addEventListener("resize", updateDropdownPosition);
+      window.addEventListener("scroll", updateDropdownPosition, true);
+
+      return () => {
+        window.removeEventListener("resize", updateDropdownPosition);
+        window.removeEventListener("scroll", updateDropdownPosition, true);
+      };
+    }, [open, dropdownPortal, updateDropdownPosition]);
 
     const scrollHighlightedOptionIntoView = useCallback((index: number) => {
       if (
@@ -242,7 +286,7 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
           justSelectedRef.current = false;
         });
       },
-      [onSelect],
+      [onChange, onSelect, options],
     );
 
     // 处理键盘导航
@@ -302,6 +346,7 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
         highlightedIndex,
         handleOptionSelect,
         setHighlightedIndexWithScroll,
+        filteredOptions,
       ],
     );
 
@@ -320,9 +365,9 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
           }
         }
 
-        props.onFocus?.(e);
+        onFocus?.(e);
       },
-      [triggerMode, options, inputValue, filteredOptionsCount, props.onFocus],
+      [triggerMode, inputValue, filteredOptionsCount, onFocus],
     );
 
     // 处理点击事件
@@ -339,23 +384,70 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
       }
     }, [
       triggerMode,
-      options,
       inputValue,
       filteredOptionsCount,
       lastSelectedValue,
+      setHighlightedIndexWithScroll,
     ]);
 
     // 计算下拉框样式
     const dropdownStyle = useMemo(
       () => ({
+        left: position.left,
+        top: position.top,
         width: position.width,
       }),
       [position],
     );
 
+    const dropdownNode =
+      open && filteredOptionsCount > 0 ? (
+        <div
+          className={cn(
+            "bg-neutral-0 shadow-light animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 rounded-xs border border-solid border-neutral-300 py-1",
+            dropdownPortal ? "fixed" : "absolute mt-1",
+          )}
+          style={{ ...dropdownStyle, zIndex }}
+        >
+          <div
+            className="max-h-50 overflow-y-auto"
+            ref={dropdownRef}
+            role="listbox"
+          >
+            {filteredOptions.map((option, index) => (
+              <div
+                data-testid={
+                  option.testId ??
+                  (testId ? `${testId}.option.${option.value}` : undefined)
+                }
+                key={`auto-complete-${option.value}`}
+                ref={(el) => (optionRefs.current[index] = el)}
+                aria-selected={lastSelectedValue === option.value}
+                className={`flex max-h-8 cursor-pointer items-center justify-between px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 ${highlightedIndex === index ? "bg-neutral-100" : ""} ${lastSelectedValue === option.value ? "bg-theme-50" : ""} `}
+                onClick={(e) => handleOptionSelect(option, e)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleOptionSelect(option);
+                  }
+                }}
+                role="option"
+                tabIndex={-1}
+              >
+                <span className="mr-2">{option.label}</span>
+                {lastSelectedValue === option.value && (
+                  <Icon type="checkmark" className="text-theme-600" />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null;
+
     return (
       <div className="relative w-fit" ref={containerRef}>
         <Input
+          data-testid={testId ? `${testId}.input` : undefined}
           {...props}
           className={cn(className)}
           ref={combinedRef}
@@ -366,28 +458,9 @@ const AutoComplete = React.forwardRef<HTMLInputElement, AutoCompleteProps>(
           onKeyDown={handleKeyDown}
         />
 
-        {open && filteredOptionsCount > 0 && (
-          <div
-            className="bg-neutral-0 shadow-light animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 absolute mt-1 rounded-xs border border-solid border-neutral-300 py-1"
-            style={{ ...dropdownStyle, zIndex }}
-          >
-            <div className="max-h-50 overflow-y-auto" ref={dropdownRef}>
-              {filteredOptions.map((option, index) => (
-                <div
-                  key={`auto-complete-${option.value}`}
-                  ref={(el) => (optionRefs.current[index] = el)}
-                  className={`flex max-h-8 cursor-pointer items-center justify-between px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 ${highlightedIndex === index ? "bg-neutral-100" : ""} ${lastSelectedValue === option.value ? "bg-theme-50" : ""} `}
-                  onClick={(e) => handleOptionSelect(option, e)}
-                >
-                  <span className="mr-2">{option.label}</span>
-                  {lastSelectedValue === option.value && (
-                    <Icon type="checkmark" className="text-theme-600" />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {dropdownPortal && dropdownNode
+          ? createPortal(dropdownNode, document.body)
+          : dropdownNode}
       </div>
     );
   },

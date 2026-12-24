@@ -50,16 +50,20 @@ const createService = ({
   accountResult = {
     inventories: [{ name: 'normal-account', type: 'Normal' }]
   },
-  existingSession = null
+  existingSession = null,
+  validateSessionError
 }: {
   valid?: boolean
   accountResult?: { inventories?: Array<{ name?: string; type?: string }> } | Error
   existingSession?: unknown
+  validateSessionError?: Error
 } = {}) => {
   const service = new LoginOAuthService()
   const mocks: LoginOAuthServiceMocks = {
     validateSessionAction: {
-      call: jest.fn().mockResolvedValue({ valid })
+      call: validateSessionError
+        ? jest.fn().mockRejectedValue(validateSessionError)
+        : jest.fn().mockResolvedValue({ valid })
     },
     queryAccountAction: {
       call:
@@ -79,13 +83,59 @@ const createService = ({
 }
 
 const loginInput = {
+  userUuid: 'ignored-user',
   sessionId: 'session-1',
-  userUuid: 'user-1',
   accountUuid: 'account-1',
   loginType: 'iam1'
 }
 
 describe('LoginOAuthService', () => {
+  it('reuses existing session and keeps account identity, including legacy userId', async () => {
+    const { service, mocks } = createService({
+      existingSession: {
+        sessionId: 'session-1',
+        userId: 'legacy-user',
+        accountId: 'legacy-account',
+        identity: Identity.Admin,
+        type: 'Account'
+      }
+    })
+
+    const response = await service.action(loginInput)
+
+    expect(response).toEqual({
+      isLogined: true,
+      accountUuid: 'legacy-account',
+      userUuid: 'legacy-account',
+      sessionId: 'session-1',
+      currentIdentity: Identity.Admin
+    })
+    expect(mocks.zsSession.create).not.toHaveBeenCalled()
+  })
+
+  it('succeeds and writes both account fields to db, and ignores input userUuid', async () => {
+    const { service, mocks } = createService()
+
+    const response = await service.action(loginInput)
+
+    expect(response).toEqual({
+      isLogined: true,
+      accountUuid: 'account-1',
+      userUuid: 'account-1',
+      sessionId: 'session-1',
+      currentIdentity: Identity.NormalAccount
+    })
+    expect(mocks.zsSession.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: 'session-1',
+        userId: 'account-1',
+        accountId: 'account-1',
+        identity: Identity.NormalAccount,
+        type: 'Account'
+      })
+    )
+  })
+
   it('does not create a local session when the upstream session is invalid', async () => {
     const { service, mocks } = createService({ valid: false })
 
@@ -112,7 +162,29 @@ describe('LoginOAuthService', () => {
     consoleError.mockRestore()
   })
 
-  it('does not create a local session when account lookup returns no account', async () => {
+  it('fails fast when sessionId is empty and does not write db', async () => {
+    const { service, mocks } = createService()
+
+    await expect(service.action({ ...loginInput, sessionId: '' })).rejects.toThrow(
+      'Account login response is missing required session field(s): uuid'
+    )
+
+    expect(mocks.validateSessionAction.call).not.toHaveBeenCalled()
+    expect(mocks.zsSession.create).not.toHaveBeenCalled()
+  })
+
+  it('fails fast when accountUuid is empty and does not write db', async () => {
+    const { service, mocks } = createService()
+
+    await expect(service.action({ ...loginInput, accountUuid: '' })).rejects.toThrow(
+      'Account login response is missing required session field(s): accountUuid'
+    )
+
+    expect(mocks.validateSessionAction.call).not.toHaveBeenCalled()
+    expect(mocks.zsSession.create).not.toHaveBeenCalled()
+  })
+
+  it('returns isLogined false when account lookup has no entries', async () => {
     const { service, mocks } = createService({
       accountResult: { inventories: [] }
     })
@@ -122,7 +194,7 @@ describe('LoginOAuthService', () => {
     expect(mocks.zsSession.create).not.toHaveBeenCalled()
   })
 
-  it('does not create a local session when account lookup returns incomplete account fields', async () => {
+  it('returns isLogined false when account lookup returns incomplete account fields', async () => {
     const { service, mocks } = createService({
       accountResult: { inventories: [{}] }
     })
@@ -132,25 +204,21 @@ describe('LoginOAuthService', () => {
     expect(mocks.zsSession.create).not.toHaveBeenCalled()
   })
 
-  it('creates a local session for a valid normal account', async () => {
+  it('propagates database create failure', async () => {
+    const error = new Error('session create failed')
     const { service, mocks } = createService()
+    mocks.zsSession.create.mockRejectedValue(error)
 
-    await expect(service.action(loginInput)).resolves.toEqual({
-      isLogined: true,
-      accountUuid: 'account-1',
-      userUuid: 'account-1',
-      sessionId: 'session-1',
-      currentIdentity: Identity.NormalAccount
-    })
+    await expect(service.action(loginInput)).rejects.toBe(error)
+    expect(mocks.zsSession.create).toHaveBeenCalled()
+  })
 
-    expect(mocks.zsSession.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sessionId: 'session-1',
-        userId: 'account-1',
-        accountId: 'account-1',
-        identity: Identity.NormalAccount,
-        type: 'Account'
-      })
-    )
+  it('propagates validateSession failure', async () => {
+    const error = new Error('validate failed')
+    const { service, mocks } = createService({ validateSessionError: error })
+
+    await expect(service.action(loginInput)).rejects.toBe(error)
+    expect(mocks.queryAccountAction.call).not.toHaveBeenCalled()
+    expect(mocks.zsSession.create).not.toHaveBeenCalled()
   })
 })

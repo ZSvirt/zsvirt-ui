@@ -1,23 +1,24 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
-import type {
-  Cluster as ICluster,
-  ClusterResourceConfig,
-} from "@zstack/zsphere-types/graphql";
-import {
-  getModifedValues,
-  formatResourceName,
-  transformKvmReservedMemory,
-} from "@zstack/zsphere-utils";
-import { usePersistFn } from "ahooks";
-import _ from "lodash-es";
-import React from "react";
+import type { Cluster as ICluster } from "@zstack/zsphere-types/graphql";
+import { formatResourceName } from "@zstack/zsphere-utils";
+import React, { useMemo, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import AdvancedConfig from "../../create/advanced-config";
+import {
+  buildClusterResourceConfigList,
+  createClusterConfigSchema,
+  createClusterConfigValuesFromResource,
+  getChangedClusterResourceFields,
+  type ClusterConfigFormValues,
+} from "../schema";
 import BasicConfig from "./basic-config";
 
 import style from "./style.module.less";
@@ -39,22 +40,24 @@ export interface IProps {
   width?: number;
 }
 
+const isChanged = <T extends keyof ClusterConfigFormValues>(
+  values: ClusterConfigFormValues,
+  defaultValues: ClusterConfigFormValues,
+  key: T,
+) =>
+  JSON.stringify(values[key] ?? null) !==
+  JSON.stringify(defaultValues[key] ?? null);
+
 const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
   title: _title,
-  _source,
-  width,
   visible,
   setVisible,
   selectedList,
-  refetch,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
 
-  const current = React.useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
-
-  const _initialValues = useInitialValues();
+  const current = useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
 
   const title =
     _title ||
@@ -63,140 +66,86 @@ const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
       defaultMessage: "Modify Configuration",
     });
 
-  const resourceConfiginitialValues = React.useMemo(() => {
-    const {
-      hostCpuOverProvisioningRatio,
-      mevocoOverProvisioningMemory,
-      kvmIgnoreMsrs,
-      premiumClusterEnableZeroCopy,
-      kvmReservedMemory,
-      premiumClusterHugepageEnable,
-      haVmHaLevel,
-      vmVmHaAcrossClusters,
-      vmEmulateHyperV,
-      vmVideoType,
-      kvmAutoSetVmNicMultiqueue,
-    } = current?.resourceConfigValue ?? {};
-
-    return {
-      "host-cpu.overProvisioning.ratio": hostCpuOverProvisioningRatio,
-      "mevoco-overProvisioning.memory": mevocoOverProvisioningMemory,
-      checkCpuModel: current?.checkCpuModel === "true",
-      "kvm-ignoreMsrs": kvmIgnoreMsrs === "true",
-      "premiumCluster-enable.zeroCopy": premiumClusterEnableZeroCopy === "true",
-      "kvm-reservedMemory": transformKvmReservedMemory(kvmReservedMemory),
-      "premiumCluster-hugepage.enable": premiumClusterHugepageEnable === "true",
-      "ha-vm.ha.level": haVmHaLevel === "NeverStop",
-      "vm-vm.ha.across.clusters": vmVmHaAcrossClusters === "true",
-      cpuMode: current?.clusterKVMCpuModel ?? "none",
-      "vm-emulateHyperV": vmEmulateHyperV === "true",
-      "vm-videoType": vmVideoType,
-      "kvm-auto.set.vm.nic.multiqueue": kvmAutoSetVmNicMultiqueue === "true",
-    };
-  }, [
-    current?.resourceConfigValue,
-    current?.checkCpuModel,
-    current?.clusterKVMCpuModel,
-  ]);
-
-  const initialValues: any = React.useMemo(
-    () => ({
-      ..._initialValues,
-      ...resourceConfiginitialValues,
-      name: current.name,
-      description: current.description,
-      architecture: current.architecture,
-      clusterKVMCpuModel: current.clusterKVMCpuModel,
-      displayNetworkCidr: current?.displayNetworkCidr,
-      migrateNetworkCidr: current?.migrateNetworkCidr,
-    }),
-    [_initialValues, current, resourceConfiginitialValues],
+  const defaultValues = useMemo(
+    () => createClusterConfigValuesFromResource(current),
+    [current],
   );
 
-  React.useEffect(() => {
-    if (visible) {
-      form.setFields(
-        _.keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
-    }
-  }, [initialValues, visible]);
+  const formSchema = useMemo(
+    () =>
+      createClusterConfigSchema(intl, {
+        originName: current.name,
+        requireDisplayNetworkCidr: Boolean(current.displayNetworkCidr),
+        requireMigrateNetworkCidr: Boolean(current.migrateNetworkCidr),
+      }),
+    [
+      current.displayNetworkCidr,
+      current.migrateNetworkCidr,
+      current.name,
+      intl,
+    ],
+  );
 
-  const buildParams = usePersistFn((data: any) => {
-    if (data["ha-vm.ha.level"]) {
-      data["ha-vm.ha.level"] = "NeverStop";
-    } else {
-      data["ha-vm.ha.level"] = "None";
-    }
-
-    const modifiedData = getModifedValues(
-      {
-        ...initialValues,
-        "kvm-reservedMemory": `${initialValues["kvm-reservedMemory"].number}${initialValues["kvm-reservedMemory"].unit}`,
-      },
-      {
-        ...data,
-        "ha-vm.ha.level": data["ha-vm.ha.level"] === "NeverStop",
-      },
-    );
-
-    // collect resource config
-    const keys = Object.keys(modifiedData).filter((key) => key.includes("-"));
-
-    const resourceConfigs: ClusterResourceConfig[] = [];
-
-    keys.forEach((key) => {
-      const [category, name] = key.split("-");
-
-      const value = data[key]?.number ?? data[key];
-
-      if (!_.isNil(value)) {
-        resourceConfigs.push({
-          category,
-          name,
-          value: typeof value === "string" ? value : String(value),
-        });
-      }
-    });
-
-    // remove resource config from modifiedData
-    const _data: any = _.omit(modifiedData, keys);
-
-    return {
-      ..._data,
-      clusterUuid: current.uuid,
-      checkCpuModel: !_.isUndefined(_data?.checkCpuModel)
-        ? String(_data!.checkCpuModel)
-        : undefined,
-      resourceConfigList: resourceConfigs,
-    };
+  const form = useForm<ClusterConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
   });
 
-  const submitHandle = React.useCallback(
-    async (data: any) => {
-      const params = buildParams(data);
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
-      try {
-        doAction({
-          mutation: modifyClusterConfig,
-          payload: params,
-          name: title,
-          total: 1,
-          type: "Cluster",
-          // onProgress: () => {
-          //   refetch?.()
-          // }
-        });
-      } catch {}
-    },
-    [doAction],
-  );
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
+
+  const buildParams = (values: ClusterConfigFormValues) => {
+    const changedResourceFields = getChangedClusterResourceFields(
+      values,
+      defaultValues,
+    );
+
+    return {
+      ...(isChanged(values, defaultValues, "name")
+        ? { name: values.name }
+        : {}),
+      ...(isChanged(values, defaultValues, "description")
+        ? { description: values.description }
+        : {}),
+      ...(isChanged(values, defaultValues, "displayNetworkCidr")
+        ? { displayNetworkCidr: values.displayNetworkCidr }
+        : {}),
+      ...(isChanged(values, defaultValues, "migrateNetworkCidr")
+        ? { migrateNetworkCidr: values.migrateNetworkCidr }
+        : {}),
+      ...(isChanged(values, defaultValues, "cpuMode")
+        ? { cpuMode: values.cpuMode }
+        : {}),
+      ...(isChanged(values, defaultValues, "checkCpuModel")
+        ? { checkCpuModel: String(values.checkCpuModel) }
+        : {}),
+      clusterUuid: current.uuid,
+      resourceConfigList: buildClusterResourceConfigList(
+        values,
+        changedResourceFields,
+      ),
+    };
+  };
+
+  const submitHandle = async (values: ClusterConfigFormValues) => {
+    doAction({
+      mutation: modifyClusterConfig,
+      payload: buildParams(values),
+      name: title,
+      total: 1,
+      type: "Cluster",
+    });
+  };
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       title={title}
@@ -206,10 +155,17 @@ const Action: React.FC<IActionWrapperProps<ICluster> & IProps> = ({
       className={style["create-modal"]}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form form={form} className={style.form}>
-        <BasicConfig form={form} selectedList={selectedList} />
+      <Form {...form}>
+        <div className={style.form}>
+          <BasicConfig form={form} selectedList={selectedList} />
 
-        <AdvancedConfig form={form} />
+          <AdvancedConfig
+            form={form}
+            resource={current}
+            requireDisplayNetworkCidr={Boolean(current.displayNetworkCidr)}
+            requireMigrateNetworkCidr={Boolean(current.migrateNetworkCidr)}
+          />
+        </div>
       </Form>
     </DialogForm>
   );

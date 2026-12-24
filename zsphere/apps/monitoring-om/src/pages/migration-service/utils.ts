@@ -1,6 +1,6 @@
 import { parseNumber } from "@zstack/zsphere-utils";
 
-import { MigrationPackageData } from "./types";
+import type { MigrationPackageData } from "./types";
 
 export interface MigrationServiceConfig {
   name: string;
@@ -136,6 +136,22 @@ export function isTarGzFile(fileName: string): boolean {
 }
 
 /**
+ * 从浏览器 File 或测试中的类 File 对象里提取文件名。
+ */
+export function getUploadFileName(file: unknown): string {
+  if (typeof File !== "undefined" && file instanceof File) {
+    return file.name;
+  }
+
+  if (typeof file === "object" && file && "name" in file) {
+    const name = (file as { name?: unknown }).name;
+    return typeof name === "string" ? name : "";
+  }
+
+  return "";
+}
+
+/**
  * 从安装包文件名中提取版本号
  * 支持格式: ZMigrate-5.3.0.bin, ZMigrate-5.3.0-rc1.bin, zmigrate-5.3.0.tar.gz 等
  * @returns 版本号字符串（如 "5.3.0"），提取失败返回 null
@@ -156,8 +172,12 @@ export function compareVersion(v1: string, v2: string): number {
   for (let i = 0; i < len; i++) {
     const p1 = parts1[i] ?? 0;
     const p2 = parts2[i] ?? 0;
-    if (p1 > p2) return 1;
-    if (p1 < p2) return -1;
+    if (p1 > p2) {
+      return 1;
+    }
+    if (p1 < p2) {
+      return -1;
+    }
   }
   return 0;
 }

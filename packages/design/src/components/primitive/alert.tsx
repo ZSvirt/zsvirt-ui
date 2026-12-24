@@ -48,6 +48,7 @@ export interface AlertProps
   extends
     React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof alertVariants> {
+  testId?: string;
   children: React.ReactNode;
   closable?: boolean;
   /**
@@ -65,6 +66,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       children,
       closable,
       onClose,
+      testId,
       ...props
     },
     ref,
@@ -126,6 +128,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         </div>
         {closable && (
           <Icon type="close"
+            data-testid={testId ? `${testId}.close` : undefined}
             className={closeIconVariants({ variant })}
             onClick={handleClose}
           />

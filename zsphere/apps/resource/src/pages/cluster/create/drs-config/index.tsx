@@ -1,36 +1,29 @@
-import { RadioGroup } from "@zstack/design";
 import {
-  cpuUsedPercentStr,
-  memoryUsedPercentStr,
-  cpuAndMemoryUsedPercentStr,
-} from "@zstack/virtualization-resource/src/pages/cluster/detail/drs/drs-panel-config-info/constant";
-import { ThresholdInput } from "@zstack/virtualization-resource/src/pages/cluster/detail/drs/modify-drs";
-import { Form, Select, InputUnit } from "@zstack/zsphere-components";
-import { Switch } from "@zstack/zsphere-components";
-import { useValidator } from "@zstack/zsphere-hooks";
+  FieldStack,
+  InputNumberField,
+  InputUnitField,
+  RadioGroupField,
+  SelectField,
+  SwitchField,
+} from "@zstack/form";
 import type { globalConfigConfigList } from "@zstack/zsphere-hooks";
 import { useLazyGlobalConfigQuery } from "@zstack/zsphere-hooks";
-import type { Zone as IZone } from "@zstack/zsphere-types/graphql";
-import { InputNumber } from "antd";
-import type { FormInstance } from "antd/es/form";
-import { omit } from "lodash-es";
 import React, { useMemo, useEffect } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
 
-import { Title } from "../../components";
+import type { ClusterConfigFormValues } from "../../action/schema";
 import {
-  durationValidator,
-  positiveIntegerValidator,
-  schedulingIntervalValidator,
-} from "../../detail/drs/drs-validator";
-import { formatTimeUnit, useUnit } from "../../detail/drs/utils";
+  clusterTimeUnitOptions,
+  cpuAndMemoryUsedPercentStr,
+  cpuUsedPercentStr,
+  formatSecondsToClusterUnit,
+  memoryUsedPercentStr,
+} from "../../action/schema";
+import { Title } from "../../components";
 
 import style from "./style.module.less";
-
-const flexStyle = { display: "flex" } as const;
-const inputNumberStyle = { width: "80px" } as const;
-const lineHeightStyle = { lineHeight: "32px", marginLeft: "8px" } as const;
 
 const drsGlobalConfig: globalConfigConfigList = [
   {
@@ -44,15 +37,14 @@ const drsGlobalConfig: globalConfigConfigList = [
 ];
 
 export interface IProps {
-  form?: FormInstance;
-  selectedList?: IZone[];
+  form: UseFormReturn<ClusterConfigFormValues>;
   isCreate?: boolean;
 }
 
 const DrsConfig: React.FC<IProps> = ({ form, isCreate }) => {
   const intl = useIntl();
-  const { unitList, unitMap } = useUnit();
-  const { numberRange } = useValidator(intl);
+  const enabledStatus = form.watch("enabledStatus");
+  const monitorItem = form.watch("monitorItem");
   const { queryGlobalConfig, globalConfigDataMap } =
     useLazyGlobalConfigQuery(drsGlobalConfig);
 
@@ -83,55 +75,71 @@ const DrsConfig: React.FC<IProps> = ({ form, isCreate }) => {
     [intl],
   );
 
+  const timeUnitList = useMemo(() => clusterTimeUnitOptions(intl), [intl]);
+
   useEffect(() => {
-    if (isCreate && form?.getFieldValue("enabledStatus")) {
+    if (!isCreate || !enabledStatus) {
+      return;
+    }
+
+    // Match Form.Item initialValue: initialize on first display, then preserve.
+    for (const name of [cpuUsedPercentStr, memoryUsedPercentStr] as const) {
+      const visible =
+        monitorItem === cpuAndMemoryUsedPercentStr || monitorItem === name;
+      if (visible && form.getValues(name) === undefined) {
+        form.setValue(name, 60);
+      }
+    }
+  }, [enabledStatus, form, isCreate, monitorItem]);
+
+  useEffect(() => {
+    if (isCreate && enabledStatus) {
       queryGlobalConfig?.();
     }
-  }, [form, isCreate, queryGlobalConfig]);
+  }, [enabledStatus, isCreate, queryGlobalConfig]);
 
   useEffect(() => {
-    const setFields = () => {
-      const excludeKeys: string[] = [];
-
-      const dataMap = omit(globalConfigDataMap, excludeKeys);
-
-      const getValue = (value: string) => {
-        if (["true", "false"].includes(value)) {
-          return JSON.parse(value);
-        }
-
-        if (!isNaN(+value)) {
-          return +value;
-        }
-
-        return value;
-      };
-
-      const fields = Object.entries(dataMap).map(([key, { value }]) => {
-        let _value = getValue(value);
-
-        if (key === "drs-drs.schedulingInterval") {
-          const {
-            num: defaultSchedulingInterval = 10,
-            unit: defaultSchedulingIntervalUnit = "minute",
-          } = formatTimeUnit(value, unitMap) || {};
-
-          _value = {
-            number: defaultSchedulingInterval,
-            unit: defaultSchedulingIntervalUnit,
-          };
-        }
-
-        return { name: key, value: _value };
-      });
-
-      form?.setFields(fields);
-    };
-
-    if (isCreate && form?.getFieldValue("enabledStatus")) {
-      setFields();
+    if (!enabledStatus) {
+      return;
     }
-  }, [isCreate, globalConfigDataMap, form]);
+
+    form.setValue("automationLevel", "Manual", {
+      shouldDirty: true,
+      shouldTouch: false,
+      shouldValidate: false,
+    });
+  }, [enabledStatus, form]);
+
+  useEffect(() => {
+    if (!isCreate || !enabledStatus) {
+      return;
+    }
+
+    const migrateVmConcurrent =
+      globalConfigDataMap?.["drs-drs.migrateVm.concurrent"]?.value;
+    const schedulingInterval =
+      globalConfigDataMap?.["drs-drs.schedulingInterval"]?.value;
+
+    if (migrateVmConcurrent !== undefined) {
+      form.setValue("drsMigrateVmConcurrent", migrateVmConcurrent, {
+        shouldDirty: false,
+        shouldTouch: false,
+        shouldValidate: false,
+      });
+    }
+
+    if (schedulingInterval !== undefined) {
+      form.setValue(
+        "drsSchedulingInterval",
+        formatSecondsToClusterUnit(schedulingInterval),
+        {
+          shouldDirty: false,
+          shouldTouch: false,
+          shouldValidate: false,
+        },
+      );
+    }
+  }, [enabledStatus, form, globalConfigDataMap, isCreate]);
 
   return (
     <div className={style.card}>
@@ -141,231 +149,157 @@ const DrsConfig: React.FC<IProps> = ({ form, isCreate }) => {
           defaultMessage: "DRS",
         })}
       />
-      <Form.Item
-        label={intl.formatMessage({
-          id: "enable.state",
-          defaultMessage: "State",
-        })}
-        name="enabledStatus"
-        valuePropName="checked"
-      >
-        <Switch />
-      </Form.Item>
+      <FieldStack>
+        <SwitchField
+          form={form}
+          name="enabledStatus"
+          label={intl.formatMessage({
+            id: "enable.state",
+            defaultMessage: "State",
+          })}
+        />
 
-      <Form.Item
-        noStyle
-        shouldUpdate={(prev, curr) => prev.enabledStatus !== curr.enabledStatus}
-      >
-        {({ getFieldValue }) => {
-          const enabledStatus = getFieldValue("enabledStatus");
-
-          if (enabledStatus) {
-            form?.setFieldsValue({
-              automationLevel: "Manual",
-            });
-          }
-
-          return enabledStatus ? (
-            <>
-              <Form.Item
-                name="automationLevel"
-                label={intl.formatMessage({
-                  id: "virtualization.cluster.create.field.automationLevel",
-                  defaultMessage: "DRS Mode",
-                })}
-                icon="info"
-                iconTooltip={
-                  <ReactMarkdown>
-                    {intl.formatMessage({
-                      id: "virtualization.cluster.create.field.automationLevel.iconTooltip",
-                      defaultMessage: `### DRS Mode
+        {enabledStatus ? (
+          <>
+            <RadioGroupField
+              form={form}
+              name="automationLevel"
+              label={intl.formatMessage({
+                id: "virtualization.cluster.create.field.automationLevel",
+                defaultMessage: "DRS Mode",
+              })}
+              labelTooltip={
+                <ReactMarkdown>
+                  {intl.formatMessage({
+                    id: "virtualization.cluster.create.field.automationLevel.iconTooltip",
+                    defaultMessage: `### DRS Mode
 
 Supports both automatic and manual scheduling modes.
 
 - Auto Scheduling: If the CPU or memory usage of the hosts in the cluster reaches the specified threshold, the system auto-schedules the resources based on the scheduling algorithm.
 - Manual Scheduling: If the CPU or memory usage of the hosts in the cluster reaches the specified threshold, you manually schedule the resources based on the scheduling suggestions.`,
-                    })}
-                  </ReactMarkdown>
-                }
-              >
-                <RadioGroup
-                  options={[
-                    {
-                      value: "Manual",
-                      label: intl.formatMessage({
-                        id: "manual.dispatch",
-                        defaultMessage: "Manual Scheduling",
-                      }),
-                    },
-                    {
-                      value: "Automatic",
-                      label: intl.formatMessage({
-                        id: "automatic.dispatch",
-                        defaultMessage: "Auto Scheduling",
-                      }),
-                    },
-                  ]}
-                />
-              </Form.Item>
+                  })}
+                </ReactMarkdown>
+              }
+              options={[
+                {
+                  value: "Manual",
+                  label: intl.formatMessage({
+                    id: "manual.dispatch",
+                    defaultMessage: "Manual Scheduling",
+                  }),
+                },
+                {
+                  value: "Automatic",
+                  label: intl.formatMessage({
+                    id: "automatic.dispatch",
+                    defaultMessage: "Auto Scheduling",
+                  }),
+                },
+              ]}
+            />
 
-              <Form.Item
-                noStyle
-                shouldUpdate={(prev, curr) =>
-                  prev.automationLevel !== curr.automationLevel
-                }
-              >
-                {() => {
-                  return (
-                    <>
-                      <Form.Item
-                        name="monitorItem"
-                        label={intl.formatMessage({
-                          id: "monitorItem",
-                          defaultMessage: "Monitoring Item",
-                        })}
-                      >
-                        <Select className={style["width-400"]}>
-                          {monitorItemList.map(({ value, label }) => {
-                            return (
-                              <Select.Option key={value} value={value}>
-                                {label}
-                              </Select.Option>
-                            );
-                          })}
-                        </Select>
-                      </Form.Item>
+            <SelectField
+              form={form}
+              name="monitorItem"
+              label={intl.formatMessage({
+                id: "monitorItem",
+                defaultMessage: "Monitoring Item",
+              })}
+              options={monitorItemList}
+              size="l"
+            />
 
-                      <Form.Item
-                        noStyle
-                        shouldUpdate={(prev, curr) =>
-                          prev.monitorItem === curr.monitorItem
-                        }
-                      >
-                        {() => {
-                          const monitorItem = getFieldValue("monitorItem");
+            {monitorItem !== memoryUsedPercentStr && (
+              <InputNumberField
+                form={form}
+                name="cpuUsedPercentThreshold"
+                label={intl.formatMessage({
+                  id: "cpuUtilization",
+                  defaultMessage: "CPU Utilization",
+                })}
+                required
+                controls={false}
+                className="w-40"
+                suffix={<span className="leading-8">%</span>}
+              />
+            )}
 
-                          return (
-                            <>
-                              {monitorItem !== memoryUsedPercentStr && (
-                                <Form.Item
-                                  name="cpuUsedPercentThreshold"
-                                  initialValue={60}
-                                  label={intl.formatMessage({
-                                    id: "cpuUtilization",
-                                    defaultMessage: "CPU Utilization",
-                                  })}
-                                  rules={[numberRange(1, 100)]}
-                                  required
-                                >
-                                  <ThresholdInput />
-                                </Form.Item>
-                              )}
-                              {monitorItem !== cpuUsedPercentStr && (
-                                <Form.Item
-                                  name="memoryUsedPercentThreshold"
-                                  label={intl.formatMessage({
-                                    id: "memoryUtilization",
-                                    defaultMessage: " Memory Utilization",
-                                  })}
-                                  initialValue={60}
-                                  rules={[numberRange(1, 100)]}
-                                  required
-                                >
-                                  <ThresholdInput />
-                                </Form.Item>
-                              )}
-                              <Form.Item
-                                name="thresholdDuration"
-                                label={intl.formatMessage({
-                                  id: "durationTime",
-                                  defaultMessage: "Duration",
-                                })}
-                                rules={[
-                                  {
-                                    validator: durationValidator(intl, unitMap),
-                                  },
-                                ]}
-                                required
-                              >
-                                <InputUnit unitList={unitList} />
-                              </Form.Item>
-                            </>
-                          );
-                        }}
-                      </Form.Item>
+            {monitorItem !== cpuUsedPercentStr && (
+              <InputNumberField
+                form={form}
+                name="memoryUsedPercentThreshold"
+                label={intl.formatMessage({
+                  id: "memoryUtilization",
+                  defaultMessage: " Memory Utilization",
+                })}
+                required
+                controls={false}
+                className="w-40"
+                suffix={<span className="leading-8">%</span>}
+              />
+            )}
 
-                      <Form.Item
-                        required
-                        label={intl.formatMessage({
-                          id: "virtualization.cluster.create.field.automationLevel.migrateVm.concurrent",
-                          defaultMessage: "VM Migration Concurrency",
-                        })}
-                        icon="info"
-                        iconTooltip={
-                          <ReactMarkdown>
-                            {intl.formatMessage({
-                              id: "virtualization.cluster.create.field.drs-drs.migrateVm.concurrent.iconTooltip",
-                              defaultMessage: ``,
-                            })}
-                          </ReactMarkdown>
-                        }
-                      >
-                        <div style={flexStyle}>
-                          <Form.Item
-                            noStyle
-                            name="drs-drs.migrateVm.concurrent"
-                            rules={[
-                              {
-                                validator: positiveIntegerValidator(intl),
-                              },
-                            ]}
-                          >
-                            <InputNumber style={inputNumberStyle} />
-                          </Form.Item>
-                          <span style={lineHeightStyle}>
-                            {intl.formatMessage({
-                              id: "virtualization.cluster.create.field.automationLevel.drs.migrateVm.concurrent.unit",
-                              defaultMessage: " ",
-                            })}
-                          </span>
-                        </div>
-                      </Form.Item>
+            <InputUnitField
+              form={form}
+              name="thresholdDuration"
+              label={intl.formatMessage({
+                id: "durationTime",
+                defaultMessage: "Duration",
+              })}
+              required
+              unitList={timeUnitList}
+            />
 
-                      <Form.Item
-                        name="drs-drs.schedulingInterval"
-                        label={intl.formatMessage({
-                          id: "virtualization.cluster.create.field.automationLevel.schedulingInterval",
-                          defaultMessage: "Cluster Scanning Interval",
-                        })}
-                        icon="info"
-                        iconTooltip={
-                          <ReactMarkdown>
-                            {intl.formatMessage({
-                              id: "virtualization.cluster.create.field.drs-drs.schedulingInterval.iconTooltip",
-                              defaultMessage: ``,
-                            })}
-                          </ReactMarkdown>
-                        }
-                        rules={[
-                          {
-                            validator: schedulingIntervalValidator(
-                              intl,
-                              unitMap,
-                            ),
-                          },
-                        ]}
-                        required
-                      >
-                        <InputUnit unitList={unitList} />
-                      </Form.Item>
-                    </>
-                  );
-                }}
-              </Form.Item>
-            </>
-          ) : null;
-        }}
-      </Form.Item>
+            <InputNumberField
+              form={form}
+              name="drsMigrateVmConcurrent"
+              label={intl.formatMessage({
+                id: "virtualization.cluster.create.field.automationLevel.migrateVm.concurrent",
+                defaultMessage: "VM Migration Concurrency",
+              })}
+              labelTooltip={
+                <ReactMarkdown>
+                  {intl.formatMessage({
+                    id: "virtualization.cluster.create.field.drs-drs.migrateVm.concurrent.iconTooltip",
+                    defaultMessage: ``,
+                  })}
+                </ReactMarkdown>
+              }
+              required
+              controls={false}
+              className="w-20"
+              suffix={
+                <span className="leading-8">
+                  {intl.formatMessage({
+                    id: "virtualization.cluster.create.field.automationLevel.drs.migrateVm.concurrent.unit",
+                    defaultMessage: " ",
+                  })}
+                </span>
+              }
+            />
+
+            <InputUnitField
+              form={form}
+              name="drsSchedulingInterval"
+              label={intl.formatMessage({
+                id: "virtualization.cluster.create.field.automationLevel.schedulingInterval",
+                defaultMessage: "Cluster Scanning Interval",
+              })}
+              labelTooltip={
+                <ReactMarkdown>
+                  {intl.formatMessage({
+                    id: "virtualization.cluster.create.field.drs-drs.schedulingInterval.iconTooltip",
+                    defaultMessage: ``,
+                  })}
+                </ReactMarkdown>
+              }
+              required
+              unitList={timeUnitList}
+            />
+          </>
+        ) : null}
+      </FieldStack>
     </div>
   );
 };

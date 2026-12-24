@@ -19,6 +19,25 @@ const requiredValue = (intl: IntlLike) =>
       }),
     });
 
+const isFileLike = (value: unknown): value is File => {
+  if (typeof File !== "undefined") {
+    return value instanceof File;
+  }
+
+  return typeof value === "object" && value !== null && "name" in value;
+};
+
+export const createRecoverKmsProviderSchema = (intl: IntlLike) =>
+  z.object({
+    backupFile: z.custom<File>(isFileLike, {
+      message: intl.formatMessage({
+        id: "restore.nkp.validator.file.required",
+        defaultMessage: "上传文件不能为空。",
+      }),
+    }),
+    password: lengthRangeString(intl, 0, 255),
+  });
+
 const passwordLengthString = (intl: IntlLike) =>
   requiredString(intl).and(lengthRangeString(intl, 1, 255));
 
@@ -88,61 +107,7 @@ export const createCreateKmsProviderSchema = (intl: IntlLike) =>
         ),
       ),
       description: commonDescriptionString(intl),
-      type: z.enum(["NKP", "KMS"]),
-      endpoint: z.string(),
-      port: z.union([z.number(), z.string()]),
-      passwordProtected: z.boolean(),
-      username: z.string().transform((value) => value.trim()),
-      password: z.string().transform((value) => value.trim()),
-    })
-    .superRefine((value, ctx) => {
-      if (value.type !== "KMS") {
-        return;
-      }
-
-      const endpointResult = requiredString(intl).safeParse(value.endpoint);
-      if (!endpointResult.success) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["endpoint"],
-          message: endpointResult.error.issues[0]?.message ?? "",
-        });
-      }
-
-      const portResult = requiredValue(intl).safeParse(value.port);
-      if (!portResult.success) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["port"],
-          message: portResult.error.issues[0]?.message ?? "",
-        });
-      }
-
-      if (!value.passwordProtected) {
-        return;
-      }
-
-      const usernameResult = passwordLengthString(intl).safeParse(
-        value.username,
-      );
-      if (!usernameResult.success) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["username"],
-          message: usernameResult.error.issues[0]?.message ?? "",
-        });
-      }
-
-      const passwordResult = passwordLengthString(intl).safeParse(
-        value.password,
-      );
-      if (!passwordResult.success) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["password"],
-          message: passwordResult.error.issues[0]?.message ?? "",
-        });
-      }
+      type: z.literal("NKP"),
     });
 
 export const createUpdateKmsProviderSchema = (intl: IntlLike, type?: string) =>
@@ -206,6 +171,10 @@ export const createUpdateKmsProviderSchema = (intl: IntlLike, type?: string) =>
         }
       }
     });
+
+export type RecoverKmsProviderValues = z.infer<
+  ReturnType<typeof createRecoverKmsProviderSchema>
+>;
 
 export type BackupKmsProviderValues = z.infer<
   ReturnType<typeof createBackupKmsProviderSchema>

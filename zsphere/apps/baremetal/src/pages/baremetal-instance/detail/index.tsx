@@ -1,4 +1,4 @@
-import { useQuery } from "@apollo/client";
+import { gql, useQuery } from "@apollo/client";
 import {
   AuthTabs,
   type AuthTabsListItem,
@@ -11,13 +11,72 @@ import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router";
 import ZWatchAlarmInDetailTab from "zsv_shared/zwatch-alarm/alarm-tab";
 
-import { baremetalInstance } from "../../../gql/baremetal-instance.gql";
 import Audit from "./audit";
 import DiskList from "./disk";
 import Header from "./header";
 import Monitoring from "./monitoring";
 import NicList from "./nic";
 import Overview from "./overview";
+
+const BAREMETAL_INSTANCE = gql`
+  fragment baremetalInstanceFields on BaremetalInstance {
+    name
+    description
+    uuid
+    state
+    status
+    platform
+    chassisUuid
+    cluster {
+      uuid
+      name
+    }
+    managementIp
+    port
+    hardwareInfo {
+      cpuNum
+      cpuModel
+      memory
+    }
+    tag {
+      ownerUuid
+      name
+      uuid
+      color
+    }
+    resourceAttributeValues {
+      keyUuid
+      value
+    }
+    owner {
+      uuid
+      name
+    }
+    image {
+      uuid
+      name
+    }
+    baremetalPxeServer {
+      uuid
+      attachedClusterUuids
+    }
+    baremetalChassis {
+      name
+      uuid
+    }
+    zone {
+      uuid
+      name
+    }
+    createDate
+  }
+
+  query baremetalInstance($uuid: String!) {
+    baremetalInstance(uuid: $uuid) {
+      ...baremetalInstanceFields
+    }
+  }
+`;
 
 const BaremetalInstanceDetail: React.FC = () => {
   const intl = useIntl();
@@ -28,7 +87,7 @@ const BaremetalInstanceDetail: React.FC = () => {
     loading,
     data,
     refetch: baremetalRefetch,
-  } = useQuery(baremetalInstance, {
+  } = useQuery(BAREMETAL_INSTANCE, {
     fetchPolicy: "cache-and-network",
     variables: {
       uuid,

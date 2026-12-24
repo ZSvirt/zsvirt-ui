@@ -12,7 +12,7 @@ import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 import ZQL, { QueryConditionTranslator, ZOp, ZQLAction } from '@/common/zql/index'
 import { parseCert } from '@/zsphere-administration/cert-manage/utils/openssl'
 
-import { ParseNkpRestoreQuery, TrustState } from './kms-provider.model'
+import { ParseNkpRestoreQuery } from './kms-provider.model'
 
 @Injectable()
 export class KmsProviderQueryService {
@@ -71,18 +71,9 @@ export class KmsProviderQueryService {
       return []
     }
 
-    return list.filter((p: any) => {
-      if (p.uuid !== defaultUuid) {
-        return false
-      }
-      if (p.type === 'NKP') {
-        return p.backedUp === true
-      }
-      if (p.type === 'KMS') {
-        return p.connected === true && p.trustState === TrustState.MUTUAL_TRUSTED
-      }
-      return false
-    })
+    return list.filter((p: { uuid: string; type: string; backedUp?: boolean }) =>
+      p.uuid === defaultUuid && p.type === 'NKP' && p.backedUp === true
+    )
   }
 
   async queryDefaultUuid(uuid: string) {
@@ -103,6 +94,25 @@ export class KmsProviderQueryService {
   }
 
   async countEncryptedResourceKeyRef(uuids: string[]) {
+    const encryptedResourceKeyRefCondition = (
+      resourceType: 'TpmVO' | 'VolumeVO'
+    ) => ({
+      uuid: {
+        [ZOp.in]: {
+          [ZOp.query]: {
+            tableName: 'EncryptedResourceKeyRef',
+            fields: ['resourceUuid'],
+            condition: {
+              resourceType,
+              providerUuid: {
+                [ZOp.in]: uuids
+              }
+            }
+          }
+        }
+      }
+    })
+
     const { results } = await this.zqlService.call(
       ZQL.stringify({
         tableName: 'VmInstance',
@@ -138,30 +148,33 @@ export class KmsProviderQueryService {
               }
             },
             {
-              uuid: {
-                [ZOp.in]: {
-                  [ZOp.query]: {
-                    tableName: 'Tpm',
-                    fields: ['vmInstanceUuid'],
-                    condition: {
-                      uuid: {
-                        [ZOp.in]: {
-                          [ZOp.query]: {
-                            tableName: 'EncryptedResourceKeyRef',
-                            fields: ['resourceUuid'],
-                            condition: {
-                              resourceType: 'TpmVO',
-                              providerUuid: {
-                                [ZOp.in]: uuids
-                              }
-                            }
-                          }
+              [ZOp.or]: [
+                {
+                  uuid: {
+                    [ZOp.in]: {
+                      [ZOp.query]: {
+                        tableName: 'Tpm',
+                        fields: ['vmInstanceUuid'],
+                        condition: encryptedResourceKeyRefCondition('TpmVO')
+                      }
+                    }
+                  }
+                },
+                {
+                  uuid: {
+                    [ZOp.in]: {
+                      [ZOp.query]: {
+                        tableName: 'Volume',
+                        fields: ['vmInstanceUuid'],
+                        condition: {
+                          encrypted: true,
+                          ...encryptedResourceKeyRefCondition('VolumeVO')
                         }
                       }
                     }
                   }
                 }
-              }
+              ]
             }
           ]
         }

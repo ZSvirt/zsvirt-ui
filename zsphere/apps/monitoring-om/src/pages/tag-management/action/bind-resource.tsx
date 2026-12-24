@@ -1,7 +1,9 @@
 import { gql } from "@apollo/client";
-import { Button, DialogFooter, RadioGroup, toast } from "@zstack/design";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, DialogFooter, Form, toast } from "@zstack/design";
+import { RadioGroupField, useDialogHookFormAdapter } from "@zstack/form";
 import { Icon } from "@zstack/icon";
-import { Steps, Form, useAuth } from "@zstack/zsphere-components";
+import { Steps, useAuth } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type {
@@ -15,12 +17,17 @@ import type {
   Host as IHost,
 } from "@zstack/zsphere-types/graphql";
 import { formatResourceName } from "@zstack/zsphere-utils";
-import type { FormInstance } from "antd/es/form";
 import { uniq, compact, difference, isEmpty } from "lodash-es";
 import React from "react";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 import HostList from "zsv_resource/host/list";
 import VmList from "zsv_resource/vm/list";
+
+import {
+  createBindResourceSchema,
+  type BindResourceFormValues,
+} from "./schema";
 
 import style from "./style.module.less";
 
@@ -149,12 +156,12 @@ export const useResourceTypeMap = () => {
 };
 
 export interface ISelectResourceProps {
-  setResourceType: (resourceType: ResourceTypeEnum) => void;
+  form: UseFormReturn<BindResourceFormValues>;
   selectedList: ITag[];
 }
 
 const SelectResourceEle: React.FC<ISelectResourceProps> = ({
-  setResourceType,
+  form,
   selectedList,
 }) => {
   const intl = useIntl();
@@ -170,40 +177,36 @@ const SelectResourceEle: React.FC<ISelectResourceProps> = ({
   }, [selectedList]);
 
   return (
-    <Form.Item
+    <RadioGroupField
+      form={form}
       name="resourceType"
       label={intl.formatMessage({
         id: "virtualization.tag.bing.resource.modal.field.resourceType",
         defaultMessage: "Resource Type",
       })}
-    >
-      <RadioGroup
-        onValueChange={(value) => setResourceType(value as ResourceTypeEnum)}
-        options={[
-          {
-            value: ResourceTypeEnum.Vm,
-            label: resourceTypeMap.get(ResourceTypeEnum.Vm)?.label,
-          },
-          {
-            value: ResourceTypeEnum.Host,
-            label: resourceTypeMap.get(ResourceTypeEnum.Host)?.label,
-            disabled: hostDisabled,
-            tooltip: hostDisabled
-              ? intl.formatMessage({
-                  id: "virtualization.tag.bing.resource.modal.field.resourceType.host.disabled.tooltip",
-                  defaultMessage:
-                    "You cannot select host type if the selected tag is owned by a regular user.",
-                })
-              : undefined,
-          },
-        ]}
-      />
-    </Form.Item>
+      options={[
+        {
+          value: ResourceTypeEnum.Vm,
+          label: resourceTypeMap.get(ResourceTypeEnum.Vm)?.label,
+        },
+        {
+          value: ResourceTypeEnum.Host,
+          label: resourceTypeMap.get(ResourceTypeEnum.Host)?.label,
+          disabled: hostDisabled,
+          tooltip: hostDisabled
+            ? intl.formatMessage({
+                id: "virtualization.tag.bing.resource.modal.field.resourceType.host.disabled.tooltip",
+                defaultMessage: "You cannot select host type if the selected tag is owned by a regular user.",
+              })
+            : undefined,
+        },
+      ]}
+      required
+    />
   );
 };
 
 export interface IResourceListProps {
-  form: FormInstance;
   visible: boolean;
   resourceType: ResourceTypeEnum;
   onChange: (value: any[]) => void;
@@ -284,7 +287,7 @@ const ResourceList: React.FC<IResourceListProps> = ({
 
   React.useEffect(() => {
     _onChange(value);
-  }, [value]);
+  }, [_onChange, value]);
 
   React.useEffect(() => {
     if (!visible) {
@@ -293,7 +296,7 @@ const ResourceList: React.FC<IResourceListProps> = ({
   }, [visible]);
 
   return (
-    <Form.Item name="resource">
+    <>
       {resourceType === ResourceTypeEnum.Vm ? (
         <VmList
           view="select.virtualization"
@@ -310,7 +313,7 @@ const ResourceList: React.FC<IResourceListProps> = ({
           defaultQuery={defaultQuery.host}
         />
       ) : null}
-    </Form.Item>
+    </>
   );
 };
 
@@ -322,14 +325,22 @@ const Action: React.FC<IActionWrapperProps<ITag>> = ({
 }) => {
   const intl = useIntl();
   const doAction = useAction();
-  const [form] = Form.useForm();
+  const defaultValues = React.useMemo<BindResourceFormValues>(
+    () => ({
+      resourceType: ResourceTypeEnum.Vm,
+    }),
+    [],
+  );
+  const schema = React.useMemo(() => createBindResourceSchema(), []);
+  const form = useForm<BindResourceFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
   const [currentStep, setCurrentStep] = React.useState<number>(0);
-
-  const [resourceType, setResourceType] = React.useState<ResourceTypeEnum>(
-    ResourceTypeEnum.Vm,
-  );
-
+  const resourceType = form.watch("resourceType") as ResourceTypeEnum;
   const [value, onChange] = React.useState<Array<IVmInstance | IHost>>([]);
 
   const basicTitle = intl.formatMessage({
@@ -403,18 +414,12 @@ const Action: React.FC<IActionWrapperProps<ITag>> = ({
     () => [
       {
         key: "select.resource",
-        content: (
-          <SelectResourceEle
-            setResourceType={setResourceType}
-            selectedList={selectedList}
-          />
-        ),
+        content: <SelectResourceEle form={form} selectedList={selectedList} />,
       },
       {
         key: "resource.list",
         content: (
           <ResourceList
-            form={form}
             resourceType={resourceType}
             onChange={onChange}
             visible={visible}
@@ -461,16 +466,15 @@ const Action: React.FC<IActionWrapperProps<ITag>> = ({
   React.useEffect(() => {
     if (!visible) {
       setCurrentStep(0);
-      setResourceType(ResourceTypeEnum.Vm);
       onChange([]);
-      form.resetFields();
+      form.reset(defaultValues);
     }
-  }, [visible]);
+  }, [defaultValues, form, visible]);
 
   return (
     <DialogForm
       title={title}
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={onOk}
@@ -479,12 +483,7 @@ const Action: React.FC<IActionWrapperProps<ITag>> = ({
       className={style.modal}
       resourceName={formatResourceName(selectedList, intl)}
     >
-      <Form
-        form={form}
-        initialValues={{
-          resourceType: ResourceTypeEnum.Vm,
-        }}
-      >
+      <Form {...form}>
         <div className={style.steps}>
           <Steps current={currentStep} direction="horizontal">
             {steps.map((step) => (

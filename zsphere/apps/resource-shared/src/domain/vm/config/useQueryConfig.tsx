@@ -42,12 +42,7 @@ export default ({
 
   if (view) {
     if (
-      [
-        "sub.auto.scaling",
-        "select",
-        "select.create.scheduled.job",
-        "select.vm.tag",
-      ].includes(view)
+      ["select", "select.create.scheduled.job", "select.vm.tag"].includes(view)
     ) {
       filteredKeys = ["uuid", "name", "group"];
     }

@@ -69,10 +69,10 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
   const intl = useIntl();
   const { getServerTime } = useTime();
   const list = React.useMemo<Array<ListItem>>(() => {
-    const format = (id: string, defaultMessage: string) =>
-      intl.formatMessage({ id, defaultMessage });
     const getTlsLabel = (enabled: boolean) =>
-      enabled ? format("open", "开启") : format("closed", "关闭");
+      enabled
+        ? intl.formatMessage({ id: "open", defaultMessage: "Enabled" })
+        : intl.formatMessage({ id: "closed", defaultMessage: "Disabled" });
     const config = getLogServerDetailConfig(detail?.configuration);
     const logType = detail?.logType as LogServerLogType;
     const deliveryTarget = config.deliveryTarget;
@@ -103,7 +103,10 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
         case "Syslog":
           return [
             {
-              label: format("protocol", "协议"),
+              label: intl.formatMessage({
+                id: "protocol",
+                defaultMessage: "Protocol",
+              }),
               value: config.protocol || EMPTY_VALUE,
             },
           ];
@@ -122,11 +125,17 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
       logType === "management"
         ? [
             {
-              label: format("log.facility", "日志设备"),
+              label: intl.formatMessage({
+                id: "log.facility",
+                defaultMessage: "Log Facility",
+              }),
               value: detail?.facility || EMPTY_VALUE,
             },
             {
-              label: format("log.level", "日志级别"),
+              label: intl.formatMessage({
+                id: "log.level",
+                defaultMessage: "Log Identifier",
+              }),
               value: detail?.level || EMPTY_VALUE,
             },
           ]
@@ -134,26 +143,38 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
 
     return [
       {
-        label: format("name", "名称"),
+        label: intl.formatMessage({ id: "name", defaultMessage: "Name" }),
         value: detail?.name || EMPTY_VALUE,
       },
       {
-        label: format("log.category", "日志类型"),
+        label: intl.formatMessage({
+          id: "log.category",
+          defaultMessage: "Log Type",
+        }),
         value:
           logType === "platform"
-            ? format("logServer.logType.platform", "平台操作日志")
-            : format("logServer.logType.management", "管理节点日志"),
+            ? intl.formatMessage({
+                id: "logServer.logType.platform",
+                defaultMessage: "Platform Operation Log",
+              })
+            : intl.formatMessage({
+                id: "logServer.logType.management",
+                defaultMessage: "Management Node Log",
+              }),
       },
       {
-        label: format("logServer.field.deliveryTarget", "投递目标"),
+        label: intl.formatMessage({
+          id: "logServer.field.deliveryTarget",
+          defaultMessage: "Output",
+        }),
         value: deliveryTarget || EMPTY_VALUE,
       },
       {
-        label: format("address", "地址"),
+        label: intl.formatMessage({ id: "address", defaultMessage: "Address" }),
         value: detail?.hostname || EMPTY_VALUE,
       },
       {
-        label: format("port", "端口"),
+        label: intl.formatMessage({ id: "port", defaultMessage: "Port" }),
         value: detail?.port || EMPTY_VALUE,
       },
       ...targetItems,
@@ -164,7 +185,10 @@ const BasicInfo: FC<IProps> = ({ detail, onCollapseChange, collapsed }) => {
         copyable: true,
       },
       {
-        label: format("create.date", "创建时间"),
+        label: intl.formatMessage({
+          id: "create.date",
+          defaultMessage: "Creation Time",
+        }),
         value: detail?.createDate
           ? getServerTime(detail.createDate).format("YYYY-MM-DD HH:mm:ss")
           : EMPTY_VALUE,

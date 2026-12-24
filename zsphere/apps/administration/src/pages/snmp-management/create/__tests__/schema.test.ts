@@ -1,4 +1,3 @@
-import { createMockIntl } from "@zstack/form/testing";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,44 +7,46 @@ import {
 } from "../basic-config";
 import { createSnmpManagementSchema } from "../schema";
 
-const intl = createMockIntl();
+const intl = {
+  formatMessage: ({ id }: { id: string }) => id,
+};
 
 describe("snmp management create schema", () => {
   it("keeps v2c port and read community validations", () => {
     const schema = createSnmpManagementSchema(intl);
 
     expect(() => schema.parse({ ...v2cValues(), port: "" })).toThrow(
-      "输入内容不能为空",
+      "global.field.validator.input.required",
     );
     expect(() => schema.parse({ ...v2cValues(), port: 1023 })).toThrow(
-      "输入内容需在1024~65565范围内",
+      "global.field.validator.numberRange",
     );
     expect(() => schema.parse({ ...v2cValues(), port: "1161.5" })).toThrow(
-      "请输入整数",
+      "global.field.validator.numberRange.isInteger",
     );
     expect(() => schema.parse({ ...v2cValues(), readCommunity: "" })).toThrow(
-      "输入内容不能为空",
+      "global.field.validator.input.required",
     );
     expect(() =>
       schema.parse({ ...v2cValues(), readCommunity: "invalid space" }),
-    ).toThrow("无效的团体字");
+    ).toThrow("rules.invalid");
   });
 
   it("keeps v3 username and auth password validations", () => {
     const schema = createSnmpManagementSchema(intl);
 
     expect(() => schema.parse({ ...v3Values(), userName: "" })).toThrow(
-      "输入内容不能为空",
+      "global.field.validator.input.required",
     );
     expect(() =>
       schema.parse({ ...v3Values(), authPassword: "short" }),
-    ).toThrow("输入内容需在8~32字符范围内");
+    ).toThrow("global.field.validator.lengthRange");
     expect(() =>
       schema.parse({ ...v3Values(), confirmAuthPassword: "" }),
-    ).toThrow("请填写确认密码");
+    ).toThrow("snmp.field.confirmPassword.validator.required");
     expect(() =>
       schema.parse({ ...v3Values(), confirmAuthPassword: "different123" }),
-    ).toThrow("输入的两个密码不相同");
+    ).toThrow("snmp.field.confirmPassword.validator.equals");
   });
 
   it("keeps privacy password validations when encryption is enabled", () => {
@@ -53,16 +54,60 @@ describe("snmp management create schema", () => {
 
     expect(() =>
       schema.parse({ ...v3Values(), privacyPassword: "short" }),
-    ).toThrow("输入内容需在8~32字符范围内");
+    ).toThrow("global.field.validator.lengthRange");
     expect(() =>
       schema.parse({ ...v3Values(), confirmPrivacyPassword: "" }),
-    ).toThrow("请填写确认密码");
+    ).toThrow("snmp.field.confirmPassword.validator.required");
     expect(() =>
       schema.parse({
         ...v3Values(),
         confirmPrivacyPassword: "different123",
       }),
-    ).toThrow("输入的两个密码不相同");
+    ).toThrow("snmp.field.confirmPassword.validator.equals");
+  });
+
+  it("requires active passwords when editing like the native configuration form", () => {
+    const schema = createSnmpManagementSchema(intl);
+
+    expect(() =>
+      schema.parse({
+        ...v3Values(),
+        authPassword: "",
+        confirmAuthPassword: "",
+        privacyPassword: "",
+        confirmPrivacyPassword: "",
+      }),
+    ).toThrow("global.field.validator.input.required");
+
+    expect(() =>
+      schema.parse({
+        ...v3Values(),
+        authPassword: "new-password",
+        confirmAuthPassword: "",
+      }),
+    ).toThrow("snmp.field.confirmPassword.validator.required");
+  });
+
+  it("validates and normalizes optional Trap receiver ports on creation", () => {
+    const schema = createSnmpManagementSchema(intl);
+    const receiver = {
+      name: "monitor",
+      snmpAddress: "192.0.2.10",
+      snmpPort: "162",
+    };
+
+    const result = schema.parse({
+      ...v2cValues(),
+      trapList: [receiver],
+    });
+
+    expect(result.trapList).toEqual([{ ...receiver, snmpPort: 162 }]);
+    expect(
+      schema.safeParse({
+        ...v2cValues(),
+        trapList: [{ ...receiver, snmpPort: "0" }],
+      }).success,
+    ).toBe(false);
   });
 });
 

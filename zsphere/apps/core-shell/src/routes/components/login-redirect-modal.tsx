@@ -1,4 +1,5 @@
 import { DialogWeak } from "@zstack/zsphere-design-biz";
+import { endTabSession, platformStore } from "@zstack/zsphere-platform-store";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router";
 
@@ -7,7 +8,8 @@ import { useLoginRedirectStore } from "../../store/use-login-redirect-store";
 export default function LoginRedirectModal() {
   const intl = useIntl();
   const navigate = useNavigate();
-  const { visible, setVisible, forceLogout } = useLoginRedirectStore();
+  const { visible, setVisible, forceLogout, sessionId } =
+    useLoginRedirectStore();
 
   return (
     <DialogWeak
@@ -40,21 +42,26 @@ export default function LoginRedirectModal() {
       onConfirm={() => {
         const currentPath = window.location.pathname;
         const currentSearch = window.location.search || "";
+        const currentHash = window.location.hash || "";
 
         setVisible(false);
-        localStorage.removeItem("currentUser");
-        localStorage.removeItem("loginType");
-        localStorage.removeItem("TOKEN");
+        endTabSession(sessionId);
 
-        if (
+        const loginUrl =
           currentPath === "/" ||
           currentPath === "/login" ||
           currentPath.startsWith("/exception")
-        ) {
-          navigate("/login");
-        } else {
-          navigate(`/login?redirect=${currentPath}${currentSearch}`);
+            ? "/login"
+            : `/login?redirect=${encodeURIComponent(`${currentPath}${currentSearch}${currentHash}`)}`;
+
+        if (forceLogout) {
+          platformStore.setState({ currentUser: {}, authMap: new Map() });
+          navigate(loginUrl);
+          return;
         }
+
+        // Restart the current tab so re-login fetches permissions for the new account.
+        window.location.assign(loginUrl);
       }}
     />
   );

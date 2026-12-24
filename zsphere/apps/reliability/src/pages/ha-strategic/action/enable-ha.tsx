@@ -1,14 +1,14 @@
 import { gql, useQuery } from "@apollo/client";
-import { InfoPopover, Text } from "@zstack/design";
-import { ZSVForm, Switch } from "@zstack/zsphere-components";
-import type { ISelectProps } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Field, Form, InfoPopover, Switch, Tag, Text } from "@zstack/design";
 import {
-  Field,
-  Form,
-  InputUnit,
-  Select,
-  Tag,
-} from "@zstack/zsphere-components";
+  FieldStack,
+  InputUnitField,
+  SelectField,
+  SwitchField,
+  useDialogHookFormAdapter,
+} from "@zstack/form";
+import { ZSVForm } from "@zstack/zsphere-components";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
@@ -19,8 +19,14 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import * as _ from "lodash-es";
 import React, { useCallback, useEffect, useMemo } from "react";
-import { useIntl } from "react-intl";
+import { useForm } from "react-hook-form";
+import { useIntl, type MessageDescriptor } from "react-intl";
 import ReactMarkdown from "react-markdown";
+
+import {
+  createEnableHaStrategicSchema,
+  type EnableHaStrategicFormValues,
+} from "./schema";
 
 import style from "./style.module.less";
 
@@ -48,19 +54,112 @@ const ENABLE_HA_STRATEGIC = gql`
   }
 `;
 
+type UnitFieldName = Exclude<
+  keyof EnableHaStrategicFormValues,
+  | "hostStorageState"
+  | "hostBusinessNic"
+  | "hostBusinessNicHostStorageState"
+  | "vmHaLevel"
+  | "allowSiblingCrossClusters"
+  | "notificationTimeliness"
+>;
+
+const HA_ADVANCE_UNIT_FIELDS: Array<{
+  name: UnitFieldName;
+  configKey: string;
+  suffix: MessageDescriptor;
+}> = [
+  {
+    name: "neverStopVmGcMaxRetryIntervalTime",
+    configKey: "ha.neverStopVm.gc.maxRetryIntervalTime",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "neverStopVmRetryDelay",
+    configKey: "ha.neverStopVm.retry.delay",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "neverStopVmScanInterval",
+    configKey: "ha.neverStopVm.scan.interval",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "hostSelfFencerStorageCheckerTimeout",
+    configKey: "ha.host.selfFencer.storageChecker.timeout",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "hostCheckInterval",
+    configKey: "ha.host.check.interval",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "hostCheckMaxAttempts",
+    configKey: "ha.host.check.maxAttempts",
+    suffix: { id: "count.ci", defaultMessage: "times" },
+  },
+  {
+    name: "hostCheckSuccessInterval",
+    configKey: "ha.host.check.successInterval",
+    suffix: { id: "second", defaultMessage: " seconds" },
+  },
+  {
+    name: "hostCheckSuccessRatio",
+    configKey: "ha.host.check.successRatio",
+    suffix: { id: "percent", defaultMessage: "%" },
+  },
+  {
+    name: "hostCheckSuccessTimes",
+    configKey: "ha.host.check.successTimes",
+    suffix: { id: "count.ci", defaultMessage: "times" },
+  },
+];
+
+const PAYLOAD_FIELD_MAP: Record<
+  Exclude<
+    keyof EnableHaStrategicFormValues,
+    "hostStorageState" | "hostBusinessNic" | "hostBusinessNicHostStorageState"
+  >,
+  string
+> = {
+  hostSelfFencerInterval: "ha.host.selfFencer.interval",
+  hostSelfFencerMaxAttempts: "ha.host.selfFencer.maxAttempts",
+  vmHaLevel: "ha.vm.ha.level",
+  allowSiblingCrossClusters: "ha.allow.slibing.cross.clusters",
+  notificationTimeliness: "ha.notification.timeliness",
+  neverStopVmGcMaxRetryIntervalTime: "ha.neverStopVm.gc.maxRetryIntervalTime",
+  neverStopVmRetryDelay: "ha.neverStopVm.retry.delay",
+  neverStopVmScanInterval: "ha.neverStopVm.scan.interval",
+  hostSelfFencerStorageCheckerTimeout:
+    "ha.host.selfFencer.storageChecker.timeout",
+  hostCheckInterval: "ha.host.check.interval",
+  hostCheckMaxAttempts: "ha.host.check.maxAttempts",
+  hostCheckSuccessInterval: "ha.host.check.successInterval",
+  hostCheckSuccessRatio: "ha.host.check.successRatio",
+  hostCheckSuccessTimes: "ha.host.check.successTimes",
+};
+
+const notificationOptions = ["-1", "0", "1", "2", "3", "4", "5"].map(
+  (value) => ({
+    label: value,
+    value,
+  }),
+);
+
+const getUnitDefaultValue = (
+  globalConfigValueMap: IProps["globalConfigValueMap"],
+  key: string,
+  defaultValue?: string | number,
+) => ({
+  number: _.get(globalConfigValueMap, [key, "value"], defaultValue),
+  unit: "",
+});
+
 const ModifyHaStrategic: React.FC<
   IActionWrapperProps<IGlobalConfig> & IProps
-> = ({
-  haConfigMap,
-  globalConfigValueMap,
-  source,
-  visible,
-  setVisible,
-  selectedList,
-  refetch,
-}) => {
+> = ({ haConfigMap, globalConfigValueMap, visible, setVisible, refetch }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
 
   const { data: strategicData } = useQuery<{ haStrategic: HAStrategic }>(
@@ -101,8 +200,9 @@ const ModifyHaStrategic: React.FC<
     defaultMessage: "Enable HA Policy",
   });
 
-  const initialValues = useMemo(() => {
-    //
+  const formSchema = useMemo(() => createEnableHaStrategicSchema(intl), [intl]);
+
+  const initialValues = useMemo<EnableHaStrategicFormValues>(() => {
     // 场景2.3默认打开
     // 检查存储网络故障策略是否启用
     // const hasHostStorageState = !!hostStorageState && hostStorageState?.state === 'Enable'
@@ -119,85 +219,56 @@ const ModifyHaStrategic: React.FC<
       // 业务网卡故障策略
       hostBusinessNic: hasHostBusinessNic,
       // 同时故障场景策略
-      hostBusinessNic_hostStorageState: hasBoth,
-      "ha.host.selfFencer.interval": {
-        number: _.get(globalConfigValueMap, [
-          "ha.host.selfFencer.interval",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.selfFencer.maxAttempts": {
-        number: _.get(globalConfigValueMap, [
-          "ha.host.selfFencer.maxAttempts",
-          "value",
-        ]),
-        unit: "",
-      },
-
-      "ha.vm.ha.level":
+      hostBusinessNicHostStorageState: hasBoth,
+      hostSelfFencerInterval: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.selfFencer.interval",
+      ),
+      hostSelfFencerMaxAttempts: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.selfFencer.maxAttempts",
+      ),
+      vmHaLevel:
         _.get(globalConfigValueMap, ["ha.vm.ha.level", "value"]) ===
         "NeverStop",
-      "ha.allow.slibing.cross.clusters":
+      allowSiblingCrossClusters:
         _.get(globalConfigValueMap, [
           "ha.allow.slibing.cross.clusters",
           "value",
         ]) === "true",
-      "ha.notification.timeliness": _.get(globalConfigValueMap, [
+      notificationTimeliness: _.get(globalConfigValueMap, [
         "ha.notification.timeliness",
         "value",
       ]),
-      "ha.neverStopVm.gc.maxRetryIntervalTime": {
-        number: _.get(globalConfigValueMap, [
-          "ha.neverStopVm.gc.maxRetryIntervalTime",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.neverStopVm.retry.delay": {
-        number: _.get(globalConfigValueMap, [
-          "ha.neverStopVm.retry.delay",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.neverStopVm.scan.interval": {
-        number: _.get(globalConfigValueMap, [
-          "ha.neverStopVm.scan.interval",
-          "value",
-        ]),
-        unit: "",
-      },
-
-      "ha.host.selfFencer.storageChecker.timeout": {
-        number: _.get(globalConfigValueMap, [
-          "ha.host.selfFencer.storageChecker.timeout",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.check.interval": {
-        number: _.get(globalConfigValueMap, [
-          "ha.host.check.interval",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.check.maxAttempts": {
-        number: _.get(globalConfigValueMap, [
-          "ha.host.check.maxAttempts",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.check.successInterval": {
-        number: _.get(globalConfigValueMap, [
-          "ha.host.check.successInterval",
-          "value",
-        ]),
-        unit: "",
-      },
-      "ha.host.check.successRatio": {
+      neverStopVmGcMaxRetryIntervalTime: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.neverStopVm.gc.maxRetryIntervalTime",
+      ),
+      neverStopVmRetryDelay: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.neverStopVm.retry.delay",
+      ),
+      neverStopVmScanInterval: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.neverStopVm.scan.interval",
+      ),
+      hostSelfFencerStorageCheckerTimeout: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.selfFencer.storageChecker.timeout",
+      ),
+      hostCheckInterval: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.interval",
+      ),
+      hostCheckMaxAttempts: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.maxAttempts",
+      ),
+      hostCheckSuccessInterval: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.successInterval",
+      ),
+      hostCheckSuccessRatio: {
         number: _.round(
           _.toNumber(
             _.get(
@@ -210,34 +281,45 @@ const ModifyHaStrategic: React.FC<
         ),
         unit: "",
       },
-      "ha.host.check.successTimes": {
-        number: _.get(globalConfigValueMap, [
-          "ha.host.check.successTimes",
-          "value",
-        ]),
-        unit: "",
-      },
+      hostCheckSuccessTimes: getUnitDefaultValue(
+        globalConfigValueMap,
+        "ha.host.check.successTimes",
+      ),
     };
-  }, [hostStorageState, hostBusinessNic, globalConfigValueMap]);
+  }, [hostBusinessNic, globalConfigValueMap]);
+
+  const form = useForm<EnableHaStrategicFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
+  const hostBusinessNicValue = form.watch("hostBusinessNic");
+  const hostStorageStateValue = form.watch("hostStorageState");
 
   useEffect(() => {
     if (visible) {
-      form.setFields(
-        _.keys(initialValues).map((key) => ({
-          name: key,
-          value: initialValues[key],
-        })),
-      );
+      form.reset(initialValues);
     }
-  }, [initialValues, visible]);
+  }, [form, initialValues, visible]);
+
+  useEffect(() => {
+    form.setValue(
+      "hostBusinessNicHostStorageState",
+      Boolean(hostBusinessNicValue || hostStorageStateValue),
+      {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      },
+    );
+  }, [form, hostBusinessNicValue, hostStorageStateValue]);
 
   const submitHandle = useCallback(
-    async (data: any) => {
+    (data: EnableHaStrategicFormValues) => {
       const {
         hostBusinessNic: _hostBusinessNic,
-        hostBusinessNic_hostStorageState: _hostBusinessNic_hostStorageState,
         hostStorageState: _hostStorageState,
-        ...params
       } = data;
 
       const payload = [
@@ -249,35 +331,37 @@ const ModifyHaStrategic: React.FC<
       ];
       const haStrategicForPayload = [];
 
-      const getValue = (key: string): string => {
-        if (key === "ha.vm.ha.level") {
-          if (params[key]) {
-            return "NeverStop";
-          }
-          return "None";
+      const getValue = (
+        key: keyof typeof PAYLOAD_FIELD_MAP,
+        configKey: string,
+      ): string => {
+        if (key === "vmHaLevel") {
+          return data.vmHaLevel ? "NeverStop" : "None";
         }
-        if (key === "ha.allow.slibing.cross.clusters") {
-          if (params[key]) {
-            return "true";
-          }
-          return "false";
+        if (key === "allowSiblingCrossClusters") {
+          return data.allowSiblingCrossClusters ? "true" : "false";
         }
-        if (key === "ha.notification.timeliness") {
-          return params[key];
+        if (key === "notificationTimeliness") {
+          return data.notificationTimeliness || "";
         }
-        if (key === "ha.host.check.successRatio") {
-          return String(params[key]?.number / 100);
+        if (configKey === "ha.host.check.successRatio") {
+          return String(Number(data.hostCheckSuccessRatio.number) / 100);
         }
-        return String(params[key]?.number);
+        return String(data[key as UnitFieldName].number);
       };
 
-      _.forEach(_.keys(params), (key) => {
-        payload.push({
-          category: "ha",
-          name: _.replace(key, "ha.", ""),
-          value: getValue(key),
-        });
-      });
+      _.forEach(
+        Object.entries(PAYLOAD_FIELD_MAP) as Array<
+          [keyof typeof PAYLOAD_FIELD_MAP, string]
+        >,
+        ([key, configKey]) => {
+          payload.push({
+            category: "ha",
+            name: _.replace(configKey, "ha.", ""),
+            value: getValue(key, configKey),
+          });
+        },
+      );
 
       if (_hostBusinessNic && _hostStorageState) {
         haStrategicForPayload.push({
@@ -334,7 +418,7 @@ const ModifyHaStrategic: React.FC<
         },
       });
     },
-    [doAction, hostStorageState, hostBusinessNic],
+    [doAction, hostStorageState, hostBusinessNic, intl, refetch],
   );
 
   const scenarios = useMemo(() => {
@@ -604,16 +688,36 @@ Business NIC status may turn Abnormal if errors occur to the host business NIC o
     return _scenarios;
   }, [intl]);
 
-  const selectList = ["-1", "0", "1", "2", "3", "4", "5"].map((t) => {
-    return {
-      value: t,
-      displayName: t,
-    };
-  });
+  const renderUnitField = ({
+    name,
+    configKey,
+    suffix,
+  }: {
+    name: UnitFieldName;
+    configKey: string;
+    suffix: MessageDescriptor;
+  }) => (
+    <InputUnitField
+      key={name}
+      form={form}
+      name={name}
+      label={_.get(haConfigMap, [configKey, "name"])}
+      labelTooltip={
+        <ReactMarkdown>
+          {_.get(haConfigMap, [configKey, "description"])}
+        </ReactMarkdown>
+      }
+      required
+      labelClassName="w-80"
+      suffix={
+        <span style={{ marginLeft: 8 }}>{intl.formatMessage(suffix)}</span>
+      }
+    />
+  );
 
   return (
     <DialogForm
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       title={title}
@@ -621,7 +725,7 @@ Business NIC status may turn Abnormal if errors occur to the host business NIC o
       onCancel={() => setVisible(false)}
       onOk={submitHandle}
     >
-      <Form form={form}>
+      <Form {...form}>
         <ZSVForm.Card
           title={intl.formatMessage({
             id: "VM.Failover.Migration.Policy",
@@ -662,8 +766,7 @@ Business NIC status may turn Abnormal if errors occur to the host business NIC o
                     id: "vm.Migration.on.Failure",
                     defaultMessage: "Fail Over",
                   })}
-                  icon="info"
-                  iconTooltip={
+                  tooltip={
                     <ReactMarkdown>
                       {intl.formatMessage({
                         id: "vm.Migration.on.Failure.tooltip",
@@ -674,32 +777,16 @@ If you enable failover, once the failover condition is met, virtual machines wit
                     </ReactMarkdown>
                   }
                 >
-                  <Form.Item
-                    valuePropName="checked"
-                    name="hostBusinessNic"
-                    noStyle
-                  >
-                    <Switch
-                      onChange={(val) => {
-                        const hostStorageState =
-                          form.getFieldValue("hostStorageState");
-                        const _Fields = [
-                          {
-                            name: "hostBusinessNic",
-                            value: val,
-                          },
-                        ];
-                        if (!hostStorageState) {
-                          _Fields.push({
-                            name: "hostBusinessNic_hostStorageState",
-                            value: val,
-                          });
-                        }
-
-                        form.setFields(_Fields);
-                      }}
-                    />
-                  </Form.Item>
+                  <Switch
+                    checked={Boolean(hostBusinessNicValue)}
+                    onCheckedChange={(value) => {
+                      form.setValue("hostBusinessNic", value, {
+                        shouldDirty: true,
+                        shouldTouch: true,
+                        shouldValidate: true,
+                      });
+                    }}
+                  />
                 </Field>
               </div>
             </div>
@@ -736,51 +823,13 @@ If you enable failover, once the failover condition is met, virtual machines wit
                     id: "vm.Migration.on.Failure",
                     defaultMessage: "Fail Over",
                   })}
-                  icon="info"
-                  iconTooltip={
-                    <ReactMarkdown>
-                      {intl.formatMessage({
-                        id: "vm.Migration.on.Failure.tooltip",
-                        defaultMessage: `### Fail Over
-
-If you enable failover, once the failover condition is met, virtual machines with HA enabled will be started on another host.`,
-                      })}
-                    </ReactMarkdown>
-                  }
                   tooltip={intl.formatMessage({
                     id: "ha.migrate.hostStorageState.title",
                     defaultMessage:
                       "You cannot set the failover policy because the storage network is in a fault status.",
                   })}
                 >
-                  <Form.Item
-                    valuePropName="checked"
-                    name="hostStorageState"
-                    noStyle
-                  >
-                    <Switch
-                      disabled
-                      onChange={(val) => {
-                        const hostBusinessNic =
-                          form.getFieldValue("hostBusinessNic");
-
-                        const _Fields = [
-                          {
-                            name: "hostStorageState",
-                            value: val,
-                          },
-                        ];
-                        if (!hostBusinessNic) {
-                          _Fields.push({
-                            name: "hostBusinessNic_hostStorageState",
-                            value: val,
-                          });
-                        }
-
-                        form.setFields(_Fields);
-                      }}
-                    />
-                  </Form.Item>
+                  <Switch checked={Boolean(hostStorageStateValue)} disabled />
                 </Field>
               </div>
             </div>
@@ -817,30 +866,18 @@ If you enable failover, once the failover condition is met, virtual machines wit
                     id: "vm.Migration.on.Failure",
                     defaultMessage: "Fail Over",
                   })}
-                  icon="info"
-                  iconTooltip={
-                    <ReactMarkdown>
-                      {intl.formatMessage({
-                        id: "vm.Migration.on.Failure.tooltip",
-                        defaultMessage: `### Fail Over
-
-If you enable failover, once the failover condition is met, virtual machines with HA enabled will be started on another host.`,
-                      })}
-                    </ReactMarkdown>
-                  }
                   tooltip={intl.formatMessage({
                     id: "ha.migrate.both.title",
                     defaultMessage:
                       "The failover policy of this scenario follows the preceding two failover policies of this table.\nIf you set both the preceding two policies to No, then this failover policy is set to No. If you set either of the two to Yes, then this failover policy is set to Yes.",
                   })}
                 >
-                  <Form.Item
-                    noStyle
-                    valuePropName="checked"
-                    name="hostBusinessNic_hostStorageState"
-                  >
-                    <Switch disabled />
-                  </Form.Item>
+                  <Switch
+                    checked={Boolean(
+                      form.watch("hostBusinessNicHostStorageState"),
+                    )}
+                    disabled
+                  />
                 </Field>
               </div>
             </div>
@@ -877,26 +914,13 @@ If you enable failover, once the failover condition is met, virtual machines wit
                     id: "vm.Migration.on.Failure",
                     defaultMessage: "Fail Over",
                   })}
-                  icon="info"
-                  iconTooltip={
-                    <ReactMarkdown>
-                      {intl.formatMessage({
-                        id: "vm.Migration.on.Failure.tooltip",
-                        defaultMessage: `### Fail Over
-
-If you enable failover, once the failover condition is met, virtual machines with HA enabled will be started on another host.`,
-                      })}
-                    </ReactMarkdown>
-                  }
                   tooltip={intl.formatMessage({
                     id: "ha.migrate.manage.title",
                     defaultMessage:
                       "If the management network is in Abnormal status, you cannot set this failover policy.",
                   })}
                 >
-                  <Form.Item valuePropName="checked" noStyle>
-                    <Switch disabled defaultChecked={false} />
-                  </Form.Item>
+                  <Switch checked={false} disabled />
                 </Field>
               </div>
             </div>
@@ -909,69 +933,66 @@ If you enable failover, once the failover condition is met, virtual machines wit
             defaultMessage: "Host Self-Test Failure Settings",
           })}
         >
-          <Form.Item
-            name="ha.host.selfFencer.interval"
-            label={_.get(haConfigMap, ["ha.host.selfFencer.interval", "name"])}
-            icon="info"
-            iconTooltip={
-              <ReactMarkdown>
-                {_.get(haConfigMap, [
-                  "ha.host.selfFencer.interval",
-                  "description",
-                ])}
-              </ReactMarkdown>
-            }
-            required
-            rules={_.get(
-              haConfigMap,
-              ["ha.host.selfFencer.interval", "formItem", "rules"],
-              [],
-            )}
-          >
-            <InputUnit
+          <FieldStack>
+            <InputUnitField
+              form={form}
+              name="hostSelfFencerInterval"
+              label={_.get(haConfigMap, [
+                "ha.host.selfFencer.interval",
+                "name",
+              ])}
+              labelTooltip={
+                <ReactMarkdown>
+                  {_.get(haConfigMap, [
+                    "ha.host.selfFencer.interval",
+                    "description",
+                  ])}
+                </ReactMarkdown>
+              }
+              required
+              labelClassName="w-80"
               suffix={
                 <span style={{ marginLeft: 8 }}>
-                  {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
+                  {intl.formatMessage({
+                    id: "second",
+                    defaultMessage: " seconds",
+                  })}
                 </span>
               }
             />
-          </Form.Item>
 
-          <Form.Item
-            name="ha.host.selfFencer.maxAttempts"
-            label={_.get(haConfigMap, [
-              "ha.host.selfFencer.maxAttempts",
-              "name",
-            ])}
-            icon="info"
-            iconTooltip={
-              <ReactMarkdown>
-                {_.get(haConfigMap, [
-                  "ha.host.selfFencer.maxAttempts",
-                  "description",
-                ])}
-              </ReactMarkdown>
-            }
-            required
-            rules={_.get(
-              haConfigMap,
-              ["ha.host.selfFencer.maxAttempts", "formItem", "rules"],
-              [],
-            )}
-            description={intl.formatMessage({
-              id: "ha.action.ha.host.selfFencer.maxAttempts.description",
-              defaultMessage:
-                "If self-check fails more than the current setting times, the system will diagnose as a host exception.",
-            })}
-          >
-            <InputUnit
+            <InputUnitField
+              form={form}
+              name="hostSelfFencerMaxAttempts"
+              label={_.get(haConfigMap, [
+                "ha.host.selfFencer.maxAttempts",
+                "name",
+              ])}
+              labelTooltip={
+                <ReactMarkdown>
+                  {_.get(haConfigMap, [
+                    "ha.host.selfFencer.maxAttempts",
+                    "description",
+                  ])}
+                </ReactMarkdown>
+              }
+              hint={intl.formatMessage({
+                id: "ha.action.ha.host.selfFencer.maxAttempts.description",
+                defaultMessage:
+                  "If self-check fails more than the current setting times, the system will diagnose as a host exception.",
+              })}
+              required
+              labelClassName="w-80"
               suffix={
                 <span style={{ marginLeft: 8 }}>
-                  {intl.formatMessage({ id: "count.ci", defaultMessage: "times" })}
+                  {intl.formatMessage({
+                    id: "count.ci",
+                    defaultMessage: "times",
+                  })}
                 </span>
               }
             />
-          </Form.Item>
+          </FieldStack>
         </ZSVForm.Card>
 
         <ZSVForm.Card
@@ -980,29 +1001,27 @@ If you enable failover, once the failover condition is met, virtual machines wit
             defaultMessage: "Advanced Settings",
           })}
         >
-          <div className={style.config}>
-            <Form.Item
+          <FieldStack>
+            <SwitchField
+              form={form}
+              name="vmHaLevel"
               label={_.get(haConfigMap, ["ha.vm.ha.level", "name"])}
-              icon="info"
-              iconTooltip={
+              labelTooltip={
                 <ReactMarkdown>
                   {_.get(haConfigMap, ["ha.vm.ha.level", "description"])}
                 </ReactMarkdown>
               }
-              valuePropName="checked"
-              name="ha.vm.ha.level"
-              withBorder
-            >
-              <Switch />
-            </Form.Item>
+              labelClassName="w-80"
+            />
 
-            <Form.Item
+            <SwitchField
+              form={form}
+              name="allowSiblingCrossClusters"
               label={_.get(haConfigMap, [
                 "ha.allow.slibing.cross.clusters",
                 "name",
               ])}
-              icon="info"
-              iconTooltip={
+              labelTooltip={
                 <ReactMarkdown>
                   {_.get(haConfigMap, [
                     "ha.allow.slibing.cross.clusters",
@@ -1010,17 +1029,14 @@ If you enable failover, once the failover condition is met, virtual machines wit
                   ])}
                 </ReactMarkdown>
               }
-              valuePropName="checked"
-              name="ha.allow.slibing.cross.clusters"
-              withBorder
-            >
-              <Switch />
-            </Form.Item>
+              labelClassName="w-80"
+            />
 
-            <Form.Item
+            <SelectField
+              form={form}
+              name="notificationTimeliness"
               label={_.get(haConfigMap, ["ha.notification.timeliness", "name"])}
-              icon="info"
-              iconTooltip={
+              labelTooltip={
                 <ReactMarkdown>
                   {_.get(haConfigMap, [
                     "ha.notification.timeliness",
@@ -1028,305 +1044,13 @@ If you enable failover, once the failover condition is met, virtual machines wit
                   ])}
                 </ReactMarkdown>
               }
-              valuePropName="checked"
-              name="ha.notification.timeliness"
-              withBorder
-            >
-              <Select
-                defaultValue={_.get(globalConfigValueMap, [
-                  "ha.notification.timeliness",
-                  "value",
-                ])}
-                style={{ width: 80 }}
-              >
-                {selectList?.map((it: ISelectProps) => (
-                  <Select.Option key={it.value} value={it.value}>
-                    {it?.displayName}
-                  </Select.Option>
-                ))}
-              </Select>
-            </Form.Item>
+              options={notificationOptions}
+              size="s"
+              labelClassName="w-80"
+            />
 
-            <Form.Item
-              label={_.get(haConfigMap, [
-                "ha.neverStopVm.gc.maxRetryIntervalTime",
-                "name",
-              ])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.neverStopVm.gc.maxRetryIntervalTime",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.neverStopVm.gc.maxRetryIntervalTime"
-              rules={_.get(
-                haConfigMap,
-                ["ha.neverStopVm.gc.maxRetryIntervalTime", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={_.get(haConfigMap, ["ha.neverStopVm.retry.delay", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.neverStopVm.retry.delay",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.neverStopVm.retry.delay"
-              rules={_.get(
-                haConfigMap,
-                ["ha.neverStopVm.retry.delay", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              label={_.get(haConfigMap, [
-                "ha.neverStopVm.scan.interval",
-                "name",
-              ])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.neverStopVm.scan.interval",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              rules={_.get(
-                haConfigMap,
-                ["ha.neverStopVm.scan.interval", "formItem", "rules"],
-                [],
-              )}
-              name="ha.neverStopVm.scan.interval"
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={_.get(haConfigMap, [
-                "ha.host.selfFencer.storageChecker.timeout",
-                "name",
-              ])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.host.selfFencer.storageChecker.timeout",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.selfFencer.storageChecker.timeout"
-              rules={_.get(
-                haConfigMap,
-                [
-                  "ha.host.selfFencer.storageChecker.timeout",
-                  "formItem",
-                  "rules",
-                ],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              label={_.get(haConfigMap, ["ha.host.check.interval", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.host.check.interval",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.interval"
-              rules={_.get(
-                haConfigMap,
-                ["ha.host.check.interval", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              label={_.get(haConfigMap, ["ha.host.check.maxAttempts", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.host.check.maxAttempts",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.maxAttempts"
-              rules={_.get(
-                haConfigMap,
-                ["ha.host.check.maxAttempts", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({
-                      id: "count.ci",
-                      defaultMessage: "times",
-                    })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={_.get(haConfigMap, [
-                "ha.host.check.successInterval",
-                "name",
-              ])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.host.check.successInterval",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.successInterval"
-              rules={_.get(
-                haConfigMap,
-                ["ha.host.check.successInterval", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "second", defaultMessage: " seconds" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={_.get(haConfigMap, ["ha.host.check.successRatio", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.host.check.successRatio",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.successRatio"
-              rules={_.get(
-                haConfigMap,
-                ["ha.host.check.successRatio", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({ id: "percent", defaultMessage: "%" })}
-                  </span>
-                }
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={_.get(haConfigMap, ["ha.host.check.successTimes", "name"])}
-              icon="info"
-              iconTooltip={
-                <ReactMarkdown>
-                  {_.get(haConfigMap, [
-                    "ha.host.check.successTimes",
-                    "description",
-                  ])}
-                </ReactMarkdown>
-              }
-              required
-              name="ha.host.check.successTimes"
-              rules={_.get(
-                haConfigMap,
-                ["ha.host.check.successTimes", "formItem", "rules"],
-                [],
-              )}
-              withBorder
-            >
-              <InputUnit
-                suffix={
-                  <span style={{ marginLeft: 8 }}>
-                    {intl.formatMessage({
-                      id: "count.ci",
-                      defaultMessage: "times",
-                    })}
-                  </span>
-                }
-              />
-            </Form.Item>
-          </div>
+            {HA_ADVANCE_UNIT_FIELDS.map(renderUnitField)}
+          </FieldStack>
         </ZSVForm.Card>
       </Form>
     </DialogForm>

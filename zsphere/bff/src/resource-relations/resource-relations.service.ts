@@ -5,6 +5,7 @@ import { ZQLService } from '@/api/zstack/base/zql-query'
 import { VmInstanceState } from '@/common/enum'
 import ZQL, { ZOp } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
+import { publicL2NetworkCondition } from '@/network-resource/zns-network-projection/network-visibility'
 
 import { ResourceNode } from './resource-relations.model'
 
@@ -68,7 +69,8 @@ export class ResoruceRelationsService {
 
     const zqlL2Obj: ZqlObject = {
       tableName: 'L2Network',
-      fields: ['uuid', 'name', 'virtualNetworkId', 'physicalInterface']
+      fields: ['uuid', 'name', 'virtualNetworkId', 'physicalInterface'],
+      condition: { [ZOp.and]: [{ uuid: l2NetworkUuid }, publicL2NetworkCondition] }
     }
 
     const zqlL3Obj: ZqlObject = {
@@ -202,42 +204,42 @@ export class ResoruceRelationsService {
       ])
     )
 
-    const baremetalChassisCount = _.countBy(baremetalChassisList, item => item.clusterUuid)
-
     const nodes: ResourceNode[] = []
-
-    const currentL2 = l2List.find(l2 => l2.uuid === l2NetworkUuid)
-    if (currentL2) {
-      const relatedClusterIdList = clusterList.map(cluster => cluster.uuid)
-      const relatedL3IdList = l3List.map(l3 => l3.uuid)
-      const node: ResourceNode = {
-        id: currentL2.uuid,
-        title: currentL2.name,
-        resourceType: 'l2',
-        relations: {
-          cluster: relatedClusterIdList,
-          l3: relatedL3IdList
-        }
-      }
-      const relatedHostBondList = hostBondList.filter(
-        bond => bond.bondingName === currentL2.physicalInterface
-      )
-      const relatedL2SystemTag = systemTagList.find(
-        tag => tag.resourceUuid === l2NetworkUuid && tag.tag.includes('uplink')
-      )
-      if (relatedL2SystemTag) {
-        const splitTags = relatedL2SystemTag.tag.split('::')
-        currentL2.bondingMode = splitTags[2]
-        currentL2.xmitHashPolicy = splitTags[3]
-      }
-
-      node.detail = Object.assign({}, currentL2, {
-        clusterCount,
-        portGroupCount: l3Count,
-        hostBondList: relatedHostBondList
-      })
-      nodes.push(node)
+    const currentL2 = l2List[0]
+    if (!currentL2) {
+      return { nodes, hostCount: 0, clusterCount: 0, l2Count: 0, l3Count: 0, vmCount: 0 }
     }
+
+    const baremetalChassisCount = _.countBy(baremetalChassisList, item => item.clusterUuid)
+    const relatedClusterIdList = clusterList.map(cluster => cluster.uuid)
+    const relatedL3IdList = l3List.map(l3 => l3.uuid)
+    const node: ResourceNode = {
+      id: currentL2.uuid,
+      title: currentL2.name,
+      resourceType: 'l2',
+      relations: {
+        cluster: relatedClusterIdList,
+        l3: relatedL3IdList
+      }
+    }
+    const relatedHostBondList = hostBondList.filter(
+      bond => bond.bondingName === currentL2.physicalInterface
+    )
+    const relatedL2SystemTag = systemTagList.find(
+      tag => tag.resourceUuid === l2NetworkUuid && tag.tag.includes('uplink')
+    )
+    if (relatedL2SystemTag) {
+      const splitTags = relatedL2SystemTag.tag.split('::')
+      currentL2.bondingMode = splitTags[2]
+      currentL2.xmitHashPolicy = splitTags[3]
+    }
+
+    node.detail = Object.assign({}, currentL2, {
+      clusterCount,
+      portGroupCount: l3Count,
+      hostBondList: relatedHostBondList
+    })
+    nodes.push(node)
 
     if (hostCount > 0) {
       hostList.forEach(host => {

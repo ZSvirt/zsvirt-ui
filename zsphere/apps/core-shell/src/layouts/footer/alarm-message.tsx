@@ -9,6 +9,7 @@ import {
 } from "@zstack/zsphere-components";
 import { ConstantEnum } from "@zstack/zsphere-constant";
 import { useActionSubscribe } from "@zstack/zsphere-hooks";
+import { getTabSessionId } from "@zstack/zsphere-platform-store";
 import { EmergencyLevel } from "@zstack/zsphere-types";
 import type { AlarmSummary } from "@zstack/zsphere-types/graphql";
 import { usePersistFn, useUpdateEffect } from "ahooks";
@@ -70,7 +71,7 @@ const AlarmNotification = memo(() => {
   const { data } = useSubscription<{ listenZWatch: ZwatchResult }>(
     listenZWatch,
     {
-      variables: { sessionId: localStorage.getItem("sessionId") },
+      variables: { sessionId: getTabSessionId() },
     },
   );
 
@@ -274,7 +275,7 @@ const AlarmMessageTab: React.FC<IAlarmMessageTabProps> = memo(
     const { data: dataSub } = useSubscription<{ listenZWatch: ZwatchResult }>(
       listenZWatch,
       {
-        variables: { sessionId: localStorage.getItem("sessionId") },
+        variables: { sessionId: getTabSessionId() },
       },
     );
 

@@ -139,7 +139,6 @@ const MainLayout = () => {
 
   const renderLayout = () => (
     <div className={style.mainLayout}>
-      {/* <SettingDrawer /> */}
       <RenderHeader />
       <div
         style={{

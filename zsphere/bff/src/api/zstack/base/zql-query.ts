@@ -33,7 +33,8 @@ export class ZQLService {
       apiId = undefined,
       actionId = undefined,
       sessionId = undefined,
-    }: ActionInfo = {},
+      throwOnPermissionDenied = false,
+    }: ActionInfo & { throwOnPermissionDenied?: boolean } = {},
   ): Promise<any> {
     const logQuery: boolean =
       this.configService.get<string>("LOG_QUERY") === "true";
@@ -71,7 +72,7 @@ export class ZQLService {
       traceId,
       type: "request",
       method: "GET",
-      sessionId,
+      ...(throwOnPermissionDenied ? {} : { sessionId }),
       apiId,
       apiPath: reqPath,
     });
@@ -101,7 +102,7 @@ export class ZQLService {
             traceId,
             type: "reponse",
             method: "GET",
-            sessionId,
+            ...(throwOnPermissionDenied ? {} : { sessionId }),
             apiId,
             apiPath: reqPath,
             responseLength: JSON.stringify(resp?.data).length,
@@ -141,17 +142,26 @@ export class ZQLService {
         traceId,
         type: "request",
         method: "GET",
-        sessionId,
+        ...(throwOnPermissionDenied ? {} : { sessionId }),
         apiId,
         apiPath: reqPath,
-        error: e,
+        error: throwOnPermissionDenied
+          ? { code: e?.code, status: e?.response?.status }
+          : e,
       });
       // todo 优化gql动态字段 1006 无权限访问
-      if (e?.response?.data?.error?.code === "SYS.1006") {
+      if (
+        !throwOnPermissionDenied &&
+        e?.response?.data?.error?.code === "SYS.1006"
+      ) {
         return { results: [{ inventories: [], total: 0 }], status: 200 } as any;
       }
       const data = e?.response?.data;
-      throw new ApolloError(JSON.stringify(data?.error || data || e));
+      throw new ApolloError(
+        JSON.stringify(
+          data?.error || data || (throwOnPermissionDenied ? e?.message : e),
+        ),
+      );
     }
   }
 }

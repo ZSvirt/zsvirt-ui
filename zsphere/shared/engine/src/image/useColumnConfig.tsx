@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +7,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'platform' | 'guestOsType' | 'state' | 'status' | 'shareType' | 'size' | 'architecture' | 'mediaType' | 'format' | 'backupStorage' | 'baremetal2Image' | 'zone' | 'uuid' | 'owner' | 'createDate' | '__action__'
+type IKey = 'name' | 'status' | 'shareType' | 'size' | 'mediaType' | 'format' | 'backupStorage' | 'baremetal2Image' | 'zone' | 'uuid' | 'owner' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -33,87 +32,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('name', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'platform', defaultMessage: 'Platform' }),
-        i18nKey: 'platform',
-        key: 'platform',
-        width: 140,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('platform', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('platform', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'guestOsType', defaultMessage: 'OS' }),
-        i18nKey: 'guestOsType',
-        key: 'guestOsType',
-        width: 140,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('guestOsType', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('guestOsType', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'state', defaultMessage: 'State' }),
-        i18nKey: 'state',
-        key: 'state',
-        width: 140,filters: [],
-        render: (value: any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('state', value, options)
-            return val || val === 0 ? <Constant value={ val } /> : null
-          }
-          const renderExtra = getOption('state', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -195,33 +113,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('size', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'cpuArchitecture', defaultMessage: 'CPU Architecture' }),
-        i18nKey: 'cpuArchitecture',
-        key: 'architecture',
-        width: 100,filters: [],
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('architecture', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('architecture', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -466,16 +357,10 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'platform', 'guestOsType', 'state', 'status', 'shareType', 'size', 'architecture', 'mediaType', 'format', 'backupStorage', 'owner', 'createDate'],
       'select': ['name', 'status', 'size', 'mediaType', 'format', 'backupStorage', 'owner', 'createDate'],
       'select.virtualization': ['name', 'status', 'size', 'mediaType', 'owner', 'createDate'],
       'select.virtualization.cdrom': ['name', 'status', 'size', 'mediaType', 'owner', 'createDate'],
-      'select.virtualization.diskimage': ['name', 'status', 'size', 'mediaType', 'format', 'owner', 'createDate'],
-      'sub': ['name', 'platform', 'guestOsType', 'state', 'status', 'size', 'mediaType', 'format', 'backupStorage', 'owner', 'createDate'],
-      'sub.virtualization.account.shared': ['name', 'status', 'size', 'mediaType', 'format', 'owner', 'createDate'],
       'sub.virtualization.backup-storage': ['name', 'status', 'shareType', 'size', 'mediaType', 'format', 'owner', 'createDate'],
-      'sub.virtualization.backup-storage.detail.exported': ['name', 'shareType', 'size', 'mediaType', 'createDate'],
-      'sub.virtualization.zone': ['name', 'shareType', 'size', 'mediaType', 'uuid', 'owner', 'createDate'],
       'sub.virtualization.zone.detail.exported': ['name', 'shareType', 'size', 'mediaType', 'format', 'backupStorage', 'zone', 'uuid', 'createDate'],
       'sub.virtualization.zone.recyle': ['name', 'shareType', 'size', 'mediaType', 'format', 'zone', 'owner', 'createDate'],
       'sub.zsv.shared.resource': ['name', 'shareType', 'createDate'],

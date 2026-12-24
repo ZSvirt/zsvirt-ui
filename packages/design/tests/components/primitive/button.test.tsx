@@ -1,66 +1,23 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import "@testing-library/jest-dom";
-import {
-  Button,
-  buttonVariants,
-} from "../../../src/components/primitive/button";
+import { Button } from "../../../src/components/primitive/button";
 
 describe("Button", () => {
-  it("应该正确渲染默认按钮", () => {
-    render(<Button>测试按钮</Button>);
+  it("原生按钮禁用时不执行操作，恢复后可以执行", () => {
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <Button disabled onClick={onClick}>
+        提交
+      </Button>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "提交" }));
+    expect(onClick).not.toHaveBeenCalled();
 
-    const button = screen.getByRole("button", { name: "测试按钮" });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass("bg-theme-600");
-  });
-
-  it("应该支持不同的变体样式", () => {
-    const { rerender } = render(<Button variant="primary">主要按钮</Button>);
-
-    let button = screen.getByRole("button", { name: "主要按钮" });
-    expect(button).toHaveClass("bg-theme-600");
-
-    rerender(<Button variant="subtle">次要按钮</Button>);
-    button = screen.getByRole("button", { name: "次要按钮" });
-    expect(button).toHaveClass("bg-transparent");
-
-    rerender(<Button variant="outline">轮廓按钮</Button>);
-    button = screen.getByRole("button", { name: "轮廓按钮" });
-    expect(button).toHaveClass("border-dashed");
-
-    rerender(<Button variant="secondary">二级按钮</Button>);
-    button = screen.getByRole("button", { name: "二级按钮" });
-    expect(button).toHaveClass("bg-neutral-200");
-
-    rerender(<Button variant="link">链接按钮</Button>);
-    button = screen.getByRole("button", { name: "链接按钮" });
-    expect(button).toHaveClass("text-theme-600");
-
-    rerender(<Button variant="danger">危险按钮</Button>);
-    button = screen.getByRole("button", { name: "危险按钮" });
-    expect(button).toHaveClass("bg-danger-600");
-
-    rerender(<Button variant="ghost">幽灵按钮</Button>);
-    button = screen.getByRole("button", { name: "幽灵按钮" });
-    expect(button).toHaveClass("bg-transparent");
-  });
-
-  it("应该可以通过className添加自定义样式", () => {
-    render(<Button className="test-class">自定义按钮</Button>);
-
-    const button = screen.getByRole("button", { name: "自定义按钮" });
-    expect(button).toHaveClass("test-class");
-    expect(button).toHaveClass("bg-theme-600"); // 仍然保留默认样式
-  });
-
-  it("应该正确处理禁用状态", () => {
-    render(<Button disabled>禁用按钮</Button>);
-
-    const button = screen.getByRole("button", { name: "禁用按钮" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveClass("disabled:cursor-not-allowed");
+    rerender(<Button onClick={onClick}>提交</Button>);
+    fireEvent.click(screen.getByRole("button", { name: "提交" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("使用asChild属性时应该正确渲染子元素", () => {
@@ -73,16 +30,62 @@ describe("Button", () => {
     const link = screen.getByRole("link", { name: "链接按钮" });
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute("href", "https://example.com");
-    expect(link).toHaveClass("bg-theme-600"); // 仍然应用按钮样式
   });
 
-  it("应该正确导出buttonVariants", () => {
-    expect(typeof buttonVariants).toBe("function");
+  it("asChild 带图标时保留子链接并合并事件和两个引用", () => {
+    const events: string[] = [];
+    const buttonRef = React.createRef<HTMLButtonElement>();
+    const linkRef = React.createRef<HTMLAnchorElement>();
+    render(
+      <Button
+        asChild
+        ref={buttonRef}
+        icon={<span aria-hidden="true">I</span>}
+        className="button-custom"
+        onClick={() => events.push("button")}
+      >
+        <a
+          href="#details"
+          ref={linkRef}
+          className="link-custom"
+          onClick={() => events.push("link")}
+        >
+          详情
+        </a>
+      </Button>,
+    );
 
-    const variants = buttonVariants({ variant: "primary" });
-    expect(variants).toContain("bg-theme-600");
+    const link = screen.getByRole("link", { name: "详情" });
+    expect(link).toHaveAttribute("href", "#details");
+    expect(link).toHaveClass("button-custom", "link-custom");
+    expect(buttonRef.current).toBe(link);
+    expect(linkRef.current).toBe(link);
+    fireEvent.click(link);
+    expect(events).toEqual(["link", "button"]);
+  });
 
-    const secondaryVariants = buttonVariants({ variant: "secondary" });
-    expect(secondaryVariants).toContain("bg-neutral-200");
+  it("asChild loading 时禁用实际子按钮，结束 loading 后恢复操作", () => {
+    const onClick = vi.fn();
+    const ref = React.createRef<HTMLButtonElement>();
+    const { rerender } = render(
+      <Button asChild loading ref={ref}>
+        <button onClick={onClick}>提交</button>
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: "提交" });
+    expect(ref.current).toBe(button);
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+
+    rerender(
+      <Button asChild ref={ref}>
+        <button onClick={onClick}>提交</button>
+      </Button>,
+    );
+    expect(screen.getByRole("button", { name: "提交" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "提交" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

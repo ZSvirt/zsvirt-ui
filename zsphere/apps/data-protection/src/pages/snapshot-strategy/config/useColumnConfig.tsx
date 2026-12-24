@@ -1,10 +1,10 @@
 import { ResourceName } from "@zstack/zsphere-components";
+import { useColumnConfig } from "@zstack/zsphere-engine/src/snapshot-strategy";
 import { SchedulerJobState } from "@zstack/zsphere-types";
 import type { SnapshotStrategy } from "@zstack/zsphere-types/graphql";
 import dayjs from "dayjs";
 import { useIntl } from "react-intl";
 
-import { useColumnConfig } from "../../../../../../shared/engine/src/snapshot-strategy";
 import {
   formatCronDescription,
   parseCron,

@@ -4,6 +4,18 @@ import { QueryCommonResponse } from '@/common/model/action-query.model'
 
 // ========== Enums ==========
 
+export enum VddkUploadStatus {
+  NOT_UPLOADED = 'NOT_UPLOADED',
+  UPLOADING = 'UPLOADING',
+  UPLOADED = 'UPLOADED',
+  UNAVAILABLE = 'UNAVAILABLE'
+}
+
+registerEnumType(VddkUploadStatus, {
+  name: 'VddkUploadStatus',
+  description: '当前迁移服务的 VDDK 上传状态'
+})
+
 export enum MigrationServiceStatus {
   Uploading = 'Uploading',
   UploadFailed = 'UploadFailed',
@@ -44,6 +56,43 @@ registerEnumType(GatewayVmState, {
   name: 'GatewayVmState',
   description: '网关虚拟机状态'
 })
+
+// ========== Gateway VM VDDK status ==========
+
+/**
+ * Per-data-gateway distribution state. This differs from
+ * MigrationServiceInfo.vddkUploaded, which only reports whether the
+ * migration service has received an uploaded package.
+ */
+@ObjectType()
+export class GatewayVmVddkVersion {
+  @Field(() => String)
+  version: string
+
+  @Field(() => Boolean)
+  distributed: boolean
+}
+
+@ObjectType()
+export class GatewayVmVddkInfo {
+  @Field(() => String)
+  queryStatus: string
+
+  @Field(() => String)
+  readState: string
+
+  @Field(() => Boolean)
+  ready: boolean
+
+  @Field(() => [GatewayVmVddkVersion])
+  versions: GatewayVmVddkVersion[]
+
+  @Field(() => String, { nullable: true })
+  canonicalServUuid?: string
+
+  @Field(() => String, { nullable: true })
+  queryError?: string
+}
 
 // ========== Query: getMigrationServicePackage ==========
 
@@ -180,6 +229,9 @@ export class MigrationServiceInfo {
   @Field(() => Boolean, { nullable: true })
   vddkUploaded?: boolean
 
+  @Field(() => VddkUploadStatus)
+  vddkUploadStatus?: VddkUploadStatus
+
   @Field(() => [UpgradeTaskInfo], { nullable: true })
   upgradeTasks?: UpgradeTaskInfo[]
 
@@ -200,6 +252,17 @@ export class MigrationServiceInfo {
     description: '最先创建的网关虚拟机配置信息'
   })
   firstGatewayVm?: FirstGatewayVmInfo
+}
+
+// ========== Query: getZMigrateAccessStatus ==========
+
+@ObjectType()
+export class ZMigrateAccessStatus {
+  @Field(() => String, { nullable: true })
+  managementVmState: string | null
+
+  @Field(() => VddkUploadStatus)
+  vddkUploadStatus: VddkUploadStatus
 }
 
 // ========== Query: getZMigrateRuntimeConfig (轻量, 供 zmigrate micro-app 启动用) ==========
@@ -277,6 +340,14 @@ export class GatewayVmInstance {
 
   @Field(() => String, { nullable: true })
   architecture?: string
+
+  /**
+   * The field is absent until the MN supplies VDDK state based on a verified
+   * VM_INSTANCE_UUID-to-SERV_UUID association. Do not infer it from name or
+   * IP address in the BFF.
+   */
+  @Field(() => GatewayVmVddkInfo, { nullable: true })
+  vddk?: GatewayVmVddkInfo
 
   @Field(() => Boolean, {
     nullable: true,

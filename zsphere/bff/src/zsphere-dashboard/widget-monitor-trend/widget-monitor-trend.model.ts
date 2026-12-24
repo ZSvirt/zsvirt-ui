@@ -44,5 +44,5 @@ export class WidgetMonitorTrend {
   list: WidgetMonitorTrendItem[]
 
   @Field(() => [Float], { nullable: true })
-  currentValue: [number]
+  currentValue: number[]
 }

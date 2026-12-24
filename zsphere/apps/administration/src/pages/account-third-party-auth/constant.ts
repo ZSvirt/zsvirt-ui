@@ -6,6 +6,8 @@ export enum ServerType {
   CAS = "CAS",
 }
 
+export const MAX_AUTH_SERVER_COUNT = 2;
+
 export default {
   [ServerType.AD]: {
     logonAttributeList: [

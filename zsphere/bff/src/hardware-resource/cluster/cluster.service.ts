@@ -26,7 +26,6 @@ import { GetResourceConfigAction } from '@/api/zstack/GetResourceConfigAction'
 import { GetVirtualizerInfoAction } from '@/api/zstack/GetVirtualizerInfoAction'
 import { QueryBareMetal2ChassisAction } from '@/api/zstack/QueryBareMetal2ChassisAction'
 import { QueryBareMetal2GatewayAction } from '@/api/zstack/QueryBareMetal2GatewayAction'
-import { QueryBareMetal2ProvisionNetworkAction } from '@/api/zstack/QueryBareMetal2ProvisionNetworkAction'
 import { QueryBaremetalChassisAction } from '@/api/zstack/QueryBaremetalChassisAction'
 import { QueryBaremetalPxeServerAction } from '@/api/zstack/QueryBaremetalPxeServerAction'
 import { QueryClusterAction } from '@/api/zstack/QueryClusterAction'
@@ -36,7 +35,6 @@ import { QueryDRSVmMigrationActivityAction } from '@/api/zstack/QueryDRSVmMigrat
 import { QueryGlobalConfigAction } from '@/api/zstack/QueryGlobalConfigAction'
 import { QueryHostAction } from '@/api/zstack/QueryHostAction'
 import { QueryIscsiServerAction } from '@/api/zstack/QueryIscsiServerAction'
-import { QueryL2NetworkAction } from '@/api/zstack/QueryL2NetworkAction'
 import { QueryPciDeviceAction } from '@/api/zstack/QueryPciDeviceAction'
 import { QueryPrimaryStorageAction } from '@/api/zstack/QueryPrimaryStorageAction'
 import { QueryResourceConfigAction } from '@/api/zstack/QueryResourceConfigAction'
@@ -62,6 +60,7 @@ import { PrimaryStorageQueryService } from '@/hardware-resource/primary-storage/
 import { PrimaryStorageTypeParam } from '@/hardware-resource/primary-storage/primary-storage.model'
 import { VGpuDeviceService } from '@/hardware-resource/vgpu-device/vgpu-device.service'
 import { CapacityCalculationQueryService } from '@/maintenance/capacity-calculation/query/capacity-calculation-query.service'
+import { publicL2NetworkCondition } from '@/network-resource/zns-network-projection/network-visibility'
 import { ResourceConfigService } from '@/settings/resource-config/resource-config.service'
 
 import { HostInterfaceService } from '../pci-device/pci-device-query/host-interface.service'
@@ -96,7 +95,6 @@ export class ClusterService extends ActionService {
   @Inject() applyDRSAdviceAction: ApplyDRSAdviceAction
   @Inject() querySystemTagAction: QuerySystemTagAction
   @Inject() queryDRSAdviceAction: QueryDRSAdviceAction
-  @Inject() queryL2NetworkAction: QueryL2NetworkAction
   @Inject() updateSystemTagAction: UpdateSystemTagAction
   @Inject() createSystemTagAction: CreateSystemTagAction
   @Inject() queryClusterDRSAction: QueryClusterDRSAction
@@ -126,8 +124,6 @@ export class ClusterService extends ActionService {
   @Inject()
   getCandidateZonesClustersHostsForCreatingVmAction: GetCandidateZonesClustersHostsForCreatingVmAction
 
-  @Inject()
-  queryBareMetal2ProvisionNetworkAction: QueryBareMetal2ProvisionNetworkAction
   @Inject() getVirtualizerInfoAction: GetVirtualizerInfoAction
   @Inject() resourceConfigService: ResourceConfigService
   @Inject() capacityCalculationQueryService: CapacityCalculationQueryService
@@ -141,7 +137,6 @@ export class ClusterService extends ActionService {
   private getBaremetal2GatewayNumDataLoader
   private getIsAttachBaremetalPxeServerDataLoader
   private getBaremetalPxeServerDataLoader
-  private getProvisionDataLoader
   private getIsHugePageMemoryCanOpen
   private clusterCheckCpuModelDataLoader
   private clusterCheckCpuModelIdDataLoader
@@ -190,7 +185,6 @@ export class ClusterService extends ActionService {
     this.recommendQemuVersionDataLoader = new DataLoader(this._getRecommendQemuVersion)
     this.clusterCheckCpuModelDataLoader = new DataLoader(this._getCheckCpuModel)
     this.clusterCheckCpuModelIdDataLoader = new DataLoader(this._getCheckCpuModelId)
-    this.getProvisionDataLoader = new DataLoader(this._getProvisionNetwork)
     this.getAdviceStatusDataLoader = new DataLoader(this._getAdviceStatus)
     this.getVmInstanceListDataLoader = new DataLoader(this._getVmInstanceList)
     this.getHostListDataLoader = new DataLoader(this._getHostList)
@@ -270,38 +264,8 @@ export class ClusterService extends ActionService {
     let specicalCondition
     const [_conditions = [], _extraConditionMap] = extractAndRemoveExtraCondition(
       params.conditions,
-      ['networkHp', 'hostName', 'cluster.hostUuid', 'hasL3Network']
+      ['hostName', 'cluster.hostUuid', 'hasL3Network']
     )
-
-    if (_extraConditionMap['networkHp']) {
-      const filterNetworkHp =
-        _extraConditionMap['networkHp'].values.length === 1 &&
-        _extraConditionMap['networkHp'].values[0]
-      const networkHpList = {
-        [ZOp.query]: {
-          tableName: 'ResourceConfig',
-          fields: ['resourceUuid'],
-          condition: {
-            name: 'network.ovsdpdk',
-            category: 'premiumCluster'
-          }
-        }
-      }
-      if (filterNetworkHp === 'on') {
-        specicalCondition = {
-          uuid: {
-            [ZOp.in]: networkHpList
-          }
-        }
-      }
-      if (filterNetworkHp === 'off') {
-        specicalCondition = {
-          uuid: {
-            [ZOp.notIn]: networkHpList
-          }
-        }
-      }
-    }
 
     if (_extraConditionMap['hostName']) {
       specicalCondition = {
@@ -1472,6 +1436,9 @@ sys     0m0.120s
         'cluster.uuid': clusterUuid,
         type: {
           [ZOp.ne]: 'portGroup'
+        },
+        vSwitchType: {
+          [ZOp.ne]: 'ZNS'
         }
       },
       VmInstance: {
@@ -1708,39 +1675,6 @@ sys     0m0.120s
         it.attachedClusterUuids.includes(clusterUuid)
       )
     )
-  }
-
-  // 获取部署网络
-  getProvisionNetwork = async (uuid: string) => {
-    return this.getProvisionDataLoader.load(uuid)
-  }
-
-  _getProvisionNetwork = async (uuids: string[]) => {
-    const zql = ZQL.stringify({
-      tableName: 'BareMetal2ProvisionNetwork',
-      condition: {
-        'cluster.uuid': {
-          [ZOp.in]: uuids
-        }
-      }
-    })
-
-    const { results = [] } = await this.zqlService.call(zql)
-
-    const clusterBareMetal2ProvisionNetworkMap = _.reduce(
-      _.get(results, ['0', 'inventories'], []),
-      (obj, pNetwork) => {
-        const attachedClusterUuids = pNetwork?.attachedClusterUuids || []
-        for (const clusterUuid of attachedClusterUuids) {
-          obj[clusterUuid] = pNetwork
-        }
-
-        return obj
-      },
-      {}
-    )
-
-    return uuids.map(clusterUuid => _.get(clusterBareMetal2ProvisionNetworkMap, clusterUuid, null))
   }
 
   isHugePageMemoryCanOpen = async (uuid: string) => {
@@ -2295,17 +2229,9 @@ sys     0m0.120s
         ]
       })
     } catch (error) {}
-    let l2NetworkResp
+    let l2NetworkCount = 0
     try {
-      l2NetworkResp = await this.queryL2NetworkAction.call({
-        count: true,
-        conditions: [
-          {
-            key: 'cluster.uuid',
-            value: uuid
-          }
-        ]
-      })
+      l2NetworkCount = await this.countPublicL2Networks(uuid)
     } catch (error) {}
     let physicalNicResp
     try {
@@ -2384,7 +2310,7 @@ sys     0m0.120s
       host: hostResp?.total || 0,
       primaryStorage: primaryStorageResp?.total || 0,
       iscsiServer: iscsiServerResp?.total || 0,
-      l2Network: l2NetworkResp?.total || 0,
+      l2Network: l2NetworkCount,
       physicalNic: physicalNicResp?.total || 0,
       gpu: gpuResp?.total || 0,
       vGpu: vGpuResp?.total || 0,
@@ -2416,9 +2342,9 @@ sys     0m0.120s
     try {
       primaryStorageResp = await this.queryPrimaryStorageAction.call(params)
     } catch (error) {}
-    let l2NetworkResp
+    let l2NetworkCount = 0
     try {
-      l2NetworkResp = await this.queryL2NetworkAction.call(params)
+      l2NetworkCount = await this.countPublicL2Networks(uuid)
     } catch (error) {}
     let iscsiServerResp
     try {
@@ -2437,9 +2363,20 @@ sys     0m0.120s
       gateway: gatewayResp?.total || 0,
       baremetalNode: baremetalNodeResp?.total || 0,
       primaryStorage: primaryStorageResp?.total || 0,
-      l2Network: l2NetworkResp?.total || 0,
+      l2Network: l2NetworkCount,
       iscsiServer: iscsiServerResp?.total || 0
     }
+  }
+
+  private async countPublicL2Networks(clusterUuid: string): Promise<number> {
+    const { results } = await this.zqlService.call(
+      ZQL.stringify({
+        action: ZQLAction.COUNT,
+        tableName: 'L2Network',
+        condition: { [ZOp.and]: [{ 'cluster.uuid': clusterUuid }, publicL2NetworkCondition] }
+      })
+    )
+    return results?.[0]?.total ?? 0
   }
 
   // 获取集群 | 裸金属集群 | 弹性裸金属集群 Tab按钮数量

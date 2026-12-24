@@ -573,8 +573,6 @@ export enum PrimaryStorageQueryType {
   Zstack = 'Zstack',
   CreateVmForRootVolumeCandidate = 'CreateVmForRootVolumeCandidate',
   CreateVmForDataVolumeCandidate = 'CreateVmForDataVolumeCandidate',
-  CreatevCenterVolumeVmCandidate = 'CreatevCenterVolumeVmCandidate',
-  CreatevCenterVolumeImageVmCandidate = 'CreatevCenterVolumeImageVmCandidate',
   StorageMigrateVm = 'StorageMigrateVm',
   StorageMigrateVpcRouter = 'StorageMigrateVpcRouter',
   ClusterAttachablePs = 'ClusterAttachablePs',

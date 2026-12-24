@@ -13,6 +13,7 @@ import { ActionService } from '@/base/action-service'
 import { QueryAction as IQueryAction } from '@/common/model/action-query.model'
 import ZQL, { QueryConditionTranslator, ZOp, ZQLAction } from '@/common/zql/index'
 import { ZqlObject } from '@/common/zql/zqlBuilder'
+import { publicPortGroupSwitchCondition } from '@/network-resource/zns-network-projection/network-visibility'
 
 import { HostNetworkBondingServiceRef, Bond } from './bond.model'
 
@@ -415,6 +416,7 @@ export class BondService extends ActionService {
         },
         type: 'virtualSwitch',
         uuid: {
+          ...publicPortGroupSwitchCondition,
           [ZOp.in]: {
             [ZOp.query]: {
               tableName: 'l2networkhostref',

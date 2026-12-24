@@ -10,6 +10,8 @@ import {
   DialogTitle,
 } from "@zstack/design";
 import { Icon } from "@zstack/icon";
+import { cn } from "@zstack/utils";
+
 import { IQuery } from "@zstack/zsphere-types";
 import { useControllableValue } from "ahooks";
 import { Button, Divider, List, Table, Tooltip } from "antd";
@@ -75,6 +77,7 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
     style,
     listClassName,
     wrapClassName,
+    bodyClassName,
     tableLayout,
     onChange,
     disabledItem = false,
@@ -106,7 +109,7 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
 
   const intl = useIntl() as any;
 
-  const { defaultQuery } = (children?.props || {}) as any;
+  const { defaultQuery, filterItem } = (children?.props || {}) as any;
 
   const [visible, setVisible] = useControllableValue(props, {
     defaultValue: false,
@@ -237,6 +240,15 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
     autoSelect,
   });
 
+  const selectableAutoSelectItem = useMemo(
+    () =>
+      (filterItem
+        ? autoSelectItem?.filter((item) => !filterItem(item))
+        : autoSelectItem
+      )?.slice(0, 1) ?? [],
+    [autoSelectItem, filterItem],
+  );
+
   // 用于跟踪是否已经自动选择过，避免重复设置
   const autoSelectedRef = useRef(false);
   // 用于跟踪是否已经请求过，避免重复请求
@@ -255,15 +267,14 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
   useEffect(() => {
     if (
       autoSelect &&
-      autoSelectItem &&
-      autoSelectItem.length > 0 &&
+      selectableAutoSelectItem.length > 0 &&
       !autoSelectedRef.current
     ) {
       autoSelectedRef.current = true;
-      onChangeRef.current?.(autoSelectItem);
-      onOkRef.current?.(autoSelectItem);
+      onChangeRef.current?.(selectableAutoSelectItem);
+      onOkRef.current?.(selectableAutoSelectItem);
     }
-  }, [autoSelectItem, autoSelect]);
+  }, [selectableAutoSelectItem, autoSelect]);
 
   // 序列化 defaultQuery 用于比较
   const defaultQueryString = useMemo(() => {
@@ -300,7 +311,7 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
         variables: {
           ...defaultQuery,
           start: 0,
-          limit: 1,
+          limit: filterItem ? 1000 : 1,
         },
       });
     }
@@ -308,6 +319,7 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
     autoSelectGql,
     getAutoSelectItem,
     defaultQuery,
+    filterItem,
     autoSelect,
     defaultQueryString,
   ]);
@@ -477,7 +489,11 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
           <div className={`${baseCls}-title-resource-name`}>
             <Divider type="vertical" />
             <div className={`${baseCls}-title-resource-name-text`}>
-              <Text value={resourceName} tooltipPlacement="bottom" />
+              <Text
+                value={resourceName}
+                title={resourceName}
+                tooltipPlacement="bottom"
+              />
             </div>
           </div>
         ) : null}
@@ -605,15 +621,17 @@ function ModalSelect<T extends Item>(props: ISelectTableProps<T>, ref: any) {
           {/* 阻断外层 Form.Item 的 error status 穿透到 Dialog 内部的 antd 组件 */}
           <FormItemInputContext.Provider value={{}}>
             <DialogHeader className="h-12 justify-between">
-              <DialogTitle>{getModalTitle}</DialogTitle>
+              <DialogTitle className="min-w-0 flex-1">
+                {getModalTitle}
+              </DialogTitle>
               <Icon
-                className="h-5 w-5 cursor-pointer text-neutral-700"
+                className="h-5 w-5 shrink-0 cursor-pointer text-neutral-700"
                 onClick={onCancel} type="close"
               />
             </DialogHeader>
             <DialogDivider />
             <DialogScrollArea className="flex-1 overflow-auto">
-              <DialogBody className="pb-4">
+              <DialogBody className={cn("pb-4", bodyClassName)}>
                 <CreateProvider value={selectTableContextValue}>
                   {alertMessage && (
                     <Alert

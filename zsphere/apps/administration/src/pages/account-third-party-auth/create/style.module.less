@@ -1,5 +1,36 @@
 @import "../../../theme.less";
 
+.form-section {
+  + .form-section {
+    margin-top: 20px;
+  }
+}
+
+.form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  font-family:
+    PingFangSC-Regular,
+    PingFang SC;
+  line-height: 22px;
+  color: @neutral-700;
+}
+
+.form-section-marker {
+  flex: none;
+  width: 4px;
+  height: 12px;
+  background-color: @color-400;
+}
+
+.form-section-content {
+  padding-left: 12px;
+}
+
 .width-320 {
   width: 320px !important;
 }
@@ -33,9 +64,6 @@
 
   .content {
     font-size: 14px;
-    padding: 24px 24px 20px 24px;
-    overflow: auto;
-    max-height: calc(80vh - 110px);
 
     :global {
       .zstack-form-item-with-border {

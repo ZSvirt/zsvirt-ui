@@ -57,7 +57,7 @@ export function applyMocksToSchema(schema: GraphQLSchema): GraphQLSchema {
   const listMocks = buildListMocks(schema)
   return addMocksToSchema({
     schema,
-    mocks: { ...mockResolvers, ...listMocks },
+    mocks: { ...listMocks, ...mockResolvers },
     preserveResolvers: false
   })
 }

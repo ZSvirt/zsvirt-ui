@@ -83,6 +83,9 @@ export class ActionExternalPrimaryStoragePoolPayload {
   @Field(() => String, { description: '外部主存储的 uuid' })
   uuid: string
 
+  @Field(() => String, { nullable: true, description: '外部主存储的 url' })
+  url?: string
+
   @Field(() => StoragePoolConfigPayload, { nullable: true })
   config?: StoragePoolConfigPayload
 }

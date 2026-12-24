@@ -10,13 +10,16 @@ import {
   getOutput,
   getServerPort,
   getCodeInspectorConfig,
+  getI18nBuildPlugin,
   getSourceConfig,
 } from "@zstack/zsphere-mf-hub";
 
 const APP_NAME = "zsv-monitoring-om";
 
 export default defineConfig({
+  html: { crossorigin: "anonymous" },
   plugins: [
+    getI18nBuildPlugin(),
     pluginReact(),
     pluginLess(),
     pluginSvgr(),
@@ -32,6 +35,8 @@ export default defineConfig({
         "./src/pages/alarm-message/platform-alarm":
           "./src/pages/alarm-message/platform-alarm/index.tsx",
         "./src/pages/zwatch-alarm": "./src/pages/zwatch-alarm/index.tsx",
+        "./src/pages/zwatch-alarm/resource":
+          "./src/pages/zwatch-alarm/resource/index.tsx",
         "./src/pages/zwatch-alarm/resource/detail":
           "./src/pages/zwatch-alarm/resource/detail/index.tsx",
         "./src/pages/zwatch-alarm/event/list":

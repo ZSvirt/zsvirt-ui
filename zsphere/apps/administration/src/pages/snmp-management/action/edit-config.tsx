@@ -1,14 +1,21 @@
 import { gql } from "@apollo/client";
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { IActionWrapperProps } from "@zstack/zsphere-types";
 import type { SnmpAgent } from "@zstack/zsphere-types/graphql";
-import { omit as _omit, keys as _keys } from "lodash-es";
 import React from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
+import { z } from "zod";
 
-import { Config } from "../create/basic-config";
+import { Config, VersionType } from "../create/basic-config";
+import {
+  createSnmpAgentConfigSchema,
+  type SnmpAgentConfigFormValues,
+} from "../create/schema";
 
 const updateSnmpAgent = gql`
   mutation updateSnmpAgent($input: UpdateSnmpAgentInput!) {
@@ -27,7 +34,6 @@ const Action: React.FC<IActionWrapperProps<SnmpAgent> & IProps> = ({
   selectedList,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
   const doAction = useAction();
 
   const title = intl.formatMessage({
@@ -35,48 +41,66 @@ const Action: React.FC<IActionWrapperProps<SnmpAgent> & IProps> = ({
     defaultMessage: "Modify Configuration",
   });
 
-  const current = React.useMemo(() => selectedList?.[0] ?? {}, [selectedList]);
-
-  const initialValues = React.useMemo<any>(
-    () => ({
-      port: current?.port,
-      version: current?.version,
-      readCommunity: current?.readCommunity,
-      userName: current?.userName,
-      authAlgorithmSwitch: !!current?.authAlgorithm,
-      authAlgorithm: current?.authAlgorithm,
-      privacyAlgorithmSwitch: !!current?.privacyAlgorithm,
-      privacyAlgorithm: current?.privacyAlgorithm,
-    }),
-    [current],
+  const current = React.useMemo(() => selectedList?.[0], [selectedList]);
+  const formSchema = React.useMemo(
+    () => createSnmpAgentConfigSchema(intl),
+    [intl],
   );
+
+  const initialValues = React.useMemo<SnmpAgentConfigFormValues>(
+    // 初始配置校验接口字段；v3 密码仅在提交时校验，不从接口回填。
+    () =>
+      z.object(formSchema.shape).parse({
+        port: current?.port,
+        version: current?.version,
+        readCommunity: current?.readCommunity ?? undefined,
+        userName: current?.userName ?? undefined,
+        authAlgorithmSwitch: !!current?.authAlgorithm,
+        authAlgorithm: current?.authAlgorithm ?? undefined,
+        privacyAlgorithmSwitch: !!current?.privacyAlgorithm,
+        privacyAlgorithm: current?.privacyAlgorithm ?? undefined,
+      }),
+    [current, formSchema],
+  );
+  const form = useForm<SnmpAgentConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues,
+    mode: "onBlur",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, initialValues);
 
   React.useEffect(() => {
     if (visible) {
-      form.setFields(
-        _keys(initialValues)
-          .filter((key) => initialValues[key])
-          .map((key) => ({
-            name: key,
-            value: initialValues[key],
-          })),
-      );
+      form.reset(initialValues);
     }
   }, [form, initialValues, visible]);
 
-  const onOk = async (value: any) => {
-    const payload = _omit(value, [
-      "authAlgorithmSwitch",
-      "privacyAlgorithmSwitch",
-      "confirmAuthPassword",
-      "confirmPrivacyPassword",
-    ]);
+  const onOk = async (value: SnmpAgentConfigFormValues) => {
+    const payload =
+      value.version === VersionType.v2c
+        ? { readCommunity: value.readCommunity }
+        : {
+            userName: value.userName,
+            ...(value.authAlgorithmSwitch
+              ? {
+                  authAlgorithm: value.authAlgorithm,
+                  authPassword: value.authPassword,
+                  ...(value.privacyAlgorithmSwitch
+                    ? {
+                        privacyAlgorithm: value.privacyAlgorithm,
+                        privacyPassword: value.privacyPassword,
+                      }
+                    : {}),
+                }
+              : {}),
+          };
 
-    doAction({
+    await doAction({
       mutation: updateSnmpAgent,
       payload: {
         ...payload,
-        port: +payload.port,
+        port: value.port,
+        version: value.version,
         uuid: current?.uuid,
       },
       type: "SnmpAgent",
@@ -92,11 +116,11 @@ const Action: React.FC<IActionWrapperProps<SnmpAgent> & IProps> = ({
     <DialogForm
       visible={visible}
       onOk={onOk}
-      form={form}
+      form={dialogForm}
       setVisible={setVisible}
       title={title}
     >
-      <Form form={form}>
+      <Form {...form}>
         <Config form={form} />
       </Form>
     </DialogForm>

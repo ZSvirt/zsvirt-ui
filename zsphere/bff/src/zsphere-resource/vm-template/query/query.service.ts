@@ -10,16 +10,11 @@ import {
 
 import { conditionsToObject, extractAndRemoveExtraCondition } from '@/api/zstack/base/query-base'
 import { ZQLService } from '@/api/zstack/base/zql-query'
-import { ChangeDiskOfferingStateAction } from '@/api/zstack/ChangeDiskOfferingStateAction'
-import { CreateDiskOfferingAction } from '@/api/zstack/CreateDiskOfferingAction'
-import { DeleteDiskOfferingAction } from '@/api/zstack/DeleteDiskOfferingAction'
 import { GetAccessPathAction } from '@/api/zstack/GetAccessPathAction'
 import { QuerySystemTagAction } from '@/api/zstack/QuerySystemTagAction'
 import { QueryVmInstanceAction } from '@/api/zstack/QueryVmInstanceAction'
 import { RevokeResourceSharingAction } from '@/api/zstack/RevokeResourceSharingAction'
 import { ShareResourceAction } from '@/api/zstack/ShareResourceAction'
-import { UpdateDiskOfferingAction } from '@/api/zstack/UpdateDiskOfferingAction'
-import { ValidateDiskOfferingUserConfigAction } from '@/api/zstack/ValidateDiskOfferingUserConfigAction'
 import {
   Condition as ICondition,
   QueryAction as IQueryAction
@@ -40,19 +35,13 @@ import {
 export class VmTemplateService {
   @Inject() zqlService: ZQLService
   @Inject() queryVmInstance: QueryVmInstanceAction
-  @Inject() createDiskOfferingAction: CreateDiskOfferingAction
   @Inject() getAccessPathAction: GetAccessPathAction
-  @Inject() deleteDiskofferingAction: DeleteDiskOfferingAction
-  @Inject() changeDiskOfferingStateAction: ChangeDiskOfferingStateAction
-  @Inject() updateDiskOfferingAction: UpdateDiskOfferingAction
   @Inject() shareResourceAction: ShareResourceAction
   @Inject() zsvSharedResourceQueryService: ZsvSharedResourceQueryService
   @Inject() revokeResourceAction: RevokeResourceSharingAction
   @Inject() querySystemTagsAction: QuerySystemTagAction
 
   @Inject() sharedResourceQueryService: SharedResourceQueryService
-  @Inject()
-  validateDiskOfferingUserConfigAction: ValidateDiskOfferingUserConfigAction
 
   private vmInstanceDataLoader
 

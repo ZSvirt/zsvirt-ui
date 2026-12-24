@@ -119,6 +119,7 @@ import {
 } from "../action/validators";
 import AddVmToVmGroupAction from "../action/vm-scheduling-rule/vm-group/add-vm-to-vm-group";
 import RemoveVmFromVmGroupAction from "../action/vm-scheduling-rule/vm-group/remove-vm-from-vm-group";
+import { hasEncryptedResource } from "../create/encryption-ui";
 import CreateInstanceModal from "../create/enter-select-modal";
 
 const startVmInstance = gql`
@@ -226,6 +227,7 @@ export default () => {
       {
         key: "virtualization.transform.to.template",
         validators: [
+          (vm) => !hasEncryptedResource(vm),
           verifyConverToTemplate,
           verifyClone, //实际上是看共享盘和RDM盘的数量，如果有，则不支持转换为模板
         ],
@@ -236,6 +238,16 @@ export default () => {
           }
 
           const vm = selectedList?.[0];
+
+          if (hasEncryptedResource(vm)) {
+            return {
+              title: intl.formatMessage({
+                id: "vm.action.convert.to.template.encrypted.disabled.tooltip",
+                defaultMessage: "加密虚拟机不支持转换为模版。",
+              }),
+              placement: "right",
+            };
+          }
 
           const stateFlag = includes([VmInstanceState.Stopped], vm.state);
 
@@ -255,8 +267,7 @@ export default () => {
                 <ReactMarkdown>
                   {intl.formatMessage({
                     id: "instance.action.convert.to.templated.vm.disabled.tooltip.only.state",
-                    defaultMessage:
-                      "To convert a virtual machine to a template, detach all shared disks and RDM disks on the virtual machine.",
+                    defaultMessage: "To convert a virtual machine to a template, detach all shared disks and RDM disks on the virtual machine.",
                   })}
                 </ReactMarkdown>
               ),
@@ -270,8 +281,7 @@ export default () => {
                 <ReactMarkdown>
                   {intl.formatMessage({
                     id: "instance.action.convert.to.templated.vm.disabled.tooltip.only.disk",
-                    defaultMessage:
-                      "To convert a virtual machine to a template, make sure the virtual machine is shut down.",
+                    defaultMessage: "To convert a virtual machine to a template, make sure the virtual machine is shut down.",
                   })}
                 </ReactMarkdown>
               ),
@@ -284,8 +294,7 @@ export default () => {
               <ReactMarkdown>
                 {intl.formatMessage({
                   id: "instance.action.convert.to.templated.vm.disabled.tooltip",
-                  defaultMessage:
-                    "To convert a virtual machine to a template:\n\n1. Make sure the virtual machine is shut down.\n2. Detach all shared disks and RDM disks on the virtual machine.",
+                  defaultMessage: "To convert a virtual machine to a template:\n\n1. Make sure the virtual machine is shut down.\n2. Detach all shared disks and RDM disks on the virtual machine.",
                 })}
               </ReactMarkdown>
             ),
@@ -295,13 +304,27 @@ export default () => {
       },
       {
         key: "virtualization.clone.to.template",
-        validators: [verifyCloneToTemplate, verifyClone],
+        validators: [
+          (vm) => !hasEncryptedResource(vm),
+          verifyCloneToTemplate,
+          verifyClone,
+        ],
         tooltip: ({ selectedList }) => {
           if (!selectedList?.length) {
             return null;
           }
 
           const vm = selectedList?.[0];
+
+          if (hasEncryptedResource(vm)) {
+            return {
+              title: intl.formatMessage({
+                id: "vm.action.clone.to.template.encrypted.disabled.tooltip",
+                defaultMessage: "加密虚拟机不支持克隆为模版。",
+              }),
+              placement: "right",
+            };
+          }
 
           const stateFlag = includes([VmInstanceState.Stopped], vm.state);
 
@@ -321,8 +344,7 @@ export default () => {
                 <ReactMarkdown>
                   {intl.formatMessage({
                     id: "instance.action.clone.to.templated.vm.disabled.tooltip.only.state",
-                    defaultMessage:
-                      "To clone a virtual machine to a template, detach all shared disks and RDM disks on the virtual machine.",
+                    defaultMessage: "To clone a virtual machine to a template, detach all shared disks and RDM disks on the virtual machine.",
                   })}
                 </ReactMarkdown>
               ),
@@ -336,8 +358,7 @@ export default () => {
                 <ReactMarkdown>
                   {intl.formatMessage({
                     id: "instance.action.clone.to.templated.vm.disabled.tooltip.only.disk",
-                    defaultMessage:
-                      "To clone a virtual machine to a template, make sure the virtual machine is running, paused, shut down, or crashed.",
+                    defaultMessage: "To clone a virtual machine to a template, make sure the virtual machine is running, paused, shut down, or crashed.",
                   })}
                 </ReactMarkdown>
               ),
@@ -350,8 +371,7 @@ export default () => {
               <ReactMarkdown>
                 {intl.formatMessage({
                   id: "instance.action.clone.to.templated.vm.disabled.tooltip",
-                  defaultMessage:
-                    "To clone a virtual machine to a template:\n\n1. Make sure the virtual machine is running, paused, shut down, or crashed.\n2. Detach all shared disks and RDM disks on the virtual machine.",
+                  defaultMessage: "To clone a virtual machine to a template:\n\n1. Make sure the virtual machine is running, paused, shut down, or crashed.\n2. Detach all shared disks and RDM disks on the virtual machine.",
                 })}
               </ReactMarkdown>
             ),
@@ -515,13 +535,11 @@ export default () => {
           return isDelay
             ? intl.formatMessage({
                 id: "vm.action.delete.disabled.trash.tips",
-                defaultMessage:
-                  "VMs that are running, paused, crashed, or unkonwn cannot be moved to the recycle bin. Try again after VM shutdown.",
+                defaultMessage: "VMs that are running, paused, crashed, or unkonwn cannot be moved to the recycle bin. Try again after VM shutdown.",
               })
             : intl.formatMessage({
                 id: "vm.action.delete.disabled.delete.tips",
-                defaultMessage:
-                  "Virtual machines that are running, suspended, faulty, or unknown will not support deletion. Please try again after shutdown.",
+                defaultMessage: "Virtual machines that are running, suspended, faulty, or unknown will not support deletion. Please try again after shutdown.",
               });
         },
         notSupportedModal: () => {
@@ -539,13 +557,11 @@ export default () => {
             alertMessage: isDelay
               ? intl.formatMessage({
                   id: "vm.modal.trash.tips",
-                  defaultMessage:
-                    "VMs that are running, paused, crashed, or unkonwn cannot be moved to the recycle bin. Try again after VM shutdown.",
+                  defaultMessage: "VMs that are running, paused, crashed, or unkonwn cannot be moved to the recycle bin. Try again after VM shutdown.",
                 })
               : intl.formatMessage({
                   id: "vm.modal.delete.tips",
-                  defaultMessage:
-                    "Virtual machines that are running, paused, failed, or in an unknown state do not support deletion. Please try again after shutting down.",
+                  defaultMessage: "Virtual machines that are running, paused, failed, or in an unknown state do not support deletion. Please try again after shutting down.",
                 }),
             alertType: "info",
           };
@@ -554,7 +570,15 @@ export default () => {
       },
       {
         key: "virtualization.create.image",
-        validators: [verifyCreateImage],
+        validators: [(vm) => !hasEncryptedResource(vm), verifyCreateImage],
+        tooltip: ({ selectedList }) => {
+          return hasEncryptedResource(selectedList?.[0])
+            ? intl.formatMessage({
+                id: "vm.action.create.image.encrypted.disabled.tooltip",
+                defaultMessage: "加密虚拟机不支持创建镜像。",
+              })
+            : null;
+        },
         ActionWrapper: CreateVmImageModal,
       },
       {
@@ -582,16 +606,24 @@ export default () => {
       {
         key: "virtualization.export.ova.template",
         preValidators: [verifyMultiSelect],
-        validators: [verifyStart, (vm) => vm.exportInfo === null],
+        validators: [
+          verifyStart,
+          (vm) => !hasEncryptedResource(vm),
+          (vm) => vm.exportInfo === null,
+        ],
         ActionWrapper: ExportModal,
         tooltip: ({ selectedList }) => {
-          return selectedList?.[0]?.exportInfo !== null
+          return hasEncryptedResource(selectedList?.[0])
             ? intl.formatMessage({
-                id: "export.vm.export.info",
-                defaultMessage:
-                  "If the virtual machine has an export record, delete the record and then you can export this virtual machine.",
+                id: "vm.action.export.ova.encrypted.disabled.tooltip",
+                defaultMessage: "加密虚拟机不支持导出 OVA 模版。",
               })
-            : null;
+            : selectedList?.[0]?.exportInfo !== null
+              ? intl.formatMessage({
+                  id: "export.vm.export.info",
+                  defaultMessage: "If the virtual machine has an export record, delete the record and then you can export this virtual machine.",
+                })
+              : null;
         },
       },
       {
@@ -643,8 +675,7 @@ export default () => {
               <ReactMarkdown>
                 {intl.formatMessage({
                   id: "vm.action.clone.disabled.tooltip",
-                  defaultMessage:
-                    "Unable to clone virtual machine, possibly due to:\n1. Lack of available image storage.\n2. The virtual machine is only supported for cloning when it is running, paused, shut down, or faulty.\n3. The virtual machine has mounted a shared disk or RDM disk and needs to be unmounted before performing this operation.",
+                  defaultMessage: "Unable to clone virtual machine, possibly due to:\n1. Lack of available image storage.\n2. The virtual machine is only supported for cloning when it is running, paused, shut down, or faulty.\n3. The virtual machine has mounted a shared disk or RDM disk and needs to be unmounted before performing this operation.",
                 })}
               </ReactMarkdown>
             ),
@@ -919,8 +950,7 @@ Before you can modify the password of a virtual machine, make sure that:
           ) {
             return intl.formatMessage({
               id: "vm.action.change.vm.password.disabled.with.error.state.tooltip",
-              defaultMessage:
-                "This feature does not support modifying virtual machine passwords while the VM is shut down. Please boot up the VM and ensure QGA is installed before making any changes.",
+              defaultMessage: "This feature does not support modifying virtual machine passwords while the VM is shut down. Please boot up the VM and ensure QGA is installed before making any changes.",
             });
           }
           if (
@@ -1049,8 +1079,7 @@ Before you can modify the password of a virtual machine, make sure that:
           <ReactMarkdown>
             {intl.formatMessage({
               id: "vm.action.bind.backup.policy.description",
-              defaultMessage:
-                "### Associate Backup Plan\n\n1. You can associate backup plans with virtual machines that are not yet associated with any backup plans.\n2. If the authorized quota of the backup service is insufficient, no backup plan can be associated.",
+              defaultMessage: "### Associate Backup Plan\n\n1. You can associate backup plans with virtual machines that are not yet associated with any backup plans.\n2. If the authorized quota of the backup service is insufficient, no backup plan can be associated.",
             })}
           </ReactMarkdown>
         ),
@@ -1060,6 +1089,13 @@ Before you can modify the password of a virtual machine, make sure that:
         key: "virtualization.create.backup.vm",
         validators: [verifyCreateBackupJob],
         tooltip: ({ selectedList }) => {
+          if (selectedList?.some((vm) => vm.haveScsiLun)) {
+            return intl.formatMessage({
+              id: "vm.action.create.backup.with.rdm.volume",
+              defaultMessage: "The VM has an RDM disk and cannot be backed up.",
+            });
+          }
+
           if (
             selectedList?.every(
               (vm) => vm.primaryStorage?.defaultProtocol === "Vhost",
@@ -1167,8 +1203,7 @@ Power on your virtual machine on the specified host.
           alertType: "info",
           alertMessage: intl.formatMessage({
             id: "vm.rekey.not.support.modal.alert",
-            defaultMessage:
-              "The rekey operation only applies to VMs that have TPM configured or other encryption features enabled.",
+            defaultMessage: "The rekey operation only applies to VMs that have TPM configured or other encryption features enabled.",
           }),
           title: intl.formatMessage({
             id: "vm.rekey.not.support.modal.title",

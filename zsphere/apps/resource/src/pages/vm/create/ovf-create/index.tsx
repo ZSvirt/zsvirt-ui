@@ -69,6 +69,8 @@ const CreateInstance: React.FC<IActionWrapperProps<IVM>> = ({
           strategy,
           ha,
           group,
+          vmEncryption,
+          disk,
         }: any = params;
 
         const vmNicConfigList: any = [];
@@ -247,6 +249,8 @@ const CreateInstance: React.FC<IActionWrapperProps<IVM>> = ({
 
         const _data: CreateInstancePayload = {
           name,
+          vmEncryption,
+          disk,
           defaultL3NetworkUuid: "",
           ha: ha ? "NeverStop" : "None",
           strategy: strategy

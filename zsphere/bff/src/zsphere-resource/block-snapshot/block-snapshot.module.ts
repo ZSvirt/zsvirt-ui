@@ -4,6 +4,7 @@ import { SequelizeModule } from '@nestjs/sequelize'
 
 import { ZsEvent } from '@/model/zs-event.model'
 import { ZsSession } from '@/model/zs-session.model'
+
 import { BlockSnapshotResolver } from './block-snapshot.resolver'
 import { BlockSnapshotService } from './block-snapshot.service'
 

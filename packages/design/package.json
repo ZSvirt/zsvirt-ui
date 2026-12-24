@@ -87,6 +87,7 @@
     "@testing-library/react-hooks": "^8.0.1",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/spark-md5": "^3.0.5",
     "less": "^4.2.0",
     "postcss": "^8.5.6",
     "prop-types": "^15.8.1",
@@ -116,5 +117,10 @@
       "path": "dist/design.es.js",
       "limit": "399 KB"
     }
-  ]
+  ],
+  "nx": {
+    "tags": [
+      "scope:zvf"
+    ]
+  }
 }

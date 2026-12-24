@@ -39,6 +39,7 @@ export interface AccessKeyInventory {
   AccessKeyID?: string;
   AccessKeySecret?: string;
   state?: AccessKeyState;
+  type?: any;
   createDate?: string;
   lastOpDate?: string;
 }
@@ -377,11 +378,13 @@ export interface AliyunDiskInventory {
   lastOpDate?: string;
 }
 
-export interface AliyunEbsBackupStorageInventory extends BackupStorageInventory {
+export interface AliyunEbsBackupStorageInventory
+  extends BackupStorageInventory {
   ossBucketUuid?: string;
 }
 
-export interface AliyunEbsPrimaryStorageInventory extends PrimaryStorageInventory {
+export interface AliyunEbsPrimaryStorageInventory
+  extends PrimaryStorageInventory {
   panguAppName?: string;
   panguPartitionName?: string;
   identityZoneUuid?: string;
@@ -837,7 +840,8 @@ export interface BareMetal2InstanceProvisionNicInventory {
   lastOpDate?: string;
 }
 
-export interface BareMetal2IpmiChassisInventory extends BareMetal2ChassisInventory {
+export interface BareMetal2IpmiChassisInventory
+  extends BareMetal2ChassisInventory {
   ipmiAddress?: string;
   ipmiPort?: number;
   ipmiUsername?: string;
@@ -1445,7 +1449,8 @@ export interface CreateRootVolumeTemplateFromVolumeSnapshotFailure {
   error?: any;
 }
 
-export interface CreateVmInstanceFromTemplatedVmInstanceResults extends CloneVmInstanceResults {}
+export interface CreateVmInstanceFromTemplatedVmInstanceResults
+  extends CloneVmInstanceResults {}
 
 export interface AsyncRestState {}
 
@@ -1868,7 +1873,8 @@ export interface ExternalServiceCapabilities {
   reloadConfig?: boolean;
 }
 
-export interface ExternalServiceCapabilitiesBuilder extends ExternalServiceCapabilities {}
+export interface ExternalServiceCapabilitiesBuilder
+  extends ExternalServiceCapabilities {}
 
 export interface HostNUMANode {
   distance?: any[];
@@ -1879,10 +1885,21 @@ export interface HostNUMANode {
   VMsUuid?: any[];
 }
 
+export interface ExternalServiceConfigurationInventory {
+  uuid?: string;
+  serviceType?: string;
+  configuration?: string;
+  description?: string;
+  createDate?: string;
+  lastOpDate?: string;
+  applyResults?: any[];
+}
+
 export interface ExternalServiceInventory {
   name?: string;
   status?: string;
   capabilities?: any;
+  serviceType?: string;
 }
 
 export interface FaultToleranceVmGroupInventory extends VmInstanceInventory {
@@ -2588,7 +2605,8 @@ export interface InstanceOfferingInventory {
 
 export interface InternalCompletion {}
 
-export interface BackupStorageExternalBackupInfo extends ResourceExternalBackupInfo {
+export interface BackupStorageExternalBackupInfo
+  extends ResourceExternalBackupInfo {
   size?: number;
 }
 
@@ -2833,6 +2851,7 @@ export interface L2PortGroupNetworkInventory extends L2NetworkInventory {
 export interface L2VirtualSwitchNetworkInventory extends L2NetworkInventory {
   isDistributed?: boolean;
   vSwitchIndex?: number;
+  transportType?: string;
   portGroups?: any[];
 }
 
@@ -2921,12 +2940,15 @@ export interface LicenseAddOnInventory extends LicenseInventory {
 export interface LicenseAuthorizedCapacityInventory {
   id?: number;
   nodeUuid?: string;
-  resourceUuid?: string;
-  resourceInfo?: string;
+  prodInfo?: string;
   quotaType?: string;
   quota?: number;
   licenseType?: string;
-  type?: string;
+  state?: string;
+  issueTime?: string;
+  expireTime?: string;
+  localUsed?: number;
+  otherUsed?: number;
   createDate?: string;
   lastOpDate?: string;
 }
@@ -2935,9 +2957,11 @@ export interface LicenseAuthorizedNodeInventory {
   uuid?: string;
   appId?: string;
   ip?: string;
+  port?: number;
   lastSyncDate?: string;
   status?: string;
   type?: string;
+  protocol?: string;
   createDate?: string;
   lastOpDate?: string;
 }
@@ -2955,6 +2979,7 @@ export interface LicenseHistoryInventory {
   userName?: string;
   hash?: string;
   source?: string;
+  cause?: string;
   managementNodeUuid?: string;
   mergedTo?: number;
   createDate?: string;
@@ -3897,7 +3922,8 @@ export interface PciDeviceMetaDataEntry {
 
 export interface PciDeviceMetaDataOperator {}
 
-export interface VirtualRouterOfferingInventory extends InstanceOfferingInventory {
+export interface VirtualRouterOfferingInventory
+  extends InstanceOfferingInventory {
   managementNetworkUuid?: string;
   publicNetworkUuid?: string;
   zoneUuid?: string;
@@ -4003,6 +4029,49 @@ export interface PhysicalDriveSmartSelfTestHistoryInventory {
   raidPhysicalDriveUuid?: string;
   runningState?: RunningState;
   testResult?: string;
+  createDate?: string;
+  lastOpDate?: string;
+}
+
+export interface PlatformServiceInstanceInventory {
+  uuid?: string;
+  name?: string;
+  description?: string;
+  serviceType?: string;
+  packageUuid?: string;
+  vmInstanceUuid?: string;
+  state?: string;
+  healthStatus?: string;
+  version?: string;
+  operationState?: string;
+  currentStage?: string;
+  currentStageIndex?: number;
+  totalStages?: number;
+  progress?: number;
+  currentStep?: string;
+  lastError?: string;
+  lastHealthCheckTime?: string;
+  createDate?: string;
+  lastOpDate?: string;
+}
+
+export interface PlatformServicePackageInventory {
+  uuid?: string;
+  name?: string;
+  description?: string;
+  serviceType?: string;
+  artifactType?: string;
+  imageUuid?: string;
+  status?: string;
+  version?: string;
+  operationState?: string;
+  currentStage?: string;
+  currentStageIndex?: number;
+  totalStages?: number;
+  progress?: number;
+  currentStep?: string;
+  lastError?: string;
+  uploadFileUrl?: string;
   createDate?: string;
   lastOpDate?: string;
 }
@@ -4115,6 +4184,7 @@ export interface PortForwardingRuleInventory {
 }
 
 export interface PortGroupInventory extends L3NetworkInventory {
+  transportType?: string;
   vSwitchUuid?: string;
   vlanMode?: any;
   vlanId?: number;
@@ -4433,6 +4503,26 @@ export interface LoadBalancerListerAcl {
   aclUuid?: string;
   listenerUuid?: string;
   serverGroupUuids?: any[];
+}
+
+export interface ResNotifySubscriptionInventory {
+  uuid?: string;
+  name?: string;
+  description?: string;
+  resourceTypes?: string;
+  eventTypes?: string;
+  type?: any;
+  state?: any;
+  accountUuid?: string;
+  createDate?: string;
+  lastOpDate?: string;
+  webhookRef?: ResNotifyWebhookRefInventory;
+}
+
+export interface ResNotifyWebhookRefInventory {
+  uuid?: string;
+  webhookUrl?: string;
+  customHeaders?: string;
 }
 
 export interface ReservedIpRangeInventory {
@@ -5168,7 +5258,8 @@ export interface SlbVmInstanceInventory extends VirtualRouterVmInventory {
 
 export interface SmsReceiverType {}
 
-export interface SNSSmsEndpointInventory extends SNSApplicationEndpointInventory {
+export interface SNSSmsEndpointInventory
+  extends SNSApplicationEndpointInventory {
   receivers?: any[];
 }
 
@@ -5841,6 +5932,9 @@ export interface VmInstanceInventory {
   allocatorStrategy?: string;
   createDate?: string;
   lastOpDate?: string;
+  vmEncryption?: boolean;
+  hasEncryptionResource?: boolean;
+  keyLastOpDate?: string;
   state?: string;
   vmNics?: any[];
   allVolumes?: any[];
@@ -5891,6 +5985,20 @@ export interface VmMemoryBillingInventory extends BillingInventory {
 
 export interface VmMemorySpendingDetails extends VmSpendingDetails {
   memorySize?: number;
+}
+
+export interface VmMetadataScanEntry {
+  vmUuid?: string;
+  vmName?: string;
+  vmCategory?: string;
+  architecture?: string;
+  schemaVersion?: string;
+  metadataPath?: string;
+  hostUuid?: string;
+  sizeBytes?: number;
+  lastUpdateTime?: number;
+  incomplete?: boolean;
+  registrationStatus?: string;
 }
 
 export interface VmNicBandwidthSpendingDetails {
@@ -6031,6 +6139,8 @@ export interface VolumeBackupInventory {
   metadata?: string;
   groupUuid?: string;
   mode?: BackupMode;
+  encrypted?: boolean;
+  keyLastOpDate?: string;
   vmInstanceUuid?: string;
   createDate?: string;
   lastOpDate?: string;
@@ -6094,6 +6204,7 @@ export interface VolumeInventory {
   lastVmInstanceUuid?: string;
   lastAttachDate?: string;
   protocol?: string;
+  encrypted?: boolean;
 }
 
 export interface VolumeSnapshotBackupStorageRefInventory {
@@ -6134,6 +6245,30 @@ export interface VolumeSnapshotGroupRefInventory {
   volumeLastAttachDate?: string;
 }
 
+export interface VolumeSnapshotGroupTreeInventory {
+  uuid?: string;
+  name?: string;
+  description?: string;
+  vmInstanceUuid?: string;
+  createDate?: string;
+  lastOpDate?: string;
+  current?: boolean;
+  incomplete?: boolean;
+  parentGroupUuid?: string;
+  parentGroupUuids?: any[];
+  children?: VolumeSnapshotGroupTreeInventory[];
+  refs?: VolumeSnapshotGroupTreeRefInventory[];
+}
+
+export interface VolumeSnapshotGroupTreeRefInventory {
+  volumeUuid?: string;
+  volumeName?: string;
+  volumeType?: string;
+  volumeSnapshotUuid?: string;
+  snapshotDeleted?: boolean;
+  snapshot?: VolumeSnapshotInventory;
+}
+
 export interface VolumeSnapshotInventory {
   uuid?: string;
   name?: string;
@@ -6148,6 +6283,8 @@ export interface VolumeSnapshotInventory {
   format?: string;
   latest?: boolean;
   size?: number;
+  encrypted?: boolean;
+  keyLastOpDate?: string;
   distance?: number;
   state?: string;
   status?: string;
@@ -6507,7 +6644,8 @@ export interface ZBoxBackupInventory extends ExternalBackupInventory {
   zBoxUuid?: string;
 }
 
-export interface ZBoxBackupStorageBackupInfo extends BackupStorageExternalBackupInfo {}
+export interface ZBoxBackupStorageBackupInfo
+  extends BackupStorageExternalBackupInfo {}
 
 export interface SnapShotSpendingInventory {
   startTime?: number;
@@ -6550,7 +6688,8 @@ export interface AccessControlRuleInventory {
 
 export interface ZBoxVolumeBackupInfo extends VolumeExternalBackupInfo {}
 
-export interface InfoSecSecretResourcePoolInventory extends SecretResourcePoolInventory {
+export interface InfoSecSecretResourcePoolInventory
+  extends SecretResourcePoolInventory {
   connectionMode?: number;
   activatedToken?: string;
   protectToken?: string;
@@ -6697,6 +6836,17 @@ export interface ZceXThirdPartyPlatformAlertRefInventory {
   zceXUuid?: string;
   thirdPartyPlatformUuid?: string;
   createDate?: string;
+}
+
+export interface ZnsTenantRouterInventory {
+  uuid?: string;
+  znsInfoUuid?: string;
+  znsResourceUuid?: string;
+  name?: string;
+  description?: string;
+  state?: string;
+  createDate?: string;
+  lastOpDate?: string;
 }
 
 export interface ZoneInventory {

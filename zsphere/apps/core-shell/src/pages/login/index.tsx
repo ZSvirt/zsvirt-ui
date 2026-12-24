@@ -1,7 +1,7 @@
 import type { ApolloError } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { usePlatformStore } from "@zstack/zsphere-platform-store";
+import { startTabSession, usePlatformStore } from "@zstack/zsphere-platform-store";
 import { Identity } from "@zstack/zsphere-types";
 import type {
   GetLoginCaptchaPayload,
@@ -214,7 +214,7 @@ const Login: React.FC = () => {
     setLoginLoading(false);
     const [loginInfo] = Object.values(res);
 
-    localStorage.setItem("sessionId", loginInfo.sessionId);
+    startTabSession(loginInfo.sessionId);
     // 添加标志位，第一次登录
     localStorage.setItem("first-login", "true");
     // VIP 提示标志

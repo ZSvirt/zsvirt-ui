@@ -1,6 +1,7 @@
 import { gql, useQuery } from "@apollo/client";
-import { Button, Text } from "@zstack/design";
-import { Select, Alert, Form, Table } from "@zstack/zsphere-components";
+import { Button, Form, Text } from "@zstack/design";
+import { FieldStack, SelectField } from "@zstack/form";
+import { Alert, Table } from "@zstack/zsphere-components";
 import { DialogBase } from "@zstack/zsphere-design-biz";
 import type {
   DiscoveredSharedBlock,
@@ -8,6 +9,7 @@ import type {
 } from "@zstack/zsphere-types/graphql";
 import { formatBytesToSize } from "@zstack/zsphere-utils";
 import React, { useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import styles from "./style.module.less";
@@ -16,12 +18,28 @@ interface IProps {
   visible: boolean;
   setVisible: (visible: boolean) => void;
   onCancel?: () => void;
-  onOk: (sharedBlocks: DiscoveredSharedBlock[], vgUuid: string) => void;
+  onOk: (
+    sharedBlocks: DiscoveredSharedBlock[],
+    vgUuid: string,
+    resetVgUuidRequired: boolean,
+  ) => void;
   clusterUuid?: string;
 }
+
+interface RegisterLunFormValues {
+  lunInfoKey: string;
+}
+
+const getLunInfoKey = (entry: SharedBlockGroupLunInfo) =>
+  JSON.stringify([
+    entry.vgUuid,
+    entry.sharedBlocks.map((block) => block.diskUuid).sort(),
+  ]);
+
 const GET_SHARED_BLOCK_GROUP_LUNS = gql`
   query getSharedBlockGroupLuns($clusterUuid: String!) {
     getSharedBlockGroupLuns(clusterUuid: $clusterUuid) {
+      resetVgUuidRequiredUuids
       lunInfos {
         vgUuid
         status
@@ -29,6 +47,7 @@ const GET_SHARED_BLOCK_GROUP_LUNS = gql`
           diskUuid
           totalCapacity
           vendor
+          source
         }
       }
     }
@@ -43,7 +62,10 @@ const RegisterLunSelectModal: React.FC<IProps> = ({
   clusterUuid: _clusterUuid,
 }) => {
   const intl = useIntl();
-  const [form] = Form.useForm();
+  const form = useForm<RegisterLunFormValues>({
+    defaultValues: { lunInfoKey: "" },
+    mode: "onBlur",
+  });
   const [showLunIntegrityError, setShowLunIntegrityError] = useState(false);
 
   const { data } = useQuery(GET_SHARED_BLOCK_GROUP_LUNS, {
@@ -60,22 +82,28 @@ const RegisterLunSelectModal: React.FC<IProps> = ({
       [],
     [data],
   );
+  const resetVgUuidRequiredUuids: string[] = useMemo(
+    () => data?.getSharedBlockGroupLuns?.resetVgUuidRequiredUuids ?? [],
+    [data],
+  );
 
-  const selectedVgUuid = Form.useWatch<string>("vgUuid", form);
+  const selectedLunInfoKey = form.watch("lunInfoKey");
 
   const vgOptions = useMemo(() => {
     return lunInfos.map((entry) => ({
       label: `san-uuid-${entry.vgUuid}`,
-      value: entry.vgUuid,
+      value: getLunInfoKey(entry),
     }));
   }, [lunInfos]);
 
   const selectedLunInfo = useMemo(() => {
-    if (!selectedVgUuid) {
+    if (!selectedLunInfoKey) {
       return;
     }
-    return lunInfos.find((entry) => entry.vgUuid === selectedVgUuid);
-  }, [selectedVgUuid, lunInfos]);
+    return lunInfos.find(
+      (entry) => getLunInfoKey(entry) === selectedLunInfoKey,
+    );
+  }, [selectedLunInfoKey, lunInfos]);
 
   const sharedBlockList = useMemo(() => {
     return selectedLunInfo?.sharedBlocks || [];
@@ -86,21 +114,23 @@ const RegisterLunSelectModal: React.FC<IProps> = ({
     return selectedLunInfo?.status === "Disconnected";
   }, [selectedLunInfo]);
 
+  const resetVgUuidRequired = useMemo(
+    () =>
+      !!selectedLunInfo?.vgUuid &&
+      resetVgUuidRequiredUuids.includes(selectedLunInfo.vgUuid),
+    [resetVgUuidRequiredUuids, selectedLunInfo?.vgUuid],
+  );
+
   // VG 切换时，清空上一次"确定校验"的错误提示
   useEffect(() => {
     setShowLunIntegrityError(false);
-  }, [selectedVgUuid]);
+  }, [selectedLunInfoKey]);
 
   useEffect(() => {
-    if (visible) {
-      if (lunInfos.length > 0) {
-        form.setFieldsValue({ vgUuid: lunInfos[0].vgUuid });
-      } else {
-        form.resetFields();
-      }
-    } else {
-      form.resetFields();
-    }
+    form.reset({
+      lunInfoKey:
+        visible && lunInfos.length > 0 ? getLunInfoKey(lunInfos[0]) : "",
+    });
   }, [visible, form, lunInfos]);
 
   const columns = useMemo(
@@ -144,7 +174,7 @@ const RegisterLunSelectModal: React.FC<IProps> = ({
   );
   // 处理确定
   const handleOk = () => {
-    if (!selectedVgUuid || sharedBlockList.length === 0) {
+    if (!selectedLunInfo || sharedBlockList.length === 0) {
       return;
     }
     // 点击"确定"时做完整性校验，不通过则提示并阻止提交
@@ -152,7 +182,7 @@ const RegisterLunSelectModal: React.FC<IProps> = ({
       setShowLunIntegrityError(true);
       return;
     }
-    onOk(sharedBlockList, selectedVgUuid);
+    onOk(sharedBlockList, selectedLunInfo.vgUuid, resetVgUuidRequired);
   };
 
   return (
@@ -183,7 +213,7 @@ const RegisterLunSelectModal: React.FC<IProps> = ({
           <Button
             variant="primary"
             onClick={handleOk}
-            disabled={!selectedVgUuid || sharedBlockList.length === 0}
+            disabled={!selectedLunInfo || sharedBlockList.length === 0}
           >
             {intl.formatMessage({ id: "ok", defaultMessage: "OK" })}
           </Button>
@@ -197,52 +227,53 @@ const RegisterLunSelectModal: React.FC<IProps> = ({
           type="info"
           message={intl.formatMessage({
             id: "primaryStorage.register.lun.select.tip",
-            defaultMessage:
-              "When a SAN storage is selected, all LUN devices under that storage will be automatically added.",
+            defaultMessage: "When a SAN storage is selected, all LUN devices under that storage will be automatically added.",
           })}
           style={{ marginBottom: 16 }}
         />
 
-        <Form form={form}>
-          {/* VG 选择器 */}
-          <Form.Item label="VG" name="vgUuid" required>
-            <Select
+        <Form {...form}>
+          <FieldStack>
+            {/* VG 选择器 */}
+            <SelectField
+              form={form}
+              label="VG"
+              name="lunInfoKey"
+              required
               options={vgOptions}
               style={{ width: 400 }}
-              getPopupContainer={(triggerNode) =>
-                triggerNode.parentElement || document.body
-              }
             />
-          </Form.Item>
 
-          {/* LUN设备表格 */}
-          <Form.Item
-            label={intl.formatMessage({
-              id: "LunDevice",
-              defaultMessage: "LUN",
-            })}
-            className={styles.lunDeviceTable}
-          >
-            <Table
-              tableLayout="fixed"
-              className="zsv-table zsv-table-height-320"
-              columns={columns}
-              dataSource={sharedBlockList}
-              rowKey="diskUuid"
-              pagination={false}
-              scroll={{ y: 320 }}
-              size="small"
-            />
-            {showLunIntegrityError && lunIntegrityError && (
-              <div className={styles.lunIntegrityError}>
+            {/* LUN设备表格 */}
+            <div className="flex flex-row gap-2">
+              <div className="mt-[5px] box-border flex h-min w-40 min-w-40 items-center gap-1 text-sm text-neutral-600">
                 {intl.formatMessage({
-                  id: "primaryStorage.register.lun.integrity.error",
-                  defaultMessage:
-                    "The number of LUNs displayed does not match the actual LUN count in the selected SAN storage. Check and try again.",
+                  id: "LunDevice",
+                  defaultMessage: "LUN",
                 })}
               </div>
-            )}
-          </Form.Item>
+              <div className={styles.lunDeviceTable}>
+                <Table
+                  tableLayout="fixed"
+                  className="zsv-table zsv-table-height-320"
+                  columns={columns}
+                  dataSource={sharedBlockList}
+                  rowKey="diskUuid"
+                  pagination={false}
+                  scroll={{ y: 320 }}
+                  size="small"
+                />
+                {showLunIntegrityError && lunIntegrityError && (
+                  <div className={styles.lunIntegrityError}>
+                    {intl.formatMessage({
+                      id: "primaryStorage.register.lun.integrity.error",
+                      defaultMessage: "The number of LUNs displayed does not match the actual LUN count in the selected SAN storage. Check and try again.",
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </FieldStack>
         </Form>
       </div>
     </DialogBase>

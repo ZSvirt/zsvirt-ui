@@ -1,17 +1,16 @@
 import { Input, Textarea } from "@zstack/design";
-import { Form } from "@zstack/zsphere-components";
 import { useValidator } from "@zstack/zsphere-hooks";
 import React from "react";
 import { useIntl } from "react-intl";
 import ReactMarkdown from "react-markdown";
+
+import { TemplateFormItem as Item } from "../template-form-item";
 
 import styles from "./style.module.less";
 
 interface IProps {
   formInstance: any;
 }
-
-const { Item } = Form;
 
 const genDefaultResourceTemplateMessageText = (intl: any) => {
   const L1 =

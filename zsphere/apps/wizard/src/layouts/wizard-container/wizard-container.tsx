@@ -223,15 +223,22 @@ export const WizardContainer: FC<IWizardContainerProps> = () => {
     setSteps(updatedSteps);
   }, [intl, zoneListData, setSteps]);
 
+  const isSubmitting = useRef(false);
   const handleSubmit = useCallback(() => {
-    formRef.current!.submit().then(() => {
-      console.log("formRef.current", formRef.current);
-      setLoading();
-    });
+    if (isSubmitting.current || useWizardStore.getState().loading) {
+      return;
+    }
+    isSubmitting.current = true;
+    void formRef
+      .current!.submit()
+      .then(() => setLoading())
+      .finally(() => {
+        isSubmitting.current = false;
+      });
   }, [setLoading]);
 
   const handleTaskFinished = useCallback(
-    async (actionResult: IActionResult) => {
+    async (actionResult: IActionResult, acceptanceUnknown = false) => {
       setLoading();
       console.log("actionResult in task finished", actionResult);
       if (actionResult.current === actionResult.success) {
@@ -266,6 +273,7 @@ export const WizardContainer: FC<IWizardContainerProps> = () => {
       } else {
         // in this case, the action id should always have a value
         setActionId(actionResult.actionId!);
+        setImageImportAcceptanceUnknown(acceptanceUnknown);
         setShowAlert(true);
       }
     },
@@ -289,6 +297,8 @@ export const WizardContainer: FC<IWizardContainerProps> = () => {
   const [showOperationDetail, setShowOperationDetail] = useState(false);
   const [actionId, setActionId] = useState<string>("");
   const [showAlert, setShowAlert] = useState(false);
+  const [imageImportAcceptanceUnknown, setImageImportAcceptanceUnknown] =
+    useState(false);
   // 状态管理Hook
   const useAddModeState = (list?: any[]) => {
     const initialMode = list && list.length > 0 ? "auto" : "manual";
@@ -461,18 +471,29 @@ export const WizardContainer: FC<IWizardContainerProps> = () => {
             <div className={style["form-inner-container"]}>
               {showAlert && (
                 <Alert
-                  variant="danger"
+                  variant={imageImportAcceptanceUnknown ? "warning" : "danger"}
                   closable
+                  onClose={() => setShowAlert(false)}
                   style={{ margin: "0 0 24px 0" }}
-                  guideAction={{
-                    text: intl.formatMessage({
-                      id: "view.detail",
-                      defaultMessage: "View Details",
-                    }),
-                    onClick: () => setShowOperationDetail(true),
-                  }}
+                  guideAction={
+                    imageImportAcceptanceUnknown
+                      ? undefined
+                      : {
+                          text: intl.formatMessage({
+                            id: "view.detail",
+                            defaultMessage: "View Details",
+                          }),
+                          onClick: () => setShowOperationDetail(true),
+                        }
+                  }
                 >
-                  {steps[currentStep]?.errorMessage}
+                  {imageImportAcceptanceUnknown
+                    ? intl.formatMessage({
+                        id: "wizard.create.image.acceptance.unknown",
+                        defaultMessage:
+                          "Could not confirm that the image import started. Check the task center before trying again.",
+                      })
+                    : steps[currentStep]?.errorMessage}
                 </Alert>
               )}
               {/*总共7步，可以做成配置，但ROI不高，先不管*/}

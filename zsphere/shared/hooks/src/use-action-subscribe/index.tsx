@@ -4,7 +4,18 @@ import { useEffect } from "react";
 import type { Subject } from "rxjs";
 import { filter } from "rxjs/operators";
 
-const useActionSubscribe: (params: IActionSubscribe) => void = ({
+interface IActionSubscribeWithResult extends Omit<
+  IActionSubscribe,
+  "onFinish"
+> {
+  onFinish?: (
+    type: string,
+    isCurrentWindow?: boolean,
+    result?: ActionTaskResult,
+  ) => void;
+}
+
+const useActionSubscribe: (params: IActionSubscribeWithResult) => void = ({
   resourceTypeList = [],
   onProgress,
   onFinish,
@@ -55,7 +66,7 @@ const useActionSubscribe: (params: IActionSubscribe) => void = ({
             onProgress?.(data, isCurrentWindow);
           }
           if (type === "finish") {
-            onFinish?.(data.type!, isCurrentWindow);
+            onFinish?.(data.type!, isCurrentWindow, data);
           }
         },
       );

@@ -19,9 +19,14 @@ const { Item } = Form;
 interface IBasicConfigProps {
   isCreate?: boolean;
   form: any;
+  accountName?: string;
 }
 
-const BasicConfig: React.FC<IBasicConfigProps> = ({ isCreate, form }) => {
+const BasicConfig: React.FC<IBasicConfigProps> = ({
+  isCreate,
+  form,
+  accountName,
+}) => {
   const intl = useIntl();
   const { isRequired, commonNameRules, commonDescriptionRules } =
     useValidator(intl);
@@ -35,13 +40,27 @@ const BasicConfig: React.FC<IBasicConfigProps> = ({ isCreate, form }) => {
         defaultMessage: "Basic Info",
       })}
     >
-      <Item
-        label={intl.formatMessage({ id: "username", defaultMessage: "Username" })}
-        name="name"
-        rules={commonNameRules}
-      >
-        <Input className={styles["width-320"]} />
-      </Item>
+      {isCreate ? (
+        <Item
+          label={intl.formatMessage({
+            id: "username",
+            defaultMessage: "用户名",
+          })}
+          name="name"
+          rules={commonNameRules}
+        >
+          <Input className={styles["width-320"]} />
+        </Item>
+      ) : (
+        <Item
+          label={intl.formatMessage({
+            id: "username",
+            defaultMessage: "用户名",
+          })}
+        >
+          {accountName}
+        </Item>
+      )}
 
       <Item
         label={intl.formatMessage({

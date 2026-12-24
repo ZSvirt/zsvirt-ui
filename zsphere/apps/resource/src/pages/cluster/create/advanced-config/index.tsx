@@ -1,8 +1,12 @@
-import type { Zone as IZone } from "@zstack/zsphere-types/graphql";
-import type { FormInstance } from "antd/es/form";
+import type {
+  Cluster as ICluster,
+  Zone as IZone,
+} from "@zstack/zsphere-types/graphql";
 import React from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
 
+import type { ClusterConfigFormValues } from "../../action/schema";
 import type { ITabsConfigProps } from "../../components";
 import { Title, TabsConfig } from "../../components";
 import HostSetting from "./host-setting";
@@ -13,12 +17,21 @@ import VmSetting from "./vm-setting";
 import style from "./style.module.less";
 
 export interface IProps {
-  form: FormInstance;
+  form: UseFormReturn<ClusterConfigFormValues>;
   selectedList?: IZone[];
   isCreate?: boolean;
+  resource?: (IZone | ICluster) & { __typename?: string };
+  requireDisplayNetworkCidr?: boolean;
+  requireMigrateNetworkCidr?: boolean;
 }
 
-const AdvancedConfig: React.FC<IProps> = ({ form, isCreate }) => {
+const AdvancedConfig: React.FC<IProps> = ({
+  form,
+  isCreate,
+  resource,
+  requireDisplayNetworkCidr,
+  requireMigrateNetworkCidr,
+}) => {
   const intl = useIntl();
 
   const items = React.useMemo<ITabsConfigProps["items"]>(
@@ -30,7 +43,13 @@ const AdvancedConfig: React.FC<IProps> = ({ form, isCreate }) => {
           id: "cluster.network",
           defaultMessage: "Cluster Network",
         }),
-        children: <NetworkSetting form={form} />,
+        children: (
+          <NetworkSetting
+            form={form}
+            requireDisplayNetworkCidr={requireDisplayNetworkCidr}
+            requireMigrateNetworkCidr={requireMigrateNetworkCidr}
+          />
+        ),
       },
       {
         key: "virtualization.cluster.exceedingAllocation",
@@ -39,7 +58,7 @@ const AdvancedConfig: React.FC<IProps> = ({ form, isCreate }) => {
           id: "cluster.exceedingAllocation",
           defaultMessage: "Cluster Overcommit",
         }),
-        children: <ResourceConfig />,
+        children: <ResourceConfig form={form} />,
       },
       {
         key: "virtualization.cluster.host.setting",
@@ -48,7 +67,13 @@ const AdvancedConfig: React.FC<IProps> = ({ form, isCreate }) => {
           id: "virtualization.cluster.host.setting",
           defaultMessage: "Host Settings",
         }),
-        children: <HostSetting form={form} isCreate={isCreate} />,
+        children: (
+          <HostSetting
+            form={form}
+            isCreate={isCreate}
+            resource={isCreate ? resource : undefined}
+          />
+        ),
       },
       {
         key: "virtualization.cluster.vm.setting",
@@ -60,7 +85,14 @@ const AdvancedConfig: React.FC<IProps> = ({ form, isCreate }) => {
         children: <VmSetting form={form} isCreate={isCreate} />,
       },
     ],
-    [intl, form, isCreate],
+    [
+      intl,
+      form,
+      isCreate,
+      resource,
+      requireDisplayNetworkCidr,
+      requireMigrateNetworkCidr,
+    ],
   );
 
   const [activeKey, setActiveKey] = React.useState(items[0].key);

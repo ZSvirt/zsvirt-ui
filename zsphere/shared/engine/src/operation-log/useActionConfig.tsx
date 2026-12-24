@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
 type IKey = 'cancelTask' | 'suspend' | 'goingOn'
 
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'cancelTask',
@@ -54,37 +53,12 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: [],
         activeKeys: ['cancelTask', 'suspend', 'goingOn'],
       },
-      'sub.current': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.current/row': {
-        extraKeys: [],
-        activeKeys: ['cancelTask', 'suspend', 'goingOn'],
-      },
-      'sub.current/toolbar': {
-        extraKeys: [],
-        activeKeys: ['cancelTask', 'suspend', 'goingOn'],
-      },
       'virtualization.main/row': {
         extraKeys: [],
         activeKeys: ['cancelTask', 'suspend', 'goingOn'],
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('operation-log', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

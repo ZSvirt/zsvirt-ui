@@ -4,14 +4,6 @@ import { ActionError } from '@/common/model/action-resp.model'
 import { L3Network } from '@/network-resource/l3-network/l3-network.model'
 import { PortMirrorSession } from '@/network-service/port-mirror-session/port-mirror-session.model'
 
-export enum PortMirrorStateEvent {
-  enable = 'enable',
-  disable = 'disable'
-}
-registerEnumType(PortMirrorStateEvent, {
-  name: 'PortMirrorStateEvent'
-})
-
 export enum PortMirrorState {
   Enabled = 'Enabled',
   Disabled = 'Disabled'

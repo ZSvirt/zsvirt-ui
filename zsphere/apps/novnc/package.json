@@ -11,10 +11,10 @@
     "preview": "rsbuild preview",
     "format": "oxfmt --write src/",
     "lint": "pnpm run lint:ox",
-    "lint:ox": "oxlint -c ../../../../../.oxlintrc.json src",
-    "lint:ox:fix": "oxlint -c ../../../../../.oxlintrc.json src --fix",
+    "lint:ox": "oxlint -c ../../../.oxlintrc.json src",
+    "lint:ox:fix": "oxlint -c ../../../.oxlintrc.json src --fix",
     "lint:json": "pnpm run lint:json:ox",
-    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
+    "lint:json:ox": "mkdir -p ./lint_report && oxlint -c ../../../.oxlintrc.json src --format json > ./lint_report/oxlint.json"
   },
   "dependencies": {
     "@antv/g6": "3.8.1",
@@ -25,6 +25,7 @@
     "@zstack/form": "workspace:*",
     "@zstack/hooks": "workspace:*",
     "@zstack/icon": "workspace:*",
+    "@zstack/zsphere-appearance": "workspace:*",
     "@zstack/zsphere-components": "workspace:*",
     "@zstack/zsphere-config": "workspace:*",
     "@zstack/zsphere-design-biz": "workspace:*",
@@ -53,9 +54,10 @@
     "react-router": "catalog:",
     "single-spa": "catalog:",
     "uuid": "catalog:",
-    "zod": "catalog:",
-    "zsv-core-shell": "workspace:*",
-    "zsv-resource": "workspace:*"
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.2.0"
   },
   "nx": {
     "tags": [

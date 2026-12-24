@@ -1,6 +1,9 @@
 "use client";
 
-import type { NodeApi, NodeRendererProps } from "react-arborist";
+import type {
+  NodeApi,
+  NodeRendererProps as ArboristNodeRendererProps,
+} from "react-arborist";
 
 /**
  * 树节点数据结构
@@ -36,6 +39,8 @@ export interface TreeMoveEvent {
  * @template T 节点附加数据类型
  */
 export interface TreeProps<T = unknown> {
+  /** Stable scope; node identities derive from each node's id. */
+  testId?: string;
   /** 树数据 */
   data: TreeNode<T>[];
   /** 树高度（用于虚拟滚动） */
@@ -147,7 +152,12 @@ export interface TreeSelectProps<T = unknown> {
 }
 
 // 重新导出 react-arborist 类型
-export type { NodeApi, NodeRendererProps };
+export type { NodeApi };
+
+export interface NodeRendererProps<T> extends ArboristNodeRendererProps<T> {
+  /** Node-specific scope supplied by Tree; custom renderers attach action suffixes. */
+  testId?: string;
+}
 
 /**
  * 扩展的节点渲染 Props，包含 Tree 组件注入的额外属性

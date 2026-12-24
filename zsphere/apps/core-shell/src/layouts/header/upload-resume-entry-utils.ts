@@ -16,6 +16,7 @@ const UPLOAD_TYPE_JOB_NAME_MAP: Record<UploadSessionType, string> = {
   image: "APIAddImageMsg",
   storagePackage: "APIUploadSoftwarePackageMsg",
   migrationServicePackage: "APIUploadSoftwarePackageToBackupStorageMsg",
+  platformServicePackage: "APIUploadPlatformServicePackageMsg",
 };
 
 const resolveTime = (time?: string) => {
@@ -57,6 +58,7 @@ export const getHeaderResumableUploadSessions = (sessions: UploadSession[]) =>
     .filter(
       (session) =>
         Boolean(session.longJobUuid) &&
+        session.uploadType !== "platformServicePackage" &&
         session.resumable &&
         CONTINUABLE_UPLOAD_SESSION_STATUSES.includes(session.status),
     )
@@ -64,6 +66,9 @@ export const getHeaderResumableUploadSessions = (sessions: UploadSession[]) =>
       (prev, next) =>
         resolveTime(next.lastOpDate) - resolveTime(prev.lastOpDate),
     );
+
+export const isAutoContinuableUploadSession = (session: UploadSession) =>
+  session.pauseReason !== "USER";
 
 export const getUploadSessionDisplayName = (session: UploadSession) =>
   session.fileName || session.longJobUuid || "-";

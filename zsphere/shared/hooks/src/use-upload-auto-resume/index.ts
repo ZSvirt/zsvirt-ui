@@ -6,10 +6,12 @@ import type {
 import { bus } from "@zstack/zsphere-utils";
 import { useCallback } from "react";
 
+import { removeUploadFileHandle } from "../use-upload-file-handle";
 import {
   UPLOAD_OPERATION_LOG_REFETCH_EVENT,
   getResumableUploadSessions,
   getUploadSessionOffset,
+  type UploadSession,
   updateUploadFileAvailability,
   updateUploadSession,
 } from "../use-upload-session";
@@ -27,6 +29,8 @@ interface UploadAutoResumeOptions {
 }
 
 interface UploadHashCheckResponse {
+  actionId?: string | null;
+  actionName?: string | null;
   artifactUuid?: string | null;
   hash?: string | null;
   imageUploadUrl?: string | null;
@@ -37,6 +41,7 @@ interface UploadHashCheckResponse {
   previousLongJobUuid?: string | null;
   replacedFromLongJobUuid?: string | null;
   rootSessionId?: string | null;
+  jobName?: string | null;
   softwarePackageUploadUrl?: string | null;
   softwarePackageUuid?: string | null;
   status?: string | null;
@@ -53,11 +58,16 @@ interface UploadAutoResumeEntry extends UploadAutoResumeOptions {
 }
 
 interface UploadFileAvailabilityEntry {
+  heartbeatCount: number;
   key: string;
   timer?: ReturnType<typeof setInterval>;
   upload: UploadRecoverableErrorContext["upload"];
   options: UploadAutoResumeOptions;
 }
+
+type UploadAutoResumeRuntimeOptions = UploadAutoResumeOptions & {
+  getUploadTargetTime: (uploadType: UploadTargetTimeType) => Promise<number>;
+};
 
 const UPLOAD_AUTO_RESUME_DELAYS = [
   30 * 1000,
@@ -67,14 +77,24 @@ const UPLOAD_AUTO_RESUME_DELAYS = [
   30 * 60 * 1000,
 ];
 const FILE_AVAILABILITY_HEARTBEAT_INTERVAL = 60 * 1000;
+const ACTIVE_FILE_AVAILABILITY_REFRESH_EVERY = 2;
+const LOCAL_FILE_UNAVAILABLE_ERROR_REASON = "LOCAL_FILE_UNAVAILABLE";
 const BFF_RETRY_PENDING_STATUSES = new Set([
   "WAITING_FOR_FILE",
   "WAITING_FOR_FILE_CHECK",
   "RETRY_WAITING",
   "RETRYING",
 ]);
+const BFF_WAITING_FOR_FILE_STATUS = "WAITING_FOR_FILE";
 const BFF_RECREATED_RUNNING_STATUSES = new Set(["RETRY_READY"]);
+const BFF_RECREATED_RESUMABLE_STATUSES = new Set([
+  ...BFF_RECREATED_RUNNING_STATUSES,
+  ...BFF_RETRY_PENDING_STATUSES,
+]);
 const DEFAULT_FETCH_TIMEOUT = 15 * 1000;
+const ACTIVE_UPLOAD_RESUME_COOLDOWN = 30 * 1000;
+const UPLOAD_LONG_JOB_REPLACED_CODE = "UPLOAD_LONG_JOB_REPLACED";
+export const UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY = 1500;
 export { UPLOAD_OPERATION_LOG_REFETCH_EVENT };
 
 const uploadAutoResumeEntries = new Map<string, UploadAutoResumeEntry>();
@@ -82,8 +102,11 @@ const uploadFileAvailabilityEntries = new Map<
   string,
   UploadFileAvailabilityEntry
 >();
+const activeUploadResumeRequests = new Map<string, Promise<void>>();
+const activeUploadResumeLastAt = new Map<string, number>();
 let onlineListenerRegistered = false;
 let pageLifecycleListenerRegistered = false;
+let uploadOperationLogRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const getUploadAutoResumeDelay = (attempt: number) =>
   UPLOAD_AUTO_RESUME_DELAYS[
@@ -121,6 +144,15 @@ const getCurrentUploadJobId = (
   upload?: UploadRecoverableErrorContext["upload"],
   fallbackJobId?: string,
 ) => upload?.getRealUuid?.() ?? fallbackJobId;
+
+const getReplacedUploadJobId = (
+  error?: Pick<UploadError, "code" | "longJobUuid">,
+) =>
+  error?.code === UPLOAD_LONG_JOB_REPLACED_CODE &&
+  typeof error.longJobUuid === "string" &&
+  error.longJobUuid
+    ? error.longJobUuid
+    : undefined;
 
 const getUploadUrlFromResponse = (response: UploadHashCheckResponse) =>
   response.uploadUrl ??
@@ -194,7 +226,7 @@ async function resolveRecreatedUploadSession({
     const recreatedSession = sessions.find(
       (session) =>
         session.hash === hash &&
-        session.status === "RETRY_READY" &&
+        BFF_RECREATED_RESUMABLE_STATUSES.has(session.status) &&
         (session.longJobUuid === jobId ||
           session.previousLongJobUuid === jobId ||
           session.replacedFromLongJobUuid === jobId),
@@ -298,21 +330,73 @@ const clearEntryFileAvailabilityTimer = (entry: UploadAutoResumeEntry) => {
   }
 };
 
+const isUploadAutoResumeEntryCurrent = (entry: UploadAutoResumeEntry) =>
+  uploadAutoResumeEntries.get(entry.key) === entry;
+
+const isPageVisibleForUploadRefresh = () =>
+  typeof document === "undefined" || document.visibilityState !== "hidden";
+
+const shouldRefreshOperationLogByHeartbeat = (
+  entry: UploadFileAvailabilityEntry,
+) =>
+  entry.heartbeatCount > 0 &&
+  entry.heartbeatCount % ACTIVE_FILE_AVAILABILITY_REFRESH_EVERY === 0 &&
+  isPageVisibleForUploadRefresh();
+
 const reportUploadFileAvailability = (
   longJobUuid: string | undefined,
   fileAvailable: boolean,
 ) => {
   if (!longJobUuid) {
-    return;
+    return Promise.resolve(null);
   }
-  void updateUploadFileAvailability(longJobUuid, fileAvailable).catch(
+  return updateUploadFileAvailability(longJobUuid, fileAvailable).catch(
     () => null,
   );
 };
 
-const notifyOperationLogRefresh = () => {
-  bus.emit("action:refetch:running");
-  bus.emit(UPLOAD_OPERATION_LOG_REFETCH_EVENT);
+export const notifyUploadOperationLogRefresh = (delay = 0) => {
+  if (uploadOperationLogRefreshTimer) {
+    clearTimeout(uploadOperationLogRefreshTimer);
+    uploadOperationLogRefreshTimer = undefined;
+  }
+
+  const refresh = () => {
+    uploadOperationLogRefreshTimer = undefined;
+    bus.emit("action:refetch:running");
+    bus.emit(UPLOAD_OPERATION_LOG_REFETCH_EVENT);
+  };
+
+  if (delay <= 0) {
+    refresh();
+    return;
+  }
+
+  uploadOperationLogRefreshTimer = setTimeout(refresh, delay);
+};
+
+const registerRecreatedUploadActionPolling = (
+  response: Pick<
+    UploadHashCheckResponse,
+    "actionId" | "actionName" | "jobName"
+  >,
+) => {
+  const actionId =
+    typeof response.actionId === "string" && response.actionId
+      ? response.actionId
+      : undefined;
+  if (!actionId) {
+    return;
+  }
+
+  bus.emit(
+    "addAction",
+    actionId,
+    response.actionName || response.jobName || actionId,
+    1,
+    undefined,
+    true,
+  );
 };
 
 const markUploadWaitingForFile = (jobId: string | undefined) => {
@@ -327,6 +411,7 @@ const markUploadWaitingForFile = (jobId: string | undefined) => {
     },
     body: JSON.stringify({
       status: "WAITING_FOR_FILE",
+      retryStatus: "WAITING_FOR_FILE",
       fileAvailable: false,
       fileAvailableUntil: null,
     }),
@@ -346,14 +431,32 @@ const shouldResumeLongJob = (
   response: Pick<UploadHashCheckResponse, "status">,
 ) => !(response.status && BFF_RECREATED_RUNNING_STATUSES.has(response.status));
 
+const shouldResumeActiveLongJob = (
+  response: Pick<
+    UploadSession,
+    "longJobState" | "shouldResumeLongJob" | "status"
+  > | null,
+) => {
+  if (!response) {
+    return false;
+  }
+  if (response.shouldResumeLongJob) {
+    return true;
+  }
+  return (
+    response.status === "UPLOADING" &&
+    response.longJobState?.toUpperCase() === "SUSPENDED"
+  );
+};
+
 const startFileAvailabilityHeartbeat = (entry: UploadAutoResumeEntry) => {
   clearEntryFileAvailabilityTimer(entry);
   if (!entry.jobId) {
     return;
   }
-  reportUploadFileAvailability(entry.jobId, true);
+  void reportUploadFileAvailability(entry.jobId, true);
   entry.fileAvailabilityTimer = setInterval(() => {
-    reportUploadFileAvailability(entry.jobId, true);
+    void reportUploadFileAvailability(entry.jobId, true);
   }, FILE_AVAILABILITY_HEARTBEAT_INTERVAL);
 };
 
@@ -365,6 +468,10 @@ const clearUploadFileAvailabilityEntry = (
   }
   if (entry.timer) {
     clearInterval(entry.timer);
+  }
+  const jobId = getCurrentUploadJobId(entry.upload, entry.options.jobId);
+  if (jobId && !activeUploadResumeRequests.has(jobId)) {
+    activeUploadResumeLastAt.delete(jobId);
   }
 };
 
@@ -385,8 +492,75 @@ const stopActiveFileAvailabilityHeartbeat = (
   });
 };
 
-const startActiveFileAvailabilityHeartbeat = (
+const markUploadLocalFileUnavailable = (
   options: UploadAutoResumeOptions,
+  upload: UploadRecoverableErrorContext["upload"],
+) => {
+  const jobId = getCurrentUploadJobId(upload, options.jobId);
+  if (!jobId) {
+    return;
+  }
+
+  void updateUploadSession(jobId, {
+    status: "WAITING_FOR_FILE",
+    retryStatus: "WAITING_FOR_FILE",
+    fileAvailable: false,
+    fileAvailableUntil: null,
+    nextRetryAt: null,
+    errorReason: LOCAL_FILE_UNAVAILABLE_ERROR_REASON,
+  })
+    .catch(() => reportUploadFileAvailability(jobId, false))
+    .finally(() => {
+      notifyUploadOperationLogRefresh();
+    });
+};
+
+const resumeActiveUploadFromServerOffset = (
+  options: UploadAutoResumeRuntimeOptions,
+  upload: UploadRecoverableErrorContext["upload"],
+) => {
+  const jobId = getCurrentUploadJobId(upload, options.jobId);
+  if (!jobId || typeof fetch === "undefined") {
+    return;
+  }
+  if (activeUploadResumeRequests.has(jobId)) {
+    return;
+  }
+
+  const now = Date.now();
+  const lastResumeAt = activeUploadResumeLastAt.get(jobId) ?? 0;
+  if (now - lastResumeAt < ACTIVE_UPLOAD_RESUME_COOLDOWN) {
+    return;
+  }
+
+  const key = getUploadAutoResumeKey({ ...options, jobId });
+  const existingEntry = uploadAutoResumeEntries.get(key);
+  const entry: UploadAutoResumeEntry = existingEntry ?? {
+    ...options,
+    attempt: 0,
+    jobId,
+    key,
+    upload,
+  };
+
+  entry.upload = upload;
+  entry.jobId = jobId;
+  entry.hashCheckPath = options.hashCheckPath;
+  entry.getUploadTargetTime = options.getUploadTargetTime;
+  uploadAutoResumeEntries.set(key, entry);
+  activeUploadResumeLastAt.set(jobId, now);
+
+  const request = resumeUpload(entry).finally(() => {
+    activeUploadResumeRequests.delete(jobId);
+    if (!uploadFileAvailabilityEntries.has(key)) {
+      activeUploadResumeLastAt.delete(jobId);
+    }
+  });
+  activeUploadResumeRequests.set(jobId, request);
+};
+
+const startActiveFileAvailabilityHeartbeat = (
+  options: UploadAutoResumeRuntimeOptions,
   upload: UploadRecoverableErrorContext["upload"],
 ) => {
   const jobId = getCurrentUploadJobId(upload, options.jobId);
@@ -397,17 +571,36 @@ const startActiveFileAvailabilityHeartbeat = (
   stopActiveFileAvailabilityHeartbeat(options, upload);
   const key = getUploadAutoResumeKey({ ...options, jobId });
   const entry: UploadFileAvailabilityEntry = {
+    heartbeatCount: 0,
     key,
     options: { ...options, jobId },
     upload,
   };
+  const handleFileAvailabilityResponse = (
+    response: Awaited<ReturnType<typeof reportUploadFileAvailability>>,
+  ) => {
+    if (response) {
+      entry.heartbeatCount += 1;
+    }
+    if (shouldResumeActiveLongJob(response)) {
+      resumeActiveUploadFromServerOffset(options, upload);
+    }
+    if (
+      response?.shouldRefreshOperationLog ||
+      shouldRefreshOperationLogByHeartbeat(entry)
+    ) {
+      notifyUploadOperationLogRefresh();
+    }
+  };
   ensurePageLifecycleListener();
-  reportUploadFileAvailability(jobId, true);
+  void reportUploadFileAvailability(jobId, true).then(
+    handleFileAvailabilityResponse,
+  );
   entry.timer = setInterval(() => {
-    reportUploadFileAvailability(
+    void reportUploadFileAvailability(
       getCurrentUploadJobId(entry.upload, entry.options.jobId),
       true,
-    );
+    ).then(handleFileAvailabilityResponse);
   }, FILE_AVAILABILITY_HEARTBEAT_INTERVAL);
   uploadFileAvailabilityEntries.set(key, entry);
 };
@@ -434,14 +627,58 @@ async function resumeUpload(entry: UploadAutoResumeEntry): Promise<void> {
 
   try {
     const hashCheckResponse = await resolveUploadAutoResumeCheck(entry);
+    if (!isUploadAutoResumeEntryCurrent(entry)) {
+      return;
+    }
     const jobId = hashCheckResponse.longJobUuid ?? entry.jobId;
     assertUploadLongJobMatches(hashCheckResponse, entry.jobId);
     const offset = resolveUploadHashCheckOffset(hashCheckResponse);
+
+    if (hashCheckResponse.status === BFF_WAITING_FOR_FILE_STATUS && jobId) {
+      await updateUploadFileAvailability(jobId, true).catch(() => null);
+      if (!isUploadAutoResumeEntryCurrent(entry)) {
+        return;
+      }
+      if (shouldResumeLongJob(hashCheckResponse)) {
+        await fetchJson(`/api/resumelongjob/${jobId}`).catch(() => null);
+      }
+      if (!isUploadAutoResumeEntryCurrent(entry)) {
+        return;
+      }
+
+      const targetUploadTime = await entry.getUploadTargetTime(
+        entry.uploadType,
+      );
+      if (!isUploadAutoResumeEntryCurrent(entry)) {
+        return;
+      }
+      entry.upload.setTargetUploadTime(targetUploadTime);
+      await updateUploadSession(jobId, {
+        status: "UPLOADING",
+        retryStatus: "UPLOADING",
+        offset,
+      }).catch(() => null);
+      if (!isUploadAutoResumeEntryCurrent(entry)) {
+        return;
+      }
+      cancelUploadAutoResume(entry.key);
+      entry.upload.resume(offset);
+      notifyUploadOperationLogRefresh(
+        UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY,
+      );
+      return;
+    }
 
     if (
       hashCheckResponse.status &&
       BFF_RETRY_PENDING_STATUSES.has(hashCheckResponse.status)
     ) {
+      if (jobId) {
+        entry.jobId = jobId;
+      }
+      if (!isUploadAutoResumeEntryCurrent(entry)) {
+        return;
+      }
       startFileAvailabilityHeartbeat(entry);
       scheduleUploadAutoResume(
         entry,
@@ -463,26 +700,39 @@ async function resumeUpload(entry: UploadAutoResumeEntry): Promise<void> {
         uploadType: entry.uploadType,
         uploadUrl,
       });
-      notifyOperationLogRefresh();
+      registerRecreatedUploadActionPolling(hashCheckResponse);
+      notifyUploadOperationLogRefresh(
+        UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY,
+      );
       entry.jobId = jobId;
     }
 
     if (jobId && shouldResumeLongJob(hashCheckResponse)) {
       await fetchJson(`/api/resumelongjob/${jobId}`).catch(() => null);
+      if (!isUploadAutoResumeEntryCurrent(entry)) {
+        return;
+      }
     }
 
     const targetUploadTime = await entry.getUploadTargetTime(entry.uploadType);
+    if (!isUploadAutoResumeEntryCurrent(entry)) {
+      return;
+    }
     entry.upload.setTargetUploadTime(targetUploadTime);
     if (jobId) {
       void updateUploadSession(jobId, {
         status: "UPLOADING",
+        retryStatus: "UPLOADING",
         offset,
       }).catch(() => null);
     }
-    entry.upload.resume(offset);
     cancelUploadAutoResume(entry.key);
+    entry.upload.resume(offset);
+    notifyUploadOperationLogRefresh(UPLOAD_OPERATION_LOG_RESUME_REFRESH_DELAY);
   } catch {
-    scheduleUploadAutoResume(entry);
+    if (isUploadAutoResumeEntryCurrent(entry)) {
+      scheduleUploadAutoResume(entry);
+    }
   }
 }
 
@@ -531,6 +781,7 @@ function registerUploadAutoResume(
     getUploadTargetTime: (uploadType: UploadTargetTimeType) => Promise<number>;
   },
   context: UploadRecoverableErrorContext,
+  delayOverride?: number,
 ) {
   if (!isUploadAutoResumeError(context.error)) {
     return;
@@ -546,7 +797,7 @@ function registerUploadAutoResume(
     existingEntry.hashCheckPath = options.hashCheckPath;
     existingEntry.getUploadTargetTime = options.getUploadTargetTime;
     startFileAvailabilityHeartbeat(existingEntry);
-    scheduleUploadAutoResume(existingEntry);
+    scheduleUploadAutoResume(existingEntry, delayOverride);
     return;
   }
 
@@ -558,7 +809,7 @@ function registerUploadAutoResume(
   };
   uploadAutoResumeEntries.set(key, entry);
   startFileAvailabilityHeartbeat(entry);
-  scheduleUploadAutoResume(entry);
+  scheduleUploadAutoResume(entry, delayOverride);
 }
 
 export default function useUploadAutoResume() {
@@ -571,11 +822,43 @@ export default function useUploadAutoResume() {
       return {
         fileHash: options.hash,
         onLaunch: (context) => {
-          startActiveFileAvailabilityHeartbeat(options, context.upload);
+          startActiveFileAvailabilityHeartbeat(
+            { ...options, getUploadTargetTime },
+            context.upload,
+          );
         },
         onRecoverableUploadError: (context) => {
           const jobId = getCurrentUploadJobId(context.upload, options.jobId);
+          const currentKey = getUploadAutoResumeKey({ ...options, jobId });
+          const replacedJobId = getReplacedUploadJobId(context.error);
           stopActiveFileAvailabilityHeartbeat(options, context.upload);
+          if (context.error.localFileUnavailable) {
+            cancelUploadAutoResume(key);
+            if (currentKey !== key) {
+              cancelUploadAutoResume(currentKey);
+            }
+            void removeUploadFileHandle(options.hash).catch(() => null);
+            markUploadLocalFileUnavailable(options, context.upload);
+            return;
+          }
+
+          if (replacedJobId) {
+            const replacedKey = getUploadAutoResumeKey({
+              ...options,
+              jobId: replacedJobId,
+            });
+            cancelUploadAutoResume(key);
+            if (currentKey !== key && currentKey !== replacedKey) {
+              cancelUploadAutoResume(currentKey);
+            }
+            registerUploadAutoResume(
+              { ...options, getUploadTargetTime, jobId: replacedJobId },
+              context,
+              0,
+            );
+            return;
+          }
+
           registerUploadAutoResume(
             { ...options, getUploadTargetTime, jobId },
             context,
@@ -604,7 +887,8 @@ export default function useUploadAutoResume() {
           if (currentKey !== key) {
             cancelUploadAutoResume(currentKey);
           }
-          reportUploadFileAvailability(jobId, false);
+          void reportUploadFileAvailability(jobId, false);
+          void removeUploadFileHandle(options.hash).catch(() => null);
         },
         onComplete: (context) => {
           const jobId = getCurrentUploadJobId(context.upload, options.jobId);
@@ -617,6 +901,7 @@ export default function useUploadAutoResume() {
           void updateUploadSession(jobId, {
             status: "COMPLETED",
           }).catch(() => null);
+          void removeUploadFileHandle(options.hash).catch(() => null);
         },
       };
     },

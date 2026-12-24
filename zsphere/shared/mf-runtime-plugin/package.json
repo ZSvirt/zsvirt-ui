@@ -22,6 +22,10 @@
     "./retry": {
       "types": "./dist/runtime-plugin/retry.d.ts",
       "import": "./dist/runtime-plugin/retry.js"
+    },
+    "./resource-cors": {
+      "types": "./dist/runtime-plugin/resource-cors.d.ts",
+      "import": "./dist/runtime-plugin/resource-cors.js"
     }
   },
   "scripts": {
@@ -44,7 +48,7 @@
   "peerDependencies": {
     "react": ">=16.9.0",
     "react-dom": ">=16.9.0",
-    "react-intl": ">=6.0.0"
+    "react-intl": "^6.7.0"
   },
   "nx": {
     "tags": [

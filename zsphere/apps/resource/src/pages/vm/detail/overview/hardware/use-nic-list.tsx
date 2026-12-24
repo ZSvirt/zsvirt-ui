@@ -3,8 +3,7 @@ import { Text, Tooltip } from "@zstack/design";
 import { Constant, ItemList, ResourceName } from "@zstack/zsphere-components";
 import { ConstantEnum } from "@zstack/zsphere-constant";
 import { Illustration } from "@zstack/zsphere-illustration";
-import { Op } from "@zstack/zsphere-types";
-import { LeftNavType } from "@zstack/zsphere-types";
+import { LeftNavType, Op } from "@zstack/zsphere-types";
 import type {
   ResourceConfigInPage as IResourceConfigInPage,
   VmInstance as IVM,
@@ -18,6 +17,8 @@ import {
 import { partition, get, orderBy, compact, isNil } from "lodash-es";
 import React, { useCallback, useMemo } from "react";
 import { useIntl } from "react-intl";
+
+import { getVmPortGroupLink } from "../vm-port-group-link";
 
 import style from "../style.module.less";
 
@@ -83,7 +84,6 @@ const QUERY_VM_NIC_LIST = gql`
           inboundBandwidth
           outboundBandwidth
         }
-        isBindPortMirrorSession
         resourceConfig {
           nicMultiQueueNum
         }
@@ -281,6 +281,14 @@ export const useVmNicList: any = (
         },
       );
 
+      const network = nic.l3Network;
+      const portGroupLink = (
+        <ResourceName
+          value={network?.name ?? nic.l3NetworkUuid ?? undefined}
+          link={getVmPortGroupLink(network)}
+        />
+      );
+
       return {
         label: (
           <>
@@ -291,15 +299,7 @@ export const useVmNicList: any = (
         ),
         value: (
           <div className="flex items-center gap-2">
-            <ResourceName
-              value={nic.l3Network?.name}
-              link={{
-                leftnav: LeftNavType.Network,
-                uuid: nic.l3Network?.uuid,
-                to: "/l3-network",
-                microAppName: "virtualization-resource",
-              }}
-            />
+            {portGroupLink}
             <span className={style.split}>|</span>
             <Constant value={stateMap[nic.state as "enable"]} />
           </div>
@@ -314,17 +314,7 @@ export const useVmNicList: any = (
               id: "port.group",
               defaultMessage: "Port Group",
             }),
-            value: (
-              <ResourceName
-                value={nic.l3Network?.name}
-                link={{
-                  leftnav: LeftNavType.Network,
-                  uuid: nic.l3Network?.uuid,
-                  to: "/l3-network",
-                  microAppName: "virtualization-resource",
-                }}
-              />
-            ),
+            value: portGroupLink,
           },
           {
             label: intl.formatMessage({

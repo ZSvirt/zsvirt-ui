@@ -1,11 +1,5 @@
-import { UsbDeviceState, VmInstanceState } from "@zstack/zsphere-types";
-import type {
-  UsbDevice as IUsbDevice,
-  VmInstance as IVM,
-} from "@zstack/zsphere-types/graphql";
-
-export const vmNotInCdpTask = (selectedList: IUsbDevice[], vm: IVM) =>
-  vm?.state !== VmInstanceState?.VolumeRecovering;
+import { UsbDeviceState } from "@zstack/zsphere-types";
+import type { UsbDevice as IUsbDevice } from "@zstack/zsphere-types/graphql";
 // 单选
 export const verifySingleSelect = (selectedList: IUsbDevice[]) => {
   return selectedList.length === 1;

@@ -28,36 +28,12 @@ export default () => {
 
   return useColumnConfig<Bond>([
     {
-      key: "host",
-      render: ({ host }) => (
-        <ResourceName
-          value={host?.name}
-          link={{
-            to: `/host`,
-            microAppName: "virtualization-resource",
-            uuid: host?.uuid,
-            leftnav: LeftNavType.ClusterHost,
-            keepState: false,
-          }}
-        />
-      ),
-    },
-    {
       key: "speed",
       title: intl.formatMessage({
         id: "virtualization.bond.speed",
         defaultMessage: "Bond Speed",
       }),
       formatter: (bond) => formatSpeed(bond.speed),
-    },
-    {
-      key: "bondCompose",
-      formatter: (value) =>
-        value.slaves?.map((slave) => slave.interfaceName)?.join(","),
-    },
-    {
-      key: "xmitHashPolicy",
-      formatter: ({ xmitHashPolicy }) => xmitHashPolicy,
     },
     {
       key: "vswitch",

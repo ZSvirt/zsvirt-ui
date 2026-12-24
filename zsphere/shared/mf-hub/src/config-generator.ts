@@ -36,6 +36,51 @@ export const getRemotes = (
   return undefined;
 };
 
+/**
+ * Return every Remote reachable from an application, including Remotes loaded
+ * by another Remote. Cycles are valid in the current graph, so the root is
+ * marked visited before traversal.
+ */
+export const getTransitiveRemoteAppNames = (appName: string): string[] => {
+  const root = typedMfConfig.apps[appName];
+  const visited = new Set([appName]);
+  const pending = [...(root.remotes ?? [])];
+  const result: string[] = [];
+
+  while (pending.length > 0) {
+    const remoteAppName = pending.shift();
+    if (!remoteAppName || visited.has(remoteAppName)) {
+      continue;
+    }
+
+    const remoteApp = typedMfConfig.apps[remoteAppName];
+    if (!remoteApp) {
+      throw new Error(
+        `Unknown Module Federation remote ${remoteAppName} from ${appName}`,
+      );
+    }
+
+    visited.add(remoteAppName);
+    result.push(remoteAppName);
+    pending.push(...(remoteApp.remotes ?? []));
+  }
+
+  return result;
+};
+
+export const getRemoteResourceOrigins = (
+  appName: string,
+  nodeEnv?: string,
+): string[] => {
+  const origins = getTransitiveRemoteAppNames(appName)
+    .map((remoteAppName) => getRemote(remoteAppName, nodeEnv))
+    .map((remote) => remote.slice(remote.indexOf("@") + 1))
+    .filter((url) => /^https?:/.test(url))
+    .map((url) => new URL(url).origin);
+
+  return Array.from(new Set(origins));
+};
+
 export const getMfConfig = (appName: string, nodeEnv?: string) => {
   return {
     name: typedMfConfig.apps[appName].mfName,
@@ -46,6 +91,7 @@ export const getMfConfig = (appName: string, nodeEnv?: string) => {
     },
     remotes: getRemotes(appName, nodeEnv),
     runtimePlugins: [
+      "@zstack/zsphere-mf-runtime-plugin/resource-cors",
       "@zstack/zsphere-mf-runtime-plugin/shared-strategy",
       "@zstack/zsphere-mf-runtime-plugin/fallback",
       "@zstack/zsphere-mf-runtime-plugin/retry",

@@ -7,6 +7,7 @@ import { GetPrometheusMetricLabelValueAction } from '@/api/zstack/GetPrometheusM
 import { ActionService } from '@/base/action-service'
 
 import { ZWatchAlarmQueryService } from './zwatch-alarm-query/zwatch-alarm-query.service'
+import type { QueryMetricLabelListArgs } from './zwatch.alarm.model'
 
 @Injectable()
 export class ZWatchAlarmService extends ActionService {
@@ -21,12 +22,17 @@ export class ZWatchAlarmService extends ActionService {
     return await this.zwatchAlarmQueryService.queryZWatchAlarm(params)
   }
 
-  async queryMetricLabelList(params) {
+  async queryMetricLabelList(params: QueryMetricLabelListArgs) {
+    const filterLabel = params.filterLabels?.trim()
+    const actionParams = {
+      ...params,
+      filterLabels: filterLabel ? [filterLabel] : []
+    }
     // getPrometheusMetricLabelValueAction 接口无法多 labelName 分组，所以做一个限定
     // getMetricLabelValueAction 接口在某些场景下，获取不全
     if (params?.labelNames?.length === 1) {
       const labelName = params?.labelNames?.[0]
-      const res = await this.getPrometheusMetricLabelValueAction.call(params)
+      const res = await this.getPrometheusMetricLabelValueAction.call(actionParams)
       const {
         labelValues: { [labelName]: labels = [] }
       } = res ?? {}
@@ -36,6 +42,6 @@ export class ZWatchAlarmService extends ActionService {
         })
       }
     }
-    return await this.getMetricLabelValueAction.call(params)
+    return await this.getMetricLabelValueAction.call(actionParams)
   }
 }

@@ -5,8 +5,6 @@ import { TableList } from "@zstack/zsphere-components";
 import { useActionSubscribe } from "@zstack/zsphere-hooks";
 import type { Volume as IVolume } from "@zstack/zsphere-types/graphql";
 import React, { useState } from "react";
-import { useIntl } from "react-intl";
-import ReactMarkdown from "react-markdown";
 
 import useActionConfig from "../config/useActionConfig";
 import useColumnConfig from "../config/useColumnConfig";
@@ -34,6 +32,7 @@ const QUERY_VOLUME_LIST = gql`
     isHaveSnapshot
     lastOpDate
     isShareable
+    encrypted
     volumeQos
     backupTaskType
     backupStatus
@@ -79,6 +78,9 @@ const QUERY_VOLUME_LIST = gql`
       uuid
       state
       type
+      encrypted
+      hasEncryptionResource
+      keyLastOpDate
       zoneUuid
       hypervisorType
       clusterUuid
@@ -168,8 +170,6 @@ const VolumePlainList: React.FC<IVolumePlainListProps> = ({
   queryConfig,
   ...props
 }) => {
-  const intl = useIntl();
-
   const defaultQueryConfig = useQueryConfig({
     view: props.view,
     defaultQuery: props.defaultQuery,
@@ -213,22 +213,6 @@ const VolumePlainList: React.FC<IVolumePlainListProps> = ({
       type="Volume"
       resource="volume"
       toolbar={_toolbar}
-      toolbarHandleTooltip={
-        props.view === "main" && (
-          <ReactMarkdown>
-            {intl.formatMessage({
-              id: "volume.list.tooltip",
-              defaultMessage: `### Volume
-1. To attach a VirtIO volume to a virtual machine, make sure that a VirtIO driver is installed on the virtual machine.
-
-  - Mainstream Linux distributions such as CentOS 6 and CentOS 7 are integrated with VirtIO drivers. Therefore, you do not need to install them again.
-  - For Windows-based virtual machines, you need to install VirtIO drivers manually by installing GuestTools on the VM details page.
-2. When you create a volume, if you did not select a primary storage or attach the volume to a virtual machine, this volume will be uninstantiated.
-3. You can attach up to 24 data volumes to a virtual machine.`,
-            })}
-          </ReactMarkdown>
-        )
-      }
       {...props}
     />
   );

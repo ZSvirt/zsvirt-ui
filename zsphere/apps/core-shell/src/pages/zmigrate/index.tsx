@@ -1,24 +1,21 @@
 import { loadMicroApp, MicroApp as MicroAppType } from "@zstack/qiankun";
 import { usePlatformStore } from "@zstack/zsphere-platform-store";
-import { getLocaleFromStorage } from "@zstack/zsphere-utils";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useIntl } from "react-intl";
 import { useLocation, useNavigate } from "react-router";
 
 import Loader from "../../loader/index";
+import { getZsvCompanionLocale } from "../../utils/locale-mode";
 import { useRefreshZMigrateRuntime } from "../../utils/use-get-zmigrate";
-import {
-  ServiceUnavailable,
-  MountFailed,
-  VddkRequired,
-} from "../exception/zmigrate";
+import { ServiceUnavailable, MountFailed, VddkRequired } from "../exception/zmigrate";
+import { useZmigrate } from "./use-zmigrate";
+import { useZMigrateAccessGuard } from "./vddk-guard";
 import {
   createMountWatchdog,
   MOUNT_HARD_TIMEOUT_MS,
   MOUNT_SLOW_WARNING_MS,
   type MountWatchdog,
 } from "./mount-watchdog";
-import { useZmigrate } from "./use-zmigrate";
-import { useVddkGuard } from "./vddk-guard";
 import {
   createNotFoundTolerantRemoveChild,
   removeZmigrateBodyNode,
@@ -59,11 +56,15 @@ function isZMigrateConfigReady(
  * 完整集成：DOM proxy, title proxy, route sync, exception handling
  */
 export const Zmigrate = () => {
+  const builtInLocale = getZsvCompanionLocale(useIntl().locale);
+  const builtInLocaleRef = useRef(builtInLocale);
+  builtInLocaleRef.current = builtInLocale;
   const microAppRef = useRef<MicroAppType>();
   const [qiankunLoading, setQiankunLoading] = useState(true);
   const isMountedRef = useRef(false);
   const isMountingRef = useRef(false);
   const cleanupTimeoutRef = useRef<any>();
+  const startTimeoutRef = useRef<any>();
   const proxyRef = useRef<any>(null);
   const originalMethodsRef = useRef<any>(null);
   const mountWatchdogRef = useRef<MountWatchdog>();
@@ -74,24 +75,29 @@ export const Zmigrate = () => {
     guardedRemoveChild: typeof HTMLBodyElement.prototype.removeChild;
   } | null>(null);
   const previousPathnameRef = useRef<string>("");
+  const startGenerationRef = useRef(0);
+  const canStartMicroAppRef = useRef(false);
 
   const [currentZMigrate] = usePlatformStore((state) => [
     state.currentZMigrate,
   ]);
   const refreshZMigrateRuntime = useRefreshZMigrateRuntime();
 
-  const { loading, exception, setMountFailed, verify } = useZmigrate();
-  const { state: vddkGuardState, retry: retryVddkGuard } = useVddkGuard();
+  const { state: accessGuardState, retry: retryAccessGuard } =
+    useZMigrateAccessGuard();
+  const accessReady = accessGuardState === "ready";
+  const accessReadyRef = useRef(accessReady);
+  accessReadyRef.current = accessReady;
+  const { loading, exception, setMountFailed, verify } =
+    useZmigrate(accessReady);
 
   const location = useLocation();
   const navigate = useNavigate();
   const { pathname } = location;
 
   const isZmigratePath = pathname.startsWith("/zmigrate");
-  const handleUploadVddk = useCallback(() => {
-    navigate(
-      "/virtualization-monitoring-om/migration-service?action=upload-vddk",
-    );
+  const handleGoToMigrationService = useCallback(() => {
+    navigate("/virtualization-monitoring-om/migration-service?tab=overview");
   }, [navigate]);
 
   // 初始化 previousPathnameRef，避免刷新时误判
@@ -410,7 +416,13 @@ export const Zmigrate = () => {
 
   // 清理微应用
   const cleanupMicroApp = useCallback(async () => {
+    startGenerationRef.current += 1;
+
     // 清理所有超时
+    if (startTimeoutRef.current) {
+      clearTimeout(startTimeoutRef.current);
+      startTimeoutRef.current = undefined;
+    }
     if (cleanupTimeoutRef.current) {
       clearTimeout(cleanupTimeoutRef.current);
       cleanupTimeoutRef.current = undefined;
@@ -469,7 +481,7 @@ export const Zmigrate = () => {
 
   // 启动微应用 — 使用 ref 读取最新值，保持引用稳定
   const startMicroApp = useCallback(async () => {
-    if (vddkGuardState !== "ready") {
+    if (!accessReadyRef.current || !canStartMicroAppRef.current) {
       return;
     }
     if (isMountedRef.current || isMountingRef.current) {
@@ -478,6 +490,11 @@ export const Zmigrate = () => {
     }
 
     isMountingRef.current = true;
+    const startGeneration = ++startGenerationRef.current;
+    const isCurrentStart = () =>
+      startGeneration === startGenerationRef.current &&
+      accessReadyRef.current &&
+      canStartMicroAppRef.current;
 
     // 等待容器准备就绪
     const waitForContainer = (): Promise<Element> => {
@@ -492,6 +509,10 @@ export const Zmigrate = () => {
         let retryCount = 0;
         const maxRetries = 20;
         const checkContainer = () => {
+          if (!isCurrentStart()) {
+            reject(new Error("Zmigrate start cancelled"));
+            return;
+          }
           const container = document.querySelector(`#${CONTAINER_ID}`);
           if (container) {
             resolve(container);
@@ -516,6 +537,9 @@ export const Zmigrate = () => {
       const refreshedZMigrate = await refreshZMigrateRuntime(
         "before-mount-zmigrate",
       );
+      if (!isCurrentStart()) {
+        return;
+      }
       if (refreshedZMigrate) {
         currentZMigrateRef.current = refreshedZMigrate;
       }
@@ -531,6 +555,9 @@ export const Zmigrate = () => {
 
       // 等待容器准备就绪
       await waitForContainer();
+      if (!isCurrentStart()) {
+        return;
+      }
 
       // 使用 ref 读取最新 pathname
       const currentPathname = locationRef.current.pathname;
@@ -539,7 +566,7 @@ export const Zmigrate = () => {
         : "/";
       previousPathnameRef.current = currentPathname;
 
-      microAppRef.current = loadMicroApp(
+      const microApp = loadMicroApp(
         {
           name: ZMIGRATE_QIANKUN_NAME,
           entry: ZMIGRATE_ENTRY,
@@ -556,14 +583,10 @@ export const Zmigrate = () => {
             pathname: currentPathname,
             relativePath: relativePath,
             getPropsFromMaster: () => {
-              // 与 toggle-language 写入的 key 对齐（umi_locale），
-              // 兼容历史上可能存在的 locale key
-              const locale =
-                getLocaleFromStorage() || localStorage.getItem("locale");
               const storeValue = currentZMigrateRef.current ?? {};
 
               return {
-                locale,
+                locale: builtInLocaleRef.current,
                 currentZMigrate: storeValue,
               };
             },
@@ -589,17 +612,19 @@ export const Zmigrate = () => {
         },
         {},
       );
+      microAppRef.current = microApp;
 
-      // 冷缓存下 Module Federation 资源加载可能超过 30 秒：先告警，
-      // 仅在达到硬超时后才进入挂载失败页。
+      // 冷缓存加载先告警，仅当前挂载达到硬超时才进入失败页。
       mountWatchdogRef.current = createMountWatchdog({
         onSlow: () => {
+          if (!isCurrentStart()) return;
           console.warn("Zmigrate micro app mount is slow; still waiting", {
             warningMs: MOUNT_SLOW_WARNING_MS,
             hardTimeoutMs: MOUNT_HARD_TIMEOUT_MS,
           });
         },
         onTimeout: () => {
+          if (!isCurrentStart()) return;
           console.error("Zmigrate micro app mount exceeded hard timeout", {
             hardTimeoutMs: MOUNT_HARD_TIMEOUT_MS,
           });
@@ -610,7 +635,25 @@ export const Zmigrate = () => {
       });
 
       // 等待微应用挂载完成
-      await microAppRef.current.mountPromise;
+      await microApp.mountPromise;
+
+      if (!isCurrentStart()) {
+        try {
+          if (microApp.getStatus() === "MOUNTED") {
+            await microApp.unmount();
+          }
+        } catch (error) {
+          console.warn(
+            "Failed to unmount cancelled zmigrate micro app:",
+            error,
+          );
+        } finally {
+          if (microAppRef.current === microApp) {
+            microAppRef.current = undefined;
+          }
+        }
+        return;
+      }
 
       // qiankun 会 patch HTMLBodyElement.prototype.removeChild；
       // 这里在它完成 patch 后增加 NotFoundError 兜底。
@@ -620,7 +663,11 @@ export const Zmigrate = () => {
       mountWatchdogRef.current = undefined;
 
       // 防止竞态：如果超时回调已经触发了 cleanup，则不再继续
-      if (!microAppRef.current || !isMountingRef.current) {
+      if (
+        microAppRef.current !== microApp ||
+        !isMountingRef.current ||
+        !isCurrentStart()
+      ) {
         return;
       }
 
@@ -630,6 +677,7 @@ export const Zmigrate = () => {
       cleanupTimeoutRef.current = setTimeout(() => {
         cleanupTimeoutRef.current = undefined;
         if (
+          isCurrentStart() &&
           microAppRef.current &&
           isMountedRef.current &&
           locationRef.current.pathname.startsWith(ZMIGRATE_BASE)
@@ -642,6 +690,9 @@ export const Zmigrate = () => {
       isMountingRef.current = false;
       setQiankunLoading(false);
     } catch (error) {
+      if (!isCurrentStart()) {
+        return;
+      }
       console.error("Failed to mount zmigrate micro app:", error);
 
       mountWatchdogRef.current?.cancel();
@@ -658,7 +709,6 @@ export const Zmigrate = () => {
     cleanupMicroApp,
     refreshZMigrateRuntime,
     setMountFailed,
-    vddkGuardState,
   ]);
 
   // ========================
@@ -718,36 +768,38 @@ export const Zmigrate = () => {
   // 如果在数据就绪前启动子应用，useMasterZMigrateConfig 会因轮询
   // 超时而报错。因此必须等 config 完整后再 startMicroApp。
   const configReady = isZMigrateConfigReady(currentZMigrate);
+  const canStartMicroApp = accessReady && !loading && !exception && configReady;
+  canStartMicroAppRef.current = canStartMicroApp;
 
   useEffect(() => {
-    if (loading || exception || vddkGuardState !== "ready") {
-      if (isMountedRef.current) {
-        cleanupMicroApp();
+    if (!canStartMicroApp) {
+      if (
+        isMountedRef.current ||
+        isMountingRef.current ||
+        microAppRef.current
+      ) {
+        void cleanupMicroApp();
       }
       setQiankunLoading(false);
       return;
     }
 
-    // 等待 currentZMigrate 数据就绪后再启动子应用
-    if (!configReady) {
-      return;
-    }
-
     if (!isMountedRef.current) {
       cleanupMicroApp().then(() => {
-        setTimeout(() => {
+        const scheduledGeneration = startGenerationRef.current;
+        startTimeoutRef.current = setTimeout(() => {
+          startTimeoutRef.current = undefined;
+          if (
+            scheduledGeneration !== startGenerationRef.current ||
+            !canStartMicroAppRef.current
+          ) {
+            return;
+          }
           startMicroApp();
         }, 200);
       });
     }
-  }, [
-    loading,
-    exception,
-    vddkGuardState,
-    configReady,
-    cleanupMicroApp,
-    startMicroApp,
-  ]);
+  }, [canStartMicroApp, cleanupMicroApp, startMicroApp]);
 
   useEffect(() => {
     return () => {
@@ -761,28 +813,28 @@ export const Zmigrate = () => {
     <div className={styles.content}>
       <Loader
         loading={
-          loading ||
-          vddkGuardState === "loading" ||
-          (vddkGuardState === "ready" && (qiankunLoading || !configReady))
+          accessGuardState === "loading" ||
+          (accessReady && (loading || qiankunLoading || !configReady))
         }
       />
 
-      {exceptionContent}
+      {accessReady && exceptionContent}
 
-      {!exceptionContent &&
-        (vddkGuardState === "missing" || vddkGuardState === "error") && (
-          <VddkRequired
-            state={vddkGuardState}
-            onUpload={handleUploadVddk}
-            onRetry={() => void retryVddkGuard()}
-          />
-        )}
+      {(accessGuardState === "missing" ||
+        accessGuardState === "uploading" ||
+        accessGuardState === "error") && (
+        <VddkRequired
+          state={accessGuardState}
+          onGoToMigrationService={handleGoToMigrationService}
+          onRetry={() => void retryAccessGuard()}
+        />
+      )}
+
 
       <div
         id={CONTAINER_ID}
         style={{
-          display:
-            exceptionContent || vddkGuardState !== "ready" ? "none" : "block",
+          display: exceptionContent || !accessReady ? "none" : "block",
           width: "100%",
           height: "100%",
         }}

@@ -36,6 +36,11 @@ export class LicenseResolver {
     return this.licenseService.getLicenseInfo()
   }
 
+  @Query(() => LicenseInfo)
+  getSimpleLicenseInfo() {
+    return this.getLicenseInfoService.getLicenseInfo()
+  }
+
   // 读取自定义license名称的json文件
   @Query(() => String)
   async getCustomizedLicenseNameInfo() {

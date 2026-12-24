@@ -16,6 +16,7 @@ export class CleanSoftwarePackageAction extends ActionAdvance {
       CleanSoftwarePackageAction.name,
       params,
     );
+    const resolvedSessionId = sessionId ?? _info.sessionId;
     const paramString = this.genParamStringForDelete(params, [
       "systemTags",
       "userTags",
@@ -32,7 +33,7 @@ export class CleanSoftwarePackageAction extends ActionAdvance {
         ..._info,
         apiId,
         actionId,
-        sessionId,
+        sessionId: resolvedSessionId,
       },
     );
     return this.postAction<CleanSoftwarePackageResult>(
@@ -40,7 +41,7 @@ export class CleanSoftwarePackageAction extends ActionAdvance {
         ..._info,
         apiId,
         actionId,
-        sessionId,
+        sessionId: resolvedSessionId,
       },
       httpRequestPromise,
       needRecord,

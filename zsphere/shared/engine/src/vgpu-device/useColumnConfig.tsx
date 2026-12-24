@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { useTime } from '@zstack/hooks'
 import { Text } from '@zstack/design'
 import { useIntl } from 'react-intl'
@@ -7,9 +6,8 @@ import type { ITableListProps } from '@zstack/zsphere-components'
 import type { Item } from '@zstack/zsphere-types'
 import { Constant } from '@zstack/design'
 import { getOption, formatValue, formatLinkUuid, Link, IColumnType, handleColumnList } from '../../utils'
-import { genColumnFromRemote } from '../../core/column/render'
 
-type IKey = 'name' | 'vendorId' | 'specInfo' | 'address' | 'host' | 'parent' | 'state' | 'status' | 'vmInstance' | 'shareType' | 'createDate' | '__action__'
+type IKey = 'name' | 'specInfo' | 'address' | 'parent' | 'state' | 'status' | 'vmInstance' | 'shareType' | 'createDate' | '__action__'
 
 export type IOption<T extends Item> = Array<Omit<IColumnType<T>, 'key'> & { key: IKey }>
 
@@ -33,33 +31,6 @@ function useColumnConfig<T extends Item>(
             return val || val === 0 ? <Text>{ val }</Text> : null
           }
           const renderExtra = getOption('name', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'vendorId', defaultMessage: 'Vendor' }),
-        i18nKey: 'vendorId',
-        key: 'vendorId',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const val = formatValue('vendorId', value, options)
-            return val || val === 0 ? <Text>{ val }</Text> : null
-          }
-          const renderExtra = getOption('vendorId', options)?.extra
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
@@ -117,38 +88,6 @@ function useColumnConfig<T extends Item>(
           if (renderExtra) {
             return (
               <div className="flex flex-nowrap gap-2">
-                <div className="min-w-0 flex-auto">
-                  {renderText(value)}
-                </div>
-                <div className="flex-none">
-                  {renderExtra(value)}
-                </div>
-              </div>
-            )
-          } else {
-            return renderText(value)
-          }
-        },
-      },
-      {
-        title: intl.formatMessage({ id: 'host', defaultMessage: 'Host' }),
-        i18nKey: 'host',
-        key: 'host',
-        width: 200,
-        render: (value:any) => {
-          const renderText = (value: any) => {
-            const linkResource = getOption('host', options)?.linkResource || ''
-            const val = formatValue('host', value, options)
-            return val || val === 0 ? (
-              <Text>
-                <Link to={ linkResource } uuid={formatLinkUuid('host', value, options)} >{ val }</Link>
-              </Text>
-            ) : null
-          }
-          const renderExtra = getOption('host', options)?.extra
-          if (renderExtra) {
-            return (
-              <div className="flex flex-nowrap items-center gap-2">
                 <div className="min-w-0 flex-auto">
                   {renderText(value)}
                 </div>
@@ -331,12 +270,8 @@ function useColumnConfig<T extends Item>(
       },
     ],
     viewMap: {
-      'main': ['name', 'specInfo', 'parent', 'state', 'status', 'createDate'],
       'select': ['name', 'specInfo', 'parent', 'state', 'status', 'createDate'],
-      'sub': ['name', 'specInfo', 'parent', 'state', 'status', 'createDate'],
-      'sub.cluster': ['name', 'specInfo', 'address', 'host', 'parent', 'state', 'status', 'vmInstance', 'createDate'],
       'sub.host': ['name', 'specInfo', 'address', 'parent', 'state', 'status', 'vmInstance', 'shareType', 'createDate'],
-      'sub.vm': ['name', 'vendorId', 'specInfo', 'address', 'host', 'parent', 'state', 'status', 'createDate'],
     }
   }), [intl, getServerTime])
 

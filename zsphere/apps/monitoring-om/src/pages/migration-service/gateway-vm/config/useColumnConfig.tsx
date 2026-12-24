@@ -132,5 +132,7 @@ export default (args?: { view?: string; options?: IOption<Item> }) => {
     [intl, getServerTime, openConsole, args?.options],
   );
 
-  return useColumnConfig(options);
+  const baseColumnConfig = useColumnConfig(options);
+
+  return baseColumnConfig;
 };

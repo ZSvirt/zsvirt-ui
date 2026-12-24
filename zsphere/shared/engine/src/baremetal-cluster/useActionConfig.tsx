@@ -1,13 +1,12 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import type { IMenuItem, ITableListProps } from '@zstack/zsphere-components'
 // TODO: migrate types to local compat layer after zsphere-components deprecation
 import type { Item } from '@zstack/zsphere-types'
 
 import { handleActionList } from '../../utils'
-import { genActionFromRemote } from '../../core/action/render'
 
-type IKey = 'add.baremetal.chassis' | 'add.baremetal.instance' | 'create.baremetal.cluster' | 'edit' | 'enable' | 'disable' | 'create.l2Network' | 'attach.l2network' | 'detach.l2network' | 'config.pxeServer' | 'reconnect.pxe.server' | 'detach.pxe.server' | 'delete' | 'attach.in.pxe.server' | 'detach.in.pxe.server' | 'attach.in.l2network' | 'detach.in.l2network'
+type IKey = 'add.baremetal.chassis' | 'add.baremetal.instance' | 'create.baremetal.cluster' | 'edit' | 'enable' | 'disable' | 'create.l2Network' | 'attach.l2network' | 'detach.l2network' | 'config.pxeServer' | 'reconnect.pxe.server' | 'detach.pxe.server' | 'delete' | 'attach.in.pxe.server' | 'detach.in.pxe.server'
 
 export type IOption<T extends Item, K extends Item = Item> = Array<
   Omit<IMenuItem<T, K>, 'key'> & { key: IKey }
@@ -18,7 +17,7 @@ function useActionConfig<T extends Item, K extends Item = Item>(
 ): Required<ITableListProps<T, K>>['actionConfig'] {
   const intl = useIntl()
 
-  const _actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
+  const actionConfig: Required<ITableListProps<T, K>>['actionConfig'] = useMemo(() => ({
     list: [
       {
         key: 'add.baremetal.chassis',
@@ -177,24 +176,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
           type: 'action'
         },
       },
-      {
-        key: 'attach.in.l2network',
-        name: intl.formatMessage({ id: 'attach', defaultMessage: 'Attach' }),
-        auth: {
-          authKey: 'attach.in.l2network',
-          resource: 'baremetal.cluster',
-          type: 'action'
-        },
-      },
-      {
-        key: 'detach.in.l2network',
-        name: intl.formatMessage({ id: 'detach', defaultMessage: 'Detach' }),
-        auth: {
-          authKey: 'detach.in.l2network',
-          resource: 'baremetal.cluster',
-          type: 'action'
-        },
-      },
     ],
 
     viewMap: {
@@ -210,14 +191,6 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['create.baremetal.cluster', 'delete'],
         activeKeys: [],
       },
-      'sub.l2.network/row': {
-        extraKeys: [],
-        activeKeys: ['detach.in.l2network'],
-      },
-      'sub.l2.network/toolbar': {
-        extraKeys: ['attach.in.l2network', 'detach.in.l2network'],
-        activeKeys: [],
-      },
       'sub.pxe.server/row': {
         extraKeys: [],
         activeKeys: ['detach.in.pxe.server'],
@@ -226,45 +199,12 @@ function useActionConfig<T extends Item, K extends Item = Item>(
         extraKeys: ['attach.in.pxe.server', 'detach.in.pxe.server'],
         activeKeys: [],
       },
-      'sub.virtualization.iscsi.server/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub.zone/row': {
-        extraKeys: [],
-        activeKeys: ['enable', 'disable', 'create.l2Network', 'attach.l2network', 'detach.l2network', 'delete'],
-      },
-      'sub.zone/toolbar': {
-        extraKeys: ['enable', 'disable', 'delete'],
-        activeKeys: [],
-      },
-      'sub/row': {
-        extraKeys: [],
-        activeKeys: [],
-      },
-      'sub/toolbar': {
-        extraKeys: [],
-        activeKeys: [],
-      },
       'virtualization.dir/directory': {
         extraKeys: [],
         activeKeys: ['add.baremetal.chassis', 'add.baremetal.instance', 'edit', 'create.l2Network', 'attach.l2network', 'detach.l2network', 'config.pxeServer', 'reconnect.pxe.server', 'detach.pxe.server', 'delete'],
       },
     }
   }), [intl])
-
-  const [actionConfig, setActionConfig] = useState(_actionConfig)
-
-  useEffect(() => {
-    if (localStorage.getItem('debug-branch')) {
-      genActionFromRemote('baremetal-cluster', intl).then(remoteConfig => {
-        console.log(`[RemoteActionConfig]: `, remoteConfig)
-        setActionConfig(remoteConfig)
-      })
-    } else {
-      setActionConfig(_actionConfig)
-    }
-  }, [intl, _actionConfig])
 
   return useMemo(
     () => ({ ...actionConfig, list: handleActionList(options, actionConfig.list) }),

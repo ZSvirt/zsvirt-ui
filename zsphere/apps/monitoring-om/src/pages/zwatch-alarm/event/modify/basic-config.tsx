@@ -1,17 +1,13 @@
-import { Form, Select, useMetricNameConfig } from "@zstack/zsphere-components";
-import { useValidator, IIsRequiredType } from "@zstack/zsphere-hooks";
+import { FormItem, FormLabel } from "@zstack/design";
+import { SelectField } from "@zstack/form";
+import { useMetricNameConfig } from "@zstack/zsphere-components";
 import type { EmergencyLevel } from "@zstack/zsphere-types/graphql";
-import type { FormInstance } from "antd/es/form";
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { useIntl } from "react-intl";
-import { useLocation } from "react-router";
 
 import Level from "../../components/level";
-import EVENTS_JSON from "../constant/Events.json";
-
-const { Option } = Select;
-
-const EVENTS: any = EVENTS_JSON;
+import type { ModifyEventAlarmFormValues } from "./schema";
 
 const emergencyLevelList = ["Emergent", "Important", "Normal"];
 
@@ -24,141 +20,48 @@ export const initialValuesByBasicConfig = {
 };
 
 interface IProps {
-  form: FormInstance;
+  form: UseFormReturn<ModifyEventAlarmFormValues>;
   init: typeof initialValuesByBasicConfig;
 }
 
 const BasicConfig: React.FC<IProps> = ({ form, init }) => {
   const intl = useIntl();
-  const location = useLocation();
-  const { isRequired } = useValidator(intl);
-  const [_namespaces, _setNamespaces] = useState<string[]>([]);
-
   const { translateNamespaceToName } = useMetricNameConfig();
-
-  const endpoint = (location.state as any)?.endpoint;
-  delete location.state;
-
-  useEffect(() => {
-    if (endpoint) {
-      form.setFieldsValue({ actions: [endpoint] });
-    }
-  }, []);
-
-  useEffect(() => {
-    const _namaspaces: string[] = Object.keys(EVENTS);
-    _setNamespaces(
-      _namaspaces?.filter((ns) => !["ZStack/Scheduler"].includes(ns)),
-    );
-    form.setFieldsValue({ namespace: _namaspaces[0] });
-
-    const _eventNames = Object.keys(EVENTS[_namaspaces[0]]);
-    const eventName = _eventNames[0];
-    form.setFieldsValue({ eventName });
-  }, [form]);
+  const emergencyLevelOptions = useMemo(
+    () =>
+      emergencyLevelList.map((item) => ({
+        value: item,
+        label: <Level level={item as EmergencyLevel} />,
+      })),
+    [],
+  );
 
   return (
-    <Form
-      form={form}
-      name="basicConfig"
-      initialValues={init || initialValuesByBasicConfig}
-    >
-      <Form.Item
-        name="namespace"
-        label={intl.formatMessage({
-          id: "resourceType",
-          defaultMessage: "Resource Type",
-        })}
-        required
-      >
-        {translateNamespaceToName(init?.namespace)}
-      </Form.Item>
-      {/* <Form.Item
-        noStyle
-        shouldUpdate={(p, n) => p?.namespace != n?.namespace || p?.eventName != n?.eventName}
-      >
-        {() =>
-          !init?.namespace ? (
-            <>
-              <Form.Item
-                name="eventName"
-                label={intl.formatMessage({
-                  id: 'alarmEntry',
-                  defaultMessage: '报警条目'
-                })}
-                rules={[isRequired(IIsRequiredType.select)]}
-                help={formatEventNameHelp(form.getFieldValue('eventName'))}
-              >
-                <Select width="l">
-                  {Object.keys(EVENTS?.[form.getFieldValue('namespace')] || {})?.map(item => (
-                    <Option value={item}>
-                      {translateEventName(form.getFieldValue('namespace'), item)}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-              <Form.Item noStyle shouldUpdate>
-                {({ getFieldValue }) => (
-                  <Form.Item name="labels" noStyle>
-                    <ResourceSelector
-                      namespace={getFieldValue('namespace')}
-                      eventName={getFieldValue('eventName')}
-                    />
-                  </Form.Item>
-                )}
-              </Form.Item>
-            </>
-          ) : null
-        }
-      </Form.Item> */}
+    <>
+      <FormItem className="flex flex-row gap-2">
+        <FormLabel required className="mt-[5px] flex">
+          {intl.formatMessage({
+            id: "resourceType",
+            defaultMessage: "Resource Type",
+          })}
+        </FormLabel>
+        <div className="min-h-8 leading-8">
+          {translateNamespaceToName(init?.namespace)}
+        </div>
+      </FormItem>
 
-      <Form.Item
+      <SelectField
+        form={form}
         name="emergencyLevel"
         label={intl.formatMessage({
           id: "alarmLevel",
           defaultMessage: "Severity",
         })}
-        rules={[isRequired(IIsRequiredType.select)]}
-      >
-        <Select width="s">
-          {emergencyLevelList.map((item) => (
-            <Option value={item} key={item}>
-              <Level level={item as EmergencyLevel} />
-            </Option>
-          ))}
-        </Select>
-      </Form.Item>
-      {/* {!init?.namespace ? (
-        <Form.Item
-          name="actions"
-          label={intl.formatMessage({
-            id: 'notice.object',
-            defaultMessage: '通知对象'
-          })}
-        >
-          {endpoint ? (
-            endpointName
-          ) : (
-            <ModalSelect
-              title={intl.formatMessage({
-                id: 'select.notice.object',
-                defaultMessage: '请选择通知对象'
-              })}
-              renderItemContent={(data: any) => {
-                return data?.type === 'SYSTEM_HTTP'
-                  ? intl.formatMessage({
-                      id: 'systemAlarmNoticeObject',
-                      defaultMessage: '系统报警通知对象'
-                    })
-                  : data?.name
-              }}
-            >
-              <EndPointList columnConfig={useColumnConfig()} view="select.virtualization" />
-            </ModalSelect>
-          )}
-        </Form.Item>
-      ) : null} */}
-    </Form>
+        options={emergencyLevelOptions}
+        required
+        size="s"
+      />
+    </>
   );
 };
 

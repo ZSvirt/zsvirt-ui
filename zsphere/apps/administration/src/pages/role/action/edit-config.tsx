@@ -1,21 +1,23 @@
-import { Form } from "@zstack/zsphere-components";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form } from "@zstack/design";
+import { useDialogHookFormAdapter } from "@zstack/form";
 import { getMenuTree } from "@zstack/zsphere-config";
 import { DialogForm } from "@zstack/zsphere-design-biz";
 import { useAction } from "@zstack/zsphere-hooks";
 import type { ZsvRole as IZsvRole } from "@zstack/zsphere-types/graphql";
-import type { FormInstance } from "antd/es/form";
 import { forEach as _forEach } from "lodash-es";
 import React, { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 
 import { updateRoleConfig } from "../../../gql/role.gql";
-import { initialValues } from "../create";
 import AuthConfig from "../create/auth-config";
 import BasicConfig from "../create/basic-config";
 import { collectFilteredMenuTreeKeys } from "../create/collect-default-checked-keys";
 import { usePrivilegeBuilder } from "../hooks/use-ui-privilege/use-privilege-builder";
 import { useRoleFilterConfig } from "../hooks/use-ui-privilege/use-role-filter-config";
 import { transformUiPrivilege } from "../utils";
+import { createRoleConfigSchema, type RoleConfigFormValues } from "./schema";
 
 interface IProps {
   refetch?: any;
@@ -35,8 +37,6 @@ const Action: React.FC<IProps> = ({
   setVisible,
 }) => {
   const intl = useIntl();
-  const formRef = React.createRef<FormInstance>();
-  const [form] = Form.useForm();
   const doAction = useAction();
   const { buildPrivilegeMap } = usePrivilegeBuilder();
   const current = useMemo(() => selectedList?.[0], [selectedList]);
@@ -44,10 +44,14 @@ const Action: React.FC<IProps> = ({
     () => JSON.parse(current?.uiPrivilege || "{}"),
     [current?.uiPrivilege],
   );
-  const _uiPrivilege = buildPrivilegeMap({
-    roleUuid: current?.uuid ?? "",
-    isSodOrViewer: false,
-  });
+  const rolePrivilegeTemplate = useMemo(
+    () =>
+      buildPrivilegeMap({
+        roleUuid: current?.uuid ?? "",
+        isSodOrViewer: false,
+      }),
+    [buildPrivilegeMap, current?.uuid],
+  );
   const menu = useMemo(() => getMenuTree("root", intl), [intl]);
   const { filteredMenuKeys } = useRoleFilterConfig(current);
   const filteredCheckedKeys = useMemo(
@@ -59,49 +63,58 @@ const Action: React.FC<IProps> = ({
     [filteredCheckedKeys],
   );
 
-  useEffect(() => {
+  const defaultValues = useMemo<RoleConfigFormValues>(() => {
     const checkedKeys: string[] = [];
-
-    if (!visible) {
-      return;
-    }
-
-    const uiPrivilegeCopy = structuredClone(_uiPrivilege);
+    const uiPrivilegeCopy = structuredClone(rolePrivilegeTemplate);
 
     _forEach(uiPrivilegeCopy, (value, key) => {
       if (uiPrivilege[key] && !filteredCheckedKeySet.has(key)) {
         checkedKeys.push(key);
       }
-      value.views.forEach((view: any, index: number) => {
-        uiPrivilegeCopy[key].views[index].selected = !!(
+      value.views = value.views.map((view) => ({
+        ...view,
+        selected: !!(
           uiPrivilege[key] && uiPrivilege[key].views.includes(view.key)
-        );
-      });
-      value.actions.forEach((action: any, index: number) => {
-        uiPrivilegeCopy[key].actions[index].selected = !!(
+        ),
+      }));
+      value.actions = value.actions.map((action) => ({
+        ...action,
+        selected: !!(
           uiPrivilege[key] && uiPrivilege[key].actions.includes(action.key)
-        );
-      });
+        ),
+      }));
     });
 
-    form.setFieldsValue({
-      name: current?.name,
-      description: current?.description,
+    return {
+      name: current?.name ?? "",
+      description: current?.description ?? "",
       uiPrivilege: {
         uiPrivilege: uiPrivilegeCopy,
         checkedKeys,
       },
-    });
+    };
   }, [
-    visible,
-    current,
-    _uiPrivilege,
+    current?.description,
+    current?.name,
+    rolePrivilegeTemplate,
     uiPrivilege,
     filteredCheckedKeySet,
-    form,
   ]);
+  const formSchema = useMemo(() => createRoleConfigSchema(intl), [intl]);
+  const form = useForm<RoleConfigFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+    mode: "onChange",
+  });
+  const dialogForm = useDialogHookFormAdapter(form, defaultValues);
 
-  const onOk = (values: any) => {
+  useEffect(() => {
+    if (visible) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, visible]);
+
+  const onOk = (values: RoleConfigFormValues) => {
     const payload = {
       ...values,
       uiPrivilege: transformUiPrivilege(
@@ -134,13 +147,13 @@ const Action: React.FC<IProps> = ({
         defaultMessage: "Modify Configuration",
       })}
       resourceName={selectedList?.[0]?.name}
-      form={form}
+      form={dialogForm}
       visible={visible}
       setVisible={setVisible}
       onOk={onOk}
     >
-      <Form form={form} ref={formRef} initialValues={initialValues}>
-        <BasicConfig />
+      <Form {...form}>
+        <BasicConfig form={form} />
         <AuthConfig form={form} />
       </Form>
     </DialogForm>

@@ -11,7 +11,6 @@ import type { PrimaryStorageVO as IPrimaryStorage } from "@zstack/zsphere-types/
 import { sumBy } from "lodash-es";
 import React, { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { useNavigate } from "react-router";
 
 const deletePrimaryStorageList = gql`
   mutation deletePrimaryStorageList($input: DeletePrimaryStorageListInput!) {
@@ -22,8 +21,6 @@ const deletePrimaryStorageList = gql`
 `;
 
 const Action: React.FC<IActionWrapperProps<IPrimaryStorage>> = ({
-  view,
-  position,
   visible,
   setVisible,
   selectedList = [],
@@ -32,7 +29,6 @@ const Action: React.FC<IActionWrapperProps<IPrimaryStorage>> = ({
   const intl = useIntl();
   const [nextVisible, setNextVisible] = useState(false);
   const doAction = useAction();
-  const navigate = useNavigate();
 
   const needValidate = useSensitiveJudge(); //***处理敏感操作***
   const attachedClusterList = selectedList?.filter((item: IPrimaryStorage) => {
@@ -67,21 +63,13 @@ const Action: React.FC<IActionWrapperProps<IPrimaryStorage>> = ({
         setSelectedList?.([]);
       },
     });
-    if (
-      view === "main" &&
-      position === "header" &&
-      localStorage.getItem("currentEnv") !== `"virtualization"`
-    ) {
-      navigate(-1);
-    }
   };
 
   const linkedResourceMessage = hasSharedBlockType
     ? intl.formatMessage(
         {
           id: "associatedCount.vm.volume.baremetal2Instances.and.primaryStorage",
-          defaultMessage:
-            "{vmInstanceCount} VMs, {baremetal2InstancesCount} elastic baremetal instances, and {volumeCount} disks ",
+          defaultMessage: "{vmInstanceCount} VMs, {baremetal2InstancesCount} elastic baremetal instances, and {volumeCount} disks ",
         },
         {
           vmInstanceCount: sumBy(noAttachedClusterList, "vmInstanceCount"),
@@ -106,13 +94,11 @@ const Action: React.FC<IActionWrapperProps<IPrimaryStorage>> = ({
   const alertMessage = hasSharedBlockType
     ? intl.formatMessage({
         id: "primaryStorage.modal.delete.alert.danger.case1",
-        defaultMessage:
-          "Deleting a primary storage also deletes all the resources on the primary storage, including the virtual machines, elastic baremetal instances, volumes, and snapshots. Please exercise caution.",
+        defaultMessage: "Deleting a primary storage also deletes all the resources on the primary storage, including the virtual machines, elastic baremetal instances, volumes, and snapshots. Please exercise caution.",
       })
     : intl.formatMessage({
         id: "primaryStorage.modal.delete.alert.danger",
-        defaultMessage:
-          "Deleting a data storage also deletes all the resources on the data storage, including the virtual machines, disks, and snapshots. Proceed with caution.",
+        defaultMessage: "Deleting a data storage also deletes all the resources on the data storage, including the virtual machines, disks, and snapshots. Proceed with caution.",
       });
 
   // 无法删除提示，没有"跳过并继续"
@@ -135,8 +121,7 @@ const Action: React.FC<IActionWrapperProps<IPrimaryStorage>> = ({
       }
       description={intl.formatMessage({
         id: "primaryStorage.modal.cannot.delete.alert.info",
-        defaultMessage:
-          "Cannot delete the data storage, because it is attached to a cluster. Detach it from the cluster and try again.",
+        defaultMessage: "Cannot delete the data storage, because it is attached to a cluster. Detach it from the cluster and try again.",
       })}
     />
   );
@@ -172,8 +157,7 @@ const Action: React.FC<IActionWrapperProps<IPrimaryStorage>> = ({
     >
       {intl.formatMessage({
         id: "primaryStorage.modal.cannot.delete.alert.info",
-        defaultMessage:
-          "Cannot delete the data storage, because it is attached to a cluster. Detach it from the cluster and try again.",
+        defaultMessage: "Cannot delete the data storage, because it is attached to a cluster. Detach it from the cluster and try again.",
       })}
     </DialogBase>
   );

@@ -1,7 +1,7 @@
 import { Tooltip } from "@zstack/design";
 import { Icon, type IconTypes } from "@zstack/icon";
 import { useCommandInfo } from "@zstack/zsphere-components";
-import type { IMenu, NavView, LeftNavType } from "@zstack/zsphere-types";
+import type { IMenu, LeftNavType, NavView } from "@zstack/zsphere-types";
 import { Menu } from "antd";
 import type { MenuProps } from "antd";
 import cls from "classnames";
@@ -43,24 +43,21 @@ const SelectView: React.FC<IProps> = ({ parentResizing, activeKey }) => {
     const leftNav = e.key as LeftNavType;
     const navView = (sessionStorage.getItem(`${leftNav}-virRscNavView`) ||
       "resource") as NavView;
-    const treeKey = getTreeKey(leftNav, navView);
-    const treeStatus = getTreeStatus({ key: treeKey });
+    const treeStatus = getTreeStatus({ key: getTreeKey(leftNav, navView) });
+    const search = new URLSearchParams({
+      uuid: treeStatus.selectedKey,
+      leftnav: leftNav,
+      navView,
+    });
 
     sessionStorage.setItem(`${leftNav}-virRscNavView`, navView);
     sessionStorage.setItem("resource_active_left_nav", leftNav);
 
     // URL 驱动：统一使用 React Router 的 navigate，确保 Outlet 能正确更新
-    if (treeStatus.selectedResource) {
-      navigate({
-        pathname: `/virtualization-resource/${treeStatus.selectedResource}/detail`,
-        search: `?uuid=${treeStatus.selectedKey}&leftnav=${leftNav}&navView=${navView}`,
-      });
-    } else {
-      navigate({
-        pathname: "/virtualization-resource/root-node/detail",
-        search: `?uuid=-1&leftnav=${leftNav}&navView=${navView}`,
-      });
-    }
+    navigate({
+      pathname: `/virtualization-resource/${treeStatus.selectedResource}/detail`,
+      search: `?${search.toString()}`,
+    });
   };
 
   const commandInfo = useCommandInfo(

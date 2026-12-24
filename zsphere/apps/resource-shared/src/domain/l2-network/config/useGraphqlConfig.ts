@@ -31,10 +31,7 @@ const useGraphqlConfig: () => GraphqlConfigProps = () => {
         // 为了拿到portGroups的信息，先这样
         // todo: 需要达成一个需求是拿表格不展示的字段
         name: ["uuid", "name", "isDefault", "portGroups"],
-        type: ["type"],
-        networkAccelerationMode: ["enableSRIOV", "vSwitchType"],
         physicalInterface: ["physicalInterface"],
-        vni: ["vni", "vlan"],
         "virtualization.vni": ["vni", "vlan"],
         shareType: ["shareType"],
         owner: ["owner", "uuid"],
@@ -42,6 +39,7 @@ const useGraphqlConfig: () => GraphqlConfigProps = () => {
       },
       actions: {
         "l2.network.create": ["uuid", "name"],
+        "virtualization.create.l3network": ["uuid", "name"],
         "create.vxlan": [""],
         edit: ["uuid", "name", "description"],
         "virtualization.edit.nameandDescription": [

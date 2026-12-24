@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
+import enUSMessages from "@zstack/i18n/zstack/zsv/locale/en-US.json";
 import React from "react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vitest";
 
-import type { MigrationServiceInfo } from "../types";
+import type { MigrationServiceInfo, VddkUploadStatus } from "../types";
 
 vi.mock("@zstack/hooks", () => ({
   useTime: () => ({
@@ -49,12 +50,21 @@ const createServiceInfo = (
     version: "10.1.124.10",
   }) satisfies MigrationServiceInfo;
 
-const renderCard = (vddkUploaded?: boolean) =>
+const renderCard = (
+  vddkUploaded?: boolean,
+  uploadingVddk = false,
+  loading = false,
+  vddkUploadStatus?: VddkUploadStatus,
+  vddkUploadFailed = false,
+) =>
   render(
-    <IntlProvider locale="zh-CN" onError={vi.fn()}>
+    <IntlProvider locale="en-US" messages={enUSMessages} onError={vi.fn()}>
       <BasicInfoCard
-        serviceInfo={createServiceInfo(vddkUploaded)}
+        serviceInfo={{ ...createServiceInfo(vddkUploaded), vddkUploadStatus }}
         onUploadVddk={vi.fn()}
+        uploadingVddk={uploadingVddk}
+        vddkUploadFailed={vddkUploadFailed}
+        loading={loading}
       />
     </IntlProvider>,
   );
@@ -86,9 +96,56 @@ describe("BasicInfoCard", () => {
   it("does not render an action separator for an unknown VDDK status", () => {
     renderCard();
 
-    expect(screen.getByText("Unknown")).toBeTruthy();
+    expect(screen.getByText("VDDK status unavailable")).toBeTruthy();
     expect(screen.queryByTestId("vddk-action-divider")).toBeNull();
     expect(screen.queryByRole("button", { name: "Go to Upload" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reupload" })).toBeNull();
+  });
+
+  it("renders a local uploading overlay without inferring final success", () => {
+    renderCard(false, true);
+
+    expect(screen.getByText("Uploading")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Go to Upload" })).toBeNull();
+  });
+
+  it("renders a dash under the initial card loading overlay", () => {
+    renderCard(undefined, false, true);
+
+    expect(screen.getByText("VDDK").parentElement?.textContent).toBe("VDDK-");
+    expect(screen.queryByText("VDDK status unavailable")).toBeNull();
+  });
+
+  it("keeps the cached VDDK status during a background refresh", () => {
+    renderCard(true, false, true);
+
+    expect(screen.getByText("Uploaded")).toBeTruthy();
+    expect(screen.queryByText("Loading")).toBeNull();
+  });
+
+  it("shows a server-side upload even when an older VDDK package exists", () => {
+    renderCard(true, false, false, "UPLOADING");
+    expect(screen.getByText("Uploading")).toBeTruthy();
+    expect(screen.queryByText("Uploaded")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Go to Upload" })).toBeNull();
+  });
+
+  it("shows a failed transfer while the server still reports uploading", () => {
+    renderCard(false, false, false, "UPLOADING", true);
+    expect(screen.getByText("Failed")).toBeTruthy();
+    expect(screen.queryByText("Uploading")).toBeNull();
+  });
+
+  it("shows unavailable instead of using a stale uploaded boolean", () => {
+    renderCard(true, false, false, "UNAVAILABLE");
+    expect(screen.getByText("VDDK status unavailable")).toBeTruthy();
+    expect(screen.queryByText("Uploaded")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Go to Upload" })).toBeNull();
+  });
+
+  it("allows uploading after a server not-uploaded result despite an older package boolean", () => {
+    renderCard(true, false, false, "NOT_UPLOADED");
+    expect(screen.getByText("Not Uploaded")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go to Upload" })).toBeTruthy();
   });
 });

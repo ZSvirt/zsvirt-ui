@@ -1717,7 +1717,7 @@ export const useValidator = () => {
     _rule: any,
     value: ValueProps,
   ) => {
-    // 6-10
+    // 1-10
     const _value = Number(value?.number);
 
     if (
@@ -1731,13 +1731,13 @@ export const useValidator = () => {
       });
     }
 
-    if (_.isInteger(_value) && _.inRange(_value, 6, 11)) {
+    if (_.isInteger(_value) && _.inRange(_value, 1, 11)) {
       return;
     }
 
     throw intl.formatMessage({
       id: "globalconfig.validate.password.strategy.lock.login.times.range",
-      defaultMessage: "Enter a number that ranges from 6 to 10.",
+      defaultMessage: "The input must be an integer in the range [1, 10].",
     });
   };
 

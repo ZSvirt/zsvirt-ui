@@ -131,6 +131,72 @@ function useMetricNameConfig() {
         namespace: "ZStack/VM",
       },
     },
+    keyProvider: {
+      name: intl.formatMessage({
+        id: "kms.provider",
+        defaultMessage: "密钥提供程序",
+      }),
+      KeyProviderDefaultServiceUnavailable: {
+        displayName: intl.formatMessage({
+          id: "event.name.key.provider.default.service.unavailable",
+          defaultMessage: "默认密钥提供服务程序异常",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "KeyProviderDefaultServiceUnavailable",
+        namespace: "ZStack/KeyProvider",
+      },
+      KeyProviderResourceServiceUnavailable: {
+        displayName: intl.formatMessage({
+          id: "event.name.key.provider.resource.service.unavailable",
+          defaultMessage: "资源关联的密钥提供程序服务异常",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "KeyProviderResourceServiceUnavailable",
+        namespace: "ZStack/KeyProvider",
+      },
+      KeyProviderCertificateExpiring: {
+        displayName: intl.formatMessage({
+          id: "event.name.key.provider.certificate.expiring",
+          defaultMessage: "证书到期提醒",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "KeyProviderCertificateExpiring",
+        namespace: "ZStack/KeyProvider",
+      },
+      KeyProviderDefaultServiceRecovered: {
+        displayName: intl.formatMessage({
+          id: "event.name.key.provider.default.service.recovered",
+          defaultMessage: "默认密钥提供服务程序恢复",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "KeyProviderDefaultServiceRecovered",
+        namespace: "ZStack/KeyProvider",
+      },
+      KeyProviderResourceServiceRecovered: {
+        displayName: intl.formatMessage({
+          id: "event.name.key.provider.resource.service.recovered",
+          defaultMessage: "资源关联的密钥提供程序服务恢复",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "KeyProviderResourceServiceRecovered",
+        namespace: "ZStack/KeyProvider",
+      },
+      KeyProviderCertificateRecovered: {
+        displayName: intl.formatMessage({
+          id: "event.name.key.provider.certificate.recovered",
+          defaultMessage: "证书到期提醒恢复",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "KeyProviderCertificateRecovered",
+        namespace: "ZStack/KeyProvider",
+      },
+    },
     vrouter: {
       name: intl.formatMessage({
         id: "virtual.router.instance",
@@ -261,6 +327,16 @@ function useMetricNameConfig() {
         labelNames: ["Error"],
         tags: ["noLabels"],
         name: "BackupStorageConnected",
+        namespace: "ZStack/BackupStorage",
+      },
+      FaultMountPointOnBackupStorage: {
+        displayName: intl.formatMessage({
+          id: "metric.name.backup.storage.fault.mount.point",
+          defaultMessage: "镜像/备份存储挂载路径错误",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "FaultMountPointOnBackupStorage",
         namespace: "ZStack/BackupStorage",
       },
     },
@@ -612,6 +688,16 @@ function useMetricNameConfig() {
         name: "BackupStorageConnected",
         namespace: "ZStack/DisasterRecoveryStorage",
       },
+      FaultMountPointOnBackupStorage: {
+        displayName: intl.formatMessage({
+          id: "metric.name.disaster.recovery.storage.fault.mount.point",
+          defaultMessage: "备份存储挂载路径错误",
+        }),
+        labelNames: [],
+        tags: ["noLabels"],
+        name: "FaultMountPointOnBackupStorage",
+        namespace: "ZStack/DisasterRecoveryStorage",
+      },
     },
     sns: {
       name: intl.formatMessage({
@@ -750,6 +836,7 @@ function useMetricNameConfig() {
 
   const namespaceMap: any = {
     "ZStack/VM": "vm",
+    "ZStack/KeyProvider": "keyProvider",
     "ZStack/License": "license",
     "ZStack/BaremetalVM": "baremetalVm",
     "ZStack/VRouter": "vrouter",
@@ -877,10 +964,6 @@ function useMetricNameConfig() {
       id: "zwatchAlarm.VolumeXfsFragCount",
       defaultMessage: "Volume (100 GB and Above) Fragmentation Degree (Total Number of Extents)",
     }),
-    "Host Xfs Fragmentation Alarm": intl.formatMessage({
-      id: "zwatchAlarm.DiskXfsFragInPercent",
-      defaultMessage: "Host {name} XFS Fragmentation Degree Percent",
-    }),
     "Database fencer IP not reachable event Alarm": intl.formatMessage({
       id: "zwatchAlarm.DbFencerIpReachable",
       defaultMessage: "Monitor IP Unreachable",
@@ -940,6 +1023,10 @@ function useMetricNameConfig() {
     "Fault mount point on host event alarm": intl.formatMessage({
       id: "zwatchAlarm.FaultMountPointOnHost",
       defaultMessage: "Host Mount Path Faulted",
+    }),
+    "ImageStore Mount Path Fault": intl.formatMessage({
+      id: "zwatchAlarm.FaultMountPointOnBackupStorage",
+      defaultMessage: "镜像/备份存储挂载路径错误",
     }),
     "Host cpu temperature alarm": intl.formatMessage({
       id: "zwatchAlarm.CpuTemperature",
@@ -1246,8 +1333,7 @@ function useMetricNameConfig() {
           intl.formatMessage(
             {
               id: "metric.name.vm.DiskAllUsedCapacityInPercent",
-              defaultMessage:
-                "VM {name} Disk Capacity Percent Used Sum (Agent Required)",
+              defaultMessage: "VM {name} Disk Capacity Percent Used Sum (Agent Required)",
             },
             {
               name: name ? ` ${name} ` : "",
@@ -1558,6 +1644,206 @@ function useMetricNameConfig() {
             {
               name: name ? ` ${name} ` : "",
             },
+          ),
+      },
+      CPUReadyTimeMilliseconds: {
+        namespace: "ZStack/VM",
+        name: "CPUReadyTimeMilliseconds",
+        labelNames: ["VMUuid"],
+        tags: ["range::multiple"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.CPUReadyTimeMilliseconds.in.select",
+            defaultMessage: "全部 vCPU 就绪时间",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.CPUReadyTimeMilliseconds",
+              defaultMessage: "云主机{name}全部 vCPU 就绪时间",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      VCPUReadyTimeMilliseconds: {
+        namespace: "ZStack/VM",
+        name: "VCPUReadyTimeMilliseconds",
+        labelNames: ["VMUuid", "VCPUId"],
+        tags: ["range::optional"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.VCPUReadyTimeMilliseconds.in.select",
+            defaultMessage: "单 vCPU 就绪时间",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.VCPUReadyTimeMilliseconds",
+              defaultMessage: "云主机{name}单 vCPU 就绪时间",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      CPUReadinessPercent: {
+        namespace: "ZStack/VM",
+        name: "CPUReadinessPercent",
+        labelNames: ["VMUuid"],
+        tags: ["range::multiple"],
+        unit: "percent",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.CPUReadinessPercent.in.select",
+            defaultMessage: "平均 CPU 就绪率",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.CPUReadinessPercent",
+              defaultMessage: "云主机{name}平均 CPU 就绪率",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      VCPUReadinessPercent: {
+        namespace: "ZStack/VM",
+        name: "VCPUReadinessPercent",
+        labelNames: ["VMUuid", "VCPUId"],
+        tags: ["range::optional"],
+        unit: "percent",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.VCPUReadinessPercent.in.select",
+            defaultMessage: "单 vCPU 就绪率",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.VCPUReadinessPercent",
+              defaultMessage: "云主机{name}单 vCPU 就绪率",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      DiskAverageReadLatencyMilliseconds: {
+        namespace: "ZStack/VM",
+        name: "DiskAverageReadLatencyMilliseconds",
+        labelNames: ["VMUuid"],
+        tags: ["range::multiple"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.DiskAverageReadLatencyMilliseconds.in.select",
+            defaultMessage: "磁盘加权平均读延迟",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.DiskAverageReadLatencyMilliseconds",
+              defaultMessage: "云主机{name}磁盘加权平均读延迟",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      DiskAverageWriteLatencyMilliseconds: {
+        namespace: "ZStack/VM",
+        name: "DiskAverageWriteLatencyMilliseconds",
+        labelNames: ["VMUuid"],
+        tags: ["range::multiple"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.DiskAverageWriteLatencyMilliseconds.in.select",
+            defaultMessage: "磁盘加权平均写延迟",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.DiskAverageWriteLatencyMilliseconds",
+              defaultMessage: "云主机{name}磁盘加权平均写延迟",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      DiskReadLatencyMilliseconds: {
+        namespace: "ZStack/VM",
+        name: "DiskReadLatencyMilliseconds",
+        labelNames: ["VMUuid", "DiskName"],
+        tags: ["range::optional"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.DiskReadLatencyMilliseconds.in.select",
+            defaultMessage: "单盘读延迟",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.DiskReadLatencyMilliseconds",
+              defaultMessage: "云主机{name}单盘读延迟",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      DiskWriteLatencyMilliseconds: {
+        namespace: "ZStack/VM",
+        name: "DiskWriteLatencyMilliseconds",
+        labelNames: ["VMUuid", "DiskName"],
+        tags: ["range::optional"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.DiskWriteLatencyMilliseconds.in.select",
+            defaultMessage: "单盘写延迟",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.DiskWriteLatencyMilliseconds",
+              defaultMessage: "云主机{name}单盘写延迟",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      NetworkReceiveDroppedPackets: {
+        namespace: "ZStack/VM",
+        name: "NetworkReceiveDroppedPackets",
+        labelNames: ["VMUuid", "NicName"],
+        tags: ["range::optional"],
+        unit: "count",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.NetworkReceiveDroppedPackets.in.select",
+            defaultMessage: "单网卡接收丢包数",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.NetworkReceiveDroppedPackets",
+              defaultMessage: "云主机{name}单网卡接收丢包数",
+            },
+            { name: name ? ` ${name} ` : "" },
+          ),
+      },
+      NetworkTransmitDroppedPackets: {
+        namespace: "ZStack/VM",
+        name: "NetworkTransmitDroppedPackets",
+        labelNames: ["VMUuid", "NicName"],
+        tags: ["range::optional"],
+        unit: "count",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.vm.NetworkTransmitDroppedPackets.in.select",
+            defaultMessage: "单网卡发送丢包数",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.vm.NetworkTransmitDroppedPackets",
+              defaultMessage: "云主机{name}单网卡发送丢包数",
+            },
+            { name: name ? ` ${name} ` : "" },
           ),
       },
       CPUAllUsedUtilization: {
@@ -4744,6 +5030,146 @@ function useMetricNameConfig() {
             },
           ),
       },
+      CPUReadyTimeMilliseconds: {
+        namespace: "ZStack/Host",
+        name: "CPUReadyTimeMilliseconds",
+        labelNames: ["HostUuid"],
+        tags: ["range::multiple"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.host.CPUReadyTimeMilliseconds.in.select",
+            defaultMessage: "CPU 就绪时间",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.host.CPUReadyTimeMilliseconds",
+              defaultMessage: "物理机{name}CPU 就绪时间",
+            },
+            { name: name ? ` ${name} ` : name },
+          ),
+      },
+      CPUReadyTimeMillisecondsByCPU: {
+        namespace: "ZStack/Host",
+        name: "CPUReadyTimeMillisecondsByCPU",
+        labelNames: ["HostUuid", "CPUNum"],
+        tags: ["range::optional"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.host.CPUReadyTimeMillisecondsByCPU.in.select",
+            defaultMessage: "单 CPU 就绪时间",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.host.CPUReadyTimeMillisecondsByCPU",
+              defaultMessage: "物理机{name}单 CPU 就绪时间",
+            },
+            { name: name ? ` ${name} ` : name },
+          ),
+      },
+      CPUReadinessPercent: {
+        namespace: "ZStack/Host",
+        name: "CPUReadinessPercent",
+        labelNames: ["HostUuid"],
+        tags: ["range::multiple"],
+        unit: "percent",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.host.CPUReadinessPercent.in.select",
+            defaultMessage: "CPU 就绪率",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.host.CPUReadinessPercent",
+              defaultMessage: "物理机{name}CPU 就绪率",
+            },
+            { name: name ? ` ${name} ` : name },
+          ),
+      },
+      DiskReadLatencyMilliseconds: {
+        namespace: "ZStack/Host",
+        name: "DiskReadLatencyMilliseconds",
+        labelNames: ["HostUuid", "DiskName"],
+        tags: ["range::optional"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.host.DiskReadLatencyMilliseconds.in.select",
+            defaultMessage: "单盘读延迟",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.host.DiskReadLatencyMilliseconds",
+              defaultMessage: "物理机{name}单盘读延迟",
+            },
+            { name: name ? ` ${name} ` : name },
+          ),
+      },
+      DiskWriteLatencyMilliseconds: {
+        namespace: "ZStack/Host",
+        name: "DiskWriteLatencyMilliseconds",
+        labelNames: ["HostUuid", "DiskName"],
+        tags: ["range::optional"],
+        unit: "ms",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.host.DiskWriteLatencyMilliseconds.in.select",
+            defaultMessage: "单盘写延迟",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.host.DiskWriteLatencyMilliseconds",
+              defaultMessage: "物理机{name}单盘写延迟",
+            },
+            { name: name ? ` ${name} ` : name },
+          ),
+      },
+      NetworkReceiveDroppedPackets: {
+        namespace: "ZStack/Host",
+        name: "NetworkReceiveDroppedPackets",
+        labelNames: ["HostUuid", "NicName"],
+        tags: ["range::optional"],
+        unit: "count",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.host.NetworkReceiveDroppedPackets.in.select",
+            defaultMessage: "单网卡接收丢包数",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.host.NetworkReceiveDroppedPackets",
+              defaultMessage: "物理机{name}单网卡接收丢包数",
+            },
+            { name: name ? ` ${name} ` : name },
+          ),
+      },
+      NetworkTransmitDroppedPackets: {
+        namespace: "ZStack/Host",
+        name: "NetworkTransmitDroppedPackets",
+        labelNames: ["HostUuid", "NicName"],
+        tags: ["range::optional"],
+        unit: "count",
+        selectDisplayName: () =>
+          intl.formatMessage({
+            id: "metric.name.host.NetworkTransmitDroppedPackets.in.select",
+            defaultMessage: "单网卡发送丢包数",
+          }),
+        displayName: (name: string) =>
+          intl.formatMessage(
+            {
+              id: "metric.name.host.NetworkTransmitDroppedPackets",
+              defaultMessage: "物理机{name}单网卡发送丢包数",
+            },
+            { name: name ? ` ${name} ` : name },
+          ),
+      },
       MemoryFreeBytes: {
         namespace: "ZStack/Host",
         name: "MemoryFreeBytes",
@@ -6190,8 +6616,7 @@ function useMetricNameConfig() {
                 <ReactMarkdown>
                   {intl.formatMessage({
                     id: "metric.name.host.FcHbaLinkFailureTotal.tooltip",
-                    defaultMessage:
-                      "If the /sys/class/fc_host/<Name>/statistics/ directory is missing on the FC-HBA device, the platform cannot monitor FC link failures or trigger this alarm.",
+                    defaultMessage: "If the /sys/class/fc_host/<Name>/statistics/ directory is missing on the FC-HBA device, the platform cannot monitor FC link failures or trigger this alarm.",
                   })}
                 </ReactMarkdown>
               }
@@ -6233,8 +6658,7 @@ function useMetricNameConfig() {
                 <ReactMarkdown>
                   {intl.formatMessage({
                     id: "metric.name.host.FcHbaLossOfSignalTotal.tooltip",
-                    defaultMessage:
-                      "If the /sys/class/fc_host/<Name>/statistics/ directory is missing on the FC-HBA device, the platform cannot monitor FC link signal loss events or trigger this alarm.",
+                    defaultMessage: "If the /sys/class/fc_host/<Name>/statistics/ directory is missing on the FC-HBA device, the platform cannot monitor FC link signal loss events or trigger this alarm.",
                   })}
                 </ReactMarkdown>
               }
@@ -8154,6 +8578,12 @@ function useMetricNameConfig() {
       case "time":
         result += `${translatePeriod(_floor(Number(threshold) / 1000))}`;
         break;
+      case "ms":
+        result += `${threshold} ${intl.formatMessage({
+          id: "unit.millisecond.short",
+          defaultMessage: "ms",
+        })}`;
+        break;
       case "temperature":
         result += `${threshold} ℃`;
         break;
@@ -8407,18 +8837,15 @@ function useMetricNameConfig() {
       }),
       SlbVmInstanceAbnormalFilesExists: intl.formatMessage({
         id: "zwatchAlarm.field.alarmEntry.slbVmInstanceAbnormalFilesExists.tips",
-        defaultMessage:
-          "The alarm metric is triggered if a file in the LB instance exceeds the threshold of abnormal file size. \nMonitors only dedicated-performance load balancer.",
+        defaultMessage: "The alarm metric is triggered if a file in the LB instance exceeds the threshold of abnormal file size. \nMonitors only dedicated-performance load balancer.",
       }),
       VMInternalIpDuplicate: intl.formatMessage({
         id: "zwatchAlarm.field.alarmEntry.VMInternalIpDuplicate.tips",
-        defaultMessage:
-          "The metric will be triggered when an IP address configured in the VM has been occupied by the resource on the platform. This metric only monitors NICs on the port group where DHCP service is disabled.",
+        defaultMessage: "The metric will be triggered when an IP address configured in the VM has been occupied by the resource on the platform. This metric only monitors NICs on the port group where DHCP service is disabled.",
       }),
       VMInternalIpChanged: intl.formatMessage({
         id: "zwatchAlarm.field.alarmEntry.VMInternalIpChanged.tips",
-        defaultMessage:
-          "This metric will be triggered when the IP address of the VM's NIC changes. This metric only monitors NICs on the port group where DHCP service is disabled.",
+        defaultMessage: "This metric will be triggered when the IP address of the VM's NIC changes. This metric only monitors NICs on the port group where DHCP service is disabled.",
       }),
     };
     return helpMap[eventName];

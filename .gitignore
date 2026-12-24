@@ -2,8 +2,13 @@ node_modules/
 .nx/
 dist/
 build/
+!/packages/i18n/build/
+/packages/i18n/build/*
+!/packages/i18n/build/plugin.cjs
+!/packages/i18n/build/loader.cjs
 coverage/
 /.playwright-mcp/
+/outputs/
 *.tsbuildinfo
 
 docs/

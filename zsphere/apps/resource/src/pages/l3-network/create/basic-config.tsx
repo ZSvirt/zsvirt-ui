@@ -19,11 +19,12 @@ import styles from "./style.module.less";
 
 interface IProps {
   source?: any;
+  lockL2Network?: boolean;
 }
 
 const { Item } = Form;
 
-const BasicPart: React.FC<IProps> = ({ source }) => {
+const BasicPart: React.FC<IProps> = ({ source, lockL2Network }) => {
   const intl = useIntl();
   const form = Form.useFormInstance()!;
   const {
@@ -35,11 +36,6 @@ const BasicPart: React.FC<IProps> = ({ source }) => {
 
   const defaultQuery = useMemo(() => {
     const conditions = [
-      {
-        key: "cluster.hypervisorType",
-        op: Op.ne,
-        value: "ESX",
-      },
       {
         key: "type",
         op: Op.notIn,
@@ -120,6 +116,7 @@ const BasicPart: React.FC<IProps> = ({ source }) => {
         ]}
       >
         <ModalSelect
+          disabledItem={lockL2Network}
           className={styles.baseFormItem}
           title={intl.formatMessage({
             id: "virtualization.select.l2.network",
