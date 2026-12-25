@@ -65,13 +65,11 @@ export default class LongJobExtend extends LongJobService {
 
   async pollLongJobStatus(apiId: string, jobId: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      let pollCount = 0
-      const maxPolls = 360 // 最多轮询 30 分钟（每5秒一次）
-
+      // Upload duration is controlled by the backend job. Keep polling a running job
+      // so a slow upload is not reported as failed while it is still making progress.
       const pollInterval = setInterval(async () => {
         try {
-          pollCount++
-          console.log(`Polling long job status (${pollCount}/${maxPolls}) for apiId: ${apiId}`)
+          console.log(`Polling long job status for apiId: ${apiId}`)
 
           const longJobResp = await this.queryLongJobAction.call(
             { conditions: [{ key: 'apiId', value: apiId }] },
@@ -148,28 +146,6 @@ export default class LongJobExtend extends LongJobService {
 
               reject(new Error(`Long job failed with state: ${jobData.state}`))
             }
-            return
-          }
-
-          // 如果达到最大轮询次数，停止轮询
-          if (pollCount >= maxPolls) {
-            console.log('Max poll count reached, stopping poll')
-            clearInterval(pollInterval)
-
-            // 通过 recordActionService 记录任务失败
-            await this.recordActionService.recordActionFailed(jobId)
-            await this.recordActionService.recordTaskFailed(jobId)
-
-            // 通知前端任务超时
-            this.pubSubService.response({
-              state: ActionTaskState.fail,
-              sessionId: this.sessionId,
-              actionId: jobId,
-              type: 'Image',
-              error: JSON.stringify({ message: 'Long job polling timeout' })
-            })
-
-            reject(new Error('Long job polling timeout'))
             return
           }
         } catch (error) {
