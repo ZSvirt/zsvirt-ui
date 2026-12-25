@@ -224,4 +224,84 @@ describe('image long job registration', () => {
       state: 'RUNNING'
     })
   })
+
+  it('keeps tracking an upload beyond 30 minutes and reports its eventual success', async () => {
+    const { service, recordActionService, pubSubService } = createService()
+    service.sessionId = 'session-1'
+    let polls = 0
+    const query = jest.fn(async () => {
+      polls++
+      return {
+        inventories: [
+          polls <= 360
+            ? { uuid: 'long-job-1', state: LongJobState.Running }
+            : { uuid: 'long-job-1', state: LongJobState.Succeeded }
+        ]
+      }
+    })
+    const queryMock = service.queryLongJobAction.call as jest.Mock
+    queryMock.mockImplementation(query)
+
+    const result = service.pollLongJobStatus('api-1', 'action-1')
+    const settled = jest.fn()
+    void result.then(settled, settled)
+
+    // The previous implementation rejected on poll 360, exactly 30 minutes in.
+    await jest.advanceTimersByTimeAsync(360 * 5000)
+    expect(query).toHaveBeenCalledTimes(360)
+    expect(settled).not.toHaveBeenCalled()
+    expect(recordActionService.recordActionFailed).not.toHaveBeenCalled()
+    expect(recordActionService.recordTaskFailed).not.toHaveBeenCalled()
+    expect(pubSubService.response).not.toHaveBeenCalled()
+
+    await jest.advanceTimersByTimeAsync(5000)
+    await expect(result).resolves.toBe(
+      JSON.stringify({
+        realUuid: 'long-job-1',
+        state: LongJobState.Succeeded,
+        message: 'Task completed successfully'
+      })
+    )
+    expect(query).toHaveBeenCalledTimes(361)
+    expect(recordActionService.recordActionSuccess).toHaveBeenCalledWith('action-1')
+    expect(recordActionService.recordTaskSuccess).toHaveBeenCalledWith('action-1')
+    expect(recordActionService.recordActionFailed).not.toHaveBeenCalled()
+    expect(recordActionService.recordTaskFailed).not.toHaveBeenCalled()
+    expect(pubSubService.response).toHaveBeenCalledWith(
+      expect.objectContaining({
+        state: ActionTaskState.success,
+        sessionId: 'session-1',
+        actionId: 'action-1',
+        type: 'Image'
+      })
+    )
+  })
+
+  it('still reports a terminal backend failure', async () => {
+    const { service, recordActionService, pubSubService } = createService()
+    service.sessionId = 'session-1'
+    const query = jest.fn().mockResolvedValue({
+      inventories: [{ uuid: 'long-job-1', state: LongJobState.Failed }]
+    })
+    const queryMock = service.queryLongJobAction.call as jest.Mock
+    queryMock.mockImplementation(query)
+
+    const outcome = service.pollLongJobStatus('api-1', 'action-1').then(
+      () => null,
+      (error: Error) => error
+    )
+    await jest.advanceTimersByTimeAsync(5000)
+
+    await expect(outcome).resolves.toEqual(new Error('Long job failed with state: Failed'))
+    expect(recordActionService.recordActionFailed).toHaveBeenCalledWith('action-1')
+    expect(recordActionService.recordTaskFailed).toHaveBeenCalledWith('action-1')
+    expect(pubSubService.response).toHaveBeenCalledWith(
+      expect.objectContaining({
+        state: ActionTaskState.fail,
+        sessionId: 'session-1',
+        actionId: 'action-1',
+        type: 'Image'
+      })
+    )
+  })
 })
