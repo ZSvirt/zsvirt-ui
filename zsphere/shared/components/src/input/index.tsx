@@ -31,22 +31,15 @@ const InternalInput: React.ForwardRefRenderFunction<InputRef, InputProps> = (
 const InternalInputPassword: React.ForwardRefRenderFunction<
   InputRef,
   PasswordProps & React.RefAttributes<unknown>
-> = (props, ref) => {
-  const { value, onChange } = useDebounce({
-    value: props.value,
-    onChange: props.onChange,
-  });
-
-  return (
-    <AntInput.Password
-      iconRender={(visibles) => (visibles ? <Icon type="eye" /> : <Icon type="eye-off" />)}
-      {...props}
-      value={value}
-      onChange={onChange}
-      ref={ref as any}
-    />
-  );
-};
+> = (props, ref) => (
+  <AntInput.Password
+    iconRender={(visibles) =>
+      visibles ? <Icon type="eye" /> : <Icon type="eye-off" />
+    }
+    {...props}
+    ref={ref as any}
+  />
+);
 
 const InternalInputSearch: React.ForwardRefRenderFunction<
   InputRef,
